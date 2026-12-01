@@ -54,7 +54,10 @@ export function ConnectedAccountsCard() {
 
 	const unlinkMutation = useMutation({
 		mutationFn: async (provider: OauthProvider) => {
-			const result = await authClient.unlinkAccount({ providerId: provider });
+			// Unlink takes the Better Auth account row id, not the provider id.
+			const account = accounts.data?.find((a) => a.providerId === provider);
+			if (!account) throw new Error(t("errors.generic"));
+			const result = await authClient.unlinkAccount({ accountId: account.id });
 			if (result.error) {
 				throw new Error(result.error.message ?? t("errors.generic"));
 			}
