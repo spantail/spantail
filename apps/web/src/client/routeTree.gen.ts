@@ -9,75 +9,54 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SetupRouteImport } from './routes/setup'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as ReportsRouteImport } from './routes/reports'
-import { Route as MessagesRouteImport } from './routes/messages'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthedRouteImport } from './routes/_authed'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as ReportsIndexRouteImport } from './routes/reports/index'
-import { Route as MessagesIndexRouteImport } from './routes/messages/index'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
-import { Route as SettingsUsersRouteImport } from './routes/settings/users'
-import { Route as SettingsTokensRouteImport } from './routes/settings/tokens'
-import { Route as SettingsTemplatesRouteImport } from './routes/settings/templates'
-import { Route as SettingsSystemRouteImport } from './routes/settings/system'
-import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
-import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
-import { Route as SettingsOauthRouteImport } from './routes/settings/oauth'
-import { Route as SettingsGithubRouteImport } from './routes/settings/github'
-import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
-import { Route as SettingsEmailRouteImport } from './routes/settings/email'
-import { Route as SettingsAuthenticationRouteImport } from './routes/settings/authentication'
-import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
-import { Route as SettingsAgentsAdminRouteImport } from './routes/settings/agents-admin'
-import { Route as SettingsAgentsRouteImport } from './routes/settings/agents'
-import { Route as SettingsWorkspaceRouteImport } from './routes/settings/_workspace'
-import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
-import { Route as ReportsTabRouteImport } from './routes/reports/$tab'
-import { Route as MessagesFolderRouteImport } from './routes/messages/$folder'
-import { Route as InviteTokenRouteImport } from './routes/invite.$token'
-import { Route as AuthedTemplatesRouteImport } from './routes/_authed/templates'
-import { Route as AuthedEntriesRouteImport } from './routes/_authed/entries'
 import { Route as AuthedAccountRouteImport } from './routes/_authed/account'
-import { Route as ReportsTabIndexRouteImport } from './routes/reports/$tab/index'
-import { Route as MessagesFolderIndexRouteImport } from './routes/messages/$folder/index'
-import { Route as SettingsWorkspaceProjectsRouteImport } from './routes/settings/_workspace/projects'
-import { Route as SettingsWorkspaceMembersRouteImport } from './routes/settings/_workspace/members'
-import { Route as SettingsWorkspaceIntegrationsRouteImport } from './routes/settings/_workspace/integrations'
-import { Route as SettingsWorkspaceGeneralRouteImport } from './routes/settings/_workspace/general'
-import { Route as ReportsTabReportIdRouteImport } from './routes/reports/$tab/$reportId'
-import { Route as MessagesFolderMessageIdRouteImport } from './routes/messages/$folder/$messageId'
+import { Route as AuthedEntriesRouteImport } from './routes/_authed/entries'
+import { Route as AuthedTemplatesRouteImport } from './routes/_authed/templates'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as MessagesIndexRouteImport } from './routes/messages/index'
+import { Route as MessagesFolderRouteImport } from './routes/messages/$folder'
+import { Route as ReportsIndexRouteImport } from './routes/reports/index'
+import { Route as ReportsTabRouteImport } from './routes/reports/$tab'
+import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SettingsWorkspaceRouteImport } from './routes/settings/_workspace'
+import { Route as SettingsAgentsRouteImport } from './routes/settings/agents'
+import { Route as SettingsAgentsAdminRouteImport } from './routes/settings/agents-admin'
+import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
+import { Route as SettingsAuthenticationRouteImport } from './routes/settings/authentication'
+import { Route as SettingsEmailRouteImport } from './routes/settings/email'
+import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
+import { Route as SettingsGithubRouteImport } from './routes/settings/github'
+import { Route as SettingsOauthRouteImport } from './routes/settings/oauth'
+import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
+import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as SettingsSystemRouteImport } from './routes/settings/system'
+import { Route as SettingsTemplatesRouteImport } from './routes/settings/templates'
+import { Route as SettingsTokensRouteImport } from './routes/settings/tokens'
+import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as AuthedWWsSlugRouteImport } from './routes/_authed/w.$wsSlug'
+import { Route as MessagesFolderIndexRouteImport } from './routes/messages/$folder/index'
+import { Route as MessagesFolderMessageIdRouteImport } from './routes/messages/$folder/$messageId'
+import { Route as ReportsTabIndexRouteImport } from './routes/reports/$tab/index'
+import { Route as ReportsTabReportIdRouteImport } from './routes/reports/$tab/$reportId'
+import { Route as SettingsWorkspaceGeneralRouteImport } from './routes/settings/_workspace/general'
+import { Route as SettingsWorkspaceIntegrationsRouteImport } from './routes/settings/_workspace/integrations'
+import { Route as SettingsWorkspaceMembersRouteImport } from './routes/settings/_workspace/members'
+import { Route as SettingsWorkspaceProjectsRouteImport } from './routes/settings/_workspace/projects'
 import { Route as AuthedWWsSlugIndexRouteImport } from './routes/_authed/w.$wsSlug.index'
-import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_authed/w.$wsSlug.projects.$projectSlug'
 import { Route as AuthedWWsSlugAgentsAgentIdRouteImport } from './routes/_authed/w.$wsSlug.agents.$agentId'
+import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_authed/w.$wsSlug.projects.$projectSlug'
 
-const SetupRoute = SetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReportsRoute = ReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MessagesRoute = MessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -85,132 +64,34 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthedRoute = AuthedRouteImport.update({
-  id: '/_authed',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsRoute,
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ReportsIndexRoute = ReportsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ReportsRoute,
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const MessagesIndexRoute = MessagesIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => MessagesRoute,
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const SettingsUsersRoute = SettingsUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsTokensRoute = SettingsTokensRouteImport.update({
-  id: '/tokens',
-  path: '/tokens',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsTemplatesRoute = SettingsTemplatesRouteImport.update({
-  id: '/templates',
-  path: '/templates',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsSystemRoute = SettingsSystemRouteImport.update({
-  id: '/system',
-  path: '/system',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsProfileRoute = SettingsProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsPreferencesRoute = SettingsPreferencesRouteImport.update({
-  id: '/preferences',
-  path: '/preferences',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsOauthRoute = SettingsOauthRouteImport.update({
-  id: '/oauth',
-  path: '/oauth',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsGithubRoute = SettingsGithubRouteImport.update({
-  id: '/github',
-  path: '/github',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsFeaturesRoute = SettingsFeaturesRouteImport.update({
-  id: '/features',
-  path: '/features',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsEmailRoute = SettingsEmailRouteImport.update({
-  id: '/email',
-  path: '/email',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAuthenticationRoute = SettingsAuthenticationRouteImport.update({
-  id: '/authentication',
-  path: '/authentication',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
-  id: '/appearance',
-  path: '/appearance',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAgentsAdminRoute = SettingsAgentsAdminRouteImport.update({
-  id: '/agents-admin',
-  path: '/agents-admin',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAgentsRoute = SettingsAgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsWorkspaceRoute = SettingsWorkspaceRouteImport.update({
-  id: '/_workspace',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
-  id: '/reset-password/$token',
-  path: '/reset-password/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReportsTabRoute = ReportsTabRouteImport.update({
-  id: '/$tab',
-  path: '/$tab',
-  getParentRoute: () => ReportsRoute,
-} as any)
-const MessagesFolderRoute = MessagesFolderRouteImport.update({
-  id: '/$folder',
-  path: '/$folder',
-  getParentRoute: () => MessagesRoute,
-} as any)
-const InviteTokenRoute = InviteTokenRouteImport.update({
-  id: '/invite/$token',
-  path: '/invite/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthedTemplatesRoute = AuthedTemplatesRouteImport.update({
-  id: '/templates',
-  path: '/templates',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedEntriesRoute = AuthedEntriesRouteImport.update({
-  id: '/entries',
-  path: '/entries',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedAccountRoute = AuthedAccountRouteImport.update({
@@ -218,26 +99,154 @@ const AuthedAccountRoute = AuthedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthedRoute,
 } as any)
-const ReportsTabIndexRoute = ReportsTabIndexRouteImport.update({
+const AuthedEntriesRoute = AuthedEntriesRouteImport.update({
+  id: '/entries',
+  path: '/entries',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedTemplatesRoute = AuthedTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesIndexRoute = MessagesIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ReportsTabRoute,
+  getParentRoute: () => MessagesRoute,
+} as any)
+const MessagesFolderRoute = MessagesFolderRouteImport.update({
+  id: '/$folder',
+  path: '/$folder',
+  getParentRoute: () => MessagesRoute,
+} as any)
+const ReportsIndexRoute = ReportsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsTabRoute = ReportsTabRouteImport.update({
+  id: '/$tab',
+  path: '/$tab',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
+  id: '/reset-password/$token',
+  path: '/reset-password/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsWorkspaceRoute = SettingsWorkspaceRouteImport.update({
+  id: '/_workspace',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAgentsRoute = SettingsAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAgentsAdminRoute = SettingsAgentsAdminRouteImport.update({
+  id: '/agents-admin',
+  path: '/agents-admin',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAuthenticationRoute = SettingsAuthenticationRouteImport.update({
+  id: '/authentication',
+  path: '/authentication',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsEmailRoute = SettingsEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsFeaturesRoute = SettingsFeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsGithubRoute = SettingsGithubRouteImport.update({
+  id: '/github',
+  path: '/github',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsOauthRoute = SettingsOauthRouteImport.update({
+  id: '/oauth',
+  path: '/oauth',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsPreferencesRoute = SettingsPreferencesRouteImport.update({
+  id: '/preferences',
+  path: '/preferences',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSystemRoute = SettingsSystemRouteImport.update({
+  id: '/system',
+  path: '/system',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsTemplatesRoute = SettingsTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsTokensRoute = SettingsTokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsUsersRoute = SettingsUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const AuthedWWsSlugRoute = AuthedWWsSlugRouteImport.update({
+  id: '/w/$wsSlug',
+  path: '/w/$wsSlug',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const MessagesFolderIndexRoute = MessagesFolderIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => MessagesFolderRoute,
 } as any)
-const SettingsWorkspaceProjectsRoute =
-  SettingsWorkspaceProjectsRouteImport.update({
-    id: '/projects',
-    path: '/projects',
-    getParentRoute: () => SettingsWorkspaceRoute,
-  } as any)
-const SettingsWorkspaceMembersRoute =
-  SettingsWorkspaceMembersRouteImport.update({
-    id: '/members',
-    path: '/members',
+const MessagesFolderMessageIdRoute = MessagesFolderMessageIdRouteImport.update({
+  id: '/$messageId',
+  path: '/$messageId',
+  getParentRoute: () => MessagesFolderRoute,
+} as any)
+const ReportsTabIndexRoute = ReportsTabIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ReportsTabRoute,
+} as any)
+const ReportsTabReportIdRoute = ReportsTabReportIdRouteImport.update({
+  id: '/$reportId',
+  path: '/$reportId',
+  getParentRoute: () => ReportsTabRoute,
+} as any)
+const SettingsWorkspaceGeneralRoute =
+  SettingsWorkspaceGeneralRouteImport.update({
+    id: '/general',
+    path: '/general',
     getParentRoute: () => SettingsWorkspaceRoute,
   } as any)
 const SettingsWorkspaceIntegrationsRoute =
@@ -246,42 +255,33 @@ const SettingsWorkspaceIntegrationsRoute =
     path: '/integrations',
     getParentRoute: () => SettingsWorkspaceRoute,
   } as any)
-const SettingsWorkspaceGeneralRoute =
-  SettingsWorkspaceGeneralRouteImport.update({
-    id: '/general',
-    path: '/general',
+const SettingsWorkspaceMembersRoute =
+  SettingsWorkspaceMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
     getParentRoute: () => SettingsWorkspaceRoute,
   } as any)
-const ReportsTabReportIdRoute = ReportsTabReportIdRouteImport.update({
-  id: '/$reportId',
-  path: '/$reportId',
-  getParentRoute: () => ReportsTabRoute,
-} as any)
-const MessagesFolderMessageIdRoute = MessagesFolderMessageIdRouteImport.update({
-  id: '/$messageId',
-  path: '/$messageId',
-  getParentRoute: () => MessagesFolderRoute,
-} as any)
-const AuthedWWsSlugRoute = AuthedWWsSlugRouteImport.update({
-  id: '/w/$wsSlug',
-  path: '/w/$wsSlug',
-  getParentRoute: () => AuthedRoute,
-} as any)
+const SettingsWorkspaceProjectsRoute =
+  SettingsWorkspaceProjectsRouteImport.update({
+    id: '/projects',
+    path: '/projects',
+    getParentRoute: () => SettingsWorkspaceRoute,
+  } as any)
 const AuthedWWsSlugIndexRoute = AuthedWWsSlugIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthedWWsSlugRoute,
 } as any)
-const AuthedWWsSlugProjectsProjectSlugRoute =
-  AuthedWWsSlugProjectsProjectSlugRouteImport.update({
-    id: '/projects/$projectSlug',
-    path: '/projects/$projectSlug',
-    getParentRoute: () => AuthedWWsSlugRoute,
-  } as any)
 const AuthedWWsSlugAgentsAgentIdRoute =
   AuthedWWsSlugAgentsAgentIdRouteImport.update({
     id: '/agents/$agentId',
     path: '/agents/$agentId',
+    getParentRoute: () => AuthedWWsSlugRoute,
+  } as any)
+const AuthedWWsSlugProjectsProjectSlugRoute =
+  AuthedWWsSlugProjectsProjectSlugRouteImport.update({
+    id: '/projects/$projectSlug',
+    path: '/projects/$projectSlug',
     getParentRoute: () => AuthedWWsSlugRoute,
   } as any)
 
@@ -565,39 +565,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reports': {
-      id: '/reports'
-      path: '/reports'
-      fullPath: '/reports'
-      preLoaderRoute: typeof ReportsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/messages': {
-      id: '/messages'
-      path: '/messages'
-      fullPath: '/messages'
-      preLoaderRoute: typeof MessagesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/_authed': {
+      id: '/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -607,186 +579,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authed': {
-      id: '/_authed'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthedRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof SettingsRoute
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/reports/': {
-      id: '/reports/'
-      path: '/'
-      fullPath: '/reports/'
-      preLoaderRoute: typeof ReportsIndexRouteImport
-      parentRoute: typeof ReportsRoute
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/messages/': {
-      id: '/messages/'
-      path: '/'
-      fullPath: '/messages/'
-      preLoaderRoute: typeof MessagesIndexRouteImport
-      parentRoute: typeof MessagesRoute
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authed/': {
       id: '/_authed/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/settings/users': {
-      id: '/settings/users'
-      path: '/users'
-      fullPath: '/settings/users'
-      preLoaderRoute: typeof SettingsUsersRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/tokens': {
-      id: '/settings/tokens'
-      path: '/tokens'
-      fullPath: '/settings/tokens'
-      preLoaderRoute: typeof SettingsTokensRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/templates': {
-      id: '/settings/templates'
-      path: '/templates'
-      fullPath: '/settings/templates'
-      preLoaderRoute: typeof SettingsTemplatesRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/system': {
-      id: '/settings/system'
-      path: '/system'
-      fullPath: '/settings/system'
-      preLoaderRoute: typeof SettingsSystemRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/profile': {
-      id: '/settings/profile'
-      path: '/profile'
-      fullPath: '/settings/profile'
-      preLoaderRoute: typeof SettingsProfileRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/preferences': {
-      id: '/settings/preferences'
-      path: '/preferences'
-      fullPath: '/settings/preferences'
-      preLoaderRoute: typeof SettingsPreferencesRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/oauth': {
-      id: '/settings/oauth'
-      path: '/oauth'
-      fullPath: '/settings/oauth'
-      preLoaderRoute: typeof SettingsOauthRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/github': {
-      id: '/settings/github'
-      path: '/github'
-      fullPath: '/settings/github'
-      preLoaderRoute: typeof SettingsGithubRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/features': {
-      id: '/settings/features'
-      path: '/features'
-      fullPath: '/settings/features'
-      preLoaderRoute: typeof SettingsFeaturesRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/email': {
-      id: '/settings/email'
-      path: '/email'
-      fullPath: '/settings/email'
-      preLoaderRoute: typeof SettingsEmailRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/authentication': {
-      id: '/settings/authentication'
-      path: '/authentication'
-      fullPath: '/settings/authentication'
-      preLoaderRoute: typeof SettingsAuthenticationRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/appearance': {
-      id: '/settings/appearance'
-      path: '/appearance'
-      fullPath: '/settings/appearance'
-      preLoaderRoute: typeof SettingsAppearanceRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/agents-admin': {
-      id: '/settings/agents-admin'
-      path: '/agents-admin'
-      fullPath: '/settings/agents-admin'
-      preLoaderRoute: typeof SettingsAgentsAdminRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/agents': {
-      id: '/settings/agents'
-      path: '/agents'
-      fullPath: '/settings/agents'
-      preLoaderRoute: typeof SettingsAgentsRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/_workspace': {
-      id: '/settings/_workspace'
-      path: ''
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsWorkspaceRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/reset-password/$token': {
-      id: '/reset-password/$token'
-      path: '/reset-password/$token'
-      fullPath: '/reset-password/$token'
-      preLoaderRoute: typeof ResetPasswordTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reports/$tab': {
-      id: '/reports/$tab'
-      path: '/$tab'
-      fullPath: '/reports/$tab'
-      preLoaderRoute: typeof ReportsTabRouteImport
-      parentRoute: typeof ReportsRoute
-    }
-    '/messages/$folder': {
-      id: '/messages/$folder'
-      path: '/$folder'
-      fullPath: '/messages/$folder'
-      preLoaderRoute: typeof MessagesFolderRouteImport
-      parentRoute: typeof MessagesRoute
-    }
-    '/invite/$token': {
-      id: '/invite/$token'
-      path: '/invite/$token'
-      fullPath: '/invite/$token'
-      preLoaderRoute: typeof InviteTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authed/templates': {
-      id: '/_authed/templates'
-      path: '/templates'
-      fullPath: '/templates'
-      preLoaderRoute: typeof AuthedTemplatesRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/entries': {
-      id: '/_authed/entries'
-      path: '/entries'
-      fullPath: '/entries'
-      preLoaderRoute: typeof AuthedEntriesRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/account': {
@@ -796,12 +628,180 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAccountRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/reports/$tab/': {
-      id: '/reports/$tab/'
+    '/_authed/entries': {
+      id: '/_authed/entries'
+      path: '/entries'
+      fullPath: '/entries'
+      preLoaderRoute: typeof AuthedEntriesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/templates': {
+      id: '/_authed/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof AuthedTemplatesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/': {
+      id: '/messages/'
       path: '/'
-      fullPath: '/reports/$tab/'
-      preLoaderRoute: typeof ReportsTabIndexRouteImport
-      parentRoute: typeof ReportsTabRoute
+      fullPath: '/messages/'
+      preLoaderRoute: typeof MessagesIndexRouteImport
+      parentRoute: typeof MessagesRoute
+    }
+    '/messages/$folder': {
+      id: '/messages/$folder'
+      path: '/$folder'
+      fullPath: '/messages/$folder'
+      preLoaderRoute: typeof MessagesFolderRouteImport
+      parentRoute: typeof MessagesRoute
+    }
+    '/reports/': {
+      id: '/reports/'
+      path: '/'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof ReportsIndexRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/$tab': {
+      id: '/reports/$tab'
+      path: '/$tab'
+      fullPath: '/reports/$tab'
+      preLoaderRoute: typeof ReportsTabRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reset-password/$token': {
+      id: '/reset-password/$token'
+      path: '/reset-password/$token'
+      fullPath: '/reset-password/$token'
+      preLoaderRoute: typeof ResetPasswordTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/_workspace': {
+      id: '/settings/_workspace'
+      path: ''
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsWorkspaceRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/agents': {
+      id: '/settings/agents'
+      path: '/agents'
+      fullPath: '/settings/agents'
+      preLoaderRoute: typeof SettingsAgentsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/agents-admin': {
+      id: '/settings/agents-admin'
+      path: '/agents-admin'
+      fullPath: '/settings/agents-admin'
+      preLoaderRoute: typeof SettingsAgentsAdminRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/appearance': {
+      id: '/settings/appearance'
+      path: '/appearance'
+      fullPath: '/settings/appearance'
+      preLoaderRoute: typeof SettingsAppearanceRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/authentication': {
+      id: '/settings/authentication'
+      path: '/authentication'
+      fullPath: '/settings/authentication'
+      preLoaderRoute: typeof SettingsAuthenticationRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/email': {
+      id: '/settings/email'
+      path: '/email'
+      fullPath: '/settings/email'
+      preLoaderRoute: typeof SettingsEmailRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/features': {
+      id: '/settings/features'
+      path: '/features'
+      fullPath: '/settings/features'
+      preLoaderRoute: typeof SettingsFeaturesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/github': {
+      id: '/settings/github'
+      path: '/github'
+      fullPath: '/settings/github'
+      preLoaderRoute: typeof SettingsGithubRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/oauth': {
+      id: '/settings/oauth'
+      path: '/oauth'
+      fullPath: '/settings/oauth'
+      preLoaderRoute: typeof SettingsOauthRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/preferences': {
+      id: '/settings/preferences'
+      path: '/preferences'
+      fullPath: '/settings/preferences'
+      preLoaderRoute: typeof SettingsPreferencesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/system': {
+      id: '/settings/system'
+      path: '/system'
+      fullPath: '/settings/system'
+      preLoaderRoute: typeof SettingsSystemRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/templates': {
+      id: '/settings/templates'
+      path: '/templates'
+      fullPath: '/settings/templates'
+      preLoaderRoute: typeof SettingsTemplatesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/tokens': {
+      id: '/settings/tokens'
+      path: '/tokens'
+      fullPath: '/settings/tokens'
+      preLoaderRoute: typeof SettingsTokensRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/users': {
+      id: '/settings/users'
+      path: '/users'
+      fullPath: '/settings/users'
+      preLoaderRoute: typeof SettingsUsersRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authed/w/$wsSlug': {
+      id: '/_authed/w/$wsSlug'
+      path: '/w/$wsSlug'
+      fullPath: '/w/$wsSlug'
+      preLoaderRoute: typeof AuthedWWsSlugRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/messages/$folder/': {
       id: '/messages/$folder/'
@@ -810,18 +810,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesFolderIndexRouteImport
       parentRoute: typeof MessagesFolderRoute
     }
-    '/settings/_workspace/projects': {
-      id: '/settings/_workspace/projects'
-      path: '/projects'
-      fullPath: '/settings/projects'
-      preLoaderRoute: typeof SettingsWorkspaceProjectsRouteImport
-      parentRoute: typeof SettingsWorkspaceRoute
+    '/messages/$folder/$messageId': {
+      id: '/messages/$folder/$messageId'
+      path: '/$messageId'
+      fullPath: '/messages/$folder/$messageId'
+      preLoaderRoute: typeof MessagesFolderMessageIdRouteImport
+      parentRoute: typeof MessagesFolderRoute
     }
-    '/settings/_workspace/members': {
-      id: '/settings/_workspace/members'
-      path: '/members'
-      fullPath: '/settings/members'
-      preLoaderRoute: typeof SettingsWorkspaceMembersRouteImport
+    '/reports/$tab/': {
+      id: '/reports/$tab/'
+      path: '/'
+      fullPath: '/reports/$tab/'
+      preLoaderRoute: typeof ReportsTabIndexRouteImport
+      parentRoute: typeof ReportsTabRoute
+    }
+    '/reports/$tab/$reportId': {
+      id: '/reports/$tab/$reportId'
+      path: '/$reportId'
+      fullPath: '/reports/$tab/$reportId'
+      preLoaderRoute: typeof ReportsTabReportIdRouteImport
+      parentRoute: typeof ReportsTabRoute
+    }
+    '/settings/_workspace/general': {
+      id: '/settings/_workspace/general'
+      path: '/general'
+      fullPath: '/settings/general'
+      preLoaderRoute: typeof SettingsWorkspaceGeneralRouteImport
       parentRoute: typeof SettingsWorkspaceRoute
     }
     '/settings/_workspace/integrations': {
@@ -831,33 +845,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsWorkspaceIntegrationsRouteImport
       parentRoute: typeof SettingsWorkspaceRoute
     }
-    '/settings/_workspace/general': {
-      id: '/settings/_workspace/general'
-      path: '/general'
-      fullPath: '/settings/general'
-      preLoaderRoute: typeof SettingsWorkspaceGeneralRouteImport
+    '/settings/_workspace/members': {
+      id: '/settings/_workspace/members'
+      path: '/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof SettingsWorkspaceMembersRouteImport
       parentRoute: typeof SettingsWorkspaceRoute
     }
-    '/reports/$tab/$reportId': {
-      id: '/reports/$tab/$reportId'
-      path: '/$reportId'
-      fullPath: '/reports/$tab/$reportId'
-      preLoaderRoute: typeof ReportsTabReportIdRouteImport
-      parentRoute: typeof ReportsTabRoute
-    }
-    '/messages/$folder/$messageId': {
-      id: '/messages/$folder/$messageId'
-      path: '/$messageId'
-      fullPath: '/messages/$folder/$messageId'
-      preLoaderRoute: typeof MessagesFolderMessageIdRouteImport
-      parentRoute: typeof MessagesFolderRoute
-    }
-    '/_authed/w/$wsSlug': {
-      id: '/_authed/w/$wsSlug'
-      path: '/w/$wsSlug'
-      fullPath: '/w/$wsSlug'
-      preLoaderRoute: typeof AuthedWWsSlugRouteImport
-      parentRoute: typeof AuthedRoute
+    '/settings/_workspace/projects': {
+      id: '/settings/_workspace/projects'
+      path: '/projects'
+      fullPath: '/settings/projects'
+      preLoaderRoute: typeof SettingsWorkspaceProjectsRouteImport
+      parentRoute: typeof SettingsWorkspaceRoute
     }
     '/_authed/w/$wsSlug/': {
       id: '/_authed/w/$wsSlug/'
@@ -866,18 +866,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWsSlugIndexRouteImport
       parentRoute: typeof AuthedWWsSlugRoute
     }
-    '/_authed/w/$wsSlug/projects/$projectSlug': {
-      id: '/_authed/w/$wsSlug/projects/$projectSlug'
-      path: '/projects/$projectSlug'
-      fullPath: '/w/$wsSlug/projects/$projectSlug'
-      preLoaderRoute: typeof AuthedWWsSlugProjectsProjectSlugRouteImport
-      parentRoute: typeof AuthedWWsSlugRoute
-    }
     '/_authed/w/$wsSlug/agents/$agentId': {
       id: '/_authed/w/$wsSlug/agents/$agentId'
       path: '/agents/$agentId'
       fullPath: '/w/$wsSlug/agents/$agentId'
       preLoaderRoute: typeof AuthedWWsSlugAgentsAgentIdRouteImport
+      parentRoute: typeof AuthedWWsSlugRoute
+    }
+    '/_authed/w/$wsSlug/projects/$projectSlug': {
+      id: '/_authed/w/$wsSlug/projects/$projectSlug'
+      path: '/projects/$projectSlug'
+      fullPath: '/w/$wsSlug/projects/$projectSlug'
+      preLoaderRoute: typeof AuthedWWsSlugProjectsProjectSlugRouteImport
       parentRoute: typeof AuthedWWsSlugRoute
     }
   }
