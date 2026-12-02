@@ -114,7 +114,8 @@ function injectWorkersDevOptOut() {
 
 	const missing = [];
 	for (const key of ["workers_dev", "preview_urls"]) {
-		const match = source.match(new RegExp(`"${key}"\\s*:\\s*(\\w+)`));
+		// Line-anchored so a `// "workers_dev": ...` comment is not taken as set.
+		const match = source.match(new RegExp(`^\\s*"${key}"\\s*:\\s*(\\w+)`, "m"));
 		if (!match) missing.push(key);
 		else if (match[1] !== "false") {
 			fail(
