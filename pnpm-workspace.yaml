@@ -17,12 +17,13 @@ allowBuilds:
 # Pin vulnerable transitive build/test dependencies to their patched versions.
 overrides:
   undici: ^7.28.0
-  ws: ^8.21.0
+  ws: ^8.23.0
   yaml: ^2.9.0
   esbuild: ^0.28.1
   # Exact pins upstream that their own patch releases don't lift yet.
   "miniflare>sharp": ^0.35.6
   "@tailwindcss/typography>postcss-selector-parser": ^6.1.6
+  "@cloudflare/vitest-pool-workers>zod": ^4.6.6
   # A major the parents' ranges don't admit; they only use the API minimatch 11 kept.
   "@ts-morph/common>minimatch": ^11.0.1
   "just-bash>minimatch": ^11.0.1
