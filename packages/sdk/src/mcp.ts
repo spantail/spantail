@@ -646,6 +646,78 @@ export function registerSpantailTools(
 	);
 
 	server.registerTool(
+		"list_report_recipients",
+		{
+			title: "List report recipients",
+			description:
+				"List who a report can be sent to (id, name, email): members of " +
+				"every workspace the report covers, minus the token owner. Use it to " +
+				"resolve names to the user ids send_report takes. Only the report's " +
+				"owner can list them. Get ids from list_reports.",
+			inputSchema: {
+				id: z.string().describe("Report id from list_reports"),
+			},
+		},
+		({ id }) => run(() => client.listReportRecipients(id)),
+	);
+
+	server.registerTool(
+		"send_report",
+		{
+			title: "Send a report",
+			description:
+				"Send a report to teammates' inboxes and/or the token owner's own " +
+				"inbox, like the web app's Send to. It delivers the report's current " +
+				"version, which is immutable: later updates do not change what was " +
+				"sent. Only the report's owner can send it, and recipients must come " +
+				"from list_report_recipients. Pass at least one recipient or " +
+				"sendToSelf. Returns how many teammates it was delivered to (the " +
+				"self-copy is not counted).",
+			inputSchema: {
+				id: z.string().describe("Report id from list_reports"),
+				recipientUserIds: z
+					.array(z.string())
+					.max(50)
+					.optional()
+					.describe("Recipient user ids from list_report_recipients"),
+				sendToSelf: z
+					.boolean()
+					.optional()
+					.describe("Also drop a copy into the token owner's own inbox"),
+				message: z
+					.string()
+					.max(1000)
+					.optional()
+					.describe("Optional message shown to the recipients"),
+			},
+		},
+		({ id, recipientUserIds, sendToSelf, message }) =>
+			run(() =>
+				client.sendReport(id, {
+					recipientUserIds: recipientUserIds ?? [],
+					sendToSelf: sendToSelf ?? false,
+					message,
+				}),
+			),
+	);
+
+	server.registerTool(
+		"list_report_sends",
+		{
+			title: "List report sends",
+			description:
+				"List a report's send history, newest first: one entry per " +
+				"send_report call with its message, recipient names, recipient " +
+				"count, and how many recipients have opened it. Self-copies are " +
+				"not listed. Get ids from list_reports.",
+			inputSchema: {
+				id: z.string().describe("Report id from list_reports"),
+			},
+		},
+		({ id }) => run(() => client.listReportSends(id)),
+	);
+
+	server.registerTool(
 		"search",
 		{
 			title: "Search",

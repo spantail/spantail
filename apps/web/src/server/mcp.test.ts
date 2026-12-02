@@ -169,6 +169,8 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 		"list_agents",
 		"list_entries",
 		"list_projects",
+		"list_report_recipients",
+		"list_report_sends",
 		"list_report_templates",
 		"list_reports",
 		"list_workspaces",
@@ -177,6 +179,7 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 		"log_work_github",
 		"preview_report",
 		"search",
+		"send_report",
 		"update_entry",
 		"update_report",
 	]);
@@ -301,4 +304,122 @@ it("surfaces scope errors as tool errors", async () => {
 	}>(callRes);
 	expect(call.isError).toBe(true);
 	expect(call.content[0]?.text).toContain("insufficient_scope");
+});
+
+it("sends a report over mcp, honoring token scope and recipient rules", async () => {
+	const { cookie, ws, token } = await setup();
+	const bo = await signUpUser("Bo", "bo@example.com");
+	const outsider = await signUpUser("Out", "out@example.com");
+	await apiJson(
+		"POST",
+		`/api/v1/workspaces/${ws.id}/members`,
+		{ email: "bo@example.com" },
+		cookie,
+	);
+	const idOf = async (c: string) =>
+		(
+			(await (await apiGet("/api/v1/me", c)).json()) as {
+				user: { id: string };
+			}
+		).user.id;
+	const outsiderId = await idOf(outsider);
+	const report = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/reports",
+			{
+				name: "Weekly via MCP",
+				templateId: await defaultTemplateId(cookie),
+				filters: { workspaceIds: [ws.id], dateRange: "today" },
+			},
+			cookie,
+		)
+	).json()) as { id: string };
+
+	let rpcId = 10;
+	const callTool = async (tok: string, name: string, args: unknown) =>
+		rpcResult<{
+			content: Array<{ type: string; text: string }>;
+			isError?: boolean;
+		}>(
+			await rpc(tok, {
+				jsonrpc: "2.0",
+				id: rpcId++,
+				method: "tools/call",
+				params: { name, arguments: args },
+			}),
+		);
+
+	// Resolve recipients by name, as an agent would.
+	const listed = await callTool(token, "list_report_recipients", {
+		id: report.id,
+	});
+	expect(listed.isError).toBeFalsy();
+	const recipients = JSON.parse(listed.content[0]?.text ?? "[]") as Array<{
+		id: string;
+		name: string;
+	}>;
+	const boId = recipients.find((r) => r.name === "Bo")?.id;
+	expect(boId).toBeDefined();
+
+	// A read-only token cannot send.
+	const readToken = (
+		(await (
+			await apiJson(
+				"POST",
+				"/api/v1/tokens",
+				{ name: "ro", scopes: ["read"] },
+				cookie,
+			)
+		).json()) as { token: string }
+	).token;
+	const denied = await callTool(readToken, "send_report", {
+		id: report.id,
+		recipientUserIds: [boId],
+	});
+	expect(denied.isError).toBe(true);
+	expect(denied.content[0]?.text).toContain("insufficient_scope");
+
+	// No recipient and no self-copy, or an ineligible recipient: REST 400.
+	const empty = await callTool(token, "send_report", { id: report.id });
+	expect(empty.isError).toBe(true);
+	expect(empty.content[0]?.text).toContain("API error 400 (bad_request)");
+	expect(empty.content[0]?.text).toContain(
+		"Select at least one recipient or send to yourself",
+	);
+	const ineligible = await callTool(token, "send_report", {
+		id: report.id,
+		recipientUserIds: [outsiderId],
+	});
+	expect(ineligible.isError).toBe(true);
+	expect(ineligible.content[0]?.text).toContain("API error 400 (bad_request)");
+
+	const sent = await callTool(token, "send_report", {
+		id: report.id,
+		recipientUserIds: [boId],
+		sendToSelf: true,
+		message: "This week's report",
+	});
+	expect(sent.isError).toBeFalsy();
+	expect(JSON.parse(sent.content[0]?.text ?? "{}")).toEqual({ delivered: 1 });
+
+	// Both Bo and the sender find it in their inbox.
+	for (const c of [bo, cookie]) {
+		const inbox = (await (
+			await apiGet("/api/v1/inbox?folder=inbox", c)
+		).json()) as Array<{ reportName: string }>;
+		expect(inbox.map((i) => i.reportName)).toContain("Weekly via MCP");
+	}
+
+	const history = await callTool(token, "list_report_sends", {
+		id: report.id,
+	});
+	expect(history.isError).toBeFalsy();
+	expect(JSON.parse(history.content[0]?.text ?? "[]")).toMatchObject([
+		{
+			message: "This week's report",
+			recipientNames: ["Bo"],
+			recipientCount: 1,
+		},
+	]);
 });

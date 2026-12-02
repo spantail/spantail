@@ -4,13 +4,14 @@ description: Remote /mcp and stdio MCP servers for AI clients.
 ---
 
 Spantail speaks the **Model Context Protocol (MCP)**, so AI clients can log and
-manage work entries, search, read agent activity, and create and read reports
-against your instance through their own tools. MCP is a client of the same
+manage work entries, search, read agent activity, and create, read, and send
+reports against your instance through their own tools. MCP is a client of the same
 REST API, so it respects the same permissions as your token.
 
 The tool set is deliberately smaller than the [CLI](/guides/tools/cli/):
-operations with interpersonal side effects — sending reports, share links,
-comments, the inbox — stay human-initiated.
+share links, comments, and the inbox stay human-initiated. Sending a report is
+the exception, so an agent can deliver a report it created — to teammates or to
+your own inbox — the same way **Send** works in the web app.
 
 ## Two ways to connect
 
@@ -63,6 +64,9 @@ token as a Bearer credential instead.
 | `preview_report` | Render a report from a template, scope, and period without saving it. |
 | `create_report` | Create a report; adopts the template's suggested name when none is given. |
 | `update_report` | Re-render an existing report with changed fields (new version). |
+| `list_report_recipients` | List who a report can be sent to (members of its workspaces, minus you), to resolve names to user ids. |
+| `send_report` | Send a report to teammates and/or your own inbox, with an optional message. Delivers the report's current version, which later updates don't change. Owner only; needs a token with the `write` scope. |
+| `list_report_sends` | List a report's send history (recipients, message, how many opened it). |
 | `list_agents` | List your AI agents in a workspace (to resolve agent ids). |
 | `get_agent_stats` | Aggregated AI-agent activity for a date window (totals, by date, by agent). |
 | `list_agent_entries` | List AI-agent session entries with duration, token usage, and context. |
