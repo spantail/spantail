@@ -170,3 +170,43 @@ SSO から除外する Cloudflare Access ポリシー — は、パスマッチ�
 
 Worker が稼働したら、最初にサインアップした人がインスタンス管理者になります。
 [初回セットアップウィザード](/ja/self-hosting/setup-wizard/)へ進んでください。
+
+### Cloudflare Access で保護したカスタムドメイン
+
+インスタンスを自分のドメインだけで公開し、[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/)
+で保護する場合、Access を唯一の入口にする必要があります。Wrangler は指定がない限りデプロイのたびに
+`*.workers.dev` の URL を有効に戻し、この URL は — Worker のバージョン URL やプレビュー URL と同様に —
+Access を経由しません。`WORKERS_DEV` ビルド変数でインスタンスごとに無効化すれば、フォークには何も
+コミットせずに済みます。
+
+<Steps>
+
+1. **カスタムドメインを追加する。** Worker の **設定 → ドメインとルート** で、アカウント内のゾーンに
+   [カスタムドメイン](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)を
+   追加し、Access アプリケーションで保護します。
+
+2. **`BETTER_AUTH_URL` を設定する。** カスタムドメインのオリジン(例: `https://spantail.example.com`)を
+   設定し、リンクや OAuth コールバックが `*.workers.dev` の URL を指さないようにします。
+   [設定](/ja/self-hosting/configuration/)を参照してください。
+
+3. **`workers.dev` を無効にする。** `WORKERS_DEV=false` を指定してデプロイします。ビルドが
+   `workers_dev` と `preview_urls` を `false` に設定するため、そのデプロイ以降、`*.workers.dev` の URL と
+   バージョン URL・プレビュー URL が無効になります。
+
+   - **Workers Builds:** Worker の **設定 → ビルド → ビルド変数とシークレット** に、`D1_DATABASE_ID` と
+     並べてビルド変数 `WORKERS_DEV` = `false` を追加し、新しいビルドを実行します(直近のビルドを
+     再試行するなど)。
+   - **手動デプロイ:** `WORKERS_DEV=false pnpm run deploy` を実行します。
+
+4. **確認する。** `*.workers.dev` の URL が `404` を返し、カスタムドメインでは Access のログイン画面が
+   表示されることを確かめます。
+
+   ```bash
+   curl -sI https://spantail.<your-subdomain>.workers.dev | head -n 1   # HTTP/2 404
+   ```
+
+</Steps>
+
+元に戻すには、`WORKERS_DEV` を削除(または `true` に変更)してから再デプロイします。
+`*.workers.dev` の URL が再び有効になります。バージョン URL とプレビュー URL は、
+**設定 → ドメインとルート** で有効に戻すまで無効のままです。

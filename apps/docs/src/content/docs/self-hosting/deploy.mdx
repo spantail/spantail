@@ -170,3 +170,43 @@ screen.](../../../assets/getting-started/01-signup.png)
 
 With the Worker live, the first person to sign up becomes the instance administrator. Continue
 to the [Initial setup wizard](/self-hosting/setup-wizard/).
+
+### Custom domain behind Cloudflare Access
+
+To serve the instance only from your own domain behind
+[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/), Access must
+be the only way in. Wrangler turns the `*.workers.dev` URL back on at every deploy unless told
+otherwise, and that URL — like the Worker's Version and Preview URLs — bypasses Access. Opt out per
+instance with the `WORKERS_DEV` build variable, so nothing is committed to your fork:
+
+<Steps>
+
+1. **Add the custom domain.** In the Worker's **Settings → Domains & Routes**, add a
+   [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+   on a zone in your account, and protect it with an Access application.
+
+2. **Set `BETTER_AUTH_URL`** to the custom domain's origin (for example
+   `https://spantail.example.com`) so links and OAuth callbacks never point at the `*.workers.dev`
+   URL. See [Configuration](/self-hosting/configuration/).
+
+3. **Turn off `workers.dev`** by deploying with `WORKERS_DEV=false`. The build then sets
+   `workers_dev` and `preview_urls` to `false`, which disables the `*.workers.dev` URL and the
+   Version and Preview URLs on that deploy and every later one.
+
+   - **Workers Builds:** add the build variable `WORKERS_DEV` = `false` in the Worker's
+     **Settings → Build → Build variables and secrets**, next to `D1_DATABASE_ID`, then trigger a
+     new build (for example, retry the latest build).
+   - **Manual deploy:** run `WORKERS_DEV=false pnpm run deploy`.
+
+4. **Verify.** The `*.workers.dev` URL now answers `404`, while the custom domain shows the Access
+   login:
+
+   ```bash
+   curl -sI https://spantail.<your-subdomain>.workers.dev | head -n 1   # HTTP/2 404
+   ```
+
+</Steps>
+
+To undo the opt-out, remove `WORKERS_DEV` (or set it to `true`) and deploy again: the
+`*.workers.dev` URL comes back. Version and Preview URLs stay off until you turn them on again in
+**Settings → Domains & Routes**.

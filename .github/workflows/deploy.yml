@@ -1,8 +1,8 @@
 # Config validation for the self-hosting deploy path. Real deployment is a
 # self-hosting concern (it runs against someone else's Cloudflare account via
 # Workers Builds or `pnpm deploy`), so this workflow never deploys — it only
-# builds, dry-runs `wrangler deploy`, and exercises the build-time D1 id
-# injection used by `pnpm --filter web run deploy:ci`.
+# builds, dry-runs `wrangler deploy`, and exercises the build-time config
+# injection (D1 id, workers.dev opt-out) used by `pnpm --filter web run deploy:ci`.
 name: Deploy (config validation)
 
 on:
@@ -53,3 +53,34 @@ jobs:
             echo "drift mode should have failed but exited 0"; exit 1
           fi
           echo "inject-deploy-config: all three modes behaved as expected"
+
+      # Exercise the WORKERS_DEV=false opt-out (issue #294) the same way.
+      - name: Validate workers.dev opt-out injection
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp)"
+          SCRIPT=apps/web/scripts/inject-deploy-config.mjs
+
+          # 1. Unset or "true" -> byte-for-byte unchanged.
+          cp apps/web/wrangler.jsonc "$TMP"
+          node "$SCRIPT" "$TMP"
+          WORKERS_DEV=true node "$SCRIPT" "$TMP"
+          cmp -s "$TMP" apps/web/wrangler.jsonc || { echo "no-op mode altered the file"; exit 1; }
+
+          # 2. "false" -> both keys set to false; a second run is a no-op.
+          WORKERS_DEV=false node "$SCRIPT" "$TMP"
+          grep -q '"workers_dev": false' "$TMP" || { echo "workers_dev not injected"; exit 1; }
+          grep -q '"preview_urls": false' "$TMP" || { echo "preview_urls not injected"; exit 1; }
+          cp "$TMP" "$TMP.once"
+          WORKERS_DEV=false node "$SCRIPT" "$TMP"
+          cmp -s "$TMP" "$TMP.once" || { echo "opt-out is not idempotent"; exit 1; }
+
+          # 3. A conflicting committed value or an invalid value -> error.
+          sed -i 's/"preview_urls": false/"preview_urls": true/' "$TMP"
+          if WORKERS_DEV=false node "$SCRIPT" "$TMP"; then
+            echo "conflict mode should have failed but exited 0"; exit 1
+          fi
+          if WORKERS_DEV=no node "$SCRIPT" apps/web/wrangler.jsonc; then
+            echo "invalid value should have failed but exited 0"; exit 1
+          fi
+          echo "inject-deploy-config: workers.dev opt-out behaved as expected"
