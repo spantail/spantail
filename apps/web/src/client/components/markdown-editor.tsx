@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 
 import { MarkdownView } from "@/components/markdown-view";
+import { isSubmitShortcut } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,6 +19,7 @@ export function MarkdownEditor({
 	autoFocus = false,
 	previewVariant = "compact",
 	footer,
+	onSubmitShortcut,
 }: {
 	value: string;
 	onChange: (value: string) => void;
@@ -28,6 +30,9 @@ export function MarkdownEditor({
 	autoFocus?: boolean;
 	previewVariant?: "compact" | "report";
 	footer?: ReactNode;
+	/** Called on Cmd/Ctrl+Enter in the textarea (never mid-IME-composition);
+	 *  the caller decides whether a submit is currently allowed. */
+	onSubmitShortcut?: () => void;
 }) {
 	const [tab, setTab] = useState<"write" | "preview">("write");
 
@@ -54,6 +59,20 @@ export function MarkdownEditor({
 				<textarea
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
+					onKeyDown={(e) => {
+						if (
+							onSubmitShortcut &&
+							isSubmitShortcut(e) &&
+							// Safari fires the IME-confirming keydown after
+							// compositionend, so isComposing is false; keyCode 229
+							// still marks it.
+							!e.nativeEvent.isComposing &&
+							e.keyCode !== 229
+						) {
+							e.preventDefault();
+							onSubmitShortcut();
+						}
+					}}
 					rows={rows}
 					// biome-ignore lint/a11y/noAutofocus: opt-in via prop for inline editors.
 					autoFocus={autoFocus}
