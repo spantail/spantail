@@ -50,6 +50,11 @@ function makeStub() {
 			suggestedNote: "",
 		}),
 		search: record("search", { workEntries: [], reports: [] }),
+		listReportRecipients: record("listReportRecipients", [
+			{ id: "u2", name: "Bo", email: "bo@example.com", imageUrl: null },
+		]),
+		sendReport: record("sendReport", { delivered: 1 }),
+		listReportSends: record("listReportSends", [{ id: "b1" }]),
 		listAgentEntries: record("listAgentEntries", [{ id: "ae1" }]),
 		getAgentEntryStats: record("getAgentEntryStats", {
 			totalMinutes: 42,
@@ -80,7 +85,7 @@ async function connect(client: SpantailClient) {
 	return mcpClient;
 }
 
-it("exposes the eighteen spantail tools", async () => {
+it("exposes the twenty-one spantail tools", async () => {
 	const { stub } = makeStub();
 	const client = await connect(stub);
 
@@ -94,6 +99,8 @@ it("exposes the eighteen spantail tools", async () => {
 		"list_agents",
 		"list_entries",
 		"list_projects",
+		"list_report_recipients",
+		"list_report_sends",
 		"list_report_templates",
 		"list_reports",
 		"list_workspaces",
@@ -102,6 +109,7 @@ it("exposes the eighteen spantail tools", async () => {
 		"log_work_github",
 		"preview_report",
 		"search",
+		"send_report",
 		"update_entry",
 		"update_report",
 	]);
@@ -466,6 +474,85 @@ it("clears report filters with empty arrays", async () => {
 	expect(calls.at(-1)?.args[1]).toMatchObject({
 		filters: { tags: [], dateRange: { from: "2026-06-08", to: "2026-06-14" } },
 	});
+});
+
+it("routes the report send tools to the api client", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	const recipients = await client.callTool({
+		name: "list_report_recipients",
+		arguments: { id: "r1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "listReportRecipients",
+		args: ["r1"],
+	});
+	const recipientsContent = recipients.content as Array<{
+		type: string;
+		text: string;
+	}>;
+	expect(JSON.parse(recipientsContent[0]?.text ?? "")).toMatchObject([
+		{ id: "u2", name: "Bo" },
+	]);
+
+	const sent = await client.callTool({
+		name: "send_report",
+		arguments: {
+			id: "r1",
+			recipientUserIds: ["u2"],
+			sendToSelf: true,
+			message: "FYI",
+		},
+	});
+	expect(sent.isError).toBeFalsy();
+	expect(calls.at(-1)).toEqual({
+		method: "sendReport",
+		args: [
+			"r1",
+			{ recipientUserIds: ["u2"], sendToSelf: true, message: "FYI" },
+		],
+	});
+	const sentContent = sent.content as Array<{ type: string; text: string }>;
+	expect(JSON.parse(sentContent[0]?.text ?? "")).toEqual({ delivered: 1 });
+
+	// Omitted fields default like the REST schema so the server decides.
+	await client.callTool({
+		name: "send_report",
+		arguments: { id: "r1", sendToSelf: true },
+	});
+	expect(calls.at(-1)?.args[1]).toEqual({
+		recipientUserIds: [],
+		sendToSelf: true,
+		message: undefined,
+	});
+
+	await client.callTool({ name: "list_report_sends", arguments: { id: "r1" } });
+	expect(calls.at(-1)).toEqual({ method: "listReportSends", args: ["r1"] });
+});
+
+it("surfaces a rejected send as a tool error", async () => {
+	const { stub } = makeStub();
+	(stub as { sendReport: unknown }).sendReport = () =>
+		Promise.reject(
+			new SpantailApiError(
+				400,
+				"bad_request",
+				"Select at least one recipient or send to yourself",
+			),
+		);
+	const client = await connect(stub);
+
+	const result = await client.callTool({
+		name: "send_report",
+		arguments: { id: "r1" },
+	});
+
+	expect(result.isError).toBe(true);
+	const content = result.content as Array<{ type: string; text: string }>;
+	expect(content[0]?.text).toBe(
+		"API error 400 (bad_request): Select at least one recipient or send to yourself",
+	);
 });
 
 it("routes search to the api client", async () => {
