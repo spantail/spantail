@@ -35,6 +35,16 @@ behind it, so the URL is a bearer secret. Shares are revocable, expirable, and c
 optional passcode. Because a stored snapshot is not re-filtered against live access, **revoke
 existing shares when membership changes** if the historical content is sensitive.
 
+## Custom domain behind Cloudflare Access
+
+If you put the instance on a custom domain behind Cloudflare Access, Access is only a boundary
+when it is the sole way in. By default every deploy keeps the Worker reachable at its
+`*.workers.dev` URL (and its Version and Preview URLs), which bypass Access — the app still
+requires sign-in, but SSO, device posture, and IP rules do not apply there. Deploy with the
+`WORKERS_DEV=false` build variable to turn those URLs off and keep them off across Sync fork
+upgrades; see [Custom domain behind Cloudflare Access](/self-hosting/deploy/#custom-domain-behind-cloudflare-access)
+for the steps.
+
 ## Harden the repository (if you fork)
 
 On a public or forkable repository, enable — both free on public repos:
