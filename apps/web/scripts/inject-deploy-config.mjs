@@ -131,9 +131,13 @@ function injectWorkersDevOptOut() {
 	}
 
 	// Insert right after the root object's opening brace (JSONC, so no parse).
-	const brace = source.indexOf("{");
+	// The brace is the one alone on its own line, so a `{` inside a comment is
+	// never picked; a reformatted file without one fails loudly instead.
+	const root = /^\{[ \t]*$/m.exec(source);
+	if (!root) fail(`No root "{" on its own line in ${CONFIG_PATH}.`);
+	const at = root.index + 1;
 	const fields = missing.map((key) => `\n\t"${key}": false,`).join("");
-	source = `${source.slice(0, brace + 1)}${fields}${source.slice(brace + 1)}`;
+	source = `${source.slice(0, at)}${fields}${source.slice(at)}`;
 	console.log(
 		`[inject-deploy-config] WORKERS_DEV=false: set ${missing.join(", ")} to false in ${CONFIG_PATH}.`,
 	);
