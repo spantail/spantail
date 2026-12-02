@@ -36,7 +36,7 @@ work and building reports.
     this plugin) and links matching agent sessions. Duration/date are parsed
     server-side — the plugin sends your raw arguments verbatim.
   - `/spantail:create-report` — compose a report; always previews before
-    saving.
+    saving, and can send it to teammates or your own inbox.
   - `/spantail:summary on|off` — per-session toggle for sending the
     session's title (plan-file title, else the generated session title) as
     the entry description.
