@@ -196,7 +196,9 @@ Access を経由しません。`WORKERS_DEV` ビルド変数でインスタン�
    - **Workers Builds:** Worker の **設定 → ビルド → ビルド変数とシークレット** に、`D1_DATABASE_ID` と
      並べてビルド変数 `WORKERS_DEV` = `false` を追加し、新しいビルドを実行します(直近のビルドを
      再試行するなど)。
-   - **手動デプロイ:** `WORKERS_DEV=false pnpm run deploy` を実行します。
+   - **手動デプロイ:** `WORKERS_DEV=false pnpm run deploy` を実行します。両キーはローカルの
+     `apps/web/wrangler.jsonc` に(D1 ID と同様に)書き込まれるため、以降そのコピーからのデプロイも
+     無効のままです。
 
 4. **確認する。** `*.workers.dev` の URL が `404` を返し、カスタムドメインでは Access のログイン画面が
    表示されることを確かめます。
@@ -207,6 +209,7 @@ Access を経由しません。`WORKERS_DEV` ビルド変数でインスタン�
 
 </Steps>
 
-元に戻すには、`WORKERS_DEV` を削除(または `true` に変更)してから再デプロイします。
+元に戻すには、ビルド変数 `WORKERS_DEV` を削除して — 手動デプロイの場合は代わりに
+`apps/web/wrangler.jsonc` から `workers_dev` と `preview_urls` の行を削除して — 再デプロイします。
 `*.workers.dev` の URL が再び有効になります。バージョン URL とプレビュー URL は、
 **設定 → ドメインとルート** で有効に戻すまで無効のままです。

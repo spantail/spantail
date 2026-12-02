@@ -196,7 +196,9 @@ instance with the `WORKERS_DEV` build variable, so nothing is committed to your 
    - **Workers Builds:** add the build variable `WORKERS_DEV` = `false` in the Worker's
      **Settings → Build → Build variables and secrets**, next to `D1_DATABASE_ID`, then trigger a
      new build (for example, retry the latest build).
-   - **Manual deploy:** run `WORKERS_DEV=false pnpm run deploy`.
+   - **Manual deploy:** run `WORKERS_DEV=false pnpm run deploy`. This writes both keys into your
+     local `apps/web/wrangler.jsonc` (like the D1 ID), so later deploys from that copy stay opted
+     out.
 
 4. **Verify.** The `*.workers.dev` URL now answers `404`, while the custom domain shows the Access
    login:
@@ -207,6 +209,7 @@ instance with the `WORKERS_DEV` build variable, so nothing is committed to your 
 
 </Steps>
 
-To undo the opt-out, remove `WORKERS_DEV` (or set it to `true`) and deploy again: the
+To undo the opt-out, remove the `WORKERS_DEV` build variable — for a manual deploy, delete the
+`workers_dev` and `preview_urls` lines from `apps/web/wrangler.jsonc` instead — and deploy again: the
 `*.workers.dev` URL comes back. Version and Preview URLs stay off until you turn them on again in
 **Settings → Domains & Routes**.
