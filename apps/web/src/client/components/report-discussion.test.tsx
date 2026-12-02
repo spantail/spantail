@@ -93,6 +93,10 @@ it("ignores plain Enter and Cmd+Enter during IME composition", async () => {
 	expect(
 		fireEvent.keyDown(box, { key: "Enter", metaKey: true, isComposing: true }),
 	).toBe(true);
+	// Safari: the IME-confirming key reports keyCode 229 after compositionend.
+	expect(
+		fireEvent.keyDown(box, { key: "Enter", metaKey: true, keyCode: 229 }),
+	).toBe(true);
 	await flush();
 	expect(addReportComment).not.toHaveBeenCalled();
 });

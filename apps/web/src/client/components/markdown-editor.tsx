@@ -63,7 +63,11 @@ export function MarkdownEditor({
 						if (
 							onSubmitShortcut &&
 							isSubmitShortcut(e) &&
-							!e.nativeEvent.isComposing
+							// Safari fires the IME-confirming keydown after
+							// compositionend, so isComposing is false; keyCode 229
+							// still marks it.
+							!e.nativeEvent.isComposing &&
+							e.keyCode !== 229
 						) {
 							e.preventDefault();
 							onSubmitShortcut();
