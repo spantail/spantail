@@ -163,10 +163,12 @@ function CommentComposer({
 	value,
 	onChange,
 	footer,
+	onSubmitShortcut,
 }: {
 	value: string;
 	onChange: (value: string) => void;
 	footer: ReactNode;
+	onSubmitShortcut?: () => void;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -180,6 +182,7 @@ function CommentComposer({
 			previewEmpty={t("discussion.composer.previewEmpty")}
 			placeholder={t("discussion.composer.placeholder")}
 			footer={footer}
+			onSubmitShortcut={onSubmitShortcut}
 		/>
 	);
 }
@@ -378,6 +381,11 @@ export function ReportDiscussion({
 		},
 	});
 
+	const canSubmit = draft.trim() !== "" && !addMutation.isPending;
+	const submit = () => {
+		if (canSubmit) addMutation.mutate(draft);
+	};
+
 	const data = discussion.data;
 	// Hidden until loaded; an unshared version (never sent) has no thread.
 	if (!data?.shared) return null;
@@ -416,16 +424,13 @@ export function ReportDiscussion({
 				<CommentComposer
 					value={draft}
 					onChange={setDraft}
+					onSubmitShortcut={submit}
 					footer={
 						<>
 							<span className="text-muted-foreground text-xs">
 								{t("discussion.composer.markdownHint")}
 							</span>
-							<Button
-								size="sm"
-								disabled={draft.trim() === "" || addMutation.isPending}
-								onClick={() => addMutation.mutate(draft)}
-							>
+							<Button size="sm" disabled={!canSubmit} onClick={submit}>
 								{t("discussion.composer.submit")}
 							</Button>
 						</>
