@@ -112,10 +112,12 @@ function injectWorkersDevOptOut() {
 		);
 	}
 
+	// JSONC, so no JSON.parse: search a comment-blanked copy (same offsets) so a
+	// key or brace inside a comment is never taken for a real one.
+	const code = blankComments(source);
 	const missing = [];
 	for (const key of ["workers_dev", "preview_urls"]) {
-		// Line-anchored so a `// "workers_dev": ...` comment is not taken as set.
-		const match = source.match(new RegExp(`^\\s*"${key}"\\s*:\\s*(\\w+)`, "m"));
+		const match = code.match(new RegExp(`"${key}"\\s*:\\s*(\\w+)`));
 		if (!match) missing.push(key);
 		else if (match[1] !== "false") {
 			fail(
@@ -130,15 +132,39 @@ function injectWorkersDevOptOut() {
 		return;
 	}
 
-	// Insert right after the root object's opening brace (JSONC, so no parse).
-	// The brace is the one alone on its own line, so a `{` inside a comment is
-	// never picked; a reformatted file without one fails loudly instead.
-	const root = /^\{[ \t]*$/m.exec(source);
-	if (!root) fail(`No root "{" on its own line in ${CONFIG_PATH}.`);
-	const at = root.index + 1;
+	// Insert right after the root object's opening brace.
+	const at = code.indexOf("{") + 1;
+	if (at === 0) fail(`No root object found in ${CONFIG_PATH}.`);
 	const fields = missing.map((key) => `\n\t"${key}": false,`).join("");
 	source = `${source.slice(0, at)}${fields}${source.slice(at)}`;
 	console.log(
 		`[inject-deploy-config] WORKERS_DEV=false: set ${missing.join(", ")} to false in ${CONFIG_PATH}.`,
 	);
+}
+
+// Replaces every `//` and `/* */` comment with spaces (newlines kept), leaving
+// strings intact, so offsets in the result match the original text.
+function blankComments(text) {
+	let out = "";
+	let i = 0;
+	while (i < text.length) {
+		const ch = text[i];
+		if (ch === '"') {
+			let j = i + 1;
+			while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+			out += text.slice(i, j + 1);
+			i = j + 1;
+		} else if (text.startsWith("//", i) || text.startsWith("/*", i)) {
+			const block = text[i + 1] === "*";
+			let end = block ? text.indexOf("*/", i + 2) : text.indexOf("\n", i);
+			if (end === -1) end = text.length;
+			else if (block) end += 2;
+			out += text.slice(i, end).replace(/[^\n]/g, " ");
+			i = end;
+		} else {
+			out += ch;
+			i++;
+		}
+	}
+	return out;
 }
