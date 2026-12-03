@@ -26,7 +26,8 @@ point at the issue. Rate-limited on the ingest path. The SDK exposes it as `logW
 the MCP server as the `log_work_github` tool.
 
 The caller must be a member of the workspace the repository is mapped to and, unless they are a
-workspace admin, a member of the mapped project. The entry is logged as the caller.
+workspace admin, a member of the mapped project. Instance admins pass both checks without joining
+the workspace. The entry is logged as the caller.
 
 **Request body**
 
@@ -79,9 +80,10 @@ GitHub API, the entry is still created with the bare `#N` description, no tags, 
 `null`, and `degraded: true`. Logging never depends on GitHub being reachable.
 
 **Agent-session linking.** `linkedAgentEntryIds` lists the caller's own agent sessions in the mapped
-workspace that were linked to the entry. Candidates are sessions from the last 30 days in the same
-repository, matched by `sessionId`, by a `github:owner/repo#N` reference, by a branch name that
-carries the issue number, or (with the App) by a branch whose pull request is or closes `#N`.
+workspace that were linked to the entry. When `sessionId` is given, that session is linked whatever
+its age or repository. Beyond it, candidates are sessions from the last 30 days in the same
+repository, matched by a `github:owner/repo#N` reference, by a branch name that carries the issue
+number, or (with the App) by a branch whose pull request is or closes `#N`.
 
 **Errors**
 
