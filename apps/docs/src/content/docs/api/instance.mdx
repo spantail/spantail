@@ -262,7 +262,7 @@ it is not an open proxy. Best-effort and cached; `latest` is `null` when the che
 | --- | --- | --- |
 | `current` | string | The version this instance runs — its release tag (e.g. `v0.5.1`), with a suffix on builds made off a tag. `unknown` when the build had no git history. |
 | `latest` | string \| null | The newest published Spantail release tag. `null` when the check could not run (outbound traffic blocked, GitHub unreachable, or an unexpected reply). |
-| `updateAvailable` | boolean | Whether `latest` is newer than `current`. Always `false` when `latest` is `null`. |
+| `updateAvailable` | boolean | Whether `latest` is newer than `current`. Only clean `vX.Y.Z` versions are compared, so it is always `false` when `latest` is `null` or `current` is an off-tag or `unknown` build. |
 
 <Tabs>
 <TabItem label="curl">
