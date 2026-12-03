@@ -38,3 +38,16 @@ prefilled from the selection (and links the created entry to those sessions),
 and <kbd>D</kbd> asks to delete them. Both stay inactive while the selection
 mixes projects or exceeds the per-entry limit, just like the corresponding
 buttons.
+
+## Formatting Markdown
+
+Text fields written in Markdown — work entry and report notes, the message sent
+with a report, and discussion comments — have a small formatting toolbar
+(bold, italic, code, link, bulleted list) that wraps the selected text in
+Markdown syntax, and a **Preview** tab that shows how it will render. While
+typing in one of them:
+
+| Key | Action |
+|---|---|
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>B</kbd> | Bold the selection (again to remove). |
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>I</kbd> | Italicize the selection (again to remove). |

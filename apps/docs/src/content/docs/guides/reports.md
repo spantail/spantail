@@ -39,7 +39,8 @@ Set:
   timezone. Opening **New report** from the Reports page starts at *instance scope*,
   with the range taken from the template's
   [default range](/admin/report-templates/) — *today* when the template sets none.
-- **Note** *(optional)* — free-form text included in the report.
+- **Note** *(optional)* — free-form
+  [Markdown](/guides/keyboard-shortcuts/#formatting-markdown) included in the report.
 
 The **name** and **note** start from the selected template — each template can
 define a Liquid name and note — and keep updating as you change the scope, range,
@@ -67,8 +68,9 @@ There are two ways to distribute a report:
   time. Filters and internal ids are stripped from the public view. Anyone who
   knows the link can open it, so treat it as a secret.
 - **Send** — pick recipients from the report's workspace(s) and send them a
-  frozen copy as a message. The snapshot is captured at send time, so later
-  membership changes don't alter what they received.
+  frozen copy as a message, with an optional Markdown message shown above the
+  report. The snapshot is captured at send time, so later membership changes
+  don't alter what they received.
 
 ![The share dialog with the passcode and expiry
 options.](../../../assets/reports/03-share.png)

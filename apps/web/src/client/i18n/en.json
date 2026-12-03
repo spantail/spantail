@@ -494,6 +494,18 @@
 			"hideHeader": "Hide header"
 		}
 	},
+	"markdownEditor": {
+		"write": "Write",
+		"preview": "Preview",
+		"previewEmpty": "Nothing to preview.",
+		"toolbar": {
+			"bold": "Bold",
+			"italic": "Italic",
+			"code": "Code",
+			"link": "Link",
+			"list": "Bulleted list"
+		}
+	},
 	"discussion": {
 		"commentsHeading_one": "{{count}} comment",
 		"commentsHeading_other": "{{count}} comments",
@@ -516,10 +528,7 @@
 			"eyes": "Eyes"
 		},
 		"composer": {
-			"write": "Write",
-			"preview": "Preview",
 			"placeholder": "Leave a comment…",
-			"previewEmpty": "Nothing to preview.",
 			"markdownHint": "Markdown supported",
 			"submit": "Comment"
 		},

@@ -175,11 +175,6 @@ function CommentComposer({
 		<MarkdownEditor
 			value={value}
 			onChange={onChange}
-			labels={{
-				write: t("discussion.composer.write"),
-				preview: t("discussion.composer.preview"),
-			}}
-			previewEmpty={t("discussion.composer.previewEmpty")}
 			placeholder={t("discussion.composer.placeholder")}
 			footer={footer}
 			onSubmitShortcut={onSubmitShortcut}

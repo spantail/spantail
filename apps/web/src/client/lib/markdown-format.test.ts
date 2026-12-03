@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+
+import {
+	applyMarkdownFormat,
+	type MarkdownFormat,
+	type TextSelection,
+} from "./markdown-format";
+
+/** Writes a selection as text with `[` `]` marking it (`|` for a caret). */
+function show({ value, start, end }: TextSelection): string {
+	return start === end
+		? `${value.slice(0, start)}|${value.slice(start)}`
+		: `${value.slice(0, start)}[${value.slice(start, end)}]${value.slice(end)}`;
+}
+
+/** Parses the notation `show` writes. */
+function parse(text: string): TextSelection {
+	const caret = text.indexOf("|");
+	if (caret !== -1) {
+		return {
+			value: text.replace("|", ""),
+			start: caret,
+			end: caret,
+		};
+	}
+	const start = text.indexOf("[");
+	const end = text.indexOf("]") - 1;
+	return { value: text.replace("[", "").replace("]", ""), start, end };
+}
+
+const apply = (text: string, format: MarkdownFormat) =>
+	show(applyMarkdownFormat(parse(text), format));
+
+describe("applyMarkdownFormat", () => {
+	it("wraps the selection in bold and italic markers", () => {
+		expect(apply("say [hi] now", "bold")).toBe("say **[hi]** now");
+		expect(apply("say [hi] now", "italic")).toBe("say _[hi]_ now");
+	});
+
+	it("inserts an empty marker pair around a caret", () => {
+		expect(apply("a |b", "bold")).toBe("a **|**b");
+	});
+
+	it("removes markers already wrapping the selection", () => {
+		expect(apply("say **[hi]** now", "bold")).toBe("say [hi] now");
+		expect(apply("a **|**b", "bold")).toBe("a |b");
+	});
+
+	it("uses inline code for one line and a fence for several", () => {
+		expect(apply("run [ls] now", "code")).toBe("run `[ls]` now");
+		expect(apply("x\n[a\nb]\ny", "code")).toBe("x\n```\n[a\nb]\n```\ny");
+		expect(apply("x [a\nb] y", "code")).toBe("x \n```\n[a\nb]\n```\n y");
+	});
+
+	it("links the selection and selects the url placeholder", () => {
+		expect(apply("see [docs] here", "link")).toBe("see [docs]([url]) here");
+		expect(apply("see | here", "link")).toBe("see [|](url) here");
+	});
+
+	it("prefixes each selected line with a bullet, and toggles it off", () => {
+		expect(apply("[a\nb]\nc", "list")).toBe("[- a\n- b]\nc");
+		expect(apply("[- a\n- b]\nc", "list")).toBe("[a\nb]\nc");
+		expect(apply("x\nit|em\ny", "list")).toBe("x\n- item|\ny");
+	});
+
+	it("leaves the next line alone when the selection ends at a line break", () => {
+		expect(apply("[a\n]b", "list")).toBe("[- a]\nb");
+	});
+
+	it("does not skip a first line that is empty", () => {
+		expect(apply("|\nb", "list")).toBe("- |\nb");
+	});
+});

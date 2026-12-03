@@ -35,7 +35,8 @@ Fill in:
 - **Project** *(optional)* — assign the entry to a project, or leave it blank to
   keep it workspace-wide. If you opened the dialog from a project page, that
   project is preselected.
-- **Note** *(optional)* — longer free-form context.
+- **Note** *(optional)* — longer free-form context, written in
+  [Markdown](/guides/keyboard-shortcuts/#formatting-markdown).
 - **Tags** *(optional)* — labels you can later filter and report on.
 
 Save to add the entry to the timeline.

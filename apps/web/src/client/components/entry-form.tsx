@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,6 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { isSubmitShortcut } from "@/lib/keyboard";
 import { invalidateWorkEntryData } from "@/lib/query";
@@ -424,11 +424,10 @@ export function EntryForm({
 			</div>
 			<div className="flex flex-col gap-2 sm:col-span-2">
 				<Label htmlFor="entry-note">{t("entries.note")}</Label>
-				<Textarea
+				<MarkdownEditor
 					id="entry-note"
-					className="field-sizing-fixed"
 					value={note}
-					onChange={(e) => setNote(e.target.value)}
+					onChange={setNote}
 					rows={4}
 				/>
 			</div>
