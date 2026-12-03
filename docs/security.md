@@ -39,6 +39,8 @@ Standing rules:
 - **Rate-limit and quota the write path.** Ingestion endpoints must not let one token
   exhaust D1 or inflate the operator's storage/cost. Today a per-credential rate limit
   (`INGEST_RATE_LIMITER`) guards every ingest route; there is no storage quota yet.
+  The GitHub App webhook is not behind this limiter; whether review ingest needs its own
+  bucket is settled by the feature that records reviews.
 - **Validate, don't just format-check.** ISO-8601 shape is not a date-range check;
   `min(0)` is not an upper bound.
 - **Schema-on-read payloads are still bounded on write.** Fields stored near-verbatim and
@@ -86,9 +88,10 @@ against the token owner's memberships.
 
 ## 2. Captured agent activity may contain sensitive content
 
-Spantail records AI-agent activity verbatim and human work as free text, so span
-descriptions, notes, and event payloads can contain **secrets, source-code fragments, or
-PII** — an agent may paste an API key into a description without anyone intending it.
+Spantail records AI-agent activity as metadata — session titles, references, and
+quantities, never conversation text or code — and human work as free text, so titles,
+notes, and work-entry descriptions can contain **secrets, source-code fragments, or PII** — an
+agent may put an API key into a session name without anyone intending it.
 Event `attributes` and entry `context` are metadata, not transcript content, but not
 innocuous either: a branch name, repository URL, or working directory can reveal internal
 project names or customer identifiers, and they fan out with everything else.
