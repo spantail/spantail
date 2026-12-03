@@ -50,6 +50,7 @@ describe("applyMarkdownFormat", () => {
 
 	it("keeps whitespace at the selection's edges outside the markers", () => {
 		expect(apply("say[ hi ]now", "bold")).toBe("say **[hi]** now");
+		expect(apply("say[ hi ]now", "code")).toBe("say `[hi]` now");
 	});
 
 	it("tells bold and italic apart by the surrounding asterisks", () => {

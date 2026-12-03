@@ -88,7 +88,8 @@ function toggleEmphasis(selection: TextSelection, n: 1 | 2): TextSelection {
 }
 
 /** Narrows the selection past leading/trailing whitespace: emphasis markers
- *  next to whitespace are not delimiters (`** x **` stays literal). */
+ *  next to whitespace are not delimiters (`** x **` stays literal), and a code
+ *  span strips the edge spaces it encloses. */
 function trimSelection(sel: TextSelection): TextSelection {
 	const text = sel.value.slice(sel.start, sel.end);
 	const trimmed = text.trim();
@@ -100,7 +101,8 @@ function trimSelection(sel: TextSelection): TextSelection {
 /** Wraps in backticks longer than any run inside the selection (padding with
  *  a space when it starts or ends with one), so the content can't close the
  *  span early; matching runs around the selection are removed instead. */
-function toggleInlineCode(sel: TextSelection): TextSelection {
+function toggleInlineCode(selection: TextSelection): TextSelection {
+	const sel = trimSelection(selection);
 	const [before, after] = runsAround(sel, "`");
 	if (before > 0 && before === after) return unwrap(sel, before);
 	// A span padded below: backticks and a space on each side of the selection.
