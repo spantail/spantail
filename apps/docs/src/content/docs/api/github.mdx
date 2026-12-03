@@ -36,7 +36,7 @@ the workspace. The entry is logged as the caller.
 | `remotes` | string[] | yes | Git remote fetch URLs, verbatim (1–10). The first that maps to a project wins. |
 | `issueNumber` | integer | yes | The issue (or pull request) number. |
 | `args` | string | yes | The raw `<duration> [date]` string, exactly as typed (≤ 200 chars). |
-| `sessionId` | string | no | The caller's current agent session id (for example, Claude Code's `session_id`). When set, that session is linked to the entry regardless of its branch. |
+| `sessionId` | string | no | The caller's current agent session id (for example, Claude Code's `session_id`; 1–200 chars). When set, that session is linked to the entry regardless of its branch. |
 
 <Tabs>
 <TabItem label="curl">

@@ -37,7 +37,7 @@ git リモートしか知らないクライアントのために、GitHub の Is
 | `remotes` | string[] | はい | git リモートの fetch URL をそのまま（1〜10）。最初に対応付くものが採用されます。 |
 | `issueNumber` | integer | はい | Issue（またはプルリクエスト）番号。 |
 | `args` | string | はい | 入力どおりの `<duration> [date]` 文字列（200 文字以下）。 |
-| `sessionId` | string | いいえ | 呼び出し元の現在のエージェントセッション id（例: Claude Code の `session_id`）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
+| `sessionId` | string | いいえ | 呼び出し元の現在のエージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
 
 <Tabs>
 <TabItem label="curl">
