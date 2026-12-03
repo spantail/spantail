@@ -65,7 +65,9 @@ Standing rules:
   Deciding the user from a claimed value would let anyone write activity as someone else.
 - **A claimed repository is not proof of membership.** The repository URL a client reports is
   just a claim, so mapping it to a workspace is always bounded by the user's live membership; a
-  session that fails the check arrives unclassified rather than in that workspace.
+  session that fails the check arrives unclassified rather than in that workspace. Like the
+  remotes the GitHub integration receives (§9), it is normalized server-side, with any userinfo
+  (`https://user:token@…`) stripped, before it is matched or stored.
 
 An ingest token is write-only — it cannot read anything — but that only governs what a leak
 exposes, not *what* the holder may write. What a leaked token allows:
@@ -118,7 +120,8 @@ and output, multi-line summaries, and source code are never ingested.
 **Unclassified sessions bring private repository facts to the server.** Sessions whose
 destination cannot be resolved are not rejected but kept as unclassified, so every session on a
 connected machine reaches the server — including ones in private or another organization's
-repositories. What arrives is the repository URL, the branch name, token counts, and the title:
+repositories. What arrives is the repository URL, the branch name, the working directory, token
+counts, and the title —
 never conversation text or code. Two controls bound this: a repository can be excluded on the
 client, so its sessions are never sent, and an unclassified session is visible only to its user
 — not even to admins — and appears in no workspace's aggregates or reports until the user

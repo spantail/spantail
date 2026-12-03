@@ -262,7 +262,8 @@ be corrected later.
 
 1. **Explicit choice wins.** A link file in the repository or a launch-time setting (such as an
    environment variable) names the workspace (and project). This is how a repository without a
-   remote, or a bot running outside any repository, names its workspace.
+   remote, or a bot running outside any repository, names its workspace. A named project must
+   belong to the named workspace.
 2. **Otherwise the repository mapping decides.** The server maps repository → project (and so
    its workspace) with [`github_repo_mappings`](#domain-github-integration) — the same, single
    mapping the GitHub integration uses. It is set once per repository for the whole team: no
@@ -338,7 +339,7 @@ defensively:
 | Key | Source (Claude Code) | Origin |
 |---|---|---|
 | `vcs.ref.head.name` | branch | OTel semconv (VCS) |
-| `vcs.repository.url.full` | repository remote URL | OTel semconv (VCS) |
+| `vcs.repository.url.full` | repository remote URL, normalized with any userinfo stripped (see [`security.md`](./security.md) §9) | OTel semconv (VCS) |
 | `process.working_directory` | working directory | OTel semconv |
 | `app.version` | agent version | same name as Claude Code's own telemetry |
 | `request.id` | request id | Spantail-specific (traceability) |
