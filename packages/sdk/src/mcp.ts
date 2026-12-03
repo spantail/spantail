@@ -6,6 +6,7 @@ import {
 	localDateSchema,
 	MAX_WORK_ENTRIES_PER_BATCH,
 	mailFolderSchema,
+	mailScopeSchema,
 	reactionEmojiSchema,
 	tagSchema,
 } from "@spantail/core";
@@ -839,9 +840,20 @@ export function registerSpantailTools(
 				"archived: true moves it to Archive; archived: false back to the " +
 				"Inbox). Omitted flags are left unchanged; pass at least one. " +
 				"Flags are the token owner's own and repeating the call is " +
-				"harmless. On a sent message they apply to the whole send.",
+				"harmless. A received message is addressed by its id; a sent " +
+				"message (scope: sent) by its batchId, and the flags apply to the " +
+				"whole send. Both come from list_messages.",
 			inputSchema: {
-				id: messageId,
+				id: z
+					.string()
+					.describe(
+						"The message's id from list_messages; for scope sent, its batchId",
+					),
+				scope: mailScopeSchema
+					.optional()
+					.describe(
+						"The message's scope from list_messages; defaults to received",
+					),
 				starred: z.boolean().optional().describe("Star or unstar"),
 				archived: z.boolean().optional().describe("Archive or unarchive"),
 				trashed: z
@@ -850,19 +862,11 @@ export function registerSpantailTools(
 					.describe("Move to or restore from Trash"),
 			},
 		},
-		({ id, starred, archived, trashed }) =>
+		({ id, scope = "received", starred, archived, trashed }) =>
 			run(async () => {
-				// Received flags key on the delivery id, sent flags on the batch
-				// id; resolve which one this message is so the caller only ever
-				// handles message ids.
-				const message = await client.getInboxMessage(id);
 				const flags = { starred, archived, trashed };
-				await client.setMailFlags({
-					scope: message.scope,
-					targetId: message.scope === "sent" ? message.batchId : id,
-					...flags,
-				});
-				return { id, ...flags };
+				await client.setMailFlags({ scope, targetId: id, ...flags });
+				return { id, scope, ...flags };
 			}),
 	);
 

@@ -452,6 +452,7 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 		).token;
 	const boToken = await tokenFor(bo, ["read", "write"]);
 	const boReadToken = await tokenFor(bo, ["read"]);
+	const boWriteToken = await tokenFor(bo, ["write"]);
 	const outsiderToken = await tokenFor(outsider, ["read", "write"]);
 	const boId = (
 		(await (await apiGet("/api/v1/me", bo)).json()) as {
@@ -564,7 +565,11 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 	);
 	expect(comment.body).toBe("Thanks, looks good");
 	await data(boToken, "set_message_read", { id: item.id, read: true });
-	await data(boToken, "set_message_flags", { id: item.id, archived: true });
+	// Flagging needs only the write scope (no read-scoped lookup first).
+	await data(boWriteToken, "set_message_flags", {
+		id: item.id,
+		archived: true,
+	});
 
 	expect(await data(boToken, "list_messages", {})).toEqual([]);
 	const archived = await data<Array<{ id: string; readAt: string | null }>>(

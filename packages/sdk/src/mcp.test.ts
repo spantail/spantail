@@ -624,7 +624,7 @@ it("routes the message tools to the api client", async () => {
 	expect(unknownFolder.isError).toBe(true);
 });
 
-it("resolves set_message_flags to the received or sent flag target", async () => {
+it("routes set_message_flags to the received or sent flag target", async () => {
 	const { stub, calls } = makeStub();
 	const client = await connect(stub);
 
@@ -645,18 +645,18 @@ it("resolves set_message_flags to the received or sent flag target", async () =>
 		],
 	});
 
-	// A sent message's flags key on its batch id.
-	(stub as unknown as Record<string, unknown>).getInboxMessage = () =>
-		Promise.resolve({ id: "d9", scope: "sent", batchId: "b9" });
+	// A sent message is addressed by its batch id. No read call is made, so
+	// a write-only token can flag.
 	await client.callTool({
 		name: "set_message_flags",
-		arguments: { id: "d9", starred: true },
+		arguments: { id: "b9", scope: "sent", starred: true },
 	});
 	expect(calls.at(-1)?.args[0]).toMatchObject({
 		scope: "sent",
 		targetId: "b9",
 		starred: true,
 	});
+	expect(calls.some((call) => call.method === "getInboxMessage")).toBe(false);
 });
 
 it("routes the discussion tools to the api client", async () => {
