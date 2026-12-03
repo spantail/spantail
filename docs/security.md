@@ -11,7 +11,12 @@ resource) and [`data-model.md`](./data-model.md) (the entities and how they rela
 architecture invariants in [`conventions.md`](./conventions.md) come first. Where a rule
 already lives in one of those, this doc summarizes and links rather than restating it.
 
-Enforcement is server-side. The REST API at `/api/v1` and the MCP endpoint are the gate
+> **On the `v2` branch**, the parts about agent activity — ingest tokens, the OTLP endpoint,
+> titles, and unclassified sessions — describe the V2 design
+> ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
+> by one.
+
+Enforcement is server-side. The REST API (`/api/v1`, and `/api/v2` alongside it in V2) and the MCP endpoint are the gate
 for every client — the Web SPA, CLI, and MCP are all clients of that API, so **never trust
 the client**. The public `/share/:token` page is itself a server-rendered surface in
 `apps/web`, not an API client. Route handlers in `apps/web/src/server` enforce the
@@ -21,9 +26,10 @@ validation and domain logic that lives in `packages/core` / `packages/db`.
 ## 1. Ingested data is untrusted input
 
 The accuracy of the captured data **is the product**, and the write path is the primary
-attack surface: agents and the CLI ingest through long-lived, write-only Agent Access
-Tokens (AATs) that live on developer machines and CI, so token leakage is a realistic
-threat. Treat every ingested field as hostile.
+attack surface: agents ingest through long-lived, write-only **ingest tokens** that live on
+developer machines, CI, and shared servers, so token leakage is a realistic threat. Treat
+every ingested field as hostile — on every ingest path: the REST ingest API, the **OTLP
+endpoint**, and the GitHub App webhook (§9).
 
 Standing rules:
 
@@ -33,6 +39,8 @@ Standing rules:
 - **Rate-limit and quota the write path.** Ingestion endpoints must not let one token
   exhaust D1 or inflate the operator's storage/cost. Today a per-credential rate limit
   (`INGEST_RATE_LIMITER`) guards every ingest route; there is no storage quota yet.
+  The GitHub App webhook is not behind this limiter; whether review ingest needs its own
+  bucket is settled by the feature that records reviews.
 - **Validate, don't just format-check.** ISO-8601 shape is not a date-range check;
   `min(0)` is not an upper bound.
 - **Schema-on-read payloads are still bounded on write.** Fields stored near-verbatim and
@@ -45,23 +53,48 @@ Standing rules:
 - **Bound the request, not just its fields.** Ingest routes cap the body size and answer 413
   above it, so no per-field cap has to hold the line alone.
 
-A token is write-only ingest, scoped to its owner's workspace membership, re-checked live
-at ingest time — but that only governs *where* it may write, not *what* it may write. The
-bounds above are what protect the data itself.
+- **The OTLP endpoint is the same untrusted input.** OpenTelemetry payloads get the same
+  authentication, body cap, field bounds, and rate limit as any other ingest route, and the
+  server maps agent-specific attribute names to Spantail's vocabulary instead of storing
+  payloads as they arrive. Conversation content that reaches it (an agent configured to export
+  prompts or tool output) is **dropped, never stored** (§2).
+- **Claimed values never decide who.** The account id or email an agent reports, a claimed bot
+  name, and a claimed workspace never decide which user a session belongs to: that comes from
+  the ingest path alone — the user of a user ingest token, or no user for a workspace ingest
+  token or the webhook. A reported account only records which AI provider account was used.
+  Deciding the user from a claimed value would let anyone write activity as someone else.
+- **A claimed repository is not proof of membership.** The repository URL a client reports is
+  just a claim, so mapping it to a workspace is always bounded by the user's live membership; a
+  session that fails the check arrives unclassified rather than in that workspace. Like the
+  remotes the GitHub integration receives (§9), it is normalized server-side to the repository's
+  host and path — dropping userinfo (`https://user:token@…`), query, and fragment, any of which
+  can carry a credential — before it is matched or stored.
+
+An ingest token is write-only — it cannot read anything — but that only governs what a leak
+exposes, not *what* the holder may write. What a leaked token allows:
+
+- A **user ingest token**: writing agent activity as that user, into workspaces they are a member
+  of or as their unclassified sessions.
+- A **workspace ingest token**: writing activity without a user into that one workspace. It
+  cannot read anything, and a workspace admin revokes it.
+
+The bounds above are what protect the data itself.
 
 The same stance applies on the client: the Claude Code plugin reads per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
-input. Those files may therefore only supply `workspaceId` and `projectId` — never
-`apiUrl` or tokens, which would let a committed config redirect telemetry (agent token
-included) to an attacker's server. The hooks enforce the allowlist in
+input. Such a link file is an explicit destination that overrides the server's repository
+mapping, so it may only supply `workspaceId` and `projectId` — never `apiUrl` or tokens,
+which would let a committed config redirect telemetry (ingest token included) to an
+attacker's server. The hooks enforce the allowlist in
 `plugins/claude-code/hooks/lib/config.sh`, and the server still validates the ids
 against the token owner's memberships.
 
 ## 2. Captured agent activity may contain sensitive content
 
-Spantail records AI-agent activity verbatim and human work as free text, so span
-descriptions, notes, and event payloads can contain **secrets, source-code fragments, or
-PII** — an agent may paste an API key into a description without anyone intending it.
+Spantail records AI-agent activity as metadata — session titles, references, and
+quantities, never conversation text or code — and human work as free text, so titles,
+notes, and work-entry descriptions can contain **secrets, source-code fragments, or PII** — an
+agent may put an API key into a session name without anyone intending it.
 Event `attributes` and entry `context` are metadata, not transcript content, but not
 innocuous either: a branch name, repository URL, or working directory can reveal internal
 project names or customer identifiers, and they fan out with everything else.
@@ -76,6 +109,24 @@ secret-bearing along that entire path:
   may be shared.
 - Any redaction / secret-detection belongs at the client (CLI/MCP) or at ingest, not after
   the data has already fanned out.
+
+**Session titles are recorded by default** (see
+[`data-model.md`](./data-model.md#quantities-title-and-references)). Without one, a session on
+a timeline or in a report is just quantities and a branch name. The trade-off: a title can
+contain confidential details or personal data, and it can reach a shared report or a public
+share link without the user noticing. The user can turn titles off, and a title is visible
+only to whoever can see its session. The rest of the line holds: conversation text, tool input
+and output, multi-line summaries, and source code are never ingested.
+
+**Unclassified sessions bring private repository facts to the server.** Sessions whose
+destination cannot be resolved are not rejected but kept as unclassified, so every session on a
+connected machine reaches the server — including ones in private or another organization's
+repositories. What arrives is the repository URL, the branch name, the working directory, token
+counts, and the title —
+never conversation text or code. Two controls bound this: a repository can be excluded on the
+client, so its sessions are never sent, and an unclassified session is visible only to its user
+— not even to admins — and appears in no workspace's aggregates or reports until the user
+assigns it.
 
 ## 3. Report templates and rendered output are untrusted
 
@@ -166,13 +217,14 @@ invariants:
 
 ## 7. Tokens and accounts
 
-- Personal Access Tokens and Agent Access Tokens are **hashed at rest**, scoped (AAT is
-  write-only ingest), expirable, and revocable. A **share token is stored in plaintext** on
+- Personal Access Tokens and ingest tokens are **hashed at rest**, scoped (ingest tokens are
+  write-only), expirable, and revocable. A **share token is stored in plaintext** on
   purpose: a leaked database already exposes the rendered Markdown the token would unlock, so
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
-- A **disabled account is locked out at every auth path** — session, PAT, AAT, and MCP —
+- A **disabled account is locked out at every auth path** — session, PAT, user ingest token,
+  and MCP —
   not just on next login.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
   delivery is deferred so response timing does not reveal whether an account exists), and
@@ -219,7 +271,10 @@ on mismatch. JSON is parsed last, never before the HMAC passes. Everything in
 a verified payload is still *GitHub-mediated user input*:
 command parsing is strictly deterministic (`packages/core/src/github/command.ts` — no
 inference over comment text), and reply templates never echo attacker-controlled input
-beyond bounded, validated fragments.
+beyond bounded, validated fragments. The webhook is also an ingest path for agent activity: a
+pull-request review by a bot account becomes an agent session without a user, placed only
+through the repository mapping — a review in a repository missing from the mapping is not
+recorded, so an unrelated installation cannot write into a workspace.
 
 **App credentials live in D1, encrypted at rest.** The Manifest conversion delivers the
 App's private key, webhook secret, and OAuth client secret at runtime, so they cannot be
@@ -236,7 +291,7 @@ go only to commenters whose `author_association` is OWNER/MEMBER/COLLABORATOR; e
 else gets no reaction at all. Bot comments (including the App's own replies) never
 trigger commands. The redirect flows (manifest setup, connect) are CSRF-bound by a
 signed, purpose-scoped, expiring state that must match both the `state` query param and
-an HttpOnly cookie. Client-sent git remote URLs may embed credentials
+an HttpOnly cookie. On the log-work path, client-sent git remote URLs may embed credentials
 (`https://user:token@…`): they are normalized server-side (userinfo stripped) and never
 persisted — only the matched `owner/repo` full name is stored.
 
