@@ -15,8 +15,8 @@ For the entities this model governs — what they are and how they relate — se
 > draft; open points are listed under [Open points (V2)](#open-points-v2). Items marked *derived*
 > follow from agreed rules but are not yet confirmed on their own.
 
-Business logic lives in `packages/core`/`packages/db`; the REST API at `/api/v1` is the
-only enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
+Business logic lives in `packages/core`/`packages/db`; the REST API (`/api/v1`, and
+`/api/v2` alongside it in V2) is the only enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
 intentionally exposes only a usability-driven subset of what the API allows — **the API and
 MCP are not constrained by the UI and follow this spec directly.**
 

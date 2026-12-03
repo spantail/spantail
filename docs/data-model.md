@@ -330,8 +330,10 @@ names without hard-coding their enums. The correspondence:
 | `usage.cacheCreationTokens` / `cacheReadTokens` | the cache-write / cache-read input-token attributes | Same values; only the containment semantics differ (see above) |
 | `usage.outputTokens` | `gen_ai.usage.output_tokens` | |
 
-Recommended event `attributes` keys (stored verbatim and read defensively — the server validates
-bounds, not names):
+Event `attributes` keys. The server keeps only metadata keys it knows and drops every other
+attribute — including content-bearing ones (prompts, tool input and output) that an exporter may
+send — so nothing outside the list below is stored. Kept values are bounded on write and read
+defensively:
 
 | Key | Source (Claude Code) | Origin |
 |---|---|---|

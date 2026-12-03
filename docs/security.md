@@ -16,7 +16,7 @@ already lives in one of those, this doc summarizes and links rather than restati
 > ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
 > by one.
 
-Enforcement is server-side. The REST API at `/api/v1` and the MCP endpoint are the gate
+Enforcement is server-side. The REST API (`/api/v1`, and `/api/v2` alongside it in V2) and the MCP endpoint are the gate
 for every client — the Web SPA, CLI, and MCP are all clients of that API, so **never trust
 the client**. The public `/share/:token` page is itself a server-rendered surface in
 `apps/web`, not an API client. Route handlers in `apps/web/src/server` enforce the
