@@ -565,6 +565,9 @@ To be decided when implementing:
   else's change never exposes a user's unclassified sessions.
 - Whether resolving a destination also checks project access, not only workspace membership
   (V1 ingest checks project access). Until settled, the agreed rule is workspace membership only.
+- What happens when the resolved destination is an archived workspace. An archived workspace
+  rejects every write (see [`permissions.md`](./permissions.md#principles)), while a session
+  with a user is never rejected.
 - Who may edit the repository mapping. Today instance admins and workspace admins edit it and
   members read it (see [`permissions.md`](./permissions.md)).
 - Workspace ingest token details: issued per workspace or per bot, and how a session that claims
