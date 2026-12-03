@@ -572,6 +572,10 @@ To be decided when implementing:
 - What happens when the resolved destination is an archived workspace. An archived workspace
   rejects every write (see [`permissions.md`](./permissions.md#principles)), while a session
   with a user is never rejected.
+- The idempotency key of each ingest source (OTLP, hooks, transcript re-read, webhook
+  redelivery), so that retries and backfills never duplicate sessions or double-count tokens and
+  agent time. V1 keys on (agent, session id) and (agent, source id), and V2 has no registered
+  agent.
 - Who may edit the repository mapping. Today instance admins and workspace admins edit it and
   members read it (see [`permissions.md`](./permissions.md)).
 - Workspace ingest token details: issued per workspace or per bot, and how a session that claims
