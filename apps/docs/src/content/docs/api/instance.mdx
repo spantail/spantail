@@ -1,6 +1,6 @@
 ---
 title: Instance settings
-description: Read and manage instance-wide settings — email delivery, AI agent activity, and social login.
+description: Read and manage instance-wide settings — email delivery, AI agent activity, realtime updates, and social login — and check the running version.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -245,6 +245,8 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/oauth" \
 
 ## Version
 
+The version this instance runs, and whether a newer Spantail release is out.
+
 ### Version standing
 
 `GET /api/v1/instance/version` <Badge text="auth required" variant="note" />
@@ -253,6 +255,14 @@ Any signed-in member (not just admins). Returns the instance's running version a
 newer upstream release exists — the data behind the System page's update notice. The running
 version is not secret; auth is required only because this performs an outbound update check, so
 it is not an open proxy. Best-effort and cached; `latest` is `null` when the check fails.
+
+**Response**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `current` | string | The version this instance runs. A release build reports its tag (e.g. `v0.5.1`); any other build reports a non-release value — the tag plus a suffix (`v0.5.1-7-gfe9cc5b`), a bare commit SHA when no tag is reachable, or `unknown` when the build had no git history. |
+| `latest` | string \| null | The newest published Spantail release tag. `null` when the check could not run (outbound traffic blocked, GitHub unreachable, or an unexpected reply). |
+| `updateAvailable` | boolean | Whether `latest` is newer than `current`. Only clean `vX.Y.Z` versions are compared, so it is always `false` when `latest` is `null` or `current` is a non-release value. |
 
 <Tabs>
 <TabItem label="curl">
@@ -271,3 +281,9 @@ curl "https://<your-instance>/api/v1/instance/version" \
 ```
 </TabItem>
 </Tabs>
+
+When the check cannot run, the endpoint still answers `200`:
+
+```json
+{ "current": "v0.5.1", "latest": null, "updateAvailable": false }
+```

@@ -1,6 +1,6 @@
 ---
 title: インスタンス設定
-description: インスタンス全体の設定（メール配信、AI エージェント活動、ソーシャルログイン）の読み取りと管理。
+description: インスタンス全体の設定（メール配信、AI エージェント活動、リアルタイム更新、ソーシャルログイン）の読み取りと管理、および稼働バージョンの確認。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -245,6 +245,8 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/oauth" \
 
 ## バージョン
 
+このインスタンスが稼働しているバージョンと、より新しい Spantail のリリースが出ているかどうか。
+
 ### バージョンの状態
 
 `GET /api/v1/instance/version` <Badge text="要認証" variant="note" />
@@ -254,6 +256,14 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/oauth" \
 データです。稼働バージョンは秘密ではありません。認証が必要なのは、この処理が外部への更新
 チェックを行うため、オープンなプロキシにしないためです。ベストエフォートでキャッシュされ、
 チェックに失敗すると `latest` は `null` になります。
+
+**レスポンス**
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `current` | string | このインスタンスが稼働しているバージョン。リリースビルドではそのタグ（例: `v0.5.1`）。それ以外のビルドでは非リリースの値で、タグに接尾辞が付いたもの（`v0.5.1-7-gfe9cc5b`）、到達できるタグがないときはコミット SHA、ビルド時に git 履歴がなかったときは `unknown`。 |
+| `latest` | string \| null | 公開済みの最新の Spantail リリースタグ。チェックを実行できなかった場合（外部通信の遮断、GitHub に到達できない、想定外の応答）は `null`。 |
+| `updateAvailable` | boolean | `latest` が `current` より新しいかどうか。比較するのは `vX.Y.Z` 形式のバージョン同士だけなので、`latest` が `null` のとき、または `current` が非リリースの値のときは常に `false`。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -272,3 +282,9 @@ curl "https://<your-instance>/api/v1/instance/version" \
 ```
 </TabItem>
 </Tabs>
+
+チェックを実行できなかった場合も、エンドポイントは `200` を返します:
+
+```json
+{ "current": "v0.5.1", "latest": null, "updateAvailable": false }
+```
