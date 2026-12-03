@@ -198,8 +198,9 @@ Notes:
   read or delete.
 - **Unclassified sessions are visible only to their user** — not to workspace admins or instance
   admins, and they count in no workspace's aggregates or reports. Only the user assigns one to a
-  workspace and project, only to a workspace they are a member of, and only with a project of
-  that workspace; from then on it follows that workspace's permissions. Its title is visible only to the user too.
+  workspace (and optionally a project), only to a workspace they are a member of, and only with a
+  project of that workspace; from then on it follows that workspace's permissions. Its title is
+  visible only to the user too.
 - **A session is never placed in a workspace its user is not a member of**, whatever the
   repository mapping says (see [`data-model.md`](./data-model.md#destination-workspace-and-project)).
 - **Share links are creator-owned.** A share references an immutable content version and is
