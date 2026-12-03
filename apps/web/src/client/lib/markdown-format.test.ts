@@ -17,15 +17,14 @@ function show({ value, start, end }: TextSelection): string {
 function parse(text: string): TextSelection {
 	const caret = text.indexOf("|");
 	if (caret !== -1) {
-		return {
-			value: text.replace("|", ""),
-			start: caret,
-			end: caret,
-		};
+		const value = text.slice(0, caret) + text.slice(caret + 1);
+		return { value, start: caret, end: caret };
 	}
-	const start = text.indexOf("[");
-	const end = text.indexOf("]") - 1;
-	return { value: text.replace("[", "").replace("]", ""), start, end };
+	const open = text.indexOf("[");
+	const close = text.indexOf("]");
+	const value =
+		text.slice(0, open) + text.slice(open + 1, close) + text.slice(close + 1);
+	return { value, start: open, end: close - 1 };
 }
 
 const apply = (text: string, format: MarkdownFormat) =>
