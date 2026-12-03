@@ -48,6 +48,10 @@ describe("applyMarkdownFormat", () => {
 		expect(apply("*[hi]*", "italic")).toBe("[hi]");
 	});
 
+	it("keeps whitespace at the selection's edges outside the markers", () => {
+		expect(apply("say[ hi ]now", "bold")).toBe("say **[hi]** now");
+	});
+
 	it("tells bold and italic apart by the surrounding asterisks", () => {
 		expect(apply("**[hi]**", "italic")).toBe("***[hi]***");
 		expect(apply("*[hi]*", "bold")).toBe("***[hi]***");
@@ -66,6 +70,7 @@ describe("applyMarkdownFormat", () => {
 	it("picks code delimiters longer than any backtick run in the selection", () => {
 		expect(apply("[a`b]", "code")).toBe("``[a`b]``");
 		expect(apply("[`a]", "code")).toBe("`` [`a] ``");
+		expect(apply("`` [`a] ``", "code")).toBe("[`a]");
 		expect(apply("[```\nx\n```]", "code")).toBe("````\n[```\nx\n```]\n````");
 	});
 

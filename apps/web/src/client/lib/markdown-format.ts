@@ -80,10 +80,21 @@ function unwrap(
  * also emphasize inside a word. The surrounding asterisk runs tell the two
  * apart, so `***x***` (both) toggles either one off independently.
  */
-function toggleEmphasis(sel: TextSelection, n: 1 | 2): TextSelection {
+function toggleEmphasis(selection: TextSelection, n: 1 | 2): TextSelection {
+	const sel = trimSelection(selection);
 	const depth = Math.min(...runsAround(sel, "*"));
 	const applied = n === 2 ? depth >= 2 : depth % 2 === 1;
 	return applied ? unwrap(sel, n) : wrap(sel, "*".repeat(n));
+}
+
+/** Narrows the selection past leading/trailing whitespace: emphasis markers
+ *  next to whitespace are not delimiters (`** x **` stays literal). */
+function trimSelection(sel: TextSelection): TextSelection {
+	const text = sel.value.slice(sel.start, sel.end);
+	const trimmed = text.trim();
+	if (trimmed === "") return sel;
+	const start = sel.start + text.indexOf(trimmed);
+	return { ...sel, start, end: start + trimmed.length };
 }
 
 /** Wraps in backticks longer than any run inside the selection (padding with
@@ -92,10 +103,15 @@ function toggleEmphasis(sel: TextSelection, n: 1 | 2): TextSelection {
 function toggleInlineCode(sel: TextSelection): TextSelection {
 	const [before, after] = runsAround(sel, "`");
 	if (before > 0 && before === after) return unwrap(sel, before);
+	// A span padded below: backticks and a space on each side of the selection.
+	const { value, start, end } = sel;
+	if (value[start - 1] === " " && value[end] === " ") {
+		const [b, a] = runsAround({ value, start: start - 1, end: end + 1 }, "`");
+		if (b > 0 && b === a) return unwrap(sel, b + 1);
+	}
 	const text = sel.value.slice(sel.start, sel.end);
 	const ticks = "`".repeat(longestBacktickRun(text) + 1);
 	const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
-	const { value, start, end } = sel;
 	return {
 		value: `${value.slice(0, start)}${ticks}${pad}${text}${pad}${ticks}${value.slice(end)}`,
 		start: start + ticks.length + pad.length,
