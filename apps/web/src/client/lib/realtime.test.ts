@@ -124,7 +124,7 @@ describe("connectRealtime", () => {
 		expect(onReconnect).not.toHaveBeenCalled();
 	});
 
-	it("does not connect while the tab is hidden", () => {
+	it("does not connect while the tab is hidden, and refetches on the deferred first open", () => {
 		stop();
 		FakeSocket.all = [];
 		visibility = "hidden";
@@ -132,6 +132,16 @@ describe("connectRealtime", () => {
 		expect(FakeSocket.all).toHaveLength(0);
 		setVisibility("visible");
 		expect(FakeSocket.all).toHaveLength(1);
+		// Signals published while it was hidden were missed: refetch on this first open.
+		latest().open();
+		expect(onReconnect).toHaveBeenCalledTimes(1);
+	});
+
+	it("refetches when the socket started at mount never opened and a retry does", () => {
+		latest().drop();
+		vi.advanceTimersByTime(1_000);
+		latest().open();
+		expect(onReconnect).toHaveBeenCalledTimes(1);
 	});
 
 	it("closes 60 s after the tab is hidden and reconnects with a refetch when visible again", () => {

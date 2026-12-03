@@ -84,7 +84,10 @@ const ACTIVITY_EVENTS = [
 type RealtimeConnectionOptions = {
 	/** One signal frame as received (a JSON-encoded RealtimeEvent). */
 	onEvent: (data: string) => void;
-	/** The socket opened again after an earlier open: signals may have been missed. */
+	/**
+	 * A socket opened that was not the one started at mount: signals may have
+	 * been missed while there was none (a disconnect, or a mount in a hidden tab).
+	 */
 	onReconnect: () => void;
 };
 
@@ -105,7 +108,9 @@ export function connectRealtime({
 }: RealtimeConnectionOptions): () => void {
 	const url = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/v1/realtime`;
 	let socket: WebSocket | null = null;
-	let openedBefore = false;
+	// The socket started together with the page's initial queries, if the tab was
+	// visible at mount. Only its open may skip the catch-up refetch.
+	let mountSocket: WebSocket | null = null;
 	let attempt = 0;
 	let idle = false;
 	let lastInput = Date.now();
@@ -138,8 +143,7 @@ export function connectRealtime({
 			attempt = 0;
 			heartbeat = setInterval(ping, HEARTBEAT_MS);
 			// Subscribed first, then refetch: nothing published from here on is lost.
-			if (openedBefore) onReconnect();
-			openedBefore = true;
+			if (ws !== mountSocket) onReconnect();
 		};
 		ws.onmessage = (e) => {
 			if (e.data === "pong") {
@@ -227,6 +231,7 @@ export function connectRealtime({
 	}
 	armIdleTimer();
 	connect();
+	mountSocket = socket;
 
 	return () => {
 		document.removeEventListener("visibilitychange", onVisibilityChange);
