@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * A lightweight cache-invalidation signal pushed to clients over SSE. It names
+ * A lightweight cache-invalidation signal pushed to clients over a WebSocket. It names
  * what changed (and where) — never the changed data itself. Clients re-fetch the
  * affected queries through the typed API, so authorization and shaping stay on
  * the existing REST path and the realtime hub holds no business logic.

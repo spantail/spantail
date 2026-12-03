@@ -613,7 +613,7 @@ export class SpantailClient {
 		return this.request("PATCH", "/instance/agents", { body: input });
 	}
 
-	/** Whether the instance has realtime SSE updates enabled (gates the stream). */
+	/** Whether the instance has realtime updates enabled (gates the WebSocket). */
 	getRealtimeEnabled(): Promise<RealtimeEnabled> {
 		return this.request("GET", "/instance/realtime-enabled");
 	}
