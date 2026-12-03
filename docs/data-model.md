@@ -258,7 +258,8 @@ integration. Claude Code in the cloud is an [open point](#open-points-v2).
 
 The destination is decided **on the server**. The client only reports facts — which repository
 the agent ran in (remote URL, branch) — and the session keeps those facts, so a destination can
-be corrected later.
+be corrected later. The steps below apply to sessions with a user; sessions without one follow
+the rules after the list.
 
 1. **Explicit choice wins.** A link file in the repository or a launch-time setting (such as an
    environment variable) names the workspace (and project). This is how a repository without a
@@ -282,8 +283,9 @@ are never sent.
 
 Sessions **without a user** are never unclassified — there is nobody to show them to:
 
-- From a workspace ingest token: the session goes to the token's workspace, with a project when
-  the mapping provides one (*derived*).
+- From a workspace ingest token: the session always belongs to the token's workspace — never
+  another one, whatever workspace the client claims — with a project when the mapping provides
+  one (*derived*).
 - From the GitHub App webhook: the destination comes from the mapping, and a review in a
   repository missing from the mapping is **not recorded** — the one exception to "never reject".
 
@@ -339,7 +341,7 @@ defensively:
 | Key | Source (Claude Code) | Origin |
 |---|---|---|
 | `vcs.ref.head.name` | branch | OTel semconv (VCS) |
-| `vcs.repository.url.full` | repository remote URL, normalized with any userinfo stripped (see [`security.md`](./security.md) §1) | OTel semconv (VCS) |
+| `vcs.repository.url.full` | repository remote URL, normalized to host and path (see [`security.md`](./security.md) §1) | OTel semconv (VCS) |
 | `process.working_directory` | working directory | OTel semconv |
 | `app.version` | agent version | same name as Claude Code's own telemetry |
 | `request.id` | request id | Spantail-specific (traceability) |
@@ -353,7 +355,7 @@ V2 carries V1 agent sessions over; nothing is discarded except what V2 no longer
 
 - Each V1 session keeps its quantities, timestamps, workspace, project, references, and user; its
   agent becomes Claude Code, its bot none, and its AI provider account unknown. Its repository
-  references are normalized like newly reported ones, with any userinfo stripped.
+  references are normalized like newly reported ones.
 - Agent time stays empty on migrated sessions: V1 active time includes human time, so it is not
   copied into agent time.
 - `costUsd` is dropped.

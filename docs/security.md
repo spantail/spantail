@@ -66,8 +66,9 @@ Standing rules:
 - **A claimed repository is not proof of membership.** The repository URL a client reports is
   just a claim, so mapping it to a workspace is always bounded by the user's live membership; a
   session that fails the check arrives unclassified rather than in that workspace. Like the
-  remotes the GitHub integration receives (§9), it is normalized server-side, with any userinfo
-  (`https://user:token@…`) stripped, before it is matched or stored.
+  remotes the GitHub integration receives (§9), it is normalized server-side to the repository's
+  host and path — dropping userinfo (`https://user:token@…`), query, and fragment, any of which
+  can carry a credential — before it is matched or stored.
 
 An ingest token is write-only — it cannot read anything — but that only governs what a leak
 exposes, not *what* the holder may write. What a leaked token allows:
