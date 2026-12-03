@@ -22,8 +22,11 @@ are redirects and a webhook endpoint driven by GitHub and the SPA, not called di
 Logs a work entry against a GitHub issue for a client that only knows its git remotes. The
 server normalizes the remotes, resolves the repo→project mapping, parses the duration/date in the
 caller's timezone, enriches with the issue title and labels, and links recent agent sessions that
-point at the issue. Rate-limited on the ingest path. Returns `404` with a help message when no
-remote is a mapped `github.com` repo.
+point at the issue. Rate-limited on the ingest path. The SDK exposes it as `logWorkFromGithub`, and
+the MCP server as the `log_work_github` tool.
+
+The caller must be a member of the workspace the repository is mapped to and, unless they are a
+workspace admin, a member of the mapped project. The entry is logged as the caller.
 
 **Request body**
 
@@ -32,6 +35,7 @@ remote is a mapped `github.com` repo.
 | `remotes` | string[] | yes | Git remote fetch URLs, verbatim (1–10). The first that maps to a project wins. |
 | `issueNumber` | integer | yes | The issue (or pull request) number. |
 | `args` | string | yes | The raw `<duration> [date]` string, exactly as typed (≤ 200 chars). |
+| `sessionId` | string | no | The caller's current agent session id (for example, Claude Code's `session_id`). When set, that session is linked to the entry regardless of its branch. |
 
 <Tabs>
 <TabItem label="curl">
@@ -65,9 +69,28 @@ curl -X POST "https://<your-instance>/api/v1/github/log-work" \
 </TabItem>
 </Tabs>
 
-Returns `201 Created`. `degraded` is `true` when the App was unreachable and the entry carries
-only the bare issue reference (no title or labels). `entry` is a full
-[work entry](/api/work-entries/#the-work-entry-object).
+Returns `201 Created`. `entry` is a full [work entry](/api/work-entries/#the-work-entry-object):
+its `description` is `<issue title> (#N)`, its `tags` are the issue's labels (those that are valid
+tags, at most 20), and its `note` carries the issue URL and the titles of the linked agent sessions.
+
+**Issue enrichment.** The title and labels are fetched through the instance's GitHub App. Enrichment
+is best-effort: with no App configured, no installation covering the repository, or a failing
+GitHub API, the entry is still created with the bare `#N` description, no tags, `issue.title` set to
+`null`, and `degraded: true`. Logging never depends on GitHub being reachable.
+
+**Agent-session linking.** `linkedAgentEntryIds` lists the caller's own agent sessions in the mapped
+workspace that were linked to the entry. Candidates are sessions from the last 30 days in the same
+repository, matched by `sessionId`, by a `github:owner/repo#N` reference, by a branch name that
+carries the issue number, or (with the App) by a branch whose pull request is or closes `#N`.
+
+**Errors**
+
+| Status | When |
+| --- | --- |
+| `400 bad_request` | No remote is a `github.com` repository, or `args` does not parse (the message explains the expected `<duration> [date]` form). |
+| `403 forbidden` | The caller is not a member of the mapped project. |
+| `404 not_found` | No remote is mapped to a project (the message names the repository and links the settings page where an admin can map it), or the caller is not a member of the mapped workspace. |
+| `429 rate_limited` | The ingest rate limit was exceeded. |
 
 ## Repository mappings
 
@@ -197,14 +220,27 @@ credentials encrypted. There is nothing to copy or paste.
 
 `DELETE /api/v1/instance/github/app` <Badge text="scope: admin" variant="danger" />
 
-Instance admin. Removes the App configuration. Mappings survive, so `#N` log-work keeps working
+Instance admin. Removes the App configuration and its recorded installations. Mappings survive, so `#N` log-work keeps working
 in the degraded, link-only form. Returns `204 No Content`.
 
 ### List an installation's repositories
 
 `GET /api/v1/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
 
-Instance admin. Read live from GitHub — the repositories a given installation can reach.
+Instance admin. Read live from GitHub — the repositories a given installation can reach, each
+with whether it is already mapped to a project.
+
+```json
+{
+  "repos": [
+    { "repoId": 42, "fullName": "acme/website", "private": true, "mapped": true },
+    { "repoId": 43, "fullName": "acme/docs", "private": false, "mapped": false }
+  ]
+}
+```
+
+Returns `400` for a non-numeric installation id, and `404` when no App is configured or the
+installation is unknown.
 
 ## Account connection
 
