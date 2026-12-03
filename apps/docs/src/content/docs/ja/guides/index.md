@@ -53,7 +53,7 @@ Spantail がアプリとこのドキュメントで使う言葉です。
 - [プロジェクトとタイムライン](/ja/guides/projects-timeline/) — プロジェクトと
   作業タイムラインの閲覧。
 - [レポートとメッセージ](/ja/guides/reports/) — レポートの作成・送信・共有・議論。
-- [エージェント活動を記録する](/ja/guides/capturing-agents/) — エージェントの接続と
+- [エージェント活動を記録する](/ja/guides/capturing-agents/) — エージェントの登録と
   セッションの閲覧。
 
 **アカウント** — 自分だけの設定:

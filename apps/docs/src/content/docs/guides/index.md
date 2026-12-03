@@ -55,7 +55,7 @@ happens.
 - [Projects & timeline](/guides/projects-timeline/) — browse projects and your
   work timeline.
 - [Reports & messages](/guides/reports/) — create, send, share, and discuss reports.
-- [Capturing agent activity](/guides/capturing-agents/) — connect agents and
+- [Capturing agent activity](/guides/capturing-agents/) — register agents and
   read their sessions.
 
 **Your account** — settings that are yours alone:
