@@ -33,7 +33,9 @@ const apply = (text: string, format: MarkdownFormat) =>
 describe("applyMarkdownFormat", () => {
 	it("wraps the selection in bold and italic markers", () => {
 		expect(apply("say [hi] now", "bold")).toBe("say **[hi]** now");
-		expect(apply("say [hi] now", "italic")).toBe("say _[hi]_ now");
+		expect(apply("say [hi] now", "italic")).toBe("say *[hi]* now");
+		// Asterisks emphasize inside a word, where underscores would not.
+		expect(apply("h[ell]o", "italic")).toBe("h*[ell]*o");
 	});
 
 	it("inserts an empty marker pair around a caret", () => {
@@ -43,6 +45,14 @@ describe("applyMarkdownFormat", () => {
 	it("removes markers already wrapping the selection", () => {
 		expect(apply("say **[hi]** now", "bold")).toBe("say [hi] now");
 		expect(apply("a **|**b", "bold")).toBe("a |b");
+		expect(apply("*[hi]*", "italic")).toBe("[hi]");
+	});
+
+	it("tells bold and italic apart by the surrounding asterisks", () => {
+		expect(apply("**[hi]**", "italic")).toBe("***[hi]***");
+		expect(apply("*[hi]*", "bold")).toBe("***[hi]***");
+		expect(apply("***[hi]***", "italic")).toBe("**[hi]**");
+		expect(apply("***[hi]***", "bold")).toBe("*[hi]*");
 	});
 
 	it("uses inline code for one line and a fence for several", () => {
@@ -50,6 +60,13 @@ describe("applyMarkdownFormat", () => {
 		expect(apply("x\n[a\nb]\ny", "code")).toBe("x\n```\n[a\nb]\n```\ny");
 		expect(apply("x [a\nb] y", "code")).toBe("x \n```\n[a\nb]\n```\n y");
 		expect(apply("[a\nb\n]c", "code")).toBe("```\n[a\nb\n]```\nc");
+		expect(apply("run `[ls]` now", "code")).toBe("run [ls] now");
+	});
+
+	it("picks code delimiters longer than any backtick run in the selection", () => {
+		expect(apply("[a`b]", "code")).toBe("``[a`b]``");
+		expect(apply("[`a]", "code")).toBe("`` [`a] ``");
+		expect(apply("[```\nx\n```]", "code")).toBe("````\n[```\nx\n```]\n````");
 	});
 
 	it("links the selection and selects the url placeholder", () => {

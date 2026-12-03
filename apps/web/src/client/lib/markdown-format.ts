@@ -8,12 +8,10 @@ export interface TextSelection {
 	end: number;
 }
 
-const WRAP_MARKERS = { bold: "**", italic: "_", code: "`" } as const;
-
 /**
  * Applies a markdown formatting action to the selected text and returns the new
- * text and the selection to restore. Inline markers toggle: applying one to a
- * selection already wrapped in it removes the markers.
+ * text and the selection to restore. Bold, italic, and inline code toggle:
+ * applying one to a selection already wrapped in it removes the markers.
  */
 export function applyMarkdownFormat(
 	sel: TextSelection,
@@ -21,12 +19,13 @@ export function applyMarkdownFormat(
 ): TextSelection {
 	switch (format) {
 		case "bold":
+			return toggleEmphasis(sel, 2);
 		case "italic":
-			return toggleWrap(sel, WRAP_MARKERS[format]);
+			return toggleEmphasis(sel, 1);
 		case "code":
 			return sel.value.slice(sel.start, sel.end).includes("\n")
 				? fenceBlock(sel)
-				: toggleWrap(sel, WRAP_MARKERS.code);
+				: toggleInlineCode(sel);
 		case "link":
 			return insertLink(sel);
 		case "list":
@@ -34,39 +33,86 @@ export function applyMarkdownFormat(
 	}
 }
 
-function toggleWrap(
+/** Lengths of the runs of `char` immediately before and after the selection. */
+function runsAround(
+	{ value, start, end }: TextSelection,
+	char: string,
+): [number, number] {
+	let before = 0;
+	while (value[start - before - 1] === char) before++;
+	let after = 0;
+	while (value[end + after] === char) after++;
+	return [before, after];
+}
+
+/** Length of the longest run of backticks in `text`. */
+function longestBacktickRun(text: string): number {
+	return Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+}
+
+function wrap(
 	{ value, start, end }: TextSelection,
 	marker: string,
 ): TextSelection {
-	const n = marker.length;
-	if (
-		value.slice(start - n, start) === marker &&
-		value.slice(end, end + n) === marker
-	) {
-		return {
-			value:
-				value.slice(0, start - n) +
-				value.slice(start, end) +
-				value.slice(end + n),
-			start: start - n,
-			end: end - n,
-		};
-	}
 	return {
 		value: `${value.slice(0, start)}${marker}${value.slice(start, end)}${marker}${value.slice(end)}`,
-		start: start + n,
-		end: end + n,
+		start: start + marker.length,
+		end: end + marker.length,
 	};
 }
 
-/** Wraps a multi-line selection in a fenced code block on lines of its own. */
+function unwrap(
+	{ value, start, end }: TextSelection,
+	n: number,
+): TextSelection {
+	return {
+		value:
+			value.slice(0, start - n) +
+			value.slice(start, end) +
+			value.slice(end + n),
+		start: start - n,
+		end: end - n,
+	};
+}
+
+/**
+ * Bold (`**`, n = 2) or italic (`*`, n = 1). Asterisks, unlike underscores,
+ * also emphasize inside a word. The surrounding asterisk runs tell the two
+ * apart, so `***x***` (both) toggles either one off independently.
+ */
+function toggleEmphasis(sel: TextSelection, n: 1 | 2): TextSelection {
+	const depth = Math.min(...runsAround(sel, "*"));
+	const applied = n === 2 ? depth >= 2 : depth % 2 === 1;
+	return applied ? unwrap(sel, n) : wrap(sel, "*".repeat(n));
+}
+
+/** Wraps in backticks longer than any run inside the selection (padding with
+ *  a space when it starts or ends with one), so the content can't close the
+ *  span early; matching runs around the selection are removed instead. */
+function toggleInlineCode(sel: TextSelection): TextSelection {
+	const [before, after] = runsAround(sel, "`");
+	if (before > 0 && before === after) return unwrap(sel, before);
+	const text = sel.value.slice(sel.start, sel.end);
+	const ticks = "`".repeat(longestBacktickRun(text) + 1);
+	const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+	const { value, start, end } = sel;
+	return {
+		value: `${value.slice(0, start)}${ticks}${pad}${text}${pad}${ticks}${value.slice(end)}`,
+		start: start + ticks.length + pad.length,
+		end: end + ticks.length + pad.length,
+	};
+}
+
+/** Wraps a multi-line selection in a fenced code block on lines of its own,
+ *  with a fence longer than any backtick run inside it. */
 function fenceBlock({ value, start, end }: TextSelection): TextSelection {
+	const body = value.slice(start, end);
+	const fence = "`".repeat(Math.max(3, longestBacktickRun(body) + 1));
 	const before = start === 0 || value[start - 1] === "\n" ? "" : "\n";
 	const after = end === value.length || value[end] === "\n" ? "" : "\n";
-	const open = `${before}\`\`\`\n`;
-	const body = value.slice(start, end);
+	const open = `${before}${fence}\n`;
 	// A selection of whole lines already ends in the closing fence's newline.
-	const close = `${body.endsWith("\n") ? "" : "\n"}\`\`\``;
+	const close = `${body.endsWith("\n") ? "" : "\n"}${fence}`;
 	return {
 		value: `${value.slice(0, start)}${open}${body}${close}${after}${value.slice(end)}`,
 		start: start + open.length,

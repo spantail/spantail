@@ -42,7 +42,7 @@ it("applies bold and italic with Cmd/Ctrl+B and Cmd/Ctrl+I", () => {
 	fireEvent.keyDown(box, { key: "b", metaKey: true });
 	expect(box.value).toBe("**hi**");
 	fireEvent.keyDown(box, { key: "i", ctrlKey: true });
-	expect(box.value).toBe("**_hi_**");
+	expect(box.value).toBe("***hi***");
 });
 
 it("skips a format that would exceed maxLength", () => {
