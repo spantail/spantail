@@ -26,7 +26,7 @@ These are the words Spantail uses, in the app and throughout this documentation.
 | **Connect** | Signing in to Spantail once on a machine, so that the agents on it send their activity. Connecting creates no agent record. |
 | **Agent session** | One run of an agent, captured automatically and shown on the timeline alongside human work. It belongs to a workspace (or is unclassified) and has a user, a bot, or both. **Agent activity** is the collective term. |
 | **Bot** | A named worker that takes jobs and runs agents — for example an Orca bot, a CI job, or a code-review bot on GitHub. A bot belongs to a workspace and is created automatically the first time it reports. A bot that acts for one user is a personal bot; one that acts for no particular user is a team bot. |
-| **AI provider account** | The subscription seat or API key an agent runs on. It belongs to you, is recorded on each agent session, and is added automatically the first time it is seen. |
+| **AI provider account** | The subscription seat or API key an agent runs on. It belongs to you, is recorded on an agent session whenever the agent reports it, and is added automatically the first time it is seen. |
 | **Ingest token** | A write-only credential that sends agent activity to Spantail. A **user ingest token** is yours and is created when you connect a machine. A **workspace ingest token** is issued by a workspace admin for bots and belongs to no person. |
 | **Unclassified** | The state of an agent session whose workspace could not be determined. Only you can see an unclassified session, and it stays until you assign it to a workspace (and, optionally, a project). |
 | **Report** | A snapshot built from a template, filters, and a date range — readable, shareable, and discussable. |
