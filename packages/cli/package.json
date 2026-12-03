@@ -1,6 +1,6 @@
 {
 	"name": "spantail",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Command-line client for Spantail, the open-source work logging and reporting platform: log work, list entries, run reports, and serve a stdio MCP server.",
 	"license": "MIT",
 	"type": "module",
