@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,6 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { isSubmitShortcut } from "@/lib/keyboard";
 import { invalidateWorkEntryData } from "@/lib/query";
@@ -160,6 +160,8 @@ export function EntryForm({
 		initial?.description ?? prefill?.description ?? "",
 	);
 	const [note, setNote] = useState(initial?.note ?? prefill?.note ?? "");
+	// Bumped per kept-open entry to remount the note editor (back on Write).
+	const [noteEditorKey, setNoteEditorKey] = useState(0);
 	const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
 	// Held in state (not read from the prefill at submit) so the keep-entering
 	// reset can drop them: a second entry logged from the kept-open form must
@@ -264,6 +266,7 @@ export function EntryForm({
 				setTags("");
 				setDescription("");
 				setNote("");
+				setNoteEditorKey((k) => k + 1);
 				setAgentEntryIds([]);
 				setError(null);
 				// Land the cursor on description so the next entry starts there.
@@ -424,11 +427,11 @@ export function EntryForm({
 			</div>
 			<div className="flex flex-col gap-2 sm:col-span-2">
 				<Label htmlFor="entry-note">{t("entries.note")}</Label>
-				<Textarea
+				<MarkdownEditor
+					key={noteEditorKey}
 					id="entry-note"
-					className="field-sizing-fixed"
 					value={note}
-					onChange={(e) => setNote(e.target.value)}
+					onChange={setNote}
 					rows={4}
 				/>
 			</div>

@@ -489,6 +489,18 @@
 			"hideHeader": "ヘッダを非表示"
 		}
 	},
+	"markdownEditor": {
+		"write": "入力",
+		"preview": "プレビュー",
+		"previewEmpty": "プレビューする内容がありません。",
+		"toolbar": {
+			"bold": "太字",
+			"italic": "斜体",
+			"code": "コード",
+			"link": "リンク",
+			"list": "箇条書き"
+		}
+	},
 	"discussion": {
 		"commentsHeading_one": "コメント {{count}} 件",
 		"commentsHeading_other": "コメント {{count}} 件",
@@ -511,10 +523,7 @@
 			"eyes": "注目"
 		},
 		"composer": {
-			"write": "入力",
-			"preview": "プレビュー",
 			"placeholder": "コメントを入力…",
-			"previewEmpty": "プレビューする内容がありません。",
 			"markdownHint": "Markdown 対応",
 			"submit": "コメント"
 		},

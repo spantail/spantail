@@ -4,6 +4,7 @@ import { CheckIcon, SearchIcon, SendIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,7 +18,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { invalidateReportDiscussion } from "@/lib/query";
 import { cn } from "@/lib/utils";
@@ -201,12 +201,12 @@ export function SendReportDialog({
 					</label>
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="send-message">{t("reports.send.message")}</Label>
-						<Textarea
+						<MarkdownEditor
 							id="send-message"
 							value={message}
 							maxLength={1000}
 							rows={3}
-							onChange={(e) => setMessage(e.target.value)}
+							onChange={setMessage}
 							placeholder={t("reports.send.messagePlaceholder")}
 						/>
 						<p className="text-muted-foreground text-xs">

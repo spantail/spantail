@@ -149,11 +149,11 @@ function ReadingPane() {
 						</div>
 					</header>
 
-					{/* the human note, quoted */}
+					{/* the human note, quoted; authored in the markdown editor */}
 					{data.message && (
-						<p className="border-border text-foreground/80 border-l-2 pl-4 text-[15px] leading-relaxed">
-							{data.message}
-						</p>
+						<div className="border-border text-foreground/80 border-l-2 pl-4 text-[15px] leading-relaxed">
+							<MarkdownView markdown={data.message} />
+						</div>
 					)}
 
 					{/* the report itself, framed as an attachment */}

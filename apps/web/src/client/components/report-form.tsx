@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DateRangePicker } from "@/components/date-range-picker";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { MarkdownView } from "@/components/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,7 +39,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { isSubmitShortcut } from "@/lib/keyboard";
@@ -479,12 +479,11 @@ export function ReportForm({
 
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="report-note">{t("reports.note")}</Label>
-							<Textarea
+							<MarkdownEditor
 								id="report-note"
-								className="field-sizing-fixed"
 								value={note}
-								onChange={(e) => {
-									setNote(e.target.value);
+								onChange={(next) => {
+									setNote(next);
 									setNoteEdited(true);
 								}}
 								rows={4}
