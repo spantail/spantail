@@ -2,13 +2,14 @@
 # from its Conventional Commits title prefix, so release.yml can categorize
 # release notes without anyone labeling PRs by hand.
 #
-# pull_request_target (not pull_request) so the token can write labels on PRs
-# from forks. That is safe here because the job never checks out or runs PR
-# code — it only reads the PR title and calls the labels API.
+# Runs on pull_request, not pull_request_target: GitHub blocks
+# pull_request_target by default on public repositories without an Actions
+# event policy. Fork PRs and Dependabot-triggered runs get a read-only token
+# that cannot write labels, so the job skips them; label those by hand.
 name: PR labels
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions:
@@ -17,6 +18,9 @@ permissions:
 
 jobs:
   sync-type-label:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
