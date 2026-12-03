@@ -224,27 +224,23 @@ export async function listReportReactions(
 		.where(eq(reportReactions.reportContentId, reportContentId));
 }
 
+interface ReactionTarget {
+	reportContentId: string;
+	commentId: string | null;
+	userId: string;
+	emoji: string;
+}
+
 /**
- * Toggles one emoji for a user on a target (the version's body when commentId
- * is null, else a comment). Returns true if it was added, false if it was
- * removed.
- *
- * Delete-then-insert (rather than select-then-write) keeps it tolerant of
- * concurrent requests: two tabs adding the same emoji both delete nothing and
- * both insert, but the second insert hits the partial unique index and is
- * ignored via onConflictDoNothing instead of surfacing a 500.
+ * Removes one user's emoji from a target (the version's body when commentId is
+ * null, else a comment). Returns true if a reaction was removed, false if there
+ * was none — removing an absent reaction is a no-op, not an error.
  */
-export async function toggleReportReaction(
+export async function removeReportReaction(
 	db: Database,
-	values: {
-		reportContentId: string;
-		commentId: string | null;
-		userId: string;
-		userName: string;
-		emoji: string;
-	},
+	target: ReactionTarget,
 ): Promise<boolean> {
-	const { reportContentId, commentId, userId, userName, emoji } = values;
+	const { reportContentId, commentId, userId, emoji } = target;
 	const removed = await db
 		.delete(reportReactions)
 		.where(
@@ -258,18 +254,37 @@ export async function toggleReportReaction(
 			),
 		)
 		.returning({ id: reportReactions.id });
-	if (removed.length > 0) return false;
+	return removed.length > 0;
+}
 
+/**
+ * Adds one user's emoji to a target. Idempotent: an existing reaction hits the
+ * partial unique index and is ignored via onConflictDoNothing, so a repeated or
+ * concurrent add never duplicates it nor surfaces a 500.
+ */
+export async function addReportReaction(
+	db: Database,
+	target: ReactionTarget & { userName: string },
+): Promise<void> {
 	await db
 		.insert(reportReactions)
-		.values({
-			id: crypto.randomUUID(),
-			reportContentId,
-			commentId,
-			userId,
-			userName,
-			emoji,
-		})
+		.values({ id: crypto.randomUUID(), ...target })
 		.onConflictDoNothing();
+}
+
+/**
+ * Toggles one emoji for a user on a target. Returns true if it was added,
+ * false if it was removed.
+ *
+ * Delete-then-insert (rather than select-then-write) keeps it tolerant of
+ * concurrent requests: two tabs adding the same emoji both delete nothing and
+ * both insert, but the second insert is ignored by addReportReaction.
+ */
+export async function toggleReportReaction(
+	db: Database,
+	values: ReactionTarget & { userName: string },
+): Promise<boolean> {
+	if (await removeReportReaction(db, values)) return false;
+	await addReportReaction(db, values);
 	return true;
 }

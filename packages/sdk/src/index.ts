@@ -843,6 +843,23 @@ export class SpantailClient {
 		);
 	}
 
+	/**
+	 * Sets the caller's emoji on the version's body to an explicit state —
+	 * added when `reacted` is true, removed when false. Unlike
+	 * toggleReportReaction, repeating it is a no-op. Returns the body's reaction
+	 * summary.
+	 */
+	setReportReaction(
+		reportContentId: string,
+		emoji: ReactionEmoji,
+		reacted: boolean,
+	): Promise<ReactionSummary[]> {
+		return this.request(
+			reacted ? "PUT" : "DELETE",
+			`/report-contents/${reportContentId}/reactions/${encodeURIComponent(emoji)}`,
+		);
+	}
+
 	addReportComment(reportContentId: string, body: string): Promise<Comment> {
 		return this.request(
 			"POST",
@@ -885,6 +902,20 @@ export class SpantailClient {
 			"PUT",
 			`/report-contents/${reportContentId}/comments/${commentId}/reactions`,
 			{ body: { emoji } },
+		);
+	}
+
+	/** Sets the caller's emoji on a comment to an explicit state (see
+	 * setReportReaction); returns that comment's reaction summary. */
+	setReportCommentReaction(
+		reportContentId: string,
+		commentId: string,
+		emoji: ReactionEmoji,
+		reacted: boolean,
+	): Promise<ReactionSummary[]> {
+		return this.request(
+			reacted ? "PUT" : "DELETE",
+			`/report-contents/${reportContentId}/comments/${commentId}/reactions/${encodeURIComponent(emoji)}`,
 		);
 	}
 

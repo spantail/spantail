@@ -211,6 +211,70 @@ it("toggles body and comment reactions idempotently", async () => {
 	]);
 });
 
+it("sets body and comment reactions to an explicit state", async () => {
+	const { owner, member, report, contentId, memberId } = await setup();
+	const put = (path: string, cookie: string) =>
+		apiJson("PUT", path, undefined, cookie);
+	const del = (path: string, cookie: string) =>
+		apiJson("DELETE", path, undefined, cookie);
+	const body = `/api/v1/report-contents/${contentId}/reactions/${encodeURIComponent("+1")}`;
+
+	// Like the toggle, writes wait until the version has been shared.
+	expect((await put(body, owner)).status).toBe(400);
+	await send(report, owner, memberId);
+
+	// Adding twice keeps one reaction (a repeat is a no-op, not a toggle).
+	for (let i = 0; i < 2; i++) {
+		const res = await put(body, owner);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual([
+			{ emoji: "+1", count: 1, reactedByMe: true, userNames: ["Owner"] },
+		]);
+	}
+	// Removing twice is also a no-op the second time.
+	for (let i = 0; i < 2; i++) {
+		const res = await del(body, owner);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual([]);
+	}
+
+	// Comment-level: same semantics, scoped to the comment.
+	const comment = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/report-contents/${contentId}/comments`,
+			{ body: "nice" },
+			member,
+		)
+	).json()) as { id: string };
+	const onComment = `/api/v1/report-contents/${contentId}/comments/${comment.id}/reactions/heart`;
+	await put(onComment, owner);
+	await put(onComment, owner);
+	const view = await getDiscussion(contentId, member);
+	expect(view.reactions).toHaveLength(0);
+	expect(view.comments[0]?.reactions).toEqual([
+		{ emoji: "heart", count: 1, reactedByMe: false, userNames: ["Owner"] },
+	]);
+	expect(await (await del(onComment, owner)).json()).toEqual([]);
+
+	// Unknown emoji, foreign comments, and non-participants are rejected.
+	expect(
+		(await put(`/api/v1/report-contents/${contentId}/reactions/smile`, owner))
+			.status,
+	).toBe(400);
+	expect(
+		(
+			await put(
+				`/api/v1/report-contents/${contentId}/comments/nonexistent/reactions/eyes`,
+				owner,
+			)
+		).status,
+	).toBe(404);
+	const outsider = await signUpUser("Other", "other@example.com");
+	expect((await put(body, outsider)).status).toBe(404);
+	expect((await del(body, outsider)).status).toBe(404);
+});
+
 it("scopes comment edit and delete to the author", async () => {
 	const { owner, member, report, contentId, memberId } = await setup();
 	await send(report, owner, memberId);

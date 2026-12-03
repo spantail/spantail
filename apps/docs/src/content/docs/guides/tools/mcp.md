@@ -4,14 +4,17 @@ description: Remote /mcp and stdio MCP servers for AI clients.
 ---
 
 Spantail speaks the **Model Context Protocol (MCP)**, so AI clients can log and
-manage work entries, search, read agent activity, and create, read, and send
-reports against your instance through their own tools. MCP is a client of the same
-REST API, so it respects the same permissions as your token.
+manage work entries, search, read agent activity, create, read, and send
+reports, and work through your messages and their discussions against your
+instance through their own tools. MCP is a client of the same REST API, so it
+respects the same permissions as your token: read tools need a token with the
+`read` scope, and tools that change anything need the `write` scope.
 
-The tool set is deliberately smaller than the [CLI](/guides/tools/cli/):
-share links, comments, and the inbox stay human-initiated. Sending a report is
-the exception, so an agent can deliver a report it created — to teammates or to
-your own inbox — the same way **Send** works in the web app.
+The tool set is deliberately smaller than the [CLI](/guides/tools/cli/): share
+links stay human-initiated. An agent can deliver a report it created — to
+teammates or to your own inbox — the same way **Send** works in the web app, and
+triage the messages you receive: react to and comment on each report, then mark
+it read or archive it.
 
 ## Two ways to connect
 
@@ -67,6 +70,16 @@ token as a Bearer credential instead.
 | `list_report_recipients` | List who a report can be sent to (members of its workspaces, minus you), to resolve names to user ids. |
 | `send_report` | Send a report to teammates and/or your own inbox, with an optional message. Delivers the report's current version, which later updates don't change. Owner only; needs a token with the `write` scope. |
 | `list_report_sends` | List a report's send history (recipients, message, how many opened it). |
+| `list_messages` | List your messages in a folder (`inbox` by default, or `starred`, `sent`, `archive`, `trash`). |
+| `get_message` | Open a message: its sender, the delivered report's Markdown, and the `reportContentId` its discussion is keyed by. Does not mark it read. |
+| `set_message_read` | Mark a received message read or unread. |
+| `set_message_flags` | Star, archive, or trash a message (or undo it). |
+| `get_report_discussion` | Read a sent report's discussion: reactions on the body and the comments with their reactions. |
+| `add_report_comment` | Comment on a sent report (participants only: its owner and that version's recipients). |
+| `update_report_comment` | Edit a comment you wrote. |
+| `delete_report_comment` | Delete a comment you wrote. |
+| `add_report_reaction` | Add your reaction (e.g. `+1`) to a report's body or one of its comments. Adding one that is already there keeps it. |
+| `remove_report_reaction` | Remove your reaction from a report's body or a comment. Removing one that is not there does nothing. |
 | `list_agents` | List your AI agents in a workspace (to resolve agent ids). |
 | `get_agent_stats` | Aggregated AI-agent activity for a date window (totals, by date, by agent). |
 | `list_agent_entries` | List AI-agent session entries with duration, token usage, and context. |

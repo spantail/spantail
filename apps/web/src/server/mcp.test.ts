@@ -161,13 +161,19 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 	});
 	const tools = await rpcResult<{ tools: Array<{ name: string }> }>(toolsRes);
 	expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
+		"add_report_comment",
+		"add_report_reaction",
 		"create_report",
 		"delete_entry",
+		"delete_report_comment",
 		"get_agent_stats",
+		"get_message",
 		"get_report",
+		"get_report_discussion",
 		"list_agent_entries",
 		"list_agents",
 		"list_entries",
+		"list_messages",
 		"list_projects",
 		"list_report_recipients",
 		"list_report_sends",
@@ -178,10 +184,14 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 		"log_work_batch",
 		"log_work_github",
 		"preview_report",
+		"remove_report_reaction",
 		"search",
 		"send_report",
+		"set_message_flags",
+		"set_message_read",
 		"update_entry",
 		"update_report",
+		"update_report_comment",
 	]);
 	// The file-reading import tool is stdio-only and must not exist remotely.
 	expect(tools.tools.map((tool) => tool.name)).not.toContain(
@@ -422,4 +432,215 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 			recipientCount: 1,
 		},
 	]);
+});
+
+it("triages received reports over mcp: react, comment, and archive", async () => {
+	const { cookie, ws } = await setup();
+	const bo = await signUpUser("Bo", "bo@example.com");
+	const outsider = await signUpUser("Out", "out@example.com");
+	await apiJson(
+		"POST",
+		`/api/v1/workspaces/${ws.id}/members`,
+		{ email: "bo@example.com" },
+		cookie,
+	);
+	const tokenFor = async (c: string, scopes: string[]) =>
+		(
+			(await (
+				await apiJson("POST", "/api/v1/tokens", { name: "mcp", scopes }, c)
+			).json()) as { token: string }
+		).token;
+	const boToken = await tokenFor(bo, ["read", "write"]);
+	const boReadToken = await tokenFor(bo, ["read"]);
+	const boWriteToken = await tokenFor(bo, ["write"]);
+	const outsiderToken = await tokenFor(outsider, ["read", "write"]);
+	const boId = (
+		(await (await apiGet("/api/v1/me", bo)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	const report = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/reports",
+			{
+				name: "Admin daily",
+				templateId: await defaultTemplateId(cookie),
+				filters: { workspaceIds: [ws.id], dateRange: "today" },
+			},
+			cookie,
+		)
+	).json()) as { id: string };
+	await apiJson(
+		"POST",
+		`/api/v1/reports/${report.id}/send`,
+		{ recipientUserIds: [boId] },
+		cookie,
+	);
+
+	let rpcId = 100;
+	const callTool = async (tok: string, name: string, args: unknown) => {
+		const result = await rpcResult<{
+			content: Array<{ type: string; text: string }>;
+			isError?: boolean;
+		}>(
+			await rpc(tok, {
+				jsonrpc: "2.0",
+				id: rpcId++,
+				method: "tools/call",
+				params: { name, arguments: args },
+			}),
+		);
+		const text = result.content[0]?.text ?? "";
+		return { isError: result.isError === true, text };
+	};
+	const data = async <T>(tok: string, name: string, args: unknown) => {
+		const result = await callTool(tok, name, args);
+		expect(result.isError, result.text).toBe(false);
+		return JSON.parse(result.text) as T;
+	};
+
+	// List the inbox and open the message, as an agent would.
+	const inbox = await data<
+		Array<{ id: string; reportName: string; reportContentId: string }>
+	>(boToken, "list_messages", {});
+	expect(inbox.map((m) => m.reportName)).toEqual(["Admin daily"]);
+	const [item] = inbox;
+	if (!item) throw new Error("missing message");
+	const opened = await data<{ senderName: string; renderedMarkdown: string }>(
+		boToken,
+		"get_message",
+		{ id: item.id },
+	);
+	expect(opened.senderName).toBe("Admin");
+	expect(opened.renderedMarkdown.length).toBeGreaterThan(0);
+	const contentId = item.reportContentId;
+
+	// A read-only token reads but cannot write.
+	expect(
+		(
+			await callTool(boReadToken, "get_report_discussion", {
+				reportContentId: contentId,
+			})
+		).isError,
+	).toBe(false);
+	for (const [name, args] of [
+		["add_report_reaction", { reportContentId: contentId, emoji: "+1" }],
+		["remove_report_reaction", { reportContentId: contentId, emoji: "+1" }],
+		["add_report_comment", { reportContentId: contentId, body: "hi" }],
+		["set_message_read", { id: item.id, read: true }],
+		["set_message_flags", { id: item.id, archived: true }],
+	] as const) {
+		const denied = await callTool(boReadToken, name, args);
+		expect(denied.isError, name).toBe(true);
+		expect(denied.text, name).toContain("insufficient_scope");
+	}
+
+	// A non-participant can neither read nor write the discussion.
+	for (const name of ["get_report_discussion", "add_report_reaction"]) {
+		const hidden = await callTool(outsiderToken, name, {
+			reportContentId: contentId,
+			emoji: "+1",
+		});
+		expect(hidden.isError, name).toBe(true);
+		expect(hidden.text, name).toContain("API error 404");
+	}
+
+	// Adding the same reaction twice keeps it (no toggle back).
+	for (let i = 0; i < 2; i++) {
+		expect(
+			await data(boToken, "add_report_reaction", {
+				reportContentId: contentId,
+				emoji: "+1",
+			}),
+		).toEqual([
+			{ emoji: "+1", count: 1, reactedByMe: true, userNames: ["Bo"] },
+		]);
+	}
+
+	const comment = await data<{ id: string; body: string }>(
+		boToken,
+		"add_report_comment",
+		{ reportContentId: contentId, body: "Thanks, looks good" },
+	);
+	expect(comment.body).toBe("Thanks, looks good");
+	await data(boToken, "set_message_read", { id: item.id, read: true });
+	// Flagging needs only the write scope (no read-scoped lookup first).
+	await data(boWriteToken, "set_message_flags", {
+		id: item.id,
+		archived: true,
+	});
+
+	expect(await data(boToken, "list_messages", {})).toEqual([]);
+	const archived = await data<Array<{ id: string; readAt: string | null }>>(
+		boToken,
+		"list_messages",
+		{ folder: "archive" },
+	);
+	expect(archived.map((m) => m.id)).toEqual([item.id]);
+	expect(archived[0]?.readAt).not.toBeNull();
+
+	// The sender sees the reaction and comment, and reacts to the comment.
+	const adminToken = await tokenFor(cookie, ["read", "write"]);
+	await data(adminToken, "add_report_reaction", {
+		reportContentId: contentId,
+		commentId: comment.id,
+		emoji: "heart",
+	});
+	const discussion = await data<{
+		reactions: Array<{ emoji: string; count: number }>;
+		comments: Array<{
+			id: string;
+			body: string;
+			editable: boolean;
+			reactions: Array<{ emoji: string; count: number }>;
+		}>;
+	}>(adminToken, "get_report_discussion", { reportContentId: contentId });
+	expect(discussion.reactions).toMatchObject([{ emoji: "+1", count: 1 }]);
+	expect(discussion.comments).toMatchObject([
+		{
+			body: "Thanks, looks good",
+			editable: false,
+			reactions: [{ emoji: "heart", count: 1 }],
+		},
+	]);
+
+	// Only the author edits or deletes; removals are idempotent.
+	const notAuthor = await callTool(adminToken, "update_report_comment", {
+		reportContentId: contentId,
+		commentId: comment.id,
+		body: "hijacked",
+	});
+	expect(notAuthor.isError).toBe(true);
+	expect(
+		await data(boToken, "update_report_comment", {
+			reportContentId: contentId,
+			commentId: comment.id,
+			body: "Edited",
+		}),
+	).toMatchObject({ body: "Edited" });
+	for (let i = 0; i < 2; i++) {
+		expect(
+			await data(adminToken, "remove_report_reaction", {
+				reportContentId: contentId,
+				commentId: comment.id,
+				emoji: "heart",
+			}),
+		).toEqual([]);
+	}
+	expect(
+		await data(boToken, "delete_report_comment", {
+			reportContentId: contentId,
+			commentId: comment.id,
+		}),
+	).toEqual({ deleted: comment.id });
+	await data(boToken, "remove_report_reaction", {
+		reportContentId: contentId,
+		emoji: "+1",
+	});
+	expect(
+		await data(boToken, "get_report_discussion", {
+			reportContentId: contentId,
+		}),
+	).toMatchObject({ shared: true, reactions: [], comments: [] });
 });
