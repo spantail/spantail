@@ -276,7 +276,7 @@ the rules after the list.
    from the mapping, a repository mapped to a workspace the user is not a member of, and a
    session outside any repository all arrive as **unclassified**: visible only to their user,
    counted in no workspace's aggregates or reports, and kept until the user assigns a workspace
-   and project — at which point the session becomes that workspace's activity.
+   (and optionally a project) — at which point the session becomes that workspace's activity.
 
 Repositories a user does not want recorded at all can be excluded on the client; their sessions
 are never sent.
