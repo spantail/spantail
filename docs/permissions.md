@@ -8,6 +8,13 @@ they are not mistaken for divergence.
 For the entities this model governs — what they are and how they relate — see
 [`data-model.md`](./data-model.md).
 
+> **On the `v2` branch**, the rules for agent activity — ingest tokens, bots, AI provider
+> accounts, unclassified sessions, and sessions without a user — describe the V2 design
+> ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
+> by one. Beyond the rules stated here, V2 keeps the V1 access model for agent activity as a
+> draft; open points are listed under [Open points (V2)](#open-points-v2). Items marked *derived*
+> follow from agreed rules but are not yet confirmed on their own.
+
 Business logic lives in `packages/core`/`packages/db`; the REST API at `/api/v1` is the
 only enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
 intentionally exposes only a usability-driven subset of what the API allows — **the API and
@@ -24,7 +31,8 @@ MCP are not constrained by the UI and follow this spec directly.**
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
-| Agent (AAT) | an Agent Access Token (`requireAgentAuth`) | A non-human principal: an AI agent that **ingests** its own activity (agent entries/events) on behalf of its owner. Write-only ingest; every payload names its target workspace (there is no default binding), checked against the owner's live membership. |
+| User ingest token | a user's ingest token, created when they connect a machine | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session is unclassified. It reads nothing. |
+| Workspace ingest token | a token issued by a workspace admin | Write-only **ingest** of agent activity for bots, belonging to no person: every session it carries has no user and belongs to the token's workspace. It reads nothing, and it is not used for sessions a person starts (*derived*). |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
 "Workspace admin" in this document means **owner or admin** unless stated otherwise.
@@ -47,7 +55,8 @@ full. Every resource belongs to exactly one scope:
 - **Instance** — one per deployment (users, invitations, instance settings, report templates).
 - **Workspace** — owned by a workspace (settings, members, projects, unassigned work entries).
 - **Project** — owned by a project within a workspace (project-assigned work/agent entries).
-- **User** — owned by a single user, managed self-service (reports, inbox, API tokens, agents, account).
+- **User** — owned by a single user, managed self-service (reports, inbox, API tokens, user
+  ingest tokens, AI provider accounts, unclassified agent sessions, account).
 - **Report** — attached to a report's immutable content versions (shares, comments, reactions);
   each resource references the exact version it was created against.
 
@@ -117,11 +126,16 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Projects: contained resources — work/agent entries (project) | R | R* | – | **–** | R | – |
 | Work entries — project-assigned (project) | R | R* | – | **–** | R | RW (own) |
 | Work entries — unassigned, `projectId = null` (workspace) | R | R | – | R | R | RW (own) |
-| Agent entries / events (project / workspace) | R | R* | – | per project | per project | R + delete (own); write via AAT |
+| Agent sessions / events — with a user (project / workspace) | R | R* | – | per project | per project | R + delete (own); write via user ingest token |
+| Agent sessions — without a user (project / workspace) | R | R | – | per project | per project | – (no user); write via workspace ingest token or the GitHub App webhook |
+| Agent sessions — unclassified (user) | **–** | **–** | – | – | – | RW (own: read, assign a workspace and project) |
+| Bots (workspace) | open | open | – | open | open | – |
+| AI provider accounts (user) | open | open | – | open | open | RW (own: display name) |
+| Workspace ingest tokens (workspace, secret hidden) | RW | RW (issue / revoke) | – | – | – | – |
 | Reports (user) | R | R* | – | – | – | RW (own) |
 | Inbox / deliveries (user) | R | R* | – | – | – | RW (own) |
 | API tokens (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
-| Agents (user) | R | – | – | – | – | RW (own) |
+| User ingest tokens (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
 | Account / profile / avatar (user) | R | R | – | R | R | RW (own) |
 | Password (secret) | – | – | – | – | – | W (own, value never visible) |
 | Report shares (content version) | R | R* | – | – | – | RW (own report) |
@@ -174,10 +188,20 @@ Notes:
   (`R`). The admin read is addressed by query param: `?ownerUserId` (instance admin, `R`) or
   `?workspaceId` (workspace admin, `R*`) on the collection endpoints; both run through the
   scope-based guards, so they are reachable over PAT/MCP.
-- **Agent entries** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
+- **Agent sessions** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
   a workspace/instance admin reads all agent activity in the workspace (`R`/`R*`), a member reads
-  only their projects' activity plus their own. Raw agent **events** (per-turn telemetry) have **no
-  read route** for any role — only aggregated agent entries are readable.
+  only their projects' activity plus their own. Raw agent **events** (per-model-call telemetry)
+  have **no read route** for any role — only aggregated agent sessions are readable.
+- **Sessions without a user** (a team bot's, from a workspace ingest token or the GitHub App
+  webhook) are never unclassified; they follow the workspace and project permissions like any
+  other session in the workspace (*derived*). Since they belong to no user, there is no owner
+  read or delete.
+- **Unclassified sessions are visible only to their user** — not to workspace admins or instance
+  admins, and they count in no workspace's aggregates or reports. Only the user assigns one to a
+  workspace and project, and only to a workspace they are a member of; from then on it follows
+  that workspace's permissions. Its title is visible only to the user too.
+- **A session is never placed in a workspace its user is not a member of**, whatever the
+  repository mapping says (see [`data-model.md`](./data-model.md#destination-workspace-and-project)).
 - **Share links are creator-owned.** A share references an immutable content version and is
   managed (listed, revoked) only by whoever minted it — the report owner from the report screen,
   or a delivery recipient from a received message. The two mint paths never see each other's
@@ -186,12 +210,12 @@ Notes:
   recipient validation at send time is the dissemination gate. Admin visibility of delivery
   shares is deliberately not provided (v1); admins can read the delivery body itself via the
   inbox rows above.
-- **Agent entries/events are written only by the agent's Access Token (AAT).** Ingest goes through
-  `POST /api/v1/agent-entries`, `/api/v1/agent-events`, and `/api/v1/agent-events/finalize` guarded
-  by `requireAgentAuth`, not by the owner's normal session/user permissions; each ingest is checked
-  against the owner's live workspace membership. The one human-role write is **deletion**: the
-  entry's owner (and only the owner) may bulk-delete their own agent entries via
-  `POST /api/v1/agent-entries/delete` with a session/PAT `write` scope.
+- **Agent sessions/events are written only through the ingest paths** — a user ingest token, a
+  workspace ingest token, or the GitHub App webhook (signature-verified) — not by a user's normal
+  session or PAT. Ingest tokens are **write-only**: a leaked one cannot read anything. A
+  **workspace ingest token is issued and revoked by that workspace's admins** (and instance admins
+  through the admin bypass). The human-role writes are the user's own: **deleting** their own
+  sessions and **assigning** their own unclassified sessions.
 - **GitHub-originated writes act as the linked user, never as the App.** A `@spantail`
   comment creates a work entry only when the commenter's GitHub account (matched by
   immutable numeric user id) is linked to a Spantail user who is a member of the mapped
@@ -214,6 +238,18 @@ Notes:
   broader than this spec — the API never loosens a rule merely because the UI hides it. The lone
   exception runs the other way: listing your own API tokens is session-only.
 
+## Open points (V2)
+
+Settled by the feature that implements each; a draft is a starting point, not a decision.
+
+- **Fine-grained access to agent activity.** Draft: the V1 model — a session follows its project
+  and workspace permissions; unclassified sessions are visible only to their user.
+- **Who may see AI provider accounts.** Draft: only their user.
+- **Who may see, rename, and stop bots.** No draft yet.
+- **Who may edit the repository mapping** now that it also resolves agent sessions. Today
+  instance admins and workspace admins edit it and members read it (the matrix above).
+- **Who may delete a session without a user.** No draft yet.
+
 ## Intentional deviations
 
 The implementation matches this spec. The behaviors below are deliberate refinements, called out
@@ -228,6 +264,9 @@ here so they are not mistaken for divergence:
   re-filtered on later reads.
 - **Raw agent events have no read route.** Only aggregated agent entries are readable; per-turn
   event telemetry is write-only (ingest), for every role.
+- **Unclassified sessions are hidden from admins.** Principle 1 gives instance admins read access
+  to user-scoped resources, but an unclassified session is visible only to its user: it belongs to
+  no workspace yet and may come from a private or another organization's repository.
 - **Agent-entry deletion is owner-only.** No admin override: agent entries are the owner's own
   telemetry, and admins never write user data (see [Self-service](#self-service)). The bulk route
   is all-or-nothing and answers 404 (not 403) for any id that is missing or foreign, so it cannot

@@ -66,6 +66,18 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   since the API rejects request fields it does not know, so the CLI declares the oldest server it is
   tested against (`MIN_SERVER_VERSION` in `packages/cli/src/version.ts`) and warns when it meets an
   older one. Raise it in the same change that starts depending on something newer.
+- **V2 ships `/api/v2` alongside `/api/v1`.** V2 reworks the agent-activity model (see
+  [`data-model.md`](./data-model.md#domain-agent-activity)), so its API is served as `/api/v2`
+  next to `/api/v1`; `/api/v1` is not rewritten. There is one deliberate exception to "never
+  removed": the V1 agent endpoints — agent registration, per-agent tokens, and ingest — stop in
+  `v2.0.0` with no compatibility window, because the model they write no longer exists; users
+  update the plugin and connect again. The rest of `/api/v1` stays (derived, not yet
+  confirmed). Open points, settled by the features: what `/api/v2` covers (draft: only what V2
+  changes — agent activity, ingest, ingest tokens, bots, AI provider accounts — while unchanged
+  parts stay on `/api/v1`), and the V1 agent-activity read endpoints such as session lists and
+  aggregates (draft: they stop with the ingest endpoints, since their callers — the web app,
+  CLI, MCP, and plugin — all move to V2). See [`releasing.md`](./releasing.md) for how `v2.0.0`
+  is released.
 - **Single source of truth for types.** Zod schemas in `packages/core` define entities and
   request/response shapes. Validate at the API boundary with them. Never redeclare these types.
 - **Data access** goes through query functions in `packages/db`. No inline SQL or ad-hoc Drizzle

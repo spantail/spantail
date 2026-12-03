@@ -11,19 +11,32 @@ Versioning](https://semver.org/), tracked by **git tags `vX.Y.Z`** plus a **GitH
 tag. The git tag is the source of truth for the product version, and the auto-generated GitHub
 Release notes are the source of truth for the changelog (there is no `CHANGELOG.md`).
 
-Starting at **`v0.1.0`**. Bump rules:
+Bump rules:
 
-- **patch** (`v0.1.0` → `v0.1.1`) — small improvements and bug fixes.
-- **minor** (`v0.1.0` → `v0.2.0`) — new features. **While in `0.x`, breaking changes are also a
-  minor bump** (the SemVer `0.x` convention: nothing is guaranteed stable yet).
-- **major** — reserved for **`v1.0.0`**, the first stable release / public GA, where we commit to a
-  stable API and schema. Do not bump major before then.
+- **patch** (`v1.3.0` → `v1.3.1`) — small improvements and bug fixes.
+- **minor** (`v1.3.0` → `v1.4.0`) — new features, backward compatible.
+- **major** (`v1.x` → `v2.0.0`) — a breaking change. A breaking API change ships as a new API
+  version alongside the old one (`/api/v2` next to `/api/v1`); see
+  [`conventions.md`](./conventions.md#architecture-invariants).
+
+Releases started at `v0.1.0`. While in `0.x`, breaking changes were a minor bump (the SemVer `0.x`
+convention); `v1.0.0` was the first stable release.
 
 Notes:
 
 - The per-package `version` fields in the monorepo (`apps/*`, `packages/*`) are **not** kept in sync
   with the product version; the git tag is authoritative. The one exception is `packages/cli`, whose
   `version` is the npm version of the published `spantail` CLI — a separate axis, described below.
+
+### `v2.0.0`
+
+`v2.0.0` is the V2 release, which reworks the agent-activity model (see
+[`data-model.md`](./data-model.md#domain-agent-activity)). It is developed on the `v2` branch,
+where pull requests for V2 are opened, and released by merging `v2` into `main` and tagging
+`v2.0.0` on `main` as in [Cutting a release](#cutting-a-release). It carries the one exception to
+"`/api/v1` grows by addition" — the V1 agent endpoints stop (see
+[`conventions.md`](./conventions.md#architecture-invariants)) — and migrates V1 agent sessions to
+the V2 model (see [`data-model.md`](./data-model.md#migration-from-v1)).
 
 ## Cutting a release
 
