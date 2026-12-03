@@ -160,6 +160,8 @@ export function EntryForm({
 		initial?.description ?? prefill?.description ?? "",
 	);
 	const [note, setNote] = useState(initial?.note ?? prefill?.note ?? "");
+	// Bumped per kept-open entry to remount the note editor (back on Write).
+	const [noteEditorKey, setNoteEditorKey] = useState(0);
 	const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
 	// Held in state (not read from the prefill at submit) so the keep-entering
 	// reset can drop them: a second entry logged from the kept-open form must
@@ -264,6 +266,7 @@ export function EntryForm({
 				setTags("");
 				setDescription("");
 				setNote("");
+				setNoteEditorKey((k) => k + 1);
 				setAgentEntryIds([]);
 				setError(null);
 				// Land the cursor on description so the next entry starts there.
@@ -425,6 +428,7 @@ export function EntryForm({
 			<div className="flex flex-col gap-2 sm:col-span-2">
 				<Label htmlFor="entry-note">{t("entries.note")}</Label>
 				<MarkdownEditor
+					key={noteEditorKey}
 					id="entry-note"
 					value={note}
 					onChange={setNote}
