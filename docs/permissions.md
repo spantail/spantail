@@ -127,7 +127,7 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Work entries — project-assigned (project) | R | R* | – | **–** | R | RW (own) |
 | Work entries — unassigned, `projectId = null` (workspace) | R | R | – | R | R | RW (own) |
 | Agent sessions / events — with a user (project / workspace) | R | R* | – | per project | per project | R + delete (own); write via user ingest token |
-| Agent sessions — without a user (project / workspace) | R | R | – | per project | per project | – (no user); write via workspace ingest token or the GitHub App webhook |
+| Agent sessions — without a user (project / workspace) | R | R | – | per project; without a project: open | per project; without a project: open | – (no user); write via workspace ingest token or the GitHub App webhook |
 | Agent sessions — unclassified (user) | **–** | **–** | – | – | – | RW (own: read, assign a workspace and project) |
 | Bots (workspace) | open | open | – | open | open | – |
 | AI provider accounts (user) | open | open | – | open | open | RW (own: display name) |
@@ -248,6 +248,9 @@ Settled by the feature that implements each; a draft is a starting point, not a 
 - **Who may see, rename, and stop bots.** No draft yet.
 - **Who may edit the repository mapping** now that it also resolves agent sessions. Today
   instance admins and workspace admins edit it and members read it (the matrix above).
+- **Who may read a session without a user and without a project** (for example, a team bot
+  running outside a repository). Under the V1 model only admins would see it, since it has no
+  project and no user. No draft yet.
 - **Who may delete a session without a user.** No draft yet.
 
 ## Intentional deviations
