@@ -261,9 +261,9 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/oauth" \
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
-| `current` | string | このインスタンスが稼働しているバージョン。リリースタグ（例: `v0.5.1`）で、タグ以外からのビルドでは接尾辞が付く。ビルド時に git 履歴がなかった場合は `unknown`。 |
+| `current` | string | このインスタンスが稼働しているバージョン。リリースビルドではそのタグ（例: `v0.5.1`）。それ以外のビルドでは非リリースの値で、タグに接尾辞が付いたもの（`v0.5.1-7-gfe9cc5b`）、到達できるタグがないときはコミット SHA、ビルド時に git 履歴がなかったときは `unknown`。 |
 | `latest` | string \| null | 公開済みの最新の Spantail リリースタグ。チェックを実行できなかった場合（外部通信の遮断、GitHub に到達できない、想定外の応答）は `null`。 |
-| `updateAvailable` | boolean | `latest` が `current` より新しいかどうか。比較するのは `vX.Y.Z` 形式のバージョン同士だけなので、`latest` が `null` のとき、または `current` がタグ以外からのビルドや `unknown` のときは常に `false`。 |
+| `updateAvailable` | boolean | `latest` が `current` より新しいかどうか。比較するのは `vX.Y.Z` 形式のバージョン同士だけなので、`latest` が `null` のとき、または `current` が非リリースの値のときは常に `false`。 |
 
 <Tabs>
 <TabItem label="curl">
