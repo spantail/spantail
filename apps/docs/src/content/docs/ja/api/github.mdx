@@ -23,8 +23,12 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 git リモートしか知らないクライアントのために、GitHub の Issue に対して作業エントリを記録します。
 サーバーがリモートを正規化し、リポジトリ→プロジェクトの対応付けを解決し、呼び出し元のタイムゾーンで
 時間/日付を解析し、Issue のタイトルとラベルで補完し、その Issue を指す最近のエージェントセッションを
-紐づけます。ingest 経路のレート制限があります。どのリモートも対応付け済みの `github.com` リポジトリで
-ない場合は、ヘルプメッセージとともに `404` を返します。
+紐づけます。ingest 経路のレート制限があります。SDK では `logWorkFromGithub`、MCP サーバーでは
+`log_work_github` ツールとして公開されています。
+
+呼び出し元は、リポジトリが対応付けられたワークスペースのメンバーであり、さらにワークスペース管理者でない
+場合は対応付け先プロジェクトのメンバーである必要があります。インスタンス管理者はワークスペースに参加して
+いなくてもこの両方を満たします。エントリは呼び出し元のものとして記録されます。
 
 **リクエストボディ**
 
@@ -33,6 +37,7 @@ git リモートしか知らないクライアントのために、GitHub の Is
 | `remotes` | string[] | はい | git リモートの fetch URL をそのまま（1〜10）。最初に対応付くものが採用されます。 |
 | `issueNumber` | integer | はい | Issue（またはプルリクエスト）番号。 |
 | `args` | string | はい | 入力どおりの `<duration> [date]` 文字列（200 文字以下）。 |
+| `sessionId` | string | いいえ | 呼び出し元の現在のエージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -66,9 +71,29 @@ curl -X POST "https://<your-instance>/api/v1/github/log-work" \
 </TabItem>
 </Tabs>
 
-`201 Created` を返します。`degraded` が `true` のときは App に到達できず、エントリは Issue への素の
-参照のみ（タイトルやラベルなし）を持ちます。`entry` は完全な
-[作業エントリ](/ja/api/work-entries/#作業エントリオブジェクト)です。
+`201 Created` を返します。`entry` は完全な[作業エントリ](/ja/api/work-entries/#作業エントリオブジェクト)
+です。`description` は `<Issue タイトル> (#N)`、`tags` は Issue のラベル（タグとして有効なもの、最大
+20 個）、`note` には Issue の URL と、紐づいたエージェントセッションのタイトルが入ります。
+
+**Issue による補完。** タイトルとラベルはインスタンスの GitHub App 経由で取得します。補完はベストエフォート
+です。App が未設定、リポジトリをカバーするインストールがない、または GitHub API が失敗した場合でも、
+エントリは素の `#N` の説明・タグなしで作成され、`issue.title` は `null`、`degraded` は `true` になります。
+作業記録が GitHub への到達可否に左右されることはありません。
+
+**エージェントセッションの紐づけ。** `linkedAgentEntryIds` は、対応付け先ワークスペースにある呼び出し元
+自身のエージェントセッションのうち、エントリに紐づいたものです。`sessionId` を指定した場合、そのセッション
+は時期やリポジトリに関係なく紐づきます。それ以外の候補は同じリポジトリの直近 30 日のセッションで、
+`github:owner/repo#N` 参照、Issue 番号を含むブランチ名、または（App があれば）`#N` そのもの、もしくは
+`#N` をクローズするプルリクエストのブランチによって照合されます。
+
+**エラー**
+
+| ステータス | 条件 |
+| --- | --- |
+| `400 bad_request` | どのリモートも `github.com` のリポジトリでない、または `args` を解析できない（メッセージに期待される `<duration> [date]` の形式が示されます）。 |
+| `403 forbidden` | 呼び出し元が対応付け先プロジェクトのメンバーでない。 |
+| `404 not_found` | どのリモートもプロジェクトに対応付けられていない（メッセージにリポジトリ名と、管理者が対応付けを追加できる設定ページへのリンクが含まれます）、または呼び出し元が対応付け先ワークスペースのメンバーでない。 |
+| `429 rate_limited` | ingest のレート制限を超えた。 |
 
 ## リポジトリの対応付け
 
@@ -199,14 +224,26 @@ App が未登録のとき `app` は `null` です。
 
 `DELETE /api/v1/instance/github/app` <Badge text="scope: admin" variant="danger" />
 
-インスタンス管理者。App 設定を削除します。対応付けは残るため、`#N` の作業記録はリンクのみの縮退モードで
+インスタンス管理者。App 設定と、記録済みのインストールを削除します。対応付けは残るため、`#N` の作業記録はリンクのみの縮退モードで
 動き続けます。`204 No Content` を返します。
 
 ### インストールのリポジトリ一覧
 
 `GET /api/v1/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
 
-インスタンス管理者。GitHub からライブで読み取り — 指定インストールが到達できるリポジトリです。
+インスタンス管理者。GitHub からライブで読み取り — 指定インストールが到達できるリポジトリと、それぞれが
+すでにプロジェクトに対応付け済みかどうかを返します。
+
+```json
+{
+  "repos": [
+    { "repoId": 42, "fullName": "acme/website", "private": true, "mapped": true },
+    { "repoId": 43, "fullName": "acme/docs", "private": false, "mapped": false }
+  ]
+}
+```
+
+インストール id が数値でない場合は `400`、App が未設定またはインストールが不明な場合は `404` を返します。
 
 ## アカウント接続
 
