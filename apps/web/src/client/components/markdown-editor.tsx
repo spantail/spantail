@@ -83,7 +83,7 @@ export function MarkdownEditor({
 
 	return (
 		<div className="bg-card min-w-0 flex-1 overflow-hidden rounded-xl border">
-			<div className="border-border flex items-center gap-1 border-b px-2 pt-2">
+			<div className="border-border flex flex-wrap items-center gap-1 border-b px-2 pt-2">
 				{(["write", "preview"] as const).map((tabId) => (
 					<button
 						key={tabId}
