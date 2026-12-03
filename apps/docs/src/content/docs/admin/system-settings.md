@@ -34,18 +34,18 @@ is stored — so leave it off unless you want that telemetry.
 
 ### Realtime updates
 
-A single switch for live updates over Server-Sent Events.
+A single switch for live updates over WebSockets.
 
 - **On** — open browser tabs receive changes (new entries, projects, reports, messages) the
   moment they happen, without a reload.
 - **Off** (default) — screens still refresh whenever a tab regains focus; nothing is pushed in
   between.
 
-The switch exists because every connected tab keeps a per-user Durable Object running, and that
-duration counts against your Cloudflare account's daily quota — on the **Workers Free plan** a
-handful of active users can exhaust it within hours. Enable it on a Workers Paid plan, or on the
-Free plan when only a few people use the instance. Turning it off applies to new connections;
-already-open tabs keep their stream until they reload.
+Each user's realtime hub is a Durable Object that hibernates between changes, so an open
+connection uses Durable Object duration only while a change is relayed. A browser tab connects
+only while it is visible: it disconnects a minute after it is hidden or after 30 minutes without
+input, and catches up as soon as you return. Turning the switch off applies to new connections;
+already-open tabs keep their connection until they reload.
 
 ### Email
 

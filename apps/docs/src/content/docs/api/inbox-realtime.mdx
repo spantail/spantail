@@ -255,15 +255,19 @@ curl -X POST "https://<your-instance>/api/v1/inbox/msg_01/read" \
 
 `GET /api/v1/realtime` <Badge text="session only" variant="default" />
 
-A [Server-Sent Events](https://developer.mozilla.org/docs/Web/API/Server-sent_events)
-stream of lightweight cache-invalidation signals for the authenticated user. The web app
-consumes it with the browser's `EventSource`, which sends the session cookie automatically.
+A [WebSocket](https://developer.mozilla.org/docs/Web/API/WebSocket) of lightweight
+cache-invalidation signals for the authenticated user. The web app opens it with the browser's
+`WebSocket`, which sends the session cookie automatically.
 
 <Aside type="note">
-Session only. `EventSource` cannot set an `Authorization` header, so Personal Access Token
-and Agent Access Token callers are not supported here. A non-session credential returns
-`401`.
+Session only. The browser's `WebSocket` cannot set an `Authorization` header, so Personal
+Access Token and Agent Access Token callers are not supported here. A non-session credential
+returns `401`.
 </Aside>
+
+The request must be a WebSocket upgrade (`Upgrade: websocket`); any other request returns
+`400`. Its `Origin` header must be the instance's own origin; a cross-origin or origin-less
+upgrade returns `403`.
 
 <Aside type="caution">
 Realtime updates are an instance-wide feature an admin turns on in
@@ -282,15 +286,25 @@ shaping stay on the existing REST path. Each event is a JSON object:
 | `workspaceId` | string | Set for workspace-scoped signals; absent for user-scoped ones (`message` spans a user's workspaces). |
 | `id` | string | The affected entity id when invalidation is per-id (e.g. `report-discussion` keyed by the content version id). |
 
-Each event arrives as an SSE `data:` line:
+Each event arrives as one text message:
 
 ```
-data: {"type":"work-entry","workspaceId":"wrk_demo"}
-
-data: {"type":"message"}
-
-data: {"type":"report-discussion","id":"rct_weekly_v1"}
+{"type":"work-entry","workspaceId":"wrk_demo"}
+{"type":"message"}
+{"type":"report-discussion","id":"rct_weekly_v1"}
 ```
 
 The connection is routed to the caller's own hub; workspace fan-out is membership-scoped at
 publish time, so a client only ever receives events addressed to it.
+
+The hub is a Durable Object that hibernates between events: an open connection costs nothing
+while idle, and the hub wakes only to relay a signal. The client sends nothing but the
+heartbeat:
+
+- Send the text `ping`; the server answers `pong` (the web app does so every 30 seconds and
+  treats a missing `pong` after 10 seconds as a dead connection). Any other message closes the
+  connection with code `1008`.
+- Signals are not queued: anything published while a client is disconnected is not replayed.
+  After reconnecting, re-fetch what you display. The web app connects only while its tab is
+  visible, disconnects a minute after the tab is hidden or after 30 minutes without input, and
+  re-fetches its active queries on every reconnect.

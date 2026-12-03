@@ -825,9 +825,9 @@
 		},
 		"realtimeAdmin": {
 			"title": "Realtime updates",
-			"description": "Push live updates to open browser tabs over a server-sent event stream. Off by default.",
+			"description": "Push live updates to open browser tabs over a WebSocket. Off by default.",
 			"enableLabel": "Enable realtime updates",
-			"enableHint": "Heads up: each connected tab keeps a per-user Durable Object running, which consumes duration quota quickly — on the Workers Free plan the daily allowance can run out within hours. While off, screens still refresh when a tab regains focus.",
+			"enableHint": "Each user's realtime hub is a Durable Object that sleeps between changes, and a tab stays connected only while it is visible and in use, so live updates use little of your Cloudflare quota. While off, screens still refresh when a tab regains focus.",
 			"saveAction": "Save",
 			"statusEnabled": "Enabled",
 			"statusDisabled": "Disabled"

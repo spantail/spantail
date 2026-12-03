@@ -180,6 +180,11 @@ invariants:
 - The bootstrap admin is the first email/password sign-up; public sign-up closes
   immediately afterward, and social login is unavailable until an admin exists — so there
   is no window to claim admin on a fresh instance.
+- The realtime WebSocket (`GET /api/v1/realtime`) is **session-only and same-origin**. A
+  WebSocket handshake is not subject to CORS, so the route rejects an upgrade whose `Origin` is
+  not the instance's own; otherwise a page on another site could open the socket with the
+  user's cookie. Signals carry no data (clients re-fetch through the authorized REST API), and
+  the hub closes a socket that sends anything but the heartbeat `ping`.
 
 ## 8. Self-hosting: secure defaults, fail closed
 

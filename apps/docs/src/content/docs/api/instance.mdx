@@ -117,8 +117,8 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/agents" \
 
 ## Realtime updates
 
-Whether realtime SSE updates are on. Off by default because every open stream keeps a per-user
-Durable Object running, which can exhaust the Workers Free plan's daily duration quota.
+Whether realtime updates are on, which gates the [realtime WebSocket](/api/inbox-realtime#realtime).
+Off by default.
 
 ### Realtime enabled
 
@@ -140,7 +140,7 @@ Instance admin only. Toggles the feature.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `realtimeEnabled` | boolean | yes | Turn realtime SSE updates on or off. |
+| `realtimeEnabled` | boolean | yes | Turn realtime updates on or off. |
 
 <Tabs>
 <TabItem label="curl">

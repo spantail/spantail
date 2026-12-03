@@ -820,9 +820,9 @@
 		},
 		"realtimeAdmin": {
 			"title": "リアルタイム更新",
-			"description": "Server-Sent Events のストリームで、開いているブラウザタブに更新を即時反映します。既定ではオフです。",
+			"description": "WebSocket で、開いているブラウザタブに更新を即時反映します。既定ではオフです。",
 			"enableLabel": "リアルタイム更新を有効化",
-			"enableHint": "注意: 接続中のタブごとにユーザー単位の Durable Object が常駐し、実行時間クォータを速く消費します。Workers Free プランでは 1 日の上限を数時間で使い切ることがあります。オフの間も、タブがフォーカスを取り戻すと画面は再取得されます。",
+			"enableHint": "ユーザーごとのリアルタイムハブは Durable Object で、変更がない間は休止します。タブが接続するのは表示中かつ操作されている間だけなので、Cloudflare のクォータはわずかしか消費しません。オフの間も、タブがフォーカスを取り戻すと画面は再取得されます。",
 			"saveAction": "保存",
 			"statusEnabled": "有効",
 			"statusDisabled": "無効"

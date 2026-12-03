@@ -114,8 +114,8 @@ export const instanceRoutes = new Hono<AppEnv>()
 		);
 		return c.json({ enabled: row.agentsEnabled } satisfies AgentsEnabled);
 	})
-	// Whether realtime SSE updates are on. Read by any caller so the SPA can
-	// decide whether to open the stream; reports only the boolean.
+	// Whether realtime updates are on. Read by any caller so the SPA can decide
+	// whether to open the WebSocket; reports only the boolean.
 	.get("/realtime-enabled", async (c) => {
 		const settings = await getInstanceSettings(c.var.db);
 		return c.json({

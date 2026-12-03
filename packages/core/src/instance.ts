@@ -47,10 +47,9 @@ export type UpdateAgentsEnabledInput = z.infer<
 >;
 
 /**
- * Projection of whether realtime SSE updates are on. Read by any client to
- * decide whether to open the stream; written by an instance admin. Off by
- * default because every open stream pins a per-user Durable Object, whose
- * duration (GB-s) can exhaust the Workers Free plan's daily quota.
+ * Projection of whether realtime updates are on. Read by any client to decide
+ * whether to open the realtime WebSocket; written by an instance admin. Off by
+ * default while the hibernating hub's Durable Object usage is being measured.
  */
 export const realtimeEnabledSchema = z.object({
 	enabled: z.boolean(),
