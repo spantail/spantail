@@ -117,8 +117,8 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/agents" \
 
 ## Realtime updates
 
-リアルタイム SSE 更新がオンかどうか。開いているストリームごとにユーザー単位の Durable Object が
-常駐し、Workers Free プランの 1 日の実行時間クォータを使い切ることがあるため、既定はオフです。
+リアルタイム更新がオンかどうか。[リアルタイムの WebSocket](/ja/api/inbox-realtime#realtime) の
+可否を決めます。既定はオフです。
 
 ### リアルタイム有効状態
 
@@ -141,7 +141,7 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/agents" \
 
 | Field | Type | 必須 | 説明 |
 | --- | --- | --- | --- |
-| `realtimeEnabled` | boolean | はい | リアルタイム SSE 更新のオン／オフを切り替える。 |
+| `realtimeEnabled` | boolean | はい | リアルタイム更新のオン／オフを切り替える。 |
 
 <Tabs>
 <TabItem label="curl">

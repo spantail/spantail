@@ -1,6 +1,18 @@
 import { expect, it } from "vitest";
 
-import { apiGet, apiJson, appFetch, signUpUser } from "../../../test/helpers";
+import {
+	apiGet,
+	apiJson,
+	appFetch,
+	BASE,
+	signUpUser,
+} from "../../../test/helpers";
+
+const upgrade = (cookie: string) => ({
+	cookie,
+	upgrade: "websocket",
+	origin: BASE,
+});
 
 it("keeps realtime off by default and refuses the stream", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
@@ -13,10 +25,9 @@ it("keeps realtime off by default and refuses the stream", async () => {
 
 	// While off, the stream endpoint refuses even a valid session.
 	const blocked = await appFetch("/api/v1/realtime", {
-		headers: { cookie: admin },
+		headers: upgrade(admin),
 	});
 	expect(blocked.status).toBe(403);
-	await blocked.body?.cancel();
 });
 
 it("lets an instance admin toggle realtime on, opening the stream", async () => {
@@ -33,11 +44,11 @@ it("lets an instance admin toggle realtime on, opening the stream", async () => 
 	expect(updated.enabled).toBe(true);
 
 	const res = await appFetch("/api/v1/realtime", {
-		headers: { cookie: admin },
+		headers: upgrade(admin),
 	});
-	expect(res.status).toBe(200);
-	expect(res.headers.get("content-type")).toContain("text/event-stream");
-	await res.body?.cancel();
+	expect(res.status).toBe(101);
+	res.webSocket?.accept();
+	res.webSocket?.close();
 });
 
 it("does not let a non-admin toggle realtime", async () => {

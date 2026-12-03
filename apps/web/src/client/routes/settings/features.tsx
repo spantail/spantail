@@ -175,7 +175,7 @@ function RealtimeAdminCard() {
 		onSuccess: async () => {
 			setError(null);
 			// Also re-runs useRealtimeSync's gate, so this browser connects or
-			// disconnects the SSE stream immediately.
+			// disconnects the realtime WebSocket immediately.
 			await queryClient.invalidateQueries({ queryKey: ["realtime-enabled"] });
 		},
 		onError: (err: Error) => setError(err.message),

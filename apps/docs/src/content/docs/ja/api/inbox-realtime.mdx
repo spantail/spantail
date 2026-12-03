@@ -254,15 +254,19 @@ curl -X POST "https://<your-instance>/api/v1/inbox/msg_01/read" \
 
 `GET /api/v1/realtime` <Badge text="session only" variant="default" />
 
-認証済みユーザー向けの、軽量なキャッシュ無効化シグナルの
-[Server-Sent Events](https://developer.mozilla.org/docs/Web/API/Server-sent_events) ストリーム
-です。Web アプリはブラウザの `EventSource` で購読し、セッション cookie が自動的に送られます。
+認証済みユーザー向けの、軽量なキャッシュ無効化シグナルを届ける
+[WebSocket](https://developer.mozilla.org/docs/Web/API/WebSocket) です。Web アプリはブラウザの
+`WebSocket` で接続し、セッション cookie が自動的に送られます。
 
 <Aside type="note">
-セッション専用です。`EventSource` は `Authorization` ヘッダーを設定できないため、Personal Access
-Token や Agent Access Token の呼び出し元はここでは利用できません。セッション以外の資格情報は `401`
-を返します。
+セッション専用です。ブラウザの `WebSocket` は `Authorization` ヘッダーを設定できないため、Personal
+Access Token や Agent Access Token の呼び出し元はここでは利用できません。セッション以外の資格情報は
+`401` を返します。
 </Aside>
+
+リクエストは WebSocket のアップグレード（`Upgrade: websocket`）である必要があり、それ以外は `400`
+を返します。`Origin` ヘッダーはインスタンス自身のオリジンである必要があり、別オリジンや `Origin`
+のないアップグレードは `403` を返します。
 
 <Aside type="caution">
 リアルタイム更新は管理者が[システム設定](/ja/admin/system-settings#リアルタイム更新)で有効化する
@@ -281,15 +285,23 @@ Token や Agent Access Token の呼び出し元はここでは利用できませ
 | `workspaceId` | string | ワークスペーススコープのシグナルで設定。ユーザースコープでは省略（`message` はユーザーのワークスペース横断）。 |
 | `id` | string | ID 単位で無効化する際の対象エンティティ ID（例: `report-discussion` はコンテンツバージョン ID をキーにする）。 |
 
-各イベントは SSE の `data:` 行として届きます。
+各イベントは 1 つのテキストメッセージとして届きます。
 
 ```
-data: {"type":"work-entry","workspaceId":"wrk_demo"}
-
-data: {"type":"message"}
-
-data: {"type":"report-discussion","id":"rct_weekly_v1"}
+{"type":"work-entry","workspaceId":"wrk_demo"}
+{"type":"message"}
+{"type":"report-discussion","id":"rct_weekly_v1"}
 ```
 
 接続は呼び出し元自身のハブにルーティングされます。ワークスペースのファンアウトは publish 時に
 メンバーシップでスコープされるため、クライアントは自分宛てのイベントのみを受け取ります。
+
+ハブはイベントの合間は休止する Durable Object です。開いた接続はアイドル中には費用がかからず、
+ハブはシグナルを配信するときだけ起動します。クライアントが送るのはハートビートだけです。
+
+- テキスト `ping` を送ると、サーバーが `pong` を返します（Web アプリは 30 秒ごとに送り、10 秒以内に
+  `pong` が返らなければ接続が切れたとみなします）。それ以外のメッセージを送ると、コード `1008` で
+  接続が閉じられます。
+- シグナルはキューされません。切断中に発行されたシグナルは再送されないため、再接続後に表示中の
+  データを再取得してください。Web アプリはタブが表示されている間だけ接続し、タブが非表示になって
+  1 分後、または操作がないまま 30 分たつと切断し、再接続のたびにアクティブなクエリを再取得します。
