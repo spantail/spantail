@@ -575,6 +575,9 @@ To be decided when implementing:
 - Which GitHub webhook events count as a review (a submitted review, a bot that only comments),
   and whether the agent is inferred from the bot account name.
 - How a personal bot and a team bot with the same name in one workspace are told apart.
+- How the bot is recorded on an unclassified session (a personal bot's session whose
+  destination cannot be resolved). A bot is identified within a workspace, and an unclassified
+  session has none yet.
 - What a session's agent is when a bot runs without Claude Code or Codex (out of scope for V2).
 
 ## See also
