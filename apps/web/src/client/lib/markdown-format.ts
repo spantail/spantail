@@ -65,8 +65,10 @@ function fenceBlock({ value, start, end }: TextSelection): TextSelection {
 	const after = end === value.length || value[end] === "\n" ? "" : "\n";
 	const open = `${before}\`\`\`\n`;
 	const body = value.slice(start, end);
+	// A selection of whole lines already ends in the closing fence's newline.
+	const close = `${body.endsWith("\n") ? "" : "\n"}\`\`\``;
 	return {
-		value: `${value.slice(0, start)}${open}${body}\n\`\`\`${after}${value.slice(end)}`,
+		value: `${value.slice(0, start)}${open}${body}${close}${after}${value.slice(end)}`,
 		start: start + open.length,
 		end: start + open.length + body.length,
 	};

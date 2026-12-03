@@ -49,6 +49,7 @@ describe("applyMarkdownFormat", () => {
 		expect(apply("run [ls] now", "code")).toBe("run `[ls]` now");
 		expect(apply("x\n[a\nb]\ny", "code")).toBe("x\n```\n[a\nb]\n```\ny");
 		expect(apply("x [a\nb] y", "code")).toBe("x \n```\n[a\nb]\n```\n y");
+		expect(apply("[a\nb\n]c", "code")).toBe("```\n[a\nb\n]```\nc");
 	});
 
 	it("links the selection and selects the url placeholder", () => {
