@@ -5,6 +5,8 @@ import {
 	dateRangePresetSchema,
 	localDateSchema,
 	MAX_WORK_ENTRIES_PER_BATCH,
+	mailFolderSchema,
+	reactionEmojiSchema,
 	tagSchema,
 } from "@spantail/core";
 import { z } from "zod";
@@ -715,6 +717,254 @@ export function registerSpantailTools(
 			},
 		},
 		({ id }) => run(() => client.listReportSends(id)),
+	);
+
+	const messageId = z
+		.string()
+		.describe("Message id from list_messages (the item's id)");
+	const reportContentId = z
+		.string()
+		.describe(
+			"The report version's id: a message's reportContentId (from " +
+				"list_messages or get_message) or a report's reportContentId " +
+				"(from get_report)",
+		);
+	const reactionInputs = {
+		reportContentId,
+		emoji: reactionEmojiSchema.describe(
+			'Reaction key, e.g. "+1" for a thumbs-up (not a glyph)',
+		),
+		commentId: z
+			.string()
+			.optional()
+			.describe(
+				"React to this comment (from get_report_discussion); omit to " +
+					"react to the report body",
+			),
+	};
+	const setReaction =
+		(reacted: boolean) =>
+		({
+			reportContentId,
+			emoji,
+			commentId,
+		}: {
+			reportContentId: string;
+			emoji: z.infer<typeof reactionEmojiSchema>;
+			commentId?: string;
+		}) =>
+			run(() =>
+				commentId === undefined
+					? client.setReportReaction(reportContentId, emoji, reacted)
+					: client.setReportCommentReaction(
+							reportContentId,
+							commentId,
+							emoji,
+							reacted,
+						),
+			);
+
+	server.registerTool(
+		"list_messages",
+		{
+			title: "List messages",
+			description:
+				"List the token owner's messages (reports sent to them, and the " +
+				"ones they sent) in a folder, newest first. Metadata only — each " +
+				"item's id, scope (received or sent), sender, report name and " +
+				"period, read state, flags, and reportContentId (the key for the " +
+				"report's discussion). Open one with get_message.",
+			inputSchema: {
+				folder: mailFolderSchema
+					.optional()
+					.describe("Folder to list; defaults to inbox"),
+				limit: z
+					.number()
+					.int()
+					.min(1)
+					.max(200)
+					.optional()
+					.describe("Max results; omit for the whole folder"),
+				offset: z
+					.number()
+					.int()
+					.min(0)
+					.optional()
+					.describe("Rows to skip for pagination"),
+			},
+		},
+		({ folder, limit, offset }) =>
+			run(() => client.listInbox(folder, { limit, offset })),
+	);
+
+	server.registerTool(
+		"get_message",
+		{
+			title: "Get a message",
+			description:
+				"Open a message by id: its metadata plus the delivered report's " +
+				"rendered Markdown (frozen at send time) and reportContentId. A " +
+				"sent message also lists its recipients. Reading it does not mark " +
+				"it read; use set_message_read for that.",
+			inputSchema: { id: messageId },
+		},
+		({ id }) => run(() => client.getInboxMessage(id)),
+	);
+
+	server.registerTool(
+		"set_message_read",
+		{
+			title: "Mark a message read or unread",
+			description:
+				"Mark a received message read (read: true) or unread (read: " +
+				"false). Repeating the call is harmless.",
+			inputSchema: {
+				id: messageId,
+				read: z.boolean().describe("true marks it read, false unread"),
+			},
+		},
+		({ id, read }) =>
+			run(async () => {
+				await (read ? client.markInboxRead(id) : client.markInboxUnread(id));
+				return { id, read };
+			}),
+	);
+
+	server.registerTool(
+		"set_message_flags",
+		{
+			title: "Star, archive, or trash a message",
+			description:
+				"Set a message's starred, archived, and/or trashed flags (e.g. " +
+				"archived: true moves it to Archive; archived: false back to the " +
+				"Inbox). Omitted flags are left unchanged; pass at least one. " +
+				"Flags are the token owner's own and repeating the call is " +
+				"harmless. On a sent message they apply to the whole send.",
+			inputSchema: {
+				id: messageId,
+				starred: z.boolean().optional().describe("Star or unstar"),
+				archived: z.boolean().optional().describe("Archive or unarchive"),
+				trashed: z
+					.boolean()
+					.optional()
+					.describe("Move to or restore from Trash"),
+			},
+		},
+		({ id, starred, archived, trashed }) =>
+			run(async () => {
+				// Received flags key on the delivery id, sent flags on the batch
+				// id; resolve which one this message is so the caller only ever
+				// handles message ids.
+				const message = await client.getInboxMessage(id);
+				const flags = { starred, archived, trashed };
+				await client.setMailFlags({
+					scope: message.scope,
+					targetId: message.scope === "sent" ? message.batchId : id,
+					...flags,
+				});
+				return { id, ...flags };
+			}),
+	);
+
+	server.registerTool(
+		"get_report_discussion",
+		{
+			title: "Get a report's discussion",
+			description:
+				"Get the discussion on a sent report version: reactions on the " +
+				"report body and its comments (each with id, author, Markdown " +
+				"body, editable — true when the token owner wrote it — and its own " +
+				"reactions). Participants are the report's owner and that " +
+				"version's recipients. shared is false for a never-sent version, " +
+				"whose discussion cannot be written to.",
+			inputSchema: { reportContentId },
+		},
+		({ reportContentId }) =>
+			run(() => client.getReportDiscussion(reportContentId)),
+	);
+
+	server.registerTool(
+		"add_report_comment",
+		{
+			title: "Comment on a report",
+			description:
+				"Post a Markdown comment on a sent report version's discussion as " +
+				"the token owner. Only participants (the report's owner and that " +
+				"version's recipients) can comment. Returns the comment.",
+			inputSchema: {
+				reportContentId,
+				body: z.string().min(1).max(10000).describe("Comment body (Markdown)"),
+			},
+		},
+		({ reportContentId, body }) =>
+			run(() => client.addReportComment(reportContentId, body)),
+	);
+
+	server.registerTool(
+		"update_report_comment",
+		{
+			title: "Edit a report comment",
+			description:
+				"Replace the body of a comment the token owner wrote. Get ids " +
+				"from get_report_discussion.",
+			inputSchema: {
+				reportContentId,
+				commentId: z.string().describe("Comment id"),
+				body: z
+					.string()
+					.min(1)
+					.max(10000)
+					.describe("New comment body (Markdown)"),
+			},
+		},
+		({ reportContentId, commentId, body }) =>
+			run(() => client.updateReportComment(reportContentId, commentId, body)),
+	);
+
+	server.registerTool(
+		"delete_report_comment",
+		{
+			title: "Delete a report comment",
+			description:
+				"Delete a comment the token owner wrote, with its reactions. Get " +
+				"ids from get_report_discussion.",
+			inputSchema: {
+				reportContentId,
+				commentId: z.string().describe("Comment id"),
+			},
+		},
+		({ reportContentId, commentId }) =>
+			run(async () => {
+				await client.deleteReportComment(reportContentId, commentId);
+				return { deleted: commentId };
+			}),
+	);
+
+	server.registerTool(
+		"add_report_reaction",
+		{
+			title: "React to a report",
+			description:
+				"Add the token owner's reaction to a sent report version's body, " +
+				"or to one of its comments. Idempotent: adding a reaction that is " +
+				"already there keeps it. Only participants can react. Returns the " +
+				"target's reaction summary.",
+			inputSchema: reactionInputs,
+		},
+		setReaction(true),
+	);
+
+	server.registerTool(
+		"remove_report_reaction",
+		{
+			title: "Remove a report reaction",
+			description:
+				"Remove the token owner's reaction from a report version's body " +
+				"or one of its comments. Idempotent: removing an absent reaction " +
+				"is a no-op. Returns the target's reaction summary.",
+			inputSchema: reactionInputs,
+		},
+		setReaction(false),
 	);
 
 	server.registerTool(

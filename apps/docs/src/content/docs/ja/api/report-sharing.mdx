@@ -291,3 +291,22 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cm
   -H "Content-Type: application/json" \
   -d '{ "emoji": "heart" }'
 ```
+
+### リアクションの追加・削除
+
+`PUT /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`PUT /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+
+上記のトグルを、状態を明示する形にしたものです。リトライするクライアント向けで、`PUT` は呼び出し元の
+リアクションを追加し、`DELETE` は削除します。どちらも繰り返し呼んでも結果は変わりません（すでに付いて
+いるリアクションの追加はそのまま残り、付いていないリアクションの削除も成功します）。`:emoji` は
+リアクションキーのいずれかで、`+1` は `%2B1` と URL エンコードします。リクエストボディはありません。
+アクセス条件はトグルと同じで、参加者のみ、バージョンが共有済みであること、コメントがそのバージョンに
+属することが必要です。対象の更新後のリアクション集計を返します。
+
+```bash
+curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions/%2B1" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```

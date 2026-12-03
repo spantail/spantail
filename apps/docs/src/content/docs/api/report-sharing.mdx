@@ -295,3 +295,22 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cm
   -H "Content-Type: application/json" \
   -d '{ "emoji": "heart" }'
 ```
+
+### Add or remove a reaction
+
+`PUT /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`PUT /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+
+Explicit-state variants of the toggles above, for clients that retry: `PUT` adds the caller's
+reaction and `DELETE` removes it, and repeating either is a no-op (adding a reaction that is already
+there keeps it; removing an absent one succeeds). `:emoji` is one of the reaction keys — URL-encode
+`+1` as `%2B1`. There is no request body. Same access rules as the toggles: participant only, the
+version must have been shared, and a comment must belong to the version. Returns the target's
+updated reaction summaries.
+
+```bash
+curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions/%2B1" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```

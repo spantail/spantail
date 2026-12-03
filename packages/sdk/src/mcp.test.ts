@@ -68,6 +68,26 @@ function makeStub() {
 		listWorkspaceAgents: record("listWorkspaceAgents", [
 			{ id: "agt1", type: "claude_code", name: "Build bot" },
 		]),
+		listInbox: record("listInbox", [{ id: "d1" }]),
+		getInboxMessage: record("getInboxMessage", {
+			id: "d1",
+			scope: "received",
+			batchId: "b1",
+			reportContentId: "rc1",
+		}),
+		markInboxRead: record("markInboxRead", undefined),
+		markInboxUnread: record("markInboxUnread", undefined),
+		setMailFlags: record("setMailFlags", undefined),
+		getReportDiscussion: record("getReportDiscussion", {
+			shared: true,
+			reactions: [],
+			comments: [],
+		}),
+		addReportComment: record("addReportComment", { id: "c1" }),
+		updateReportComment: record("updateReportComment", { id: "c1" }),
+		deleteReportComment: record("deleteReportComment", undefined),
+		setReportReaction: record("setReportReaction", []),
+		setReportCommentReaction: record("setReportCommentReaction", []),
 	} as unknown as SpantailClient;
 	return { stub, calls };
 }
@@ -85,19 +105,25 @@ async function connect(client: SpantailClient) {
 	return mcpClient;
 }
 
-it("exposes the twenty-one spantail tools", async () => {
+it("exposes the thirty-one spantail tools", async () => {
 	const { stub } = makeStub();
 	const client = await connect(stub);
 
 	const { tools } = await client.listTools();
 	expect(tools.map((tool) => tool.name).sort()).toEqual([
+		"add_report_comment",
+		"add_report_reaction",
 		"create_report",
 		"delete_entry",
+		"delete_report_comment",
 		"get_agent_stats",
+		"get_message",
 		"get_report",
+		"get_report_discussion",
 		"list_agent_entries",
 		"list_agents",
 		"list_entries",
+		"list_messages",
 		"list_projects",
 		"list_report_recipients",
 		"list_report_sends",
@@ -108,10 +134,14 @@ it("exposes the twenty-one spantail tools", async () => {
 		"log_work_batch",
 		"log_work_github",
 		"preview_report",
+		"remove_report_reaction",
 		"search",
 		"send_report",
+		"set_message_flags",
+		"set_message_read",
 		"update_entry",
 		"update_report",
+		"update_report_comment",
 	]);
 });
 
@@ -553,6 +583,171 @@ it("surfaces a rejected send as a tool error", async () => {
 	expect(content[0]?.text).toBe(
 		"API error 400 (bad_request): Select at least one recipient or send to yourself",
 	);
+});
+
+it("routes the message tools to the api client", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({ name: "list_messages", arguments: {} });
+	expect(calls.at(-1)).toEqual({
+		method: "listInbox",
+		args: [undefined, { limit: undefined, offset: undefined }],
+	});
+	await client.callTool({
+		name: "list_messages",
+		arguments: { folder: "archive", limit: 5, offset: 10 },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "listInbox",
+		args: ["archive", { limit: 5, offset: 10 }],
+	});
+
+	await client.callTool({ name: "get_message", arguments: { id: "d1" } });
+	expect(calls.at(-1)).toEqual({ method: "getInboxMessage", args: ["d1"] });
+
+	await client.callTool({
+		name: "set_message_read",
+		arguments: { id: "d1", read: true },
+	});
+	expect(calls.at(-1)).toEqual({ method: "markInboxRead", args: ["d1"] });
+	await client.callTool({
+		name: "set_message_read",
+		arguments: { id: "d1", read: false },
+	});
+	expect(calls.at(-1)).toEqual({ method: "markInboxUnread", args: ["d1"] });
+
+	const unknownFolder = await client.callTool({
+		name: "list_messages",
+		arguments: { folder: "spam" },
+	});
+	expect(unknownFolder.isError).toBe(true);
+});
+
+it("resolves set_message_flags to the received or sent flag target", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({
+		name: "set_message_flags",
+		arguments: { id: "d1", archived: true },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "setMailFlags",
+		args: [
+			{
+				scope: "received",
+				targetId: "d1",
+				starred: undefined,
+				archived: true,
+				trashed: undefined,
+			},
+		],
+	});
+
+	// A sent message's flags key on its batch id.
+	(stub as unknown as Record<string, unknown>).getInboxMessage = () =>
+		Promise.resolve({ id: "d9", scope: "sent", batchId: "b9" });
+	await client.callTool({
+		name: "set_message_flags",
+		arguments: { id: "d9", starred: true },
+	});
+	expect(calls.at(-1)?.args[0]).toMatchObject({
+		scope: "sent",
+		targetId: "b9",
+		starred: true,
+	});
+});
+
+it("routes the discussion tools to the api client", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({
+		name: "get_report_discussion",
+		arguments: { reportContentId: "rc1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "getReportDiscussion",
+		args: ["rc1"],
+	});
+
+	await client.callTool({
+		name: "add_report_comment",
+		arguments: { reportContentId: "rc1", body: "Nice work" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "addReportComment",
+		args: ["rc1", "Nice work"],
+	});
+
+	await client.callTool({
+		name: "update_report_comment",
+		arguments: { reportContentId: "rc1", commentId: "c1", body: "Edited" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "updateReportComment",
+		args: ["rc1", "c1", "Edited"],
+	});
+
+	const deleted = await client.callTool({
+		name: "delete_report_comment",
+		arguments: { reportContentId: "rc1", commentId: "c1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "deleteReportComment",
+		args: ["rc1", "c1"],
+	});
+	const deletedContent = deleted.content as Array<{ text: string }>;
+	expect(JSON.parse(deletedContent[0]?.text ?? "")).toEqual({
+		deleted: "c1",
+	});
+});
+
+it("routes reactions with an explicit add or remove", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({
+		name: "add_report_reaction",
+		arguments: { reportContentId: "rc1", emoji: "+1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "setReportReaction",
+		args: ["rc1", "+1", true],
+	});
+	await client.callTool({
+		name: "remove_report_reaction",
+		arguments: { reportContentId: "rc1", emoji: "+1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "setReportReaction",
+		args: ["rc1", "+1", false],
+	});
+	await client.callTool({
+		name: "add_report_reaction",
+		arguments: { reportContentId: "rc1", emoji: "heart", commentId: "c1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "setReportCommentReaction",
+		args: ["rc1", "c1", "heart", true],
+	});
+	await client.callTool({
+		name: "remove_report_reaction",
+		arguments: { reportContentId: "rc1", emoji: "heart", commentId: "c1" },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "setReportCommentReaction",
+		args: ["rc1", "c1", "heart", false],
+	});
+
+	// Glyphs and unknown keys are rejected before reaching the API.
+	const glyph = await client.callTool({
+		name: "add_report_reaction",
+		arguments: { reportContentId: "rc1", emoji: "👍" },
+	});
+	expect(glyph.isError).toBe(true);
+	expect(calls).toHaveLength(4);
 });
 
 it("routes search to the api client", async () => {
