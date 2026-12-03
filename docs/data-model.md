@@ -339,7 +339,7 @@ defensively:
 | Key | Source (Claude Code) | Origin |
 |---|---|---|
 | `vcs.ref.head.name` | branch | OTel semconv (VCS) |
-| `vcs.repository.url.full` | repository remote URL, normalized with any userinfo stripped (see [`security.md`](./security.md) §9) | OTel semconv (VCS) |
+| `vcs.repository.url.full` | repository remote URL, normalized with any userinfo stripped (see [`security.md`](./security.md) §1) | OTel semconv (VCS) |
 | `process.working_directory` | working directory | OTel semconv |
 | `app.version` | agent version | same name as Claude Code's own telemetry |
 | `request.id` | request id | Spantail-specific (traceability) |
@@ -352,7 +352,8 @@ above (the OTel content-capture guidance and [`security.md`](./security.md) §2 
 V2 carries V1 agent sessions over; nothing is discarded except what V2 no longer models.
 
 - Each V1 session keeps its quantities, timestamps, workspace, project, references, and user; its
-  agent becomes Claude Code, its bot none, and its AI provider account unknown.
+  agent becomes Claude Code, its bot none, and its AI provider account unknown. Its repository
+  references are normalized like newly reported ones, with any userinfo stripped.
 - Agent time stays empty on migrated sessions: V1 active time includes human time, so it is not
   copied into agent time.
 - `costUsd` is dropped.

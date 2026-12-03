@@ -290,7 +290,7 @@ go only to commenters whose `author_association` is OWNER/MEMBER/COLLABORATOR; e
 else gets no reaction at all. Bot comments (including the App's own replies) never
 trigger commands. The redirect flows (manifest setup, connect) are CSRF-bound by a
 signed, purpose-scoped, expiring state that must match both the `state` query param and
-an HttpOnly cookie. Client-sent git remote URLs may embed credentials
+an HttpOnly cookie. On the log-work path, client-sent git remote URLs may embed credentials
 (`https://user:token@…`): they are normalized server-side (userinfo stripped) and never
 persisted — only the matched `owner/repo` full name is stored.
 
