@@ -6,6 +6,9 @@ import type {
 	AgentEntry,
 	AgentEntryStats,
 	AgentEntryStatsQuery,
+	AgentSession,
+	AgentSessionSummary,
+	AgentSessionSummaryQueryData,
 	AgentsEnabled,
 	AgentWithToken,
 	ApiToken,
@@ -46,6 +49,7 @@ import type {
 	Invitation,
 	InvitationPreview,
 	ListAgentEntriesQueryData,
+	ListAgentSessionsQueryData,
 	ListInboxQueryData,
 	ListReportsQueryData,
 	ListWorkEntriesQueryData,
@@ -133,7 +137,7 @@ export class SpantailApiError extends Error {
 	}
 }
 
-type Query = Record<string, string | number | undefined>;
+type Query = Record<string, string | number | boolean | undefined>;
 
 /**
  * Admin read scoping for user-scoped collections (see docs/permissions.md): an
@@ -1016,5 +1020,32 @@ export class SpantailClient {
 	/** Disconnects a machine by revoking its user ingest token. */
 	revokeIngestToken(id: string): Promise<void> {
 		return this.request("DELETE", `/ingest-tokens/${id}`, { version: "v2" });
+	}
+
+	/**
+	 * V2 agent sessions: one workspace's (`workspaceId`) under the caller's
+	 * access, or the caller's own unclassified ones (`unclassified: true`).
+	 */
+	listAgentSessions(
+		query: ListAgentSessionsQueryData,
+	): Promise<AgentSession[]> {
+		return this.request("GET", "/agent-sessions", { query, version: "v2" });
+	}
+
+	/** Totals for the same filters as listAgentSessions; unknown stays null. */
+	getAgentSessionSummary(
+		query: AgentSessionSummaryQueryData,
+	): Promise<AgentSessionSummary> {
+		return this.request("GET", "/agent-sessions/summary", {
+			query,
+			version: "v2",
+		});
+	}
+
+	/** One V2 agent session; 404 when the caller cannot read it. */
+	getAgentSession(id: string): Promise<AgentSession> {
+		return this.request("GET", `/agent-sessions/${encodeURIComponent(id)}`, {
+			version: "v2",
+		});
 	}
 }

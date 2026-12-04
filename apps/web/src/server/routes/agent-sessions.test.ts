@@ -275,15 +275,15 @@ it("never adds an unknown quantity as 0 in the summary", async () => {
 	});
 	// The summary follows the same access as the list.
 	expect((await summary(member, `workspaceId=${ws.id}`)).sessionCount).toBe(2);
-	expect(
-		await summary(member, `workspaceId=${ws.id}&from=2030-01-01`),
-	).toEqual({
-		sessionCount: 0,
-		tokens: null,
-		unknownTokensCount: 0,
-		agentTimeMs: null,
-		unknownAgentTimeCount: 0,
-	});
+	expect(await summary(member, `workspaceId=${ws.id}&from=2030-01-01`)).toEqual(
+		{
+			sessionCount: 0,
+			tokens: null,
+			unknownTokensCount: 0,
+			agentTimeMs: null,
+			unknownAgentTimeCount: 0,
+		},
+	);
 });
 
 it("requires exactly one of a workspace or the unclassified scope", async () => {
