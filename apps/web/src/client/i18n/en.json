@@ -750,7 +750,8 @@
 			"deleteSessionsConfirm": "Delete",
 			"cancel": "Cancel",
 			"deletedToast_one": "Deleted {{count}} session",
-			"deletedToast_other": "Deleted {{count}} sessions"
+			"deletedToast_other": "Deleted {{count}} sessions",
+			"deleteSessionsArchived": "Some of these sessions are in an archived workspace, so nothing was deleted."
 		},
 		"agents": {
 			"title": "Agents",

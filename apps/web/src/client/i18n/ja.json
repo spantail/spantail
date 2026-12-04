@@ -745,7 +745,8 @@
 			"deleteSessionsConfirm": "削除",
 			"cancel": "キャンセル",
 			"deletedToast_one": "{{count}}件のセッションを削除しました",
-			"deletedToast_other": "{{count}}件のセッションを削除しました"
+			"deletedToast_other": "{{count}}件のセッションを削除しました",
+			"deleteSessionsArchived": "アーカイブされたワークスペースのセッションが含まれているため、何も削除しませんでした。"
 		},
 		"agents": {
 			"title": "エージェント",

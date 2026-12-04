@@ -1,4 +1,5 @@
 import { todayInTimezone } from "@spantail/core";
+import { SpantailApiError } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,6 +41,18 @@ import { formatInstantDate, formatTimestamp } from "@/lib/format";
  * sessions each one sent. Revoked machines stay listed while they still carry
  * sessions, so what a lost machine sent can be deleted after revoking it.
  */
+/**
+ * Whether a session delete was refused because a target session is in an
+ * archived workspace — the API's only 409 for this request.
+ */
+export function isArchivedWorkspaceRefusal(err: unknown): boolean {
+	return (
+		err instanceof SpantailApiError &&
+		err.status === 409 &&
+		err.code === "conflict"
+	);
+}
+
 export function MachinesCard() {
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
@@ -71,7 +84,12 @@ export function MachinesCard() {
 			queryClient.invalidateQueries({ queryKey: ["agent-sessions"] });
 			queryClient.invalidateQueries({ queryKey: ["agent-session-summary"] });
 		},
-		onError: (err: Error) => toast.error(err.message),
+		onError: (err: Error) =>
+			toast.error(
+				isArchivedWorkspaceRefusal(err)
+					? t("settings.machines.deleteSessionsArchived")
+					: err.message,
+			),
 	});
 
 	return (
