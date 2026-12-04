@@ -171,6 +171,9 @@ export class SpantailClient {
 			// The API version the endpoint lives under: V2 agent-activity endpoints
 			// are served from /api/v2, everything else from /api/v1.
 			version?: "v1" | "v2";
+			// Send no Authorization header: for public calls that a client with a
+			// stale (e.g. revoked) token must still be able to make.
+			anonymous?: boolean;
 		} = {},
 	): Promise<T> {
 		const url = new URL(
@@ -181,7 +184,8 @@ export class SpantailClient {
 		}
 
 		const headers: Record<string, string> = {};
-		if (this.token) headers.authorization = `Bearer ${this.token}`;
+		if (this.token && !options.anonymous)
+			headers.authorization = `Bearer ${this.token}`;
 		if (this.client) headers["x-spantail-client"] = this.client;
 		if (options.rawBody) headers["content-type"] = options.rawBody.contentType;
 		else if (options.body !== undefined)
@@ -948,9 +952,16 @@ export class SpantailClient {
 
 	// --- Connecting a machine (V2): device authorization + user ingest tokens ---
 
-	/** Starts connecting this machine; no credential is needed. */
+	/**
+	 * Starts connecting this machine. Public: sent without the client's token,
+	 * so a machine whose token was revoked can still reconnect.
+	 */
 	startConnect(input: StartConnectInput): Promise<ConnectStart> {
-		return this.request("POST", "/connect", { body: input, version: "v2" });
+		return this.request("POST", "/connect", {
+			body: input,
+			version: "v2",
+			anonymous: true,
+		});
 	}
 
 	/** Polls a connect request; returns the token once the user approves. */
@@ -958,6 +969,7 @@ export class SpantailClient {
 		return this.request("POST", "/connect/token", {
 			body: input,
 			version: "v2",
+			anonymous: true,
 		});
 	}
 

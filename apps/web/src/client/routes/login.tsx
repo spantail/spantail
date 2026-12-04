@@ -14,15 +14,20 @@ import { useDocumentTitle } from "@/lib/document-title";
 import { queryClient } from "@/lib/query";
 
 /**
- * Where to go after signing in. Only a same-origin path is accepted, so the
- * parameter cannot send the user to another site.
+ * Where to go after signing in. Only a destination that resolves to this
+ * origin is accepted (checked after URL parsing, which strips tabs and
+ * newlines), so the parameter cannot send the user to another site.
  */
 function safeRedirect(value: unknown): string | undefined {
-	return typeof value === "string" &&
-		value.startsWith("/") &&
-		!value.startsWith("//") &&
-		!value.startsWith("/\\")
-		? value
+	if (typeof value !== "string" || !value.startsWith("/")) return undefined;
+	let url: URL;
+	try {
+		url = new URL(value, window.location.origin);
+	} catch {
+		return undefined;
+	}
+	return url.origin === window.location.origin
+		? `${url.pathname}${url.search}${url.hash}`
 		: undefined;
 }
 
