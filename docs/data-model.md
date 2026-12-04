@@ -231,12 +231,21 @@ records the activity as the signed-in user's until the sign-in is switched.
 
 The sources within those paths:
 
-- **OpenTelemetry (primary).** Spantail has an OTLP endpoint. Claude Code's and Codex's OTel
-  output carries tokens, agent time, model, session id, AI provider account, and repository
-  facts. One sign-in per machine writes the destination and credentials into each agent's user
-  settings. Organizations that already collect OTel can fan out from their collector to Spantail.
-- **Hooks (supplement).** Facts OTel lacks: the bot name, an explicit workspace, the title.
-- **Transcript re-read (backfill).** Fills in what did not arrive, as in V1.
+- **OpenTelemetry (primary).** Spantail has an OTLP endpoint. It accepts Claude Code's logs and
+  metrics and Codex's logs; traces are not accepted. Both agents' OTel output carries tokens
+  per model call, the model, the session id, the start, and the AI provider account. Claude
+  Code's also carries agent time and the repository remote URL (but not the branch); Codex's
+  carries neither agent time nor any repository fact. Neither marks a session's end. What each
+  agent's export maps to is listed under [OTel GenAI mapping](#otel-genai-mapping).
+- **Hooks (supplement).** Facts OTel lacks: the bot name, an explicit workspace, the title, the
+  branch, and the end. For Codex, a session-start hook also reports the repository URL and
+  branch, and turn-boundary hooks report the turn durations its agent time is derived from.
+- **Re-read (backfill).** Re-reading the agent's local session record — Claude Code's
+  transcript, Codex's session files — fills in what did not arrive, as in V1. Neither agent
+  keeps a failed export on disk or sends it later (Claude Code only retries a batch a few times
+  within the process, on HTTP 429/502/503/504), so whatever is exported while Spantail is
+  unreachable is lost to OTel, and the re-read is the **required** backfill, not an optional
+  one. It also supplies Codex's repository facts and turn durations.
 - **GitHub App webhook.** A pull-request review by a bot account is recorded as that bot's
   agent session: which bot reviewed which PR, and when. No quantities can be obtained, so tokens
   and agent time are unknown.
@@ -244,6 +253,23 @@ The sources within those paths:
 Each agent's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's vocabulary **on the
 server**; clients stay thin, and supporting another agent means adding a server-side mapping.
 Conversation content that reaches the OTLP endpoint is never stored.
+
+**Connecting a machine.** One sign-in per machine writes the OTLP destination and credentials
+into each agent's **user** settings — Claude Code's `~/.claude/settings.json` and Codex's
+`config.toml`; both agents ignore a repository's own OTel settings.
+
+- **Credentials.** By default the agent obtains the authorization header from the Spantail CLI
+  through the agent's header-helper setting, so the ingest token is never written into a settings
+  file. Only where no CLI is available (CI, for example) is the token written as a static header.
+  While the helper fails, nothing is exported.
+- **Existing OTel settings.** Each agent exports a signal to one destination. When connecting
+  finds OTel already configured — in managed settings or launch-time environment variables
+  (which override user settings) or in user settings — it stops and points to fanning out to
+  Spantail from the existing collector instead. Only a configuration that exists solely in user
+  settings may be overwritten, and only after the user explicitly confirms. Organizations that
+  already collect OTel fan out from their collector to Spantail.
+- **Taking effect.** Settings apply to sessions started afterwards. A running session, and an
+  agent's long-running process (a desktop app or IDE extension), must be restarted.
 
 Covered: Claude Code and Codex running on a local machine or a self-hosted server, including a
 team's CI and shared servers; bots of any kind, through a generic way to claim a name and,
@@ -278,8 +304,17 @@ the rules after the list.
    counted in no workspace's aggregates or reports, and kept until the user assigns a workspace
    (and optionally a project) — at which point the session becomes that workspace's activity.
 
-Repositories a user does not want recorded at all can be excluded on the client; their sessions
-are never sent.
+Repository facts can arrive after the session does — Codex reports them only through a hook and
+the re-read — so a session with no explicit destination stays unclassified until they arrive,
+and its destination is then resolved again.
+
+Repositories a user does not want recorded at all can be excluded on the client, and their
+sessions are never sent — **for Claude Code only**: the repository's untracked
+`.claude/settings.local.json` turns its OTel exporters off (unless managed settings or the
+launch environment set them), and the hooks and the re-read check the same setting and send
+nothing for that repository either — the exclusion covers every ingest path, not only OTel.
+Codex ignores a repository's OTel settings, so a Codex session cannot be excluded per
+repository; its sessions are sent and resolved like any other.
 
 Sessions **without a user** are never unclassified — there is nobody to show them to:
 
@@ -294,10 +329,15 @@ Sessions **without a user** are never unclassified — there is nobody to show t
 - **Tokens** per model and per kind (input, output, cache read, cache write), as in V1.
 - **Agent time**: the total time the agent was responding or running tools, excluding time spent
   waiting for a person's input or approval. It replaces V1's active time (consecutive gaps of
-  ≤ 15 minutes summed), which also counted human time. How it is derived is an
-  [open point](#open-points-v2).
+  ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
+  `claude_code.active_time.total` metric with `type=cli` (tool execution and model responses;
+  `type=user` is keyboard time and is not counted). Codex: the sum of turn durations, from hooks
+  or the re-read of its session files — Codex's export has no per-session time. If a Codex
+  turn's duration includes time waiting for approval, that is a known Codex limitation: its
+  agent time then includes approval waits.
 - **Start and end** timestamps. Elapsed time is not stored as a quantity; it is computed for
-  display. A rough estimate of human time, when needed, can be computed from event timestamps.
+  display. No OTel export marks a session's end, so the end is the last event's time or the end
+  a hook reports. A rough estimate of human time, when needed, can be computed from event timestamps.
 - **Unknown is not zero.** A session whose quantities cannot be obtained (a review recorded from
   the GitHub App webhook) records tokens and agent time as unknown, and aggregates never add it
   as 0.
@@ -322,8 +362,8 @@ names without hard-coding their enums. The correspondence:
 
 | Spantail | OTel semconv | Notes |
 |---|---|---|
-| agent session | conversation (`gen_ai.conversation.id`) | A real client identifier (Claude Code's `session.id`), never a synthesized one |
-| agent event | a `chat` operation (`gen_ai.operation.name`) | One model call; Claude Code's `claude_code.api_request` |
+| agent session | conversation (`gen_ai.conversation.id`) | A real client identifier (Claude Code's `session.id`, Codex's `conversation.id`), never a synthesized one |
+| agent event | a `chat` operation (`gen_ai.operation.name`) | One model call; Claude Code's `claude_code.api_request`, Codex's `codex.sse_event` of kind `response.completed` |
 | agent (Claude Code, Codex) | no term | The tool appears only as the service (`service.name`); `gen_ai.provider.name` names the model provider (`anthropic`, `openai`) |
 | bot | closest: `gen_ai.agent.name` | An application-given, human-readable name |
 | subagent | no term | Claude Code's and Codex's `agent_id` identifies a **subagent** inside the session, not an agent; it is rolled into the session |
@@ -333,18 +373,48 @@ names without hard-coding their enums. The correspondence:
 | `usage.cacheCreationTokens` / `cacheReadTokens` | the cache-write / cache-read input-token attributes | Same values; only the containment semantics differ (see above) |
 | `usage.outputTokens` | `gen_ai.usage.output_tokens` | |
 
+Where each agent's facts come from:
+
+| Fact | Claude Code | Codex |
+|---|---|---|
+| Session id | `session.id` (logs and metrics) | `conversation.id` (logs) |
+| Tokens per model and kind | log event `claude_code.api_request` — not the `claude_code.token.usage` metric, which has no id to deduplicate a re-sent batch | log event `codex.sse_event` (`response.completed`); its input count includes cached tokens, so it is converted to the disjoint buckets. The re-read of its session files supersedes it (see below) |
+| Agent time | metric `claude_code.active_time.total`, `type=cli` | turn durations from hooks or the re-read |
+| Start | first event, or the `claude_code.session.count` metric | log event `codex.conversation_starts` |
+| End | last event, or a hook | last event, or a hook |
+| Repository URL | `vcs.repository.url.full` (enabled by connecting) | session-start hook, or the re-read |
+| Branch | hook, or the re-read | hook, or the re-read |
+| Title | hook | hook, or its local thread name |
+| Subagents | `agent_id` and `query_source=subagent` within the session | — |
+| AI provider account | the account and organization attributes it reports | the account id and auth mode it reports |
+
+**Idempotency.** A Claude Code model call is keyed by (user, `session.id`, `request_id`); its OTel
+event and its transcript re-read carry the same request id, so they merge instead of
+duplicating. Codex's export has no per-call id, so for Codex the re-read of its session files is
+**authoritative**: when it arrives, it replaces that session's OTel-derived usage.
+
+**AI provider account facts.** Ingest stores the account facts an agent reports as they arrive —
+for Claude Code the account, organization, and provider attributes (and an undocumented plan
+attribute, `anthropic.plan`, when present); for Codex the account id and auth mode (no plan
+name). How they become an AI provider account and how its plan name is shown is settled by the
+feature that adds AI provider accounts.
+
 Event `attributes` keys. The server keeps only metadata keys it knows and drops every other
 attribute — including content-bearing ones (prompts, tool input and output) that an exporter may
 send — so nothing outside the list below is stored. Kept values are bounded on write and read
 defensively:
 
-| Key | Source (Claude Code) | Origin |
+| Key | Source | Origin |
 |---|---|---|
-| `vcs.ref.head.name` | branch | OTel semconv (VCS) |
+| `vcs.ref.head.name` | branch (hook or re-read) | OTel semconv (VCS) |
 | `vcs.repository.url.full` | repository remote URL, normalized to host and path (see [`security.md`](./security.md) §1) | OTel semconv (VCS) |
 | `process.working_directory` | working directory | OTel semconv |
 | `app.version` | agent version | same name as Claude Code's own telemetry |
 | `request.id` | request id | Spantail-specific (traceability) |
+
+Dropped attributes include, besides prompts and responses, Claude Code's `tool_parameters`,
+`tool_input`, and raw API bodies, and Codex's `codex.tool_result` `arguments` and `output` — the
+shell command and the start of its output, which Codex exports in clear by default.
 
 Transcript content and source code are never ingested — only usage and the bounded metadata
 above (the OTel content-capture guidance and [`security.md`](./security.md) §2 both demand this).
@@ -463,7 +533,7 @@ session's aggregates current as events arrive. Events are write-only; only sessi
 ```mermaid
 flowchart TB
     OTEL["Claude Code / Codex<br/>OTel export (primary)"] -->|"user or workspace ingest token"| OTLP["OTLP endpoint"]
-    HOOK["Hooks (bot name, explicit workspace, title)<br/>transcript re-read (backfill)"] -->|"user or workspace ingest token"| ING["Ingest API"]
+    HOOK["Hooks (bot name, explicit workspace, title, branch)<br/>re-read of local session records (backfill)"] -->|"user or workspace ingest token"| ING["Ingest API"]
     GH["GitHub App webhook<br/>PR review by a bot account"] --> WH["Webhook endpoint"]
     OTLP --> MAP["Map agent-specific names<br/>to Spantail vocabulary"]
     ING --> MAP
@@ -534,15 +604,6 @@ listed in [`permissions.md`](./permissions.md#open-points-v2); those about the A
 
 To be validated before the feature relies on it:
 
-- Whether signing in can write the OTel destination and credentials into each agent's user
-  settings. If not: ask the user to configure it, or send from hooks instead.
-- Whether an agent retries an export that did not reach Spantail. If not: the transcript
-  re-read becomes the main backfill.
-- Which OTel values agent time is derived from. If none fit: derive it from hook timestamps, or
-  revisit the definition of agent time.
-- Whether the plan name of an AI provider account can be obtained. If not: it is not recorded.
-- Whether Codex's OTel output has the fields Spantail needs. If not: fill the gaps from hooks,
-  or narrow what is recorded for Codex.
 - Whether Claude Code running in GitHub Actions can export OTel with a workspace ingest token.
   If not: CI records outcomes only.
 - Which webhook events, and which bot account names, vendor-run reviews arrive as. If they
@@ -564,6 +625,15 @@ Derived from agreed rules, not yet confirmed on their own (marked *derived* abov
 
 To be decided when implementing:
 
+- Whether Claude Code's `claude_code.active_time.total` with `type=cli` includes time waiting for
+  a permission prompt, and whether parallel subagents are counted once or overlapping.
+- Whether a Codex turn's duration includes time waiting for approval (if it does, that is
+  documented as a known Codex limitation, see [Quantities](#quantities-title-and-references)),
+  and whether Codex's input token count also includes cache-write tokens.
+- Whether Claude Code's new `session.id` after `/clear` starts a new session, as in V1.
+- How the instance-wide **AI agents** switch gates ingest: rejecting it while off (agents do not
+  retry, so activity sent meanwhile is lost to OTel) or only hiding the UI, and its default.
+
 - How far a mapping change re-attributes past sessions. Draft: it applies automatically only to
   future sessions; the user assigns their past unclassified sessions in bulk, so that someone
   else's change never exposes a user's unclassified sessions.
@@ -572,10 +642,10 @@ To be decided when implementing:
 - What happens when the resolved destination is an archived workspace. An archived workspace
   rejects every write (see [`permissions.md`](./permissions.md#principles)), while a session
   with a user is never rejected.
-- The idempotency key of each ingest source (OTLP, hooks, transcript re-read, webhook
-  redelivery), so that retries and backfills never duplicate sessions or double-count tokens and
-  agent time. V1 keys on (agent, session id) and (agent, source id), and V2 has no registered
-  agent.
+- The idempotency key of the sources not settled under [OTel GenAI mapping](#otel-genai-mapping)
+  — Claude Code's agent-time metric (a delta with no id, re-sent on some errors), hook facts, and
+  webhook redelivery — so that retries and backfills never duplicate sessions or double-count
+  agent time.
 - Who may edit the repository mapping. Today instance admins and workspace admins edit it and
   members read it (see [`permissions.md`](./permissions.md)).
 - Workspace ingest token details: issued per workspace or per bot, and how a session that claims

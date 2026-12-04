@@ -56,8 +56,10 @@ Standing rules:
 - **The OTLP endpoint is the same untrusted input.** OpenTelemetry payloads get the same
   authentication, body cap, field bounds, and rate limit as any other ingest route, and the
   server maps agent-specific attribute names to Spantail's vocabulary instead of storing
-  payloads as they arrive. Conversation content that reaches it (an agent configured to export
-  prompts or tool output) is **dropped, never stored** (§2).
+  payloads as they arrive. It keeps only an allowlist of known metadata attributes. Content
+  that reaches it is **dropped, never stored** (§2) — whether an agent was configured to export
+  prompts or tool output, or exports some by default: Codex sends each tool call's arguments
+  (the shell command) and the start of its output in clear unless told otherwise.
 - **Claimed values never decide who.** The account id or email an agent reports, a claimed bot
   name, and a claimed workspace never decide which user a session belongs to: that comes from
   the ingest path alone — the user of a user ingest token, or no user for a workspace ingest
@@ -79,6 +81,14 @@ exposes, not *what* the holder may write. What a leaked token allows:
   cannot read anything, and a workspace admin revokes it.
 
 The bounds above are what protect the data itself.
+
+**Keep the user ingest token out of agent settings files.** Agent user settings
+(`~/.claude/settings.json`, Codex's `config.toml`) are often synced or published as dotfiles. So
+connecting a machine does not write the token there by default: the agent runs the Spantail CLI
+as its header helper to obtain the authorization header, so the token stays with the CLI. A
+static header with the token in plain text is written only where no CLI is
+available (CI, for example) — there, keep the settings file out of anything shared. See
+[`data-model.md`](./data-model.md#ingest-paths-and-who-a-session-belongs-to).
 
 The same stance applies on the client: the Claude Code plugin reads per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
@@ -124,8 +134,10 @@ connected machine reaches the server — including ones in private or another or
 repositories. What arrives is the repository URL, the branch name, the working directory, token
 counts, and the title —
 never conversation text or code. Two controls bound this: a repository can be excluded on the
-client, so its sessions are never sent, and an unclassified session is visible only to its user
-— not even to admins — and appears in no workspace's aggregates or reports until the user
+client, so its sessions are never sent on any path (OTel, hooks, or the re-read) — for Claude
+Code only; Codex ignores a repository's telemetry settings, so its sessions cannot be excluded
+per repository — and an unclassified session is visible only to its user — not even to admins —
+and appears in no workspace's aggregates or reports until the user
 assigns it.
 
 ## 3. Report templates and rendered output are untrusted
