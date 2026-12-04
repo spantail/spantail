@@ -320,3 +320,34 @@ it("is not gated by the V1 AI agents switch", async () => {
 	const res = await post("logs", token, JSON.stringify(logsBody("s1", ["r1"])));
 	expect(res.status).toBe(200);
 });
+
+it("stores exports larger than one insert chunk", async () => {
+	const { token } = await connect("ivy");
+	const requestIds = Array.from({ length: 30 }, (_, i) => `req_${i}`);
+	const logs = logsBody("s1", requestIds);
+	// Spread the calls over valid times (the fixture's minute only goes to 9).
+	for (const [i, record] of (
+		logs.resourceLogs[0]?.scopeLogs[0]?.logRecords ?? []
+	).entries()) {
+		record.timeUnixNano = nanos(
+			new Date(Date.parse("2026-12-04T02:00:00Z") + i * 1000).toISOString(),
+		);
+	}
+	expect((await post("logs", token, JSON.stringify(logs))).status).toBe(200);
+	const metrics = metricsBody("s1", 1, "2026-12-04T02:39:00Z");
+	const sum = metrics.resourceMetrics[0]?.scopeMetrics[0]?.metrics[0]?.sum;
+	if (!sum) throw new Error("fixture");
+	sum.dataPoints = Array.from({ length: 60 }, (_, i) => ({
+		...(sum.dataPoints[0] as (typeof sum.dataPoints)[number]),
+		startTimeUnixNano: nanos(
+			new Date(Date.parse("2026-12-04T02:00:00Z") + i * 1000).toISOString(),
+		),
+	}));
+	expect((await post("metrics", token, JSON.stringify(metrics))).status).toBe(
+		200,
+	);
+	expect(await events()).toHaveLength(30);
+	const [session] = await sessions();
+	expect(session?.usage?.[0]?.outputTokens).toBe(30 * 70);
+	expect(session?.agentTimeMs).toBe(60_000);
+});

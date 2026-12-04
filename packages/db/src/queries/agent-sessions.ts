@@ -1,5 +1,5 @@
 import type { AgentSessionBatch } from "@spantail/core";
-import { sql } from "drizzle-orm";
+import { getTableColumns, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
 import {
@@ -8,10 +8,15 @@ import {
 	agentSessionTimeSamples,
 } from "../schema/agent-sessions";
 
-// D1 caps bound parameters per statement at 100: 9 columns per event row.
-const EVENT_INSERT_CHUNK = 10;
-// 3 columns per sample row.
-const SAMPLE_INSERT_CHUNK = 30;
+// D1 caps bound parameters per statement at 100. Bounding by every column of
+// the table keeps a chunk within the cap whichever fields a row supplies.
+const D1_MAX_PARAMS = 100;
+const EVENT_INSERT_CHUNK = Math.floor(
+	D1_MAX_PARAMS / Object.keys(getTableColumns(agentSessionEvents)).length,
+);
+const SAMPLE_INSERT_CHUNK = Math.floor(
+	D1_MAX_PARAMS / Object.keys(getTableColumns(agentSessionTimeSamples)).length,
+);
 
 export type AgentSessionRow = typeof agentSessions.$inferSelect;
 
