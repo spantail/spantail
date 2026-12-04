@@ -505,6 +505,9 @@ export async function getAgentSessionById(
 	return row;
 }
 
+// Ids bound per statement (plus the owner), under D1's 100-parameter cap.
+const SESSION_ID_CHUNK = 90;
+
 /**
  * The user's own sessions to delete — the given ids, or every session that
  * arrived through one of their ingest tokens — with each one's workspace, so
@@ -515,21 +518,25 @@ export async function listOwnAgentSessionsForDelete(
 	userId: string,
 	target: { ids: string[] } | { ingestTokenId: string },
 ): Promise<Array<{ id: string; workspaceId: string | null }>> {
-	return db
-		.select({ id: agentSessions.id, workspaceId: agentSessions.workspaceId })
-		.from(agentSessions)
-		.where(
-			and(
-				eq(agentSessions.userId, userId),
-				"ids" in target
-					? inArray(agentSessions.id, target.ids)
-					: eq(agentSessions.ingestTokenId, target.ingestTokenId),
-			),
+	const select = (match: SQL) =>
+		db
+			.select({ id: agentSessions.id, workspaceId: agentSessions.workspaceId })
+			.from(agentSessions)
+			.where(and(eq(agentSessions.userId, userId), match));
+	if (!("ids" in target)) {
+		return select(eq(agentSessions.ingestTokenId, target.ingestTokenId));
+	}
+	// Chunked like the delete, so the ids and the owner stay within D1's cap.
+	const rows: Array<{ id: string; workspaceId: string | null }> = [];
+	for (let i = 0; i < target.ids.length; i += SESSION_ID_CHUNK) {
+		rows.push(
+			...(await select(
+				inArray(agentSessions.id, target.ids.slice(i, i + SESSION_ID_CHUNK)),
+			)),
 		);
+	}
+	return rows;
 }
-
-// Ids bound per delete statement, under D1's 100-parameter cap.
-const SESSION_DELETE_CHUNK = 90;
 
 /**
  * Deletes the user's own sessions among `ids`; their events and agent-time
@@ -542,13 +549,13 @@ export async function deleteOwnAgentSessions(
 	ids: string[],
 ): Promise<number> {
 	let count = 0;
-	for (let i = 0; i < ids.length; i += SESSION_DELETE_CHUNK) {
+	for (let i = 0; i < ids.length; i += SESSION_ID_CHUNK) {
 		const rows = await db
 			.delete(agentSessions)
 			.where(
 				and(
 					eq(agentSessions.userId, userId),
-					inArray(agentSessions.id, ids.slice(i, i + SESSION_DELETE_CHUNK)),
+					inArray(agentSessions.id, ids.slice(i, i + SESSION_ID_CHUNK)),
 				),
 			)
 			.returning({ id: agentSessions.id });

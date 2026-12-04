@@ -160,15 +160,16 @@ export function AgentSessionDetail({
 					<MetaLabel>{t("agentSessions.detail.references")}</MetaLabel>
 					<div className="flex flex-col gap-1.5">
 						{session.repositoryUrl && (
+							// Stored normalized as an http(s) URL (`https://host/path`).
 							<ReferenceCard
 								icon={
-									session.repositoryUrl.startsWith("github.com/")
+									session.repositoryUrl.startsWith("https://github.com/")
 										? GitHubIcon
 										: FolderGitIcon
 								}
-								href={`https://${session.repositoryUrl}`}
+								href={session.repositoryUrl}
 							>
-								{session.repositoryUrl}
+								{session.repositoryUrl.replace(/^https?:\/\//, "")}
 							</ReferenceCard>
 						)}
 						{session.branches?.map((branch) => (

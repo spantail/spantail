@@ -113,7 +113,7 @@ async function seed() {
 		workspaceId: ws.id,
 		projectId: project.id,
 		title: "Fix the login redirect",
-		repositoryUrl: "github.com/acme/app",
+		repositoryUrl: "https://github.com/acme/app",
 		branches: ["fix/login"],
 		refs: ["github:acme/app#12"],
 		usage: usage(5, 50),
@@ -177,7 +177,7 @@ it("returns the V2 fields, most recently active first", async () => {
 		workspaceId: ws.id,
 		projectId: expect.any(String),
 		title: "Fix the login redirect",
-		repositoryUrl: "github.com/acme/app",
+		repositoryUrl: "https://github.com/acme/app",
 		branches: ["fix/login"],
 		refs: ["github:acme/app#12"],
 		usage: usage(5, 50),
@@ -438,4 +438,13 @@ it("does not delete sessions in an archived workspace", async () => {
 	expect((await deleteSessions(member, { ids: ["u-member"] })).status).toBe(
 		200,
 	);
+});
+
+it("deletes the largest accepted batch of ids within D1's parameter cap", async () => {
+	const { member, ids: u } = await setup();
+	const batch = Array.from({ length: 100 }, (_, i) => `bulk-${i}`);
+	for (const id of batch) await insertSession({ id, userId: u.member });
+	const res = await deleteSessions(member, { ids: batch });
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({ count: 100 });
 });

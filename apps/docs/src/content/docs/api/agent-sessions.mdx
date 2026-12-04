@@ -27,7 +27,7 @@ separate.
 | `workspaceId` | string \| null | The workspace; null while the session is **unclassified**. |
 | `projectId` | string \| null | The project, if any. |
 | `title` | string \| null | One line, at most 200 characters. Null when it is unknown or was not recorded. |
-| `repositoryUrl` | string \| null | The repository's remote URL, reduced to host and path (`github.com/acme/app`). |
+| `repositoryUrl` | string \| null | The repository's remote URL, reduced to its scheme, host, and path (`https://github.com/acme/app`): credentials, query, and fragment are dropped. |
 | `branches` | string[] \| null | Branch names, in order of first appearance; null when unknown. |
 | `refs` | string[] \| null | Other references such as pull requests and issues (`github:acme/app#12`); null when none were reported. |
 | `usage` | object[] \| null | Tokens per model: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`. The four kinds are disjoint. **Null means unknown.** |
@@ -84,7 +84,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
     "workspaceId": "ws_…",
     "projectId": "p_…",
     "title": "Fix the login redirect",
-    "repositoryUrl": "github.com/acme/app",
+    "repositoryUrl": "https://github.com/acme/app",
     "branches": ["fix/login"],
     "refs": ["github:acme/app#12"],
     "usage": [

@@ -28,7 +28,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `workspaceId` | string \| null | ワークスペース。セッションが**未分類**の間は null。 |
 | `projectId` | string \| null | プロジェクト（あれば）。 |
 | `title` | string \| null | 1 行、200 字まで。不明か、記録していなければ null。 |
-| `repositoryUrl` | string \| null | リポジトリのリモート URL。ホストとパスだけにしたもの（`github.com/acme/app`）。 |
+| `repositoryUrl` | string \| null | リポジトリのリモート URL。スキーム、ホスト、パスだけにしたもの（`https://github.com/acme/app`）。資格情報、クエリ、フラグメントは除きます。 |
 | `branches` | string[] \| null | ブランチ名。最初に現れた順。不明なら null。 |
 | `refs` | string[] \| null | プルリクエストや Issue などの、ほかの参照（`github:acme/app#12`）。報告が無ければ null。 |
 | `usage` | object[] \| null | モデルごとのトークン: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`。4 つの種類は重なりません。**null は不明を表します。** |
@@ -86,7 +86,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
     "workspaceId": "ws_…",
     "projectId": "p_…",
     "title": "ログイン後のリダイレクトを直す",
-    "repositoryUrl": "github.com/acme/app",
+    "repositoryUrl": "https://github.com/acme/app",
     "branches": ["fix/login"],
     "refs": ["github:acme/app#12"],
     "usage": [
