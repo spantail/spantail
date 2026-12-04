@@ -1,4 +1,6 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
+import { generateUserIngestToken, hashToken } from "@spantail/core";
+import { createDb, createUserIngestToken } from "@spantail/db";
 
 export const BASE = "https://example.com";
 
@@ -152,4 +154,21 @@ export async function apiJson(
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
+}
+
+/**
+ * Issues a user ingest token for the cookie's user, as connecting a machine
+ * does, and returns the plaintext with the row id and the user.
+ */
+export async function issueIngestToken(cookie: string, machineName = "laptop") {
+	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+		user: { id: string; name: string };
+	};
+	const token = generateUserIngestToken();
+	const row = await createUserIngestToken(createDb(env.DB), {
+		userId: me.user.id,
+		machineName,
+		tokenHash: await hashToken(token),
+	});
+	return { token, tokenId: row.id, user: me.user };
 }

@@ -1,27 +1,18 @@
 import { env } from "cloudflare:workers";
-import { generateUserIngestToken, hashToken } from "@spantail/core";
-import {
-	createDb,
-	createUserIngestToken,
-	deleteUserIngestToken,
-	updateUser,
-} from "@spantail/db";
+import { generateUserIngestToken } from "@spantail/core";
+import { createDb, deleteUserIngestToken, updateUser } from "@spantail/db";
 import { expect, it } from "vitest";
 
-import { apiGet, appFetch, signUpUser } from "../../../test/helpers";
+import {
+	apiGet,
+	appFetch,
+	issueIngestToken,
+	signUpUser,
+} from "../../../test/helpers";
 
-async function connect(email: string, machineName = "laptop") {
+async function connect(email: string, machineName?: string) {
 	const cookie = await signUpUser(email.split("@")[0] ?? "user", email);
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
-		user: { id: string; name: string };
-	};
-	const token = generateUserIngestToken();
-	const row = await createUserIngestToken(createDb(env.DB), {
-		userId: me.user.id,
-		machineName,
-		tokenHash: await hashToken(token),
-	});
-	return { token, tokenId: row.id, user: me.user };
+	return issueIngestToken(cookie, machineName);
 }
 
 function check(token?: string) {
