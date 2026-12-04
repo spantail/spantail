@@ -10,8 +10,10 @@ into the same **agent session**:
 
 - **Hooks** report the facts OpenTelemetry lacks: the title, a claimed bot name, an explicit
   workspace and project, the branch, the repository, and the end.
-- The **re-read** of the agent's local session record (Claude Code's transcript) sends the model
-  calls in it, so a session whose export was lost while Spantail was unreachable is completed.
+- The **re-read** of the agent's local session record (Claude Code's transcript, Codex's session
+  files) sends the model calls in it, so a session whose export was lost while Spantail was
+  unreachable is completed. For Codex it also sends the completed turns its agent time is the
+  sum of.
 
 It is authenticated by a **user ingest token**
 ([`Authorization: Bearer spantail_uit_…`](/api/authentication/#user-ingest-tokens)). The session
@@ -25,8 +27,8 @@ Every field except `agent` and `sessionId` is optional; send what the hook or th
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `agent` | `"claude_code"` | The agent. |
-| `sessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`). With the token's user and the agent, it identifies the session the OpenTelemetry export also feeds. |
+| `agent` | `"claude_code"` or `"codex"` | The agent. |
+| `sessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`, Codex's `conversation.id`). With the token's user and the agent, it identifies the session the OpenTelemetry export also feeds. |
 | `startedAt` | ISO 8601, optional | When the session started. |
 | `endedAt` | ISO 8601, optional | When the session ended. |
 | `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |
@@ -37,16 +39,25 @@ Every field except `agent` and `sessionId` is optional; send what the hook or th
 | `refs` | array of string (1–200), ≤ 20, optional | External references, opaque strings such as `github:owner/repo#123`, added to the session's references. |
 | `repositoryUrl` | string (≤ 2048), optional | The repository remote URL. It is stored reduced to host and path; credentials, query, and fragment are dropped. |
 | `events` | array (≤ 5000), optional | Model calls re-read from the session record, below. |
+| `turns` | array (≤ 5000), optional | Codex only: completed turns, below. |
 
 Each item in `events`:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `requestId` | string (1–200) | The model call's request id — Claude Code's transcript `requestId`, the same value as `request_id` in its OpenTelemetry export. |
+| `requestId` | string (1–200) | The model call's id — Claude Code's transcript `requestId`, the same value as `request_id` in its OpenTelemetry export; Codex's `response_id`. Ids starting with `otel:` are reserved. |
 | `timestamp` | ISO 8601 | When the call was made. |
 | `model` | string (1–200) | The model. |
 | `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheCreationTokens` | integer ≥ 0 | Tokens per kind, in disjoint buckets. |
 | `appVersion` | string (1–100), optional | The agent's version. |
+
+Each item in `turns` — a completed Codex turn, as its session file records it:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `startedAt` | ISO 8601 | When the turn started. |
+| `endedAt` | ISO 8601 | When the turn completed; not before `startedAt`. |
+| `durationMs` | integer, 0 to 86,400,000 | The turn's duration as Codex reports it. The session's agent time is the sum of its turns. |
 
 <Tabs>
 <TabItem label="curl">
@@ -77,18 +88,22 @@ No body.
 
 - A model call is counted once per session and `requestId`, whether it arrived over
   OpenTelemetry, the re-read, or both.
+- For Codex, whose OpenTelemetry export has no per-call id, the re-read is authoritative: its
+  calls replace the calls OpenTelemetry reported up to the latest re-read call, whichever
+  arrives first.
+- A turn is counted once per session and its `startedAt` and `endedAt`.
 - The start only moves earlier and the end only later. The title, bot name, and repository
   take the last value received. A branch or reference is added to the session's list once, in
   order of first appearance, up to 20 each. A field left out leaves the stored value unchanged.
 
 The session's start is the earliest time the request reports (`startedAt`, `endedAt`, or a
-call's `timestamp`) and its end the latest of `endedAt` and the calls. All times must be no
+call's or turn's time) and its end the latest of `endedAt`, the calls, and the turns' ends. All times must be no
 earlier than 2020 and no later than 10 minutes from now.
 
 <Aside type="caution">
 The body is **strict**: an unknown field is rejected with `400`, so conversation text, tool
-input and output, summaries, and source code cannot be sent. Agent time is not accepted here;
-it comes from the agent's OpenTelemetry export only.
+input and output, summaries, and source code cannot be sent. Claude Code's agent time is not accepted here; it
+comes from its OpenTelemetry export only. Codex's comes from `turns`.
 </Aside>
 
 | Response | Meaning |

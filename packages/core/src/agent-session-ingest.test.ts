@@ -101,3 +101,70 @@ describe("mapAgentSessionIngest", () => {
 		});
 	});
 });
+
+describe("Codex turns", () => {
+	const now = new Date("2026-12-04T03:00:00Z");
+	const turn = {
+		startedAt: "2026-12-04T02:47:00.520Z",
+		endedAt: "2026-12-04T02:47:06.433Z",
+		durationMs: 5936,
+	};
+
+	it("accepts turns for Codex only, each ending after it starts", () => {
+		const parse = (input: unknown) =>
+			agentSessionIngestInputSchema.safeParse(input).success;
+		expect(parse({ agent: "codex", sessionId: "c1", turns: [turn] })).toBe(
+			true,
+		);
+		expect(
+			parse({ agent: "claude_code", sessionId: "s1", turns: [turn] }),
+		).toBe(false);
+		expect(
+			parse({
+				agent: "codex",
+				sessionId: "c1",
+				turns: [{ ...turn, endedAt: "2026-12-04T02:46:00Z" }],
+			}),
+		).toBe(false);
+	});
+
+	it("reserves the OTel-derived request id prefix", () => {
+		expect(
+			agentSessionIngestInputSchema.safeParse({
+				agent: "codex",
+				sessionId: "c1",
+				events: [
+					{
+						requestId: "otel:2026-12-04T02:47:04.297Z",
+						timestamp: "2026-12-04T02:47:04.297Z",
+						model: "m",
+						inputTokens: 1,
+						outputTokens: 1,
+						cacheReadTokens: 0,
+						cacheCreationTokens: 0,
+					},
+				],
+			}).success,
+		).toBe(false);
+	});
+
+	it("maps turns to agent-time samples keyed by their bounds", () => {
+		const { batch } = mapAgentSessionIngest(
+			agentSessionIngestInputSchema.parse({
+				agent: "codex",
+				sessionId: "c1",
+				turns: [turn],
+			}),
+			now,
+		);
+		expect(batch.agentTime).toEqual([
+			{
+				startTimeUnixNano: "1796352420520000000",
+				timeUnixNano: "1796352426433000000",
+				durationMs: 5936,
+			},
+		]);
+		expect(batch.startedAt).toEqual(new Date(turn.startedAt));
+		expect(batch.endedAt).toEqual(new Date(turn.endedAt));
+	});
+});

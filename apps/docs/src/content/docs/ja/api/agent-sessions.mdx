@@ -22,7 +22,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
 | `id` | string | Spantail でのセッションの ID。 |
-| `agent` | string | エージェント。たとえば `claude_code`。 |
+| `agent` | string | エージェント。`claude_code` か `codex`。 |
 | `externalSessionId` | string | エージェント自身のセッション ID（Claude Code の `session.id`）。 |
 | `userId` | string \| null | セッションのユーザー。ユーザーを持たないセッション（チームのボットのもの）では null。 |
 | `workspaceId` | string \| null | ワークスペース。セッションが**未分類**の間は null。 |
@@ -63,7 +63,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `unclassified` | `true` | 自分の未分類のセッション。`projectId` とは一緒に使えません。 |
 | `ingestTokenId` | string | 自分の接続済みのマシン（[接続済みのマシンの一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースか未分類か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
-| `agent` | string、任意 | このエージェントのセッションだけ。たとえば `claude_code`。 |
+| `agent` | string、任意 | このエージェントのセッションだけ。`claude_code` か `codex`。 |
 | `from`、`to` | `YYYY-MM-DD`、任意 | 自分のタイムゾーンでの日付（両端を含む）。`startedAt` と照らし合わせます。 |
 | `limit` | integer（1〜200）、任意 | 1 ページの件数。既定は 50。 |
 | `offset` | integer、任意 | 読み飛ばす件数。既定は 0。 |

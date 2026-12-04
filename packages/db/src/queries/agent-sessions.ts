@@ -1,8 +1,9 @@
 import {
+	type AgentSessionAgent,
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
 	type AgentSessionSummary,
-	type AgentType,
+	CODEX_OTEL_REQUEST_ID_PREFIX,
 	repoFullNameFromUrl,
 	shiftDays,
 	zonedDateTimeToUtc,
@@ -361,6 +362,9 @@ export async function ingestAgentSessionBatch(
 			.onConflictDoNothing();
 	}
 
+	if (batch.agent === "codex" && batch.events.length > 0) {
+		await db.run(supersedeCodexOtelEvents(session.id));
+	}
 	if (batch.events.length > 0 || batch.agentTime.length > 0) {
 		await db.run(sql`
 			update ${agentSessions} set
@@ -396,6 +400,31 @@ export async function ingestAgentSessionBatch(
 }
 
 /**
+ * Codex's export has no per-call id, so its OTel-derived model calls
+ * (request id `otel:<time>`) are provisional and the re-read of its session
+ * files — keyed by the response id — is authoritative (docs/data-model.md,
+ * OTel GenAI mapping). This deletes the session's OTel-derived calls a re-read
+ * covers: those at or before its latest re-read call. It runs after every
+ * Codex write from either path, so the result is the same in any order: a
+ * re-read replaces what OTel reported up to it, and an OTel call arriving
+ * after the re-read that already covers it is dropped; calls after the
+ * re-read's coverage stay until the next re-read.
+ */
+function supersedeCodexOtelEvents(sessionId: string): SQL {
+	const otelPattern = `${CODEX_OTEL_REQUEST_ID_PREFIX}%`;
+	return sql`
+		delete from ${agentSessionEvents}
+		where ${agentSessionEvents.agentSessionId} = ${sessionId}
+			and ${agentSessionEvents.requestId} like ${otelPattern}
+			and ${agentSessionEvents.timestamp} <= (
+				select max(${agentSessionEvents.timestamp}) from ${agentSessionEvents}
+				where ${agentSessionEvents.agentSessionId} = ${sessionId}
+					and ${agentSessionEvents.requestId} not like ${otelPattern}
+			)
+	`;
+}
+
+/**
  * Which agent sessions a read addresses: one workspace's, filtered by the
  * caller's access in it, or the caller's own unclassified ones (visible to
  * nobody else, admins included). See docs/permissions.md.
@@ -408,7 +437,7 @@ export type AgentSessionReadScope =
 export interface AgentSessionFilter {
 	scope: AgentSessionReadScope;
 	projectId?: string;
-	agent?: AgentType;
+	agent?: AgentSessionAgent;
 	/** Inclusive local dates in `timezone`, matched against `startedAt`. */
 	from?: string;
 	to?: string;

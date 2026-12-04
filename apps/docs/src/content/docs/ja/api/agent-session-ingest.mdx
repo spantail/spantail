@@ -10,9 +10,10 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 - **フック**が、OpenTelemetry に無い事実を送ります。タイトル、名乗ったボット名、明示した
   ワークスペースとプロジェクト、ブランチ、リポジトリ、終了。
-- エージェントの手元のセッション記録（Claude Code のトランスクリプト）の**読み直し**が、そこに
-  あるモデル呼び出しを送ります。Spantail に届かない間にエクスポートが失われたセッションも、
-  これで補われます。
+- エージェントの手元のセッション記録（Claude Code のトランスクリプト、Codex のセッション
+  ファイル）の**読み直し**が、そこにあるモデル呼び出しを送ります。Spantail に届かない間に
+  エクスポートが失われたセッションも、これで補われます。Codex では、稼働時間のもとになる
+  完了したターンも送ります。
 
 認証は**ユーザーの取り込み用トークン**
 （[`Authorization: Bearer spantail_uit_…`](/ja/api/authentication/#ユーザーの取り込み用トークン)）です。
@@ -26,8 +27,8 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
-| `agent` | `"claude_code"` | エージェント。 |
-| `sessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`）。トークンのユーザーとエージェントと合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
+| `agent` | `"claude_code"` か `"codex"` | エージェント。 |
+| `sessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`、Codex の `conversation.id`）。トークンのユーザーとエージェントと合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
 | `startedAt` | ISO 8601、任意 | セッションの開始時刻。 |
 | `endedAt` | ISO 8601、任意 | セッションの終了時刻。 |
 | `title` | string、任意 | セッションのタイトル。前後の空白を除いて 1 行・200 文字以内で、ユーザーがタイトルを記録する設定のときだけ記録します。それ以外は途中で切らずに捨てます。 |
@@ -38,16 +39,25 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `refs` | string（1〜200）の配列、20 件以内、任意 | 外部の参照（`github:owner/repo#123` のような、解釈しない文字列）。セッションの参照に加えます。 |
 | `repositoryUrl` | string（2048 以内）、任意 | リポジトリのリモート URL。ホストとパスだけにして保存し、認証情報・クエリ・フラグメントは捨てます。 |
 | `events` | 配列（5000 件以内）、任意 | セッション記録から読み直したモデル呼び出し（下記）。 |
+| `turns` | 配列（5000 件以内）、任意 | Codex だけ。完了したターン（下記）。 |
 
 `events` の各要素:
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
-| `requestId` | string（1〜200） | モデル呼び出しのリクエスト ID。Claude Code のトランスクリプトの `requestId` で、OpenTelemetry のエクスポートの `request_id` と同じ値です。 |
+| `requestId` | string（1〜200） | モデル呼び出しの ID。Claude Code ではトランスクリプトの `requestId` で、OpenTelemetry のエクスポートの `request_id` と同じ値です。Codex では `response_id` です。`otel:` で始まる ID は予約済みです。 |
 | `timestamp` | ISO 8601 | 呼び出しの時刻。 |
 | `model` | string（1〜200） | モデル。 |
 | `inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheCreationTokens` | 0 以上の整数 | 種類ごとのトークン数（重なりの無い区分）。 |
 | `appVersion` | string（1〜100）、任意 | エージェントのバージョン。 |
+
+`turns` の各要素（Codex のセッションファイルに記録された、完了したターン）:
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `startedAt` | ISO 8601 | ターンの開始時刻。 |
+| `endedAt` | ISO 8601 | ターンの完了時刻。`startedAt` より前にはできません。 |
+| `durationMs` | 0〜86,400,000 の整数 | Codex が報告したターンの長さ。セッションの稼働時間は、ターンの長さの合計です。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -78,18 +88,22 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
 
 - モデル呼び出しは、OpenTelemetry と読み直しのどちらで届いても（両方でも）、セッションと
   `requestId` ごとに一度だけ数えます。
+- Codex の OpenTelemetry のエクスポートにはモデル呼び出しの ID が無いため、Codex では読み直しを
+  正とします。読み直しの呼び出しは、読み直しの最後の呼び出しまでに OpenTelemetry で届いた
+  呼び出しを置き換えます。どちらが先に届いても同じです。
+- ターンは、セッションと `startedAt`・`endedAt` ごとに一度だけ数えます。
 - 開始は早くなる方にだけ、終了は遅くなる方にだけ動きます。タイトル、ボット名、リポジトリは
   最後に受け取った値になります。ブランチと参照は、最初に現れた順に一度だけ、それぞれ 20 件まで
   セッションの一覧に加えます。送らなかったフィールドは保存済みの値のままです。
 
 セッションの開始は、リクエストが示す最も早い時刻（`startedAt`、`endedAt`、各呼び出しの
-`timestamp`）、終了は `endedAt` と各呼び出しのうち最も遅い時刻です。時刻は 2020 年以降、
+`timestamp`、各ターンの時刻）、終了は `endedAt`、各呼び出し、各ターンの終了のうち最も遅い時刻です。時刻は 2020 年以降、
 かつ現在から 10 分先まででなければなりません。
 
 <Aside type="caution">
 本文は**厳格**です。知らないフィールドは `400` で拒否するので、会話の本文、ツールの入力と出力、
-要約、ソースコードは送れません。稼働時間はここでは受け取りません。エージェントの OpenTelemetry
-のエクスポートからだけ取ります。
+要約、ソースコードは送れません。Claude Code の稼働時間はここでは受け取らず、OpenTelemetry の
+エクスポートからだけ取ります。Codex の稼働時間は `turns` から取ります。
 </Aside>
 
 | 応答 | 意味 |

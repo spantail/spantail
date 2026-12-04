@@ -1,8 +1,8 @@
 import {
 	AGENT_SESSION_DESTINATION_SOURCES,
 	type AgentProviderAccountFacts,
+	type AgentSessionAgent,
 	type AgentSessionModelUsage,
-	type AgentType,
 } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
@@ -37,8 +37,9 @@ export const agentSessions = sqliteTable(
 		ingestTokenId: text("ingest_token_id").references(
 			() => userIngestTokens.id,
 		),
-		agent: text("agent").$type<AgentType>().notNull(),
-		// The agent's own session id (Claude Code's `session.id`).
+		agent: text("agent").$type<AgentSessionAgent>().notNull(),
+		// The agent's own session id (Claude Code's `session.id`, Codex's
+		// `conversation.id`).
 		externalSessionId: text("external_session_id").notNull(),
 		// Null while unclassified.
 		workspaceId: text("workspace_id").references(() => workspaces.id, {
@@ -118,8 +119,10 @@ export const agentSessionEvents = sqliteTable(
 		ingestTokenId: text("ingest_token_id").references(
 			() => userIngestTokens.id,
 		),
-		// The model call's id (Claude Code's `request_id`); with the session —
-		// itself per (user, agent, session id) — the idempotency key.
+		// The model call's id (Claude Code's `request_id`, Codex's re-read
+		// `response_id`, or `otel:<time>` for a provisional OTel-derived Codex
+		// call); with the session — itself per (user, agent, session id) — the
+		// idempotency key.
 		requestId: text("request_id").notNull(),
 		timestamp: integer("timestamp", { mode: "timestamp_ms" }).notNull(),
 		model: text("model").notNull(),

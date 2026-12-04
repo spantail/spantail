@@ -21,7 +21,7 @@ separate.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | string | Spantail's id for the session. |
-| `agent` | string | The agent, for example `claude_code`. |
+| `agent` | string | The agent: `claude_code` or `codex`. |
 | `externalSessionId` | string | The agent's own session id (Claude Code's `session.id`). |
 | `userId` | string \| null | The session's user; null for a session without a user (a team bot's). |
 | `workspaceId` | string \| null | The workspace; null while the session is **unclassified**. |
@@ -61,7 +61,7 @@ first.
 | `unclassified` | `true` | Your own unclassified sessions. Cannot be combined with `projectId`. |
 | `ingestTokenId` | string | Your own sessions that arrived through one of your connected machines (the id from [listing connected machines](/api/connect/)), in any workspace or unclassified, revoked or not. Another user's machine answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
-| `agent` | string, optional | Only this agent's sessions, for example `claude_code`. |
+| `agent` | string, optional | Only this agent's sessions: `claude_code` or `codex`. |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
 | `limit` | integer (1–200), optional | Page size; default 50. |
 | `offset` | integer, optional | Rows to skip; default 0. |

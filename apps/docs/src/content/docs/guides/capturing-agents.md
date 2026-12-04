@@ -113,6 +113,51 @@ so the session is completed later:
 
 A batch Claude Code re-sends after a temporary error is also counted once.
 
+## What is captured from Codex
+
+Codex sends its activity over OpenTelemetry as **logs** only. From them, Spantail records each
+**agent session** — one Codex conversation — with:
+
+- **Tokens** per model and kind: input, output, cache read, and cache write. Codex counts cached
+  tokens inside its input count; Spantail splits them out, so input means the tokens that were
+  not cached, as for Claude Code.
+- **Start and end**: the conversation's start and the last activity Spantail received.
+- **The AI provider account** Codex reports — its account id and sign-in mode — recorded as
+  reported. Codex reports no plan name. As for Claude Code, the account never decides whose
+  session it is.
+
+Codex's telemetry carries neither agent time nor anything about the repository, so the hooks
+connecting sets up for Codex, and a re-read of Codex's own session files, add:
+
+- **Agent time**: the sum of the durations of the session's completed turns, as Codex records
+  them. A turn still running is counted once it completes.
+- **The repository and branch** the session worked in, reported when the session starts and by
+  the re-read. Until they arrive the session is unclassified; once they do, its destination is
+  decided again (see [Where sessions go](#where-sessions-go)).
+- **The title**: the conversation's name in Codex, when it has one (see
+  [Session titles](#session-titles)).
+- **The end**, when the session closes.
+
+The re-read is what Spantail trusts for Codex's tokens: Codex's telemetry gives no model call an
+id, so the token counts it sends are provisional, and when the re-read of a session arrives its
+counts **replace** the provisional ones it covers. A model call is never counted twice.
+
+**Never stored:** prompts, responses, the commands Codex runs and their output (which Codex
+exports in plain text by default), your email address, working directories, MCP server names,
+and the machine's host name — they are dropped when they arrive.
+
+### Known gaps for Codex
+
+- **Agent time includes approval waits.** Codex records a turn's duration from its start to its
+  end, so time a turn spends waiting for you to approve a command is counted as agent time.
+- **A repository cannot be excluded for Codex.** Codex ignores telemetry settings in a
+  repository, so [Stop sending from one repository](#stop-sending-from-one-repository) works for
+  Claude Code only. Codex sessions in every repository are sent, and placed like any other
+  session.
+- **Activity Codex could not send is filled in later.** Like Claude Code, Codex does not keep
+  telemetry it failed to send; the re-read of its session files restores the tokens, agent time,
+  and repository of such a session.
+
 ## Where sessions go
 
 Spantail decides each session's workspace and project on the server, from what the session
@@ -195,6 +240,20 @@ settings (`~/.claude/settings.json`); Claude Code ignores them in a repository's
 - `OTEL_METRICS_INCLUDE_REPOSITORY` adds the repository URL, which Claude Code leaves out by
   default.
 
+### Codex
+
+For Codex, add an `[otel]` section to your Codex **user** configuration (`config.toml` in
+`~/.codex`, or in `$CODEX_HOME` when set); Codex ignores it in a repository's configuration.
+Codex takes the full logs address, including `/v1/logs`:
+
+```toml
+[otel]
+exporter = { otlp-http = { endpoint = "https://<your-instance>/api/v2/otlp/v1/logs", protocol = "json", headers = { "authorization" = "Bearer <user ingest token>" } } }
+```
+
+Spantail accepts Codex's **logs** only; leave Codex's trace and metrics exporters pointed
+elsewhere or off. As for Claude Code, a token written this way sits in the file in plain text.
+
 ### Send a copy from your own collector
 
 If your organization already collects Claude Code's telemetry with an OpenTelemetry Collector,
@@ -241,6 +300,9 @@ Sessions in that repository then send nothing: the plugin's hooks and its transc
 check the same setting and send nothing for that repository either. This does not work where
 managed settings or environment variables set when Claude Code starts set the same variables —
 they take precedence.
+
+This is for Claude Code only: Codex ignores a repository's telemetry settings, so a Codex
+session cannot be kept out of Spantail per repository.
 
 ## Register an agent
 

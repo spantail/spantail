@@ -1,9 +1,9 @@
 import {
 	type AgentSession,
+	type AgentSessionAgent,
 	type AgentSessionSummary,
-	type AgentType,
+	agentSessionAgents,
 	agentSessionTokenTotals,
-	agentTypes,
 	formatAgentTime,
 	resolveDateRange,
 	todayInTimezone,
@@ -76,7 +76,7 @@ function AgentSessionsPage() {
 	const filter = {
 		workspaceId: workspaceId as string,
 		projectId: projectId === ALL ? undefined : projectId,
-		agent: agent === ALL ? undefined : (agent as AgentType),
+		agent: agent === ALL ? undefined : (agent as AgentSessionAgent),
 		from: range.from,
 		to: range.to,
 	};
@@ -191,7 +191,7 @@ function AgentSessionsPage() {
 						<SelectItem value={ALL}>
 							{t("agentSessions.filter.allAgents")}
 						</SelectItem>
-						{agentTypes.map((type) => (
+						{agentSessionAgents.map((type) => (
 							<SelectItem key={type} value={type}>
 								{t(`agentSessions.agents.${type}`)}
 							</SelectItem>

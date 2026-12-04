@@ -7,6 +7,7 @@ import {
 	decodeOtlpMetricsProto,
 	mapClaudeCodeLogs,
 	mapClaudeCodeMetrics,
+	mapCodexLogs,
 	OtlpDecodeError,
 	type OtlpResourceLogs,
 	type OtlpResourceMetrics,
@@ -27,7 +28,8 @@ import type { AppEnv } from "../types";
 /**
  * OTLP/HTTP receiver for agent activity (docs/data-model.md, Ingest paths).
  * Clients point their exporter's base endpoint at `/api/v2/otlp`, so the
- * signals land on `/v1/logs` and `/v1/metrics`; traces are not accepted.
+ * signals land on `/v1/logs` and `/v1/metrics` (Claude Code exports both,
+ * Codex logs only); traces are not accepted.
  * Authenticated by a user ingest token: every session belongs to the token's
  * user, whatever account the export reports. Not gated by the V1 AI agents
  * switch: in V2, connecting a machine is the opt-in. Each agent's own names are mapped
@@ -142,7 +144,7 @@ export const otlpRoutes = new Hono<AppEnv>()
 		ingestRateLimit,
 		exportHandler<OtlpResourceLogs[]>(
 			{ json: decodeOtlpLogsJson, protobuf: decodeOtlpLogsProto },
-			(payload) => mapClaudeCodeLogs(payload),
+			(payload) => [...mapClaudeCodeLogs(payload), ...mapCodexLogs(payload)],
 		),
 	)
 	.post(

@@ -168,7 +168,8 @@
 		"unknown": "Unknown",
 		"empty": "No agent sessions in this range.",
 		"agents": {
-			"claude_code": "Claude Code"
+			"claude_code": "Claude Code",
+			"codex": "Codex"
 		},
 		"filter": {
 			"project": "Project",
