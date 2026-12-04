@@ -64,6 +64,7 @@
 		"projectsEmpty": "稼働中のプロジェクトはありません",
 		"copyProjectId": "プロジェクト ID をコピー",
 		"agents": "エージェント",
+		"agentSessions": "エージェントセッション",
 		"agentsEmpty": "エージェントの記録はまだありません",
 		"reports": "レポート",
 		"settings": "設定",
@@ -165,6 +166,26 @@
 		"agents": {
 			"claude_code": "Claude Code"
 		},
+		"filter": {
+			"project": "プロジェクト",
+			"agent": "エージェント",
+			"allProjects": "すべてのプロジェクト",
+			"allAgents": "すべてのエージェント"
+		},
+		"column": {
+			"date": "日付",
+			"title": "セッション",
+			"project": "プロジェクト",
+			"agentTime": "エージェントの稼働時間",
+			"tokens": "トークン"
+		},
+		"summary": {
+			"sessions": "セッション",
+			"agentTime": "エージェントの稼働時間",
+			"tokens": "トークン",
+			"unknownCount_one": "{{count}}件は不明",
+			"unknownCount_other": "{{count}}件は不明"
+		},
 		"detail": {
 			"project": "プロジェクト",
 			"unclassified": "未分類",
@@ -173,7 +194,7 @@
 			"time": "時刻",
 			"elapsed": "経過時間",
 			"usage": "使用量",
-			"agentTime": "稼働時間",
+			"agentTime": "エージェントの稼働時間",
 			"tokens": "トークン",
 			"input": "入力",
 			"output": "出力",
@@ -714,7 +735,17 @@
 			"connected": "接続日",
 			"lastUsed": "最終使用",
 			"never": "未使用",
-			"revokeAction": "失効"
+			"revokeAction": "失効",
+			"sessions": "セッション",
+			"revoked": "失効済み",
+			"deleteSessionsAction": "セッションを削除",
+			"deleteSessionsTitle": "{{machine}} が送ったセッションを削除しますか？",
+			"deleteSessionsDescription_one": "このマシンが送ったエージェントセッション {{count}} 件を、すべてのワークスペースと未分類から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_other": "このマシンが送ったエージェントセッション {{count}} 件を、すべてのワークスペースと未分類から完全に削除します。元に戻せません。",
+			"deleteSessionsConfirm": "削除",
+			"cancel": "キャンセル",
+			"deletedToast_one": "{{count}}件のセッションを削除しました",
+			"deletedToast_other": "{{count}}件のセッションを削除しました"
 		},
 		"agents": {
 			"title": "エージェント",

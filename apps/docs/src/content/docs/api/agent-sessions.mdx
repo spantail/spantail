@@ -7,8 +7,8 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 An **agent session** is one run of an agent (Claude Code, Codex, …), with the subagents it
 started counted in. Sessions are written only by the ingest paths — a connected machine's
-[OpenTelemetry export](/guides/capturing-agents/), for example — and are read here. All three
-endpoints need the `read` scope (or a signed-in session).
+[OpenTelemetry export](/guides/capturing-agents/), for example — and are read here, and their user deletes their own. Reading needs the `read` scope and deleting the
+`write` scope (or a signed-in session).
 
 <Aside>
 These endpoints are served under `/api/v2`. The V1 agent endpoints
@@ -52,13 +52,14 @@ A session the caller cannot read answers `404`, as if it did not exist.
 
 `GET /api/v2/agent-sessions`
 
-Pass **exactly one** of `workspaceId` or `unclassified=true`. Sessions come most recently active
+Pass **exactly one** of `workspaceId`, `unclassified=true`, or `ingestTokenId`. Sessions come most recently active
 first.
 
 | Query | Type | Description |
 | --- | --- | --- |
 | `workspaceId` | string | The workspace's sessions that you can read. |
 | `unclassified` | `true` | Your own unclassified sessions. Cannot be combined with `projectId`. |
+| `ingestTokenId` | string | Your own sessions that arrived through one of your connected machines (the id from [listing connected machines](/api/connect/)), in any workspace or unclassified, revoked or not. Another user's machine answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
 | `agent` | string, optional | Only this agent's sessions, for example `claude_code`. |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
@@ -138,3 +139,34 @@ no session's quantity is known.
 `GET /api/v2/agent-sessions/{id}`
 
 Returns one session object, or `404` when it does not exist or you cannot read it.
+
+## Delete sessions
+
+`POST /api/v2/agent-sessions/delete`
+
+Deletes **your own** sessions, with their events. Nobody else can delete them, admins included.
+Send one of:
+
+| Body | Deletes |
+| --- | --- |
+| `{ "ids": ["…"] }` (1–100) | These sessions. All or nothing: if any id is missing or not yours, nothing is deleted and the answer is `404`. |
+| `{ "ingestTokenId": "…" }` | Every session that arrived through this connected machine, revoked or not — for example after a machine is lost or stolen. |
+
+Answers `200` with `{ "count": <deleted> }`. A session in an archived workspace is read-only: if
+any is included, nothing is deleted and the answer is `409 conflict`.
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl -X POST "https://<your-instance>/api/v2/agent-sessions/delete" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"ingestTokenId":"'"$MACHINE_ID"'"}'
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+{ "count": 12 }
+```
+</TabItem>
+</Tabs>
