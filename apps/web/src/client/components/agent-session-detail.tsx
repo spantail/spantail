@@ -24,7 +24,8 @@ import { GitHubIcon } from "@/components/provider-icons";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
 
 /**
- * Read-only body of one V2 agent session: the agent and title, when it ran,
+ * Read-only body of one V2 agent session (its title is the panel heading):
+ * the agent, when it ran,
  * its agent time and tokens per model and kind, and the repository, branches,
  * and references. A quantity the agent has not reported reads "Unknown",
  * never 0. Elapsed time is computed here for display only.
@@ -51,22 +52,14 @@ export function AgentSessionDetail({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="flex items-start gap-2.5">
+			{/* The title is the docked panel's heading; the body names the agent. */}
+			<div className="flex items-center gap-2.5">
 				<span className="bg-brand/12 text-brand flex size-8 shrink-0 items-center justify-center rounded-lg">
 					<AgentTypeIcon type={session.agent} className="size-4" />
 				</span>
-				<div className="min-w-0 flex-1">
-					<p className="text-muted-foreground text-xs">
-						{t(`agentSessions.agents.${session.agent}`)}
-					</p>
-					<p className="font-medium break-words">
-						{session.title ?? (
-							<span className="text-muted-foreground">
-								{t("agentSessions.untitled")}
-							</span>
-						)}
-					</p>
-				</div>
+				<span className="text-sm font-medium">
+					{t(`agentSessions.agents.${session.agent}`)}
+				</span>
 			</div>
 
 			<div className="bg-muted/40 grid grid-cols-2 gap-4 rounded-xl border p-4">
