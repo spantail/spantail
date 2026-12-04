@@ -30,7 +30,7 @@ MCP authenticates with a **personal API token** (from
 [Settings → API tokens](/guides/account-preferences/)), passed as a Bearer
 token. The token acts as you, with your permissions.
 
-Agent access tokens are **not** accepted here — they are ingest-only and can
+A connected machine's ingest token is **not** accepted here — it is ingest-only and can
 only send agent activity, not call MCP tools. See
 [Capturing agent activity](/guides/capturing-agents/).
 
@@ -80,7 +80,6 @@ token as a Bearer credential instead.
 | `delete_report_comment` | Delete a comment you wrote. |
 | `add_report_reaction` | Add your reaction (e.g. `+1`) to a report's body or one of its comments. Adding one that is already there keeps it. |
 | `remove_report_reaction` | Remove your reaction from a report's body or a comment. Removing one that is not there does nothing. |
-| `list_agents` | List your AI agents in a workspace (to resolve agent ids). |
 | `get_agent_stats` | Aggregated AI-agent activity for a date window (totals, by date, by agent). |
 | `list_agent_entries` | List AI-agent session entries with duration, token usage, and context. |
 

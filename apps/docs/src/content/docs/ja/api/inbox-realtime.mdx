@@ -260,7 +260,7 @@ curl -X POST "https://<your-instance>/api/v1/inbox/msg_01/read" \
 
 <Aside type="note">
 セッション専用です。ブラウザの `WebSocket` は `Authorization` ヘッダーを設定できないため、Personal
-Access Token や Agent Access Token の呼び出し元はここでは利用できません。セッション以外の資格情報は
+Access Token や取り込み用トークンの呼び出し元はここでは利用できません。セッション以外の資格情報は
 `401` を返します。
 </Aside>
 

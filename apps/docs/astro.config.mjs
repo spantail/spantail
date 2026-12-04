@@ -204,11 +204,11 @@ export default defineConfig({
 								translations: { ja: "アクティビティ" },
 								items: [
 									{ slug: "api/work-entries" },
-									{ slug: "api/agents" },
-									{ slug: "api/agent-ingest" },
 									{ slug: "api/connect" },
 									{ slug: "api/agent-sessions" },
 									{ slug: "api/agent-session-ingest" },
+									{ slug: "api/agent-ingest" },
+									{ slug: "api/agents" },
 								],
 							},
 							{

@@ -1,37 +1,20 @@
 ---
-title: エージェントの取り込み
-description: Agent Access Token で AI コーディングエージェント活動を取り込み、エージェントセッションと統計を読み出す。
+title: V1 のエージェントセッション
+description: V1 で取り込んだエージェントセッションとその統計を読み出す。V1 の取り込みは Spantail v2 で廃止。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-ingest エンドポイントは、AI コーディングエージェント活動を **エージェントセッション**として
-取り込みます。エージェントとセッションごとに `agent_entries` の 1 行です。
-[エージェント](/ja/api/agents/) は、`Authorization: Bearer spantail_aat_…` として渡す **Agent Access
-Token（AAT）** でこれらを書き込みます。
+これらのエンドポイントは、**V1 で取り込んだエージェントセッション**（V1 のエージェントとセッション
+ごとに 1 行）を読み出します。読み取りには通常のユーザー資格情報（session または PAT）を使い、
+プロジェクトの ACL に従います。V2 で取り込んだセッションは [Agent sessions](/ja/api/agent-sessions/)
+で読み出します。
 
-同じ `agent_entries` 行への書き込み経路は 2 つあり、1 つのセッションはちょうど一方からのみ供給されます。
-
-- `POST /agent-entries` — エージェントがクライアント側で計算したセッションサマリを投稿（例: Cursor）。
-- `POST /agent-events` — エージェントが生のターンごとのテレメトリを投稿し、サーバーがセッション
-  エントリへロールアップ（例: Claude Code の Stop hook 経由）。
-
-events 経路のセッションは、終了時に **finalize**（`POST /agent-events/finalize`）で確定情報を
-補完できます。イベント由来のロールアップには手を触れず、エントリを補完するだけです。
-
-読み取りは通常のユーザー資格情報（session または PAT）で行い、プロジェクト ACL に従います。
-
-<Aside type="danger">
-ingest は信頼できない書き込み経路です。トークン単位でレート制限されます。トークンは書き込み専用で、
-ingest しかできず、他の場所で所有者として振る舞うことはできません。エージェントは **所有者の代わりに**
-振る舞います。ingest のたびに所有者のワークスペースメンバーシップと（プロジェクトが指定された場合は）
-プロジェクトアクセスがライブで再チェックされるため、所有者が所属しない場所には書き込めません。無効化またはアーカイブされたエージェントのトークンは拒否されます。
-アーカイブされたワークスペースへの ingest は `409 conflict` を返します — アーカイブされた
-ワークスペースは読み取り専用です。
-
-このページのすべてのエンドポイントは、インスタンスの **AI エージェント**機能でゲートされます。
-インスタンス管理者がオフにしていると、これらのルートは利用できません —
-[システム設定](/ja/admin/system-settings/)を参照してください。
+<Aside type="caution">
+V1 の取り込みは、[登録エージェント](/ja/api/agents/)とその Agent Access Token とともに Spantail v2 で
+廃止されました。`POST /api/v1/agent-entries`・`POST /api/v1/agent-entries/delete`・すべての
+`/api/v1/agent-events` エンドポイントは `410 gone` を返します。V1 のセッションは V2 の形にも
+引き継がれています。[V1 からアップグレードする](/ja/guides/capturing-agents/#v1-からアップグレードする)を参照してください。
 </Aside>
 
 ## エージェントセッションオブジェクト
@@ -56,9 +39,9 @@ ingest しかできず、他の場所で所有者として振る舞うことは�
 | `updatedAt` | string | ISO 8601 の最終更新時刻。 |
 
 `usage` オブジェクトはセッションのトークン合計を保持します。エージェントによって公開するバケットが
-異なるため、必須は `totalTokens` のみです。
+異なるため、常にあるのは `totalTokens` のみです。
 
-| フィールド | 型 | 必須 | 説明 |
+| フィールド | 型 | 常にある | 説明 |
 | --- | --- | --- | --- |
 | `totalTokens` | integer | はい | セッションの総トークン数。 |
 | `inputTokens` | integer | いいえ | 入力トークン。 |
@@ -78,215 +61,6 @@ ingest しかできず、他の場所で所有者として振る舞うことは�
 | `branches` | string[] | git ブランチの重複なしリスト（イベント属性 `vcs.ref.head.name` 由来）。 |
 | `repositories` | string[] | リポジトリ URL の重複なしリスト（イベント属性 `vcs.repository.url.full` 由来）。 |
 | `refs` | string[] | クライアントが抽出した不透明な外部参照（例: `github:owner/repo#123`）。サーバーは形式を解釈しません。 |
-
-## セッションサマリの取り込み
-
-`POST /api/v1/agent-entries` <Badge text="agent token" variant="danger" />
-
-1 つのエージェントセッションを記録します。`(agent, sessionId)` で冪等です。同じセッションを
-再送すると、重複を挿入せず行を更新するため、リトライやバッチ再集計で二重計上されません。
-
-`workspaceId` は必須です。トークンはワークスペースを持たないため、指定のないペイロードは
-`400` で拒否されます（プラグインはリポジトリのリンクから解決します）。`projectId` には
-どこにも既定値はなく、省略するとワークスペースレベルの作業として記録されます。
-`entryDate` は送りません。
-読み取り時に `startedAt` から導出されます。`startedAt` を省略すると `endedAt`、次に ingest 時刻に
-フォールバックします。
-
-**リクエストボディ**
-
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `sessionId` | string | はい | 外部セッション id（1〜200 文字）。 |
-| `durationMinutes` | integer | はい | セッションの時間（分、0 以上）。 |
-| `workspaceId` | string | はい | 対象ワークスペース。指定のないペイロードは拒否されます。 |
-| `projectId` | string | いいえ | 対象プロジェクト（ワークスペースに属すること）。ワークスペースレベルの作業では省略。 |
-| `usage` | object | いいえ | トークン使用量の合計（上記）。 |
-| `context` | object | いいえ | usage 以外のセッションコンテキスト（上記）。サマリ経路ではすべてのファセットをクライアントが与える。 |
-| `description` | string | いいえ | 短い要約（2000 文字以下）。 |
-| `startedAt` | string | いいえ | ISO 8601 のセッション開始。 |
-| `endedAt` | string | いいえ | ISO 8601 のセッション終了（`startedAt` より前であってはならない）。 |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-entries" \
-  -H "Authorization: Bearer spantail_aat_youragenttoken" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sessionId": "sess_8f21",
-    "durationMinutes": 42,
-    "projectId": "prj_site",
-    "description": "Refactored the auth middleware",
-    "usage": { "totalTokens": 18400, "inputTokens": 12000, "outputTokens": 6400 },
-    "startedAt": "2026-06-28T09:00:00.000Z",
-    "endedAt": "2026-06-28T09:42:00.000Z"
-  }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{
-  "id": "ae_01K2",
-  "workspaceId": "wrk_demo",
-  "ownerUserId": "usr_ana",
-  "projectId": "prj_site",
-  "agentId": "agt_bot",
-  "sessionId": "sess_8f21",
-  "durationMinutes": 42,
-  "usage": { "totalTokens": 18400, "inputTokens": 12000, "outputTokens": 6400 },
-  "context": null,
-  "eventCount": null,
-  "description": "Refactored the auth middleware",
-  "startedAt": "2026-06-28T09:00:00.000Z",
-  "endedAt": "2026-06-28T09:42:00.000Z",
-  "createdAt": "2026-06-28T09:42:05.000Z",
-  "updatedAt": "2026-06-28T09:42:05.000Z",
-  "entryDate": "2026-06-28"
-}
-```
-</TabItem>
-</Tabs>
-
-<Aside type="note">
-エコーされる `entryDate` は UTC で導出されます（ingest には人の閲覧者がいません）。ユーザーが
-エントリを読み戻すと、そのユーザー自身のタイムゾーンで再計算されます。
-</Aside>
-
-## ターンごとのイベントの取り込み
-
-`POST /api/v1/agent-events` <Badge text="agent token" variant="danger" />
-
-セッションの生のターンごとテレメトリを投稿します。アシスタントメッセージごとに 1 イベントです。
-サーバーは新しいイベントを冪等に挿入し、サマリ経路が書き込むのと同じ `agent_entries` 行へ
-セッションのロールアップを再計算します。`(agent, sourceId)` で冪等です。累積トランスクリプトを
-毎ターン再投稿しても安全で、既知のイベントは no-op となり、ロールアップは（加算ではなく）
-再計算されるため、合計は収束します。
-
-`workspaceId` はサマリ経路と同じく必須です。`projectId` にはどこにも既定値はありません
-（省略するとワークスペースレベルの作業として記録されます）。サマリ経路と同じライブの
-委任チェックが適用されます。
-
-**リクエストボディ**
-
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `sessionId` | string | はい | 外部セッション id（1〜200 文字）。 |
-| `events` | object[] | はい | ターンごとイベント 1〜5000 件（下記）。 |
-| `workspaceId` | string | はい | 対象ワークスペース。指定のないペイロードは拒否されます。 |
-| `projectId` | string | いいえ | 対象プロジェクト（ワークスペースに属すること）。 |
-
-各 **event** は 1 つのアシスタントターン（1 API レスポンス、1 usage ブロック）です。
-
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `sourceId` | string | はい | トランスクリプトのメッセージ id（1〜200 文字）。エージェント内での冪等キー。 |
-| `timestamp` | string | はい | ISO 8601（UTC）のメッセージ時刻。 |
-| `usage` | object | はい | エージェントのネイティブ usage オブジェクト。そのまま保存される。 |
-| `model` | string | いいえ | モデル名（100 文字以下）。 |
-| `operation` | string | いいえ | イベントが記録する操作。[`gen_ai.operation.name`](https://github.com/open-telemetry/semantic-conventions-genai) の語彙に準拠。既定は `chat`（1 推論ターン）。 |
-| `costUsd` | number | いいえ | このターンの USD コスト。ソースが提供する場合のみ。セッションの `usage.costUsd` に合算される。 |
-| `attributes` | object | いいえ | usage 以外のメタデータ。string/number/boolean の値を最大 20 件（文字列は 500 文字以下）。キーには対応する OTel 属性名がある場合はそれを使う。 |
-
-推奨する `attributes` キー — サーバーが検証するのは上限であって名前ではないため、制限内であれば
-何でも保存されます。以下はサーバーがエントリの `context` に集約するキーです。
-
-| キー | 意味 |
-| --- | --- |
-| `vcs.ref.head.name` | エージェントが作業した git ブランチ。 |
-| `vcs.repository.url.full` | リポジトリ URL（例: `git remote get-url origin` の出力）。 |
-| `process.working_directory` | セッションの作業ディレクトリ。 |
-| `app.version` | エージェントクライアントのバージョン。 |
-| `request.id` | プロバイダのリクエスト id（トレーサビリティ用）。 |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-events" \
-  -H "Authorization: Bearer spantail_aat_youragenttoken" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sessionId": "sess_8f21",
-    "projectId": "prj_site",
-    "events": [
-      {
-        "sourceId": "msg_01a",
-        "timestamp": "2026-06-28T09:00:00.000Z",
-        "model": "claude-opus-4",
-        "usage": { "input_tokens": 8000, "output_tokens": 3200 },
-        "attributes": { "vcs.ref.head.name": "feature/auth-refactor" }
-      },
-      {
-        "sourceId": "msg_01b",
-        "timestamp": "2026-06-28T09:12:00.000Z",
-        "model": "claude-opus-4",
-        "usage": { "input_tokens": 4000, "output_tokens": 3200 },
-        "attributes": { "vcs.ref.head.name": "feature/auth-refactor" }
-      }
-    ]
-  }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{
-  "id": "ae_01K2",
-  "workspaceId": "wrk_demo",
-  "ownerUserId": "usr_ana",
-  "projectId": "prj_site",
-  "agentId": "agt_bot",
-  "sessionId": "sess_8f21",
-  "durationMinutes": 12,
-  "usage": { "totalTokens": 18400, "inputTokens": 12000, "outputTokens": 6400 },
-  "context": { "models": ["claude-opus-4"], "branches": ["feature/auth-refactor"] },
-  "eventCount": 2,
-  "description": null,
-  "startedAt": "2026-06-28T09:00:00.000Z",
-  "endedAt": "2026-06-28T09:12:00.000Z",
-  "createdAt": "2026-06-28T09:12:05.000Z",
-  "updatedAt": "2026-06-28T09:12:05.000Z",
-  "entryDate": "2026-06-28"
-}
-```
-</TabItem>
-</Tabs>
-
-## セッションの finalize
-
-`POST /api/v1/agent-events/finalize` <Badge text="agent token" variant="danger" />
-
-**events 経路** のセッションに、終了時の確定情報を補完します（例: Claude Code の SessionEnd
-hook から）。壁時計でのセッション終了時刻、要約、外部参照です。usage のロールアップはイベント
-由来のまま変わりません。finalize がそれを変更することはなく、遅れて再送されたイベントが確定情報を
-消すこともありません。`endedAt` がエントリを過去方向に動かすこともありません — セッションが開始前に
-終わったり、記録済みの終了より前に戻ったりしないようクランプされます。
-
-finalize はベストエフォートです。セッションのエントリがまだ存在しない場合（イベントが届いて
-いない場合）は `404` を返し、クライアントは単に無視して構いません。
-
-**リクエストボディ**
-
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `sessionId` | string | はい | 外部セッション id（1〜200 文字）。 |
-| `workspaceId` | string | はい | 対象ワークスペース。指定のないペイロードは拒否されます。 |
-| `endedAt` | string | いいえ | ISO 8601 の壁時計でのセッション終了。 |
-| `description` | string | いいえ | セッションの要約（2000 文字以下）。 |
-| `context` | object | いいえ | `refs` ファセットのみ。他のファセットはサーバーがイベントから導出するため、ここでは上書きできない。 |
-
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-events/finalize" \
-  -H "Authorization: Bearer spantail_aat_youragenttoken" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sessionId": "sess_8f21",
-    "endedAt": "2026-06-28T09:15:00.000Z",
-    "description": "Refactored the auth middleware",
-    "context": { "refs": ["github:acme/site#128"] }
-  }'
-```
-
-レスポンスは更新後のエージェントセッションで、ingest のレスポンスと同じ形です。
 
 ## エージェントセッションの一覧
 
@@ -312,39 +86,6 @@ curl -X POST "https://<your-instance>/api/v1/agent-events/finalize" \
 curl "https://<your-instance>/api/v1/agent-entries?workspaceId=wrk_demo&agentId=agt_bot" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
-
-## セッションの削除
-
-`POST /api/v1/agent-entries/delete` <Badge text="scope: write" variant="caution" />
-
-自分が所有するエージェントセッションを一括削除します。`DELETE` ではなくボディ付きの `POST` です
-（`DELETE` のボディは中継で扱いが悪いため）。**all-or-nothing** で、いずれかの id が存在しない・
-別の所有者のもの・指定ワークスペース外のいずれかであれば、何も削除されず `404`（`403` ではない）を
-返します（外部の id の存在を確認させないため）。オーナー専用で、管理者でも他人のセッションは
-削除できません。
-
-**リクエストボディ**
-
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `workspaceId` | string | はい | セッションが属するワークスペース。 |
-| `ids` | string[] | はい | 削除するセッション id（重複は除去されます）。 |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-entries/delete" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
-  -H "Content-Type: application/json" \
-  -d '{ "workspaceId": "wrk_demo", "ids": ["ae_01K2", "ae_01K3"] }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{ "count": 2 }
-```
-</TabItem>
-</Tabs>
 
 ## 統計
 

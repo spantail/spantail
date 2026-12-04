@@ -240,8 +240,7 @@ Returns a single entry. Subject to the same project ACL as listing — a hidden 
 `GET /api/v1/work-entries/:id/agent-entries` <Badge text="scope: read" variant="note" />
 
 Returns the [agent sessions](/api/agent-ingest/) linked to this entry — the ones it was logged
-from. Same read access as the entry itself. Gated by the instance's **AI agents** feature: when
-that is off, the route is unavailable.
+from. Same read access as the entry itself.
 
 ```bash
 curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \

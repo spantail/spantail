@@ -18,7 +18,7 @@ hold both.
 
 | Role | Where it comes from | What it manages |
 |---|---|---|
-| **Instance admin** | The first signed-up user, plus anyone later granted the flag | Users, email, social login, the agents feature, and any workspace's settings/projects/members. Instance-scoped. |
+| **Instance admin** | The first signed-up user, plus anyone later granted the flag | Users, email, social login, realtime updates, and any workspace's settings/projects/members. Instance-scoped. |
 | **Template author** | A per-user capability | Instance-wide report templates, without being an instance admin. |
 | **Workspace owner** | The user who created the workspace | Everything an admin can, and cannot be removed or demoted below the last admin. |
 | **Workspace admin** | A workspace role | That workspace's settings, projects, and members. |
@@ -57,8 +57,8 @@ section.](../../../assets/admin/general.png)
 **Instance administration** — manage the whole deployment (instance admin):
 
 - [User management](/admin/users) — create or invite users and grant capabilities
-- [System settings](/admin/system-settings) — the Features page (email, social login, the agents
-  feature, realtime updates) and the System info page
+- [System settings](/admin/system-settings) — the Features page (email, social login, realtime
+  updates) and the System info page
 
 First-time deployment — provisioning Cloudflare, configuring secrets, and creating the first
 admin — is covered separately in the [Setup Guide](/self-hosting/).

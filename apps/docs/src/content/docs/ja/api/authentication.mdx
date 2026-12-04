@@ -1,6 +1,6 @@
 ---
 title: 認証
-description: セッション cookie、Personal Access Token、Agent Access Token、および /api/auth エンドポイント。
+description: セッション cookie、Personal Access Token、ユーザーの取り込み用トークン、および /api/auth エンドポイント。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,7 +12,6 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- | --- |
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
 | Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、[CLI](/ja/guides/tools/cli/)、[MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
-| Agent Access Token | `spantail_aat_…`（Bearer トークン） | AI エージェント、取り込み専用 | なし（取り込み専用） |
 | ユーザーの取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [接続](/ja/api/connect/)したマシンのエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
 
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
@@ -64,16 +63,11 @@ PAT は接頭辞 `spantail_pat_` に続く 43 文字の URL セーフな base64�
 トークンはサインイン済みのブラウザセッションから管理してください。
 </Aside>
 
-## Agent Access Tokens
+## Agent Access Tokens（廃止）
 
-Agent Access Token（AAT）は、単一のエージェントに紐づく **取り込み専用** の資格情報です。接頭辞
-`spantail_aat_` に続く 43 文字の URL セーフな base64 です。AAT はスコープを持たず（その能力は構造的に
-「このエージェント活動を取り込む」こと）、エージェントの所有者の代理として動作します。
-
-AAT は通常のユーザールートでは拒否されます。エージェント取り込み以外の `/api/v1` エンドポイントに
-提示すると `403 forbidden`（"Agent tokens can only ingest agent entries"）を返します。
-[エージェント取り込み](/ja/api/agent-ingest/) に記載された取り込みエンドポイントに対してのみ使用して
-ください。
+V1 のエージェントごとの取り込み用資格情報だった Agent Access Token（`spantail_aat_…`）は、
+[登録エージェント](/ja/api/agents/)とともに Spantail v2 で廃止されました。これを提示したリクエストは
+`410 gone` を返します。マシンは代わりにユーザーの取り込み用トークンで送信します。
 
 ## ユーザーの取り込み用トークン
 
@@ -89,8 +83,6 @@ AAT は通常のユーザールートでは拒否されます。エージェン�
 
 - セッションは無視され、すべての認証ルートが匿名の呼び出し元として `401` を返します。
 - Personal Access Token は `401`（"This account is disabled"）で拒否されます。
-- 所有者が無効化された Agent Access Token も同様に拒否されます。無効化・アーカイブされたエージェントの
-  トークンも拒否されます。
 - ユーザーの取り込み用トークンは `401` で拒否されます。
 
 アカウントを再度有効化すると、セッションとトークンは復活します。

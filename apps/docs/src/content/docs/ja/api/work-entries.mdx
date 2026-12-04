@@ -239,8 +239,7 @@ curl -X POST "https://<your-instance>/api/v1/work-entries/batch" \
 `GET /api/v1/work-entries/:id/agent-entries` <Badge text="scope: read" variant="note" />
 
 このエントリに紐づく[エージェントセッション](/ja/api/agent-ingest/)（このエントリの記録元）を
-返します。読み取りアクセスはエントリ本体と同じです。インスタンスの **AI エージェント**機能で
-ゲートされ、オフのときはこのルートは利用できません。
+返します。読み取りアクセスはエントリ本体と同じです。
 
 ```bash
 curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \

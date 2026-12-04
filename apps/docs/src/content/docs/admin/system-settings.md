@@ -18,8 +18,8 @@ once at deploy time as environment secrets, not in this UI. See
 feature switch: realtime updates, email, and social login. Each is a card you toggle and
 **Save** independently.
 
-![The Features page: the AI agents and Realtime updates
-cards.](../../../assets/admin/features-agents-realtime.png)
+![The Features page: the Realtime updates and Email
+cards.](../../../assets/admin/features-realtime.png)
 
 ### AI agents
 
