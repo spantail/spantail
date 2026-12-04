@@ -374,8 +374,9 @@ Sessions **without a user** are never unclassified — there is nobody to show t
   display. No OTel export marks a session's end, so the end is the last event's time or the end
   a hook reports. A rough estimate of human time, when needed, can be computed from event timestamps.
 - **Unknown is not zero.** A session whose quantities cannot be obtained (a review recorded from
-  the GitHub App webhook) records tokens and agent time as unknown, and aggregates never add it
-  as 0.
+  the GitHub App webhook) records tokens and agent time as unknown (null), and aggregates never add it
+  as 0: a total sums only the sessions whose quantity is known, reports how many were left out,
+  and is itself unknown when none is known (`GET /api/v2/agent-sessions/summary`).
 - **No money and no quota usage.** `costUsd` is removed; Spantail core carries no currency (see
   [`open-core.md`](./open-core.md)). Usage as a percentage of a plan's quota is not recorded
   either — token totals per AI provider account are shown instead.
@@ -383,8 +384,10 @@ Sessions **without a user** are never unclassified — there is nobody to show t
   It comes from the session name the agent gave itself or the plan title — extracted
   mechanically, with no extra inference. Its visibility is the session's: an unclassified
   session's title is visible only to its user.
-- **Outcomes** are references — branches, PRs, issues — as in V1. Counts such as lines or commits
-  are not recorded.
+- **Outcomes** are references — branches, PRs, issues — as in V1, kept on the session as
+  `branches` (distinct branch names) and `refs` (distinct opaque references such as
+  `github:owner/repo#123`), each at most 20 values of up to 200 characters. Counts such as lines
+  or commits are not recorded.
 - **Never ingested**: conversation text, tool input and output, multi-line summaries, and source
   code (see [`security.md`](./security.md) §2).
 
