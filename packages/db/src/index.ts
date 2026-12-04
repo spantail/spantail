@@ -10,6 +10,7 @@ export type Database = ReturnType<typeof createDb>;
 
 export { authOptions } from "./auth-options";
 export * from "./queries/agents";
+export * from "./queries/connect";
 export * from "./queries/discussions";
 export * from "./queries/entry-access";
 export * from "./queries/github";

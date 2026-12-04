@@ -12,6 +12,9 @@ import type {
 	AuthProviders,
 	AuthUser,
 	Comment,
+	ConnectPollResult,
+	ConnectRequest,
+	ConnectStart,
 	CreateAgentInput,
 	CreatedUser,
 	CreateGithubMappingInput,
@@ -38,6 +41,7 @@ import type {
 	GithubUnmappedRepo,
 	IngestAgentEntryInputData,
 	IngestAgentEventsInputData,
+	IngestConnection,
 	InstanceVersion,
 	Invitation,
 	InvitationPreview,
@@ -53,6 +57,7 @@ import type {
 	MailItemDetail,
 	ManagedUser,
 	OauthSettings,
+	PollConnectInput,
 	PreviewReportInput,
 	Project,
 	ProjectMember,
@@ -71,6 +76,7 @@ import type {
 	SendReportInput,
 	SendReportResult,
 	SetMailFlagsInput,
+	StartConnectInput,
 	UnreadCount,
 	UpdateAccountPreferencesInput,
 	UpdateAgentInput,
@@ -85,6 +91,7 @@ import type {
 	UpdateUserInput,
 	UpdateWorkEntryInput,
 	UpdateWorkspaceInput,
+	UserIngestToken,
 	WorkEntry,
 	WorkEntryStats,
 	WorkEntryStatsQuery,
@@ -164,6 +171,9 @@ export class SpantailClient {
 			// The API version the endpoint lives under: V2 agent-activity endpoints
 			// are served from /api/v2, everything else from /api/v1.
 			version?: "v1" | "v2";
+			// Send no Authorization header: for public calls that a client with a
+			// stale (e.g. revoked) token must still be able to make.
+			anonymous?: boolean;
 		} = {},
 	): Promise<T> {
 		const url = new URL(
@@ -174,7 +184,8 @@ export class SpantailClient {
 		}
 
 		const headers: Record<string, string> = {};
-		if (this.token) headers.authorization = `Bearer ${this.token}`;
+		if (this.token && !options.anonymous)
+			headers.authorization = `Bearer ${this.token}`;
 		if (this.client) headers["x-spantail-client"] = this.client;
 		if (options.rawBody) headers["content-type"] = options.rawBody.contentType;
 		else if (options.body !== undefined)
@@ -937,5 +948,73 @@ export class SpantailClient {
 
 	deleteToken(id: string): Promise<void> {
 		return this.request("DELETE", `/tokens/${id}`);
+	}
+
+	// --- Connecting a machine (V2): device authorization + user ingest tokens ---
+
+	/**
+	 * Starts connecting this machine. Public: sent without the client's token,
+	 * so a machine whose token was revoked can still reconnect.
+	 */
+	startConnect(input: StartConnectInput): Promise<ConnectStart> {
+		return this.request("POST", "/connect", {
+			body: input,
+			version: "v2",
+			anonymous: true,
+		});
+	}
+
+	/** Polls a connect request; returns the token once the user approves. */
+	pollConnect(input: PollConnectInput): Promise<ConnectPollResult> {
+		return this.request("POST", "/connect/token", {
+			body: input,
+			version: "v2",
+			anonymous: true,
+		});
+	}
+
+	/** A pending connect request, for the approval page (browser session). */
+	getConnectRequest(userCode: string): Promise<ConnectRequest> {
+		return this.request(
+			"GET",
+			`/connect/requests/${encodeURIComponent(userCode)}`,
+			{ version: "v2" },
+		);
+	}
+
+	approveConnectRequest(userCode: string): Promise<void> {
+		return this.request(
+			"POST",
+			`/connect/requests/${encodeURIComponent(userCode)}/approve`,
+			{ version: "v2" },
+		);
+	}
+
+	denyConnectRequest(userCode: string): Promise<void> {
+		return this.request(
+			"POST",
+			`/connect/requests/${encodeURIComponent(userCode)}/deny`,
+			{ version: "v2" },
+		);
+	}
+
+	/** Checks this client's user ingest token (401 when not connected). */
+	getIngestConnection(): Promise<IngestConnection> {
+		return this.request("GET", "/connection", { version: "v2" });
+	}
+
+	/** Connected machines; an instance admin passes ownerUserId to read a user's. */
+	listIngestTokens(
+		params: Pick<AdminListParams, "ownerUserId"> = {},
+	): Promise<UserIngestToken[]> {
+		return this.request("GET", "/ingest-tokens", {
+			query: params,
+			version: "v2",
+		});
+	}
+
+	/** Disconnects a machine by revoking its user ingest token. */
+	revokeIngestToken(id: string): Promise<void> {
+		return this.request("DELETE", `/ingest-tokens/${id}`, { version: "v2" });
 	}
 }

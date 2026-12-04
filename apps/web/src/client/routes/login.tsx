@@ -13,13 +13,36 @@ import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
 import { queryClient } from "@/lib/query";
 
+/**
+ * Where to go after signing in. Only a destination that resolves to this
+ * origin is accepted (checked after URL parsing, which strips tabs and
+ * newlines), so the parameter cannot send the user to another site.
+ */
+function safeRedirect(value: unknown): string | undefined {
+	if (typeof value !== "string" || !value.startsWith("/")) return undefined;
+	let url: URL;
+	try {
+		url = new URL(value, window.location.origin);
+	} catch {
+		return undefined;
+	}
+	return url.origin === window.location.origin
+		? `${url.pathname}${url.search}${url.hash}`
+		: undefined;
+}
+
 export const Route = createFileRoute("/login")({
+	validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+		const redirect = safeRedirect(search.redirect);
+		return redirect ? { redirect } : {};
+	},
 	component: LoginPage,
 });
 
 function LoginPage() {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
+	const { redirect } = Route.useSearch();
 	const [mode, setMode] = useState<"login" | "signup">("login");
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -41,7 +64,7 @@ function LoginPage() {
 		// success. Surface an error only if the call fails before redirecting.
 		const result = await authClient.signIn.social({
 			provider,
-			callbackURL: "/",
+			callbackURL: redirect ?? "/",
 		});
 		if (result.error) {
 			setError(result.error.message ?? t("errors.generic"));
@@ -77,6 +100,11 @@ function LoginPage() {
 		// sign-out, expiry redirect, cleared cookie). Social login redirects through
 		// a full page load, which recreates the cache, so it needs no clear here.
 		queryClient.clear();
+		if (redirect) {
+			// A same-origin path from the search (e.g. the connect approval page).
+			await navigate({ href: redirect });
+			return;
+		}
 		await navigate({ to: "/" });
 	}
 

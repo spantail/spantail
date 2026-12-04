@@ -19,3 +19,25 @@ export const createTokenInputSchema = z.object({
 	expiresInDays: z.number().int().min(1).max(3650).optional(),
 });
 export type CreateTokenInput = z.infer<typeof createTokenInputSchema>;
+
+/** The machine a user ingest token was issued for, as the client names it. */
+export const machineNameSchema = z.string().trim().min(1).max(100);
+
+/** A user ingest token's metadata; the secret is never returned. */
+export const userIngestTokenSchema = z.object({
+	id: z.string(),
+	machineName: machineNameSchema,
+	lastUsedAt: z.string().nullable(),
+	createdAt: z.string(),
+});
+export type UserIngestToken = z.infer<typeof userIngestTokenSchema>;
+
+/**
+ * What a connected machine learns by checking its own user ingest token: whose
+ * activity it sends, and which machine the token was issued for.
+ */
+export const ingestConnectionSchema = z.object({
+	user: z.object({ id: z.string(), name: z.string() }),
+	machineName: machineNameSchema,
+});
+export type IngestConnection = z.infer<typeof ingestConnectionSchema>;

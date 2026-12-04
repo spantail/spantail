@@ -15,11 +15,19 @@ export type AuthContext =
 			ownerUserId: string;
 			// Token row id; see the pat note above.
 			tokenId: string;
-	  };
+	  }
+	// User ingest token: a machine's write-only credential. Carries only the
+	// token's user id — never an AuthUser, so it cannot act as the user on read
+	// or management routes. Consumed solely by requireIngestAuth.
+	| { via: "ingest"; userId: string; tokenId: string };
 
-/** Interactive/PAT auth that carries a user; excludes agent tokens. */
-export type UserAuthContext = Exclude<AuthContext, { via: "agent" }>;
+/** Interactive/PAT auth that carries a user; excludes ingest credentials. */
+export type UserAuthContext = Exclude<
+	AuthContext,
+	{ via: "agent" } | { via: "ingest" }
+>;
 export type AgentAuthContext = Extract<AuthContext, { via: "agent" }>;
+export type IngestAuthContext = Extract<AuthContext, { via: "ingest" }>;
 
 export type AppEnv = {
 	Bindings: Env;

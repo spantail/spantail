@@ -95,3 +95,15 @@ it("routes requests to /api/v2 when the endpoint asks for it", async () => {
 
 	expect(calls[0]?.url).toBe("https://spantail.example.com/api/v2/ping");
 });
+
+it("sends the public connect calls without the client's token", async () => {
+	const { client, calls } = stubClient(201, {});
+	await client.startConnect({ machineName: "laptop" });
+	await client.pollConnect({ deviceCode: "dc" });
+	for (const call of calls) {
+		expect(
+			(call.init?.headers as Record<string, string> | undefined)?.authorization,
+		).toBeUndefined();
+	}
+	expect(calls[0]?.url).toBe("https://spantail.example.com/api/v2/connect");
+});

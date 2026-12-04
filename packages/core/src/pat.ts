@@ -1,9 +1,17 @@
 export const PAT_PREFIX = "spantail_pat_";
 /** Agent access token: a write-only ingest credential bound to one agent. */
 export const AAT_PREFIX = "spantail_aat_";
+/**
+ * User ingest token: a write-only credential a machine receives when it
+ * connects. It belongs to a user and carries that user's agent activity.
+ */
+export const UIT_PREFIX = "spantail_uit_";
+/** Device code: the secret a connecting client polls with (never a credential). */
+const DEVICE_CODE_PREFIX = "spantail_dc_";
 
 const PAT_PATTERN = tokenPattern(PAT_PREFIX);
 const AAT_PATTERN = tokenPattern(AAT_PREFIX);
+const UIT_PATTERN = tokenPattern(UIT_PREFIX);
 
 /** `<prefix>` + exactly 43 base64url chars (32 random bytes, unpadded). */
 function tokenPattern(prefix: string): RegExp {
@@ -51,4 +59,16 @@ export function generateAat(): string {
 
 export function isAatFormat(value: string): boolean {
 	return AAT_PATTERN.test(value);
+}
+
+export function generateUserIngestToken(): string {
+	return generateToken(UIT_PREFIX);
+}
+
+export function isUserIngestTokenFormat(value: string): boolean {
+	return UIT_PATTERN.test(value);
+}
+
+export function generateConnectDeviceCode(): string {
+	return generateToken(DEVICE_CODE_PREFIX);
 }

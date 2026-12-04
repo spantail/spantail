@@ -1,0 +1,104 @@
+---
+title: マシンの接続
+description: デバイス認可でマシンを接続し、ユーザーの取り込み用トークンを確かめ、接続済みのマシンを一覧・失効させます。
+---
+
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+マシンは一度接続すると、書き込み専用の**ユーザーの取り込み用トークン**を受け取ります。そのマシンの
+エージェントはすべて、このトークンで、接続を承認したユーザーの活動として送ります。接続はデバイス
+認可の流れなので、ブラウザの無いマシンやリモートのマシンでも使えます。
+
+1. クライアントがマシンの名前を付けて[接続を始め](#接続を始める)、返ってきたユーザーコードと
+   承認ページを表示します。
+2. ユーザーがページを開いてサインインし、コードを確かめて承認（または拒否）します。
+3. その間、クライアントは `interval` 秒ごとに[ポーリング](#トークンを受け取る)し、承認されると
+   トークンを受け取ります。
+
+トークンは取り込みのリクエストで `Authorization: Bearer spantail_uit_…` として送ります。
+[ユーザーの取り込み用トークン](/ja/api/authentication/#ユーザーの取り込み用トークン)を参照してください。
+
+## 接続を始める
+
+`POST /api/v2/connect` <Badge text="public" variant="tip" />
+
+資格情報は要りません。クライアントのアドレスごとにレート制限されます。
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `machineName` | string（1〜100） | マシンの名前。承認ページと接続済みのマシンの一覧に表示されます。 |
+| `currentToken` | string、任意 | 接続し直すときの、マシンの現在のユーザーの取り込み用トークン。承認したユーザーのものであれば、新しいトークンの発行時に失効します。 |
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl -X POST "https://<your-instance>/api/v2/connect" \
+  -H "Content-Type: application/json" \
+  -d '{"machineName":"ana-laptop"}'
+```
+</TabItem>
+<TabItem label="Response (201)">
+```json
+{
+  "deviceCode": "spantail_dc_…",
+  "userCode": "BCDF-GHJK",
+  "verificationUri": "https://<your-instance>/connect",
+  "verificationUriComplete": "https://<your-instance>/connect?code=BCDF-GHJK",
+  "expiresIn": 600,
+  "interval": 5
+}
+```
+</TabItem>
+</Tabs>
+
+`deviceCode` は秘密にしてください。トークンはこれに対して渡されます。`userCode` を表示し、
+`verificationUriComplete` を開く（または表示する）ようにします。リクエストは `expiresIn` 秒で
+期限切れになります。
+
+## トークンを受け取る
+
+`POST /api/v2/connect/token` <Badge text="public" variant="tip" />
+
+`{ "deviceCode": "…" }` を、`interval` 秒より短い間隔では送らないでください。
+
+| 応答 | 意味 |
+| --- | --- |
+| `200` `{ "status": "pending" }` | まだ決まっていません。もう一度ポーリングします。 |
+| `200` `{ "status": "connected", "token", "machineName", "user": { "id", "name" } }` | 承認されました。トークンはこの一度だけ返り、二度と返りません。 |
+| `403 forbidden` | ユーザーが拒否しました。 |
+| `404 not_found` | 不明か期限切れのリクエスト、またはトークンを渡し済みです。最初からやり直します。 |
+
+## 接続を確かめる
+
+`GET /api/v2/connection` <Badge text="user ingest token" variant="note" />
+
+有効なユーザーの取り込み用トークンなら `200` で `{ "user": { "id", "name" }, "machineName" }` を返し、
+そうでなければ（失効済み、不明、アカウントが無効）`401` を返します。クライアントは、マシンが
+接続されていないことをユーザーに知らせるのに使います。
+
+## リクエストを承認する
+
+承認ページが呼び出すもので、**セッション専用**です。API トークンや取り込み用トークンでは
+マシンを承認できません。ユーザーコードは入力されたままで受け付けます（大文字・小文字とダッシュは
+問いません）。
+
+- `GET /api/v2/connect/requests/:userCode` — 承認待ちのリクエスト: `{ "userCode", "machineName", "expiresAt" }`。
+- `POST /api/v2/connect/requests/:userCode/approve` — サインイン中のユーザーとして承認します（`204`）。
+- `POST /api/v2/connect/requests/:userCode/deny` — 拒否します（`204`）。
+
+リクエストが不明・期限切れ・決定済みのときは、いずれも `404` を返します。
+
+## 接続済みのマシン
+
+[Personal Access Token の管理](/ja/api/account/)と同じく、セッション専用です。
+
+- `GET /api/v2/ingest-tokens` — 自分の接続済みのマシン: `id`、`machineName`、`createdAt`、
+  `lastUsedAt`。トークン自体は返しません。インスタンス管理者は `?ownerUserId=<id>` で
+  他のユーザーの一覧を読めます。
+- `DELETE /api/v2/ingest-tokens/:id` — 失効させます（`204`）。すぐに使えなくなり、送られたものは
+  そのトークンに紐づいたまま残ります。
+
+<Aside type="note">
+トークンに有効期限はありません。使わなくなったものは失効させ、紛失・盗難にあったマシンのトークンは
+すぐに失効させてください。
+</Aside>

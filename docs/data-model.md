@@ -186,7 +186,8 @@ Core types: [`packages/core/src/agent.ts`](../packages/core/src/agent.ts), [`age
 
 ```mermaid
 erDiagram
-    user ||--o{ user_ingest_token : "owns (one sign-in per machine)"
+    user ||--o{ user_ingest_token : "owns (one per connected machine)"
+    user_ingest_token ||--o{ agent_session : "carried (kept after revoke)"
     workspaces ||--o{ workspace_ingest_token : "issued by a workspace admin"
     workspaces ||--o{ bot : "has"
     user |o--o{ bot : "optional user (personal bot)"
@@ -206,10 +207,11 @@ erDiagram
 |---|---|---|---|
 | Agent | none (a kind) | The AI coding tool itself — Claude Code, Codex. **Not registered and not a record**: an agent belongs to no workspace and no user; each session simply names its agent. The set of kinds is open, not fixed to two. A session recorded from the GitHub App webhook whose agent cannot be told is recorded with the agent **unknown** (*derived*). | named by every agent session |
 | Bot | Workspace | A named worker that takes jobs and runs agents (an Orca bot, a CI job, a vendor-run review bot on GitHub). A separate layer from agents: which agent a bot ran on is recorded per session. A bot's user is **optional**: a **personal bot** is unique per (workspace, user, name), a **team bot** per (workspace, name); the same name in another workspace is another bot. Created automatically when its first activity arrives — nobody registers it; people only rename or stop it afterwards. Personal and team bots are not separate implementations: whether a bot's sessions carry a user is decided by the ingest path (see [Ingest paths and who a session belongs to](#ingest-paths-and-who-a-session-belongs-to)). | `workspaces`; optional `user` |
-| Agent session | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
-| Agent event | Follows its session | One model call within a session — workspace- or project-scoped like its session, and user-scoped while the session is unclassified — carrying its model and token usage. Write-only: only session aggregates are read. | its session |
+| Agent session | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
+| Agent event | Follows its session | One model call within a session — workspace- or project-scoped like its session, and user-scoped while the session is unclassified — carrying its model and token usage and, like its session, the user ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | AI provider account | User | The contract an agent runs on — a subscription seat or an API key. Belongs to a **user, not a workspace** (one seat serves work in several workspaces). Users sharing one contract each get their own record; they are never merged. Registered automatically under the user the first time it is seen, recording the provider-reported id, the kind (subscription seat or API key) and the plan name; the user may add a display name later. A session whose account cannot be obtained records it as unknown, and the activity is kept. Used to show token usage per contract; usage against a plan's quota is not recorded. | `user` |
-| Ingest token | User / Workspace | A write-only credential for sending agent activity; it cannot read anything. Two kinds — there is no per-agent token. A **user ingest token** belongs to a user; a machine signs in once and every agent on it uses that token. A **workspace ingest token** is issued by a workspace admin, belongs to no person, and is meant for bots — not for sessions a person starts (*derived*). | `user` or `workspaces` |
+| Ingest token | User / Workspace | A write-only credential for sending agent activity; it cannot read anything. Two kinds — there is no per-agent token. A **user ingest token** (`user_ingest_tokens`) belongs to a user and is issued for one machine when it [connects](#ingest-paths-and-who-a-session-belongs-to): one per machine, shared by every agent on it, labelled with the machine name the client reports (`machineName`), and without expiry. Its user revokes it; revoking stops it at once but keeps the row (`revokedAt`), so what the machine sent stays attributable to it. A **workspace ingest token** is issued by a workspace admin, belongs to no person, and is meant for bots — not for sessions a person starts (*derived*). | `user` or `workspaces`; a user ingest token is recorded on every agent session and event it carried |
+| Connect request (`connect_requests`) | none (short-lived) | A pending request to connect a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. The user ingest token is minted when the client polls the approved request, so its plaintext is never stored; the request is consumed at that point. | approving `user`; optional user ingest token it replaces |
 | `work_entry_agent_entries` | Workspace (via parents) | Provenance link (m:n): which agent sessions a human work entry was logged from. Written when a work entry is created from selected sessions; read back by `GET /api/v1/work-entries/:id/agent-entries` (the entry dialog's session summary), ACL-filtered so a link never widens visibility. PK (workEntryId, agentEntryId). Unchanged from V1. | joins `work_entries` and agent sessions (cascade on both sides) |
 
 ### Ingest paths and who a session belongs to
@@ -228,6 +230,11 @@ So a session started directly by a person has a user; one started by a personal 
 and a bot; one started by a team bot has only a bot. A machine that has not connected sends
 nothing, and the user is told that the machine is not signed in. Borrowing a connected machine
 records the activity as the signed-in user's until the sign-in is switched.
+
+**Which machine sent it.** Every agent session and agent event that arrives with a user ingest
+token records that token. The reference is never cascaded or nulled when the token is revoked, so
+after a machine is lost or stolen its user revokes the token and can still find what that
+machine sent.
 
 The sources within those paths:
 
@@ -257,6 +264,15 @@ Conversation content that reaches the OTLP endpoint is never stored.
 **Connecting a machine.** One sign-in per machine writes the OTLP destination and credentials
 into each agent's **user** settings — Claude Code's `~/.claude/settings.json` and Codex's
 `config.toml`; both agents ignore a repository's own OTel settings.
+
+- **Sign-in.** Connecting is a device-authorization flow, so it also works on a headless or
+  remote machine. The client starts a connect request with the machine's name and shows a
+  short code; the user opens `/connect` in a browser, signs in, checks that the code matches,
+  and approves; the client polls and receives a new user ingest token exactly once. A
+  reconnecting client presents its current token, which is revoked when the new one is issued,
+  so the machine is listed once; without it, the earlier token stays listed until the user
+  revokes it. A client checks its token with `GET /api/v2/connection`, and tells the user the
+  machine is not connected when that is rejected.
 
 - **Credentials.** By default the agent obtains the authorization header from the Spantail CLI
   through the agent's header-helper setting, so the ingest token is never written into a settings

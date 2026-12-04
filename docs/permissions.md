@@ -217,6 +217,13 @@ Notes:
   **workspace ingest token is issued and revoked by that workspace's admins** (and instance admins
   through the admin bypass). The human-role writes are the user's own: **deleting** their own
   sessions and **assigning** their own unclassified sessions.
+- **A user ingest token is created only by approving a connect request in a browser session.**
+  The connecting client holds no credential; the user approves its code at `/connect` while
+  signed in, and the token goes to the approving user. Approving, denying, listing, and revoking
+  connected machines are session-only — a PAT or an ingest token cannot do them — as for API
+  tokens. An instance admin may read another user's connected-machine metadata
+  (`?ownerUserId`); nobody else can see or revoke them. A reconnecting client can only replace a
+  token of the user who approves the new one.
 - **GitHub-originated writes act as the linked user, never as the App.** A `@spantail`
   comment creates a work entry only when the commenter's GitHub account (matched by
   immutable numeric user id) is linked to a Spantail user who is a member of the mapped
@@ -237,7 +244,8 @@ Notes:
   the exact same authorization as the REST API.
 - Therefore the API/MCP surface is *broader* than the UI by design. It is never *intentionally*
   broader than this spec — the API never loosens a rule merely because the UI hides it. The lone
-  exception runs the other way: listing your own API tokens is session-only.
+  exception runs the other way: listing your own API tokens and connected machines is
+  session-only.
 
 ## Open points (V2)
 

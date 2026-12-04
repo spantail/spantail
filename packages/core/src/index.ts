@@ -1,6 +1,7 @@
 export * from "./agent";
 export * from "./agent-events";
 export * from "./common";
+export * from "./connect";
 export * from "./datetime-format";
 export * from "./day-attribution";
 export * from "./delivery";

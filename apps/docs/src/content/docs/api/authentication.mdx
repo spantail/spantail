@@ -13,6 +13,7 @@ There are three ways to authenticate, and the right one depends on who is callin
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | Personal Access Token | `spantail_pat_…` as a Bearer token | Scripts, the [CLI](/guides/tools/cli/), the [MCP server](/guides/tools/mcp/) | `read` / `write` / `admin` |
 | Agent Access Token | `spantail_aat_…` as a Bearer token | AI agents, ingest only | None (ingest-only) |
+| User ingest token | `spantail_uit_…` as a Bearer token | The agents on a [connected machine](/api/connect/), ingest only (`/api/v2`) | None (ingest-only) |
 
 The sign-in, sign-up, and password-reset endpoints themselves live under `/api/auth` — see
 [Auth endpoints](#auth-endpoints) below.
@@ -76,6 +77,15 @@ AATs are rejected on normal user routes: presenting one to any `/api/v1` endpoin
 agent ingest returns `403 forbidden` ("Agent tokens can only ingest agent entries"). Use one
 only against the ingest endpoints documented under [Agent ingest](/api/agent-ingest/).
 
+## User ingest tokens
+
+A user ingest token is the write-only credential a machine receives when it
+[connects](/api/connect/). It is the literal prefix `spantail_uit_` followed by 43 URL-safe
+base64 characters, belongs to the user who approved the connection, and carries no scopes:
+everything it sends belongs to that user, whatever the payload claims. It does not expire; its
+user revokes it. It is rejected on every endpoint that reads or manages anything (`403
+forbidden`).
+
 ## Disabled accounts
 
 When an instance admin disables an account, it is locked out immediately and completely:
@@ -85,6 +95,7 @@ When an instance admin disables an account, it is locked out immediately and com
 - Its Personal Access Tokens are rejected with `401` ("This account is disabled").
 - Agent Access Tokens whose owner is disabled are rejected the same way; a disabled or
   archived agent's tokens are also rejected.
+- Its user ingest tokens are rejected with `401`.
 
 Re-enabling the account restores its sessions and tokens.
 

@@ -204,6 +204,7 @@ export default defineConfig({
 									{ slug: "api/work-entries" },
 									{ slug: "api/agents" },
 									{ slug: "api/agent-ingest" },
+									{ slug: "api/connect" },
 								],
 							},
 							{

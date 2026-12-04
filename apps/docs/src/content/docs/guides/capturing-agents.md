@@ -14,6 +14,50 @@ Agent ingest must be enabled for the instance by an administrator. If you don't
 see the Agents settings described below, ask your instance admin.
 :::
 
+## Connect a machine
+
+To capture the agents on a machine, **connect** the machine once. Connecting signs the machine
+in to Spantail as you and gives it its own write-only **user ingest token**. Every agent on the
+machine — Claude Code and Codex — then sends its activity as yours with that token; there is no
+per-agent setup. A machine that is not connected sends nothing, and Spantail's tools tell you so.
+
+1. Start connecting on the machine with the Spantail CLI or the
+   [Claude Plugin](/guides/tools/claude-plugin/). It shows a short code such as `BCDF-GHJK`
+   and the address of the approval page (`https://<your-instance>/connect`). This also works on
+   a remote or headless machine: open the address on any device with a browser.
+2. Sign in if asked. The page shows the machine's name and the code.
+3. Check that the code matches the one in your terminal, then choose **Approve**. Approve only
+   a code you started yourself — approving someone else's code lets their machine send activity
+   as yours.
+
+The terminal then finishes connecting by itself. Connecting the same machine again replaces its
+earlier token.
+
+### Where the settings go
+
+Connecting writes the OpenTelemetry destination into each agent's **user** settings — Claude
+Code's `~/.claude/settings.json` and Codex's `config.toml`.
+
+- **The token stays out of those files.** By default the agent asks the Spantail CLI for the
+  authorization header each time it needs one, so the token is never written into a settings
+  file, which is often synced or published with dotfiles. Only where no CLI is available (CI,
+  for example) is the token written into the settings as a static header — keep such a file
+  out of anything shared.
+- **Settings apply to new sessions.** Restart running sessions, and restart long-running agent
+  apps (a desktop app or an IDE extension), for them to start sending.
+- **If OpenTelemetry is already configured,** connecting does not overwrite it. An agent sends
+  each kind of telemetry to one destination, so when your organization already collects it —
+  through managed settings or environment variables set at launch — connecting stops and points
+  you to sending a copy to Spantail from your existing collector instead. A configuration that
+  exists only in your own user settings is replaced only after you confirm it.
+
+### Manage connected machines
+
+**Settings → Connected machines** (under Account) lists your connected machines with when each
+was connected and last used. Choose **Revoke** to disconnect one: its token stops working at
+once. If a machine is lost or stolen, revoke it right away; the sessions it sent stay recorded
+with the machine they came from.
+
 ## Register an agent
 
 Open **Settings → Agents** (under Account) and create an agent. Each agent has

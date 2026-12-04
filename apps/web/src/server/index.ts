@@ -12,10 +12,13 @@ import { agentEntryRoutes } from "./routes/agent-entries";
 import { agentEventRoutes } from "./routes/agent-events";
 import { agentRoutes } from "./routes/agents";
 import { avatarRoutes } from "./routes/avatars";
+import { connectRoutes } from "./routes/connect";
+import { connectionRoutes } from "./routes/connection";
 import { devMailRoutes } from "./routes/dev-mail";
 import { githubRoutes } from "./routes/github";
 import { githubConnectRoutes } from "./routes/github-connect";
 import { inboxRoutes } from "./routes/inbox";
+import { ingestTokenRoutes } from "./routes/ingest-tokens";
 import { instanceRoutes } from "./routes/instance";
 import { instanceGithubRoutes } from "./routes/instance-github";
 import { invitationRoutes } from "./routes/invitations";
@@ -127,7 +130,9 @@ app.route("/api/v1", v1);
 // middleware; each V2 feature mounts its routes here.
 const v2 = new Hono<AppEnv>();
 v2.use(loadAuth);
-
+v2.route("/connect", connectRoutes);
+v2.route("/connection", connectionRoutes);
+v2.route("/ingest-tokens", ingestTokenRoutes);
 app.route("/api/v2", v2);
 
 // Development-only email outbox viewer (404s in production).
