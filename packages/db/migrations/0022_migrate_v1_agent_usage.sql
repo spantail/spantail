@@ -2,7 +2,8 @@
 
 -- Tokens per model: from the carried-over calls, exactly as V2 ingest
 -- recomputes them, or, for a summary-path session without calls, from its V1
--- totals.
+-- totals. A V1 total without any per-kind count has no V2 shape (V2 has no
+-- total of its own), so such a session's tokens stay unknown rather than 0.
 UPDATE `agent_sessions` SET `usage` = coalesce(
 	(
 		SELECT json_group_array(json_object(
@@ -38,7 +39,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -79,7 +85,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -120,7 +131,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -161,7 +177,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -202,7 +223,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -243,7 +269,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -284,7 +315,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -325,7 +361,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -366,7 +407,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -407,7 +453,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -448,7 +499,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -489,7 +545,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -530,7 +591,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -571,7 +637,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -612,7 +683,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)
@@ -653,7 +729,12 @@ UPDATE `agent_sessions` SET `usage` = coalesce(
 			'cacheCreationTokens', coalesce(json_extract(`e`.`usage`, '$.cacheCreationTokens'), 0)
 		))
 		FROM `agent_entries` `e`
-		WHERE `e`.`id` = `agent_sessions`.`id` AND `e`.`usage` IS NOT NULL
+		WHERE `e`.`id` = `agent_sessions`.`id` AND coalesce(
+			json_extract(`e`.`usage`, '$.inputTokens'),
+			json_extract(`e`.`usage`, '$.outputTokens'),
+			json_extract(`e`.`usage`, '$.cacheReadTokens'),
+			json_extract(`e`.`usage`, '$.cacheCreationTokens')
+		) IS NOT NULL
 	)
 )
 WHERE `ingest_token_id` IS NULL AND `id` IN (SELECT `id` FROM `agent_entries`)

@@ -512,7 +512,8 @@ V2 carries V1 agent sessions over; nothing is discarded except what V2 no longer
   twice — or `v1:<message id>` when a call has none or shares one with an earlier call. Only the
   `app.version` attribute is kept, and `costUsd` is dropped. Calls of a V1 session with no
   session row are not carried over. The session's tokens are added up from the copied calls, or
-  taken from the V1 totals when the session had no calls (the summary path).
+  taken from the V1 totals when the session had no calls (the summary path). A V1 total with no
+  per-kind count has no V2 shape, so such a session's tokens are unknown rather than 0.
 - V2 identifies a session by (user, agent, external session id), while V1 allowed the same
   session id under two agents of one user. The earliest such session keeps its id; each later
   one becomes `<session id>~v1:<V1 id>`.

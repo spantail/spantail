@@ -119,11 +119,26 @@ const FIGURES: [string, string, string | null, boolean][] = [
 	],
 	[
 		"sessions with token usage",
-		`(SELECT count(*) FROM agent_entries e WHERE e.usage IS NOT NULL
+		`(SELECT count(*) FROM agent_entries e WHERE coalesce(
+				json_extract(e.usage, '$.inputTokens'), json_extract(e.usage, '$.outputTokens'),
+				json_extract(e.usage, '$.cacheReadTokens'), json_extract(e.usage, '$.cacheCreationTokens')
+			) IS NOT NULL
 			OR EXISTS (SELECT 1 FROM agent_events ev
 				WHERE ev.agent_id = e.agent_id AND ev.session_id = e.session_id))`,
 		`(SELECT count(*) FROM agent_sessions s WHERE ${MIGRATED} AND s.usage IS NOT NULL)`,
 		true,
+	],
+	[
+		"sessions with only a total (unknown in V2)",
+		`(SELECT count(*) FROM agent_entries e WHERE e.usage IS NOT NULL
+			AND coalesce(
+				json_extract(e.usage, '$.inputTokens'), json_extract(e.usage, '$.outputTokens'),
+				json_extract(e.usage, '$.cacheReadTokens'), json_extract(e.usage, '$.cacheCreationTokens')
+			) IS NULL
+			AND NOT EXISTS (SELECT 1 FROM agent_events ev
+				WHERE ev.agent_id = e.agent_id AND ev.session_id = e.session_id))`,
+		null,
+		false,
 	],
 	[
 		"sessions with branches",

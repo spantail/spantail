@@ -1,6 +1,7 @@
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { normalizeRepositoryUrl } from "@spantail/core";
+import { createDb, deleteOwnAgentSessions } from "@spantail/db";
 import { beforeEach, expect, it } from "vitest";
 
 // Migrations 0019-0022 carry V1 agent sessions and their model calls over to
@@ -307,6 +308,8 @@ it("takes a summary-path session's tokens and end from its V1 totals", async () 
 		context: { models: ["claude-sonnet-4-6"] },
 	});
 	await entry({ id: "e2", session: "s2", usage: null, context: null });
+	// A total without per-kind counts has no V2 shape: unknown, not zero.
+	await entry({ id: "e3", session: "s3", usage: { totalTokens: 1000 } });
 	await migrate();
 
 	expect(await session("e1")).toMatchObject({
@@ -326,6 +329,7 @@ it("takes a summary-path session's tokens and end from its V1 totals", async () 
 		],
 	});
 	expect((await session("e2")).usage).toBeNull();
+	expect((await session("e3")).usage).toBeNull();
 });
 
 it("keeps every session when one user sent the same session id through two agents", async () => {
@@ -409,4 +413,24 @@ it("keeps the V1 rows, work-entry links, and retires agent tokens and the switch
 			"SELECT count(*) AS n FROM pragma_table_info('instance_settings') WHERE name = 'agents_enabled'",
 		),
 	).toBe(0);
+});
+
+it("deletes a carried-over session's V1 row and calls with it", async () => {
+	await v1World();
+	await entry({ id: "e1", session: "s1" });
+	await entry({ id: "e2", session: "s2" });
+	await event("1", "s1", "claude-opus-4-8", { input_tokens: 1 });
+	await event("2", "s2", "claude-opus-4-8", { input_tokens: 1 });
+	await migrate();
+
+	const db = createDb(env.DB);
+	// Another user's id is not theirs to delete.
+	expect(await deleteOwnAgentSessions(db, "u2", ["e1"])).toBe(0);
+	expect(await deleteOwnAgentSessions(db, "u1", ["e1"])).toBe(1);
+
+	const ids = async (sql: string) =>
+		(await env.DB.prepare(sql).all<{ id: string }>()).results.map((r) => r.id);
+	expect(await ids("SELECT id FROM agent_entries")).toEqual(["e2"]);
+	expect(await ids("SELECT id FROM agent_events")).toEqual(["2"]);
+	expect(await ids("SELECT id FROM agent_sessions")).toEqual(["e2"]);
 });
