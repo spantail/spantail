@@ -121,12 +121,21 @@ v1.route("/tokens", tokenRoutes);
 
 app.route("/api/v1", v1);
 
+// V2 agent-activity API, served alongside /api/v1 (see docs/conventions.md,
+// "V2 ships /api/v2 alongside /api/v1"). It shares /api/v1's auth middleware,
+// the app-wide error handler and not-found shape, and the per-route rate-limit
+// middleware; each V2 feature mounts its routes here.
+const v2 = new Hono<AppEnv>();
+v2.use(loadAuth);
+
+app.route("/api/v2", v2);
+
 // Development-only email outbox viewer (404s in production).
 app.route("/api/dev/mail", devMailRoutes);
 
 // GitHub App surfaces: the signed webhook receiver and the browser redirect
 // flows (manifest setup callback, Connect GitHub). Authenticated per-route,
-// not by the /api/v1 middleware chain.
+// not by the /api/v1 and /api/v2 middleware chains.
 const github = new Hono<AppEnv>();
 github.route("/webhook", githubWebhookRoutes);
 github.route("/", githubConnectRoutes);

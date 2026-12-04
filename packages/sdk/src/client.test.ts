@@ -85,3 +85,13 @@ it("returns undefined for 204 responses", async () => {
 
 	await expect(client.deleteWorkEntry("e1")).resolves.toBeUndefined();
 });
+
+it("routes requests to /api/v2 when the endpoint asks for it", async () => {
+	const { client, calls } = stubClient(200, {});
+
+	// No V2 endpoint is exposed yet; exercise the shared request plumbing that
+	// V2 methods call with `version: "v2"`.
+	await client["request"]("GET", "/ping", { version: "v2" });
+
+	expect(calls[0]?.url).toBe("https://spantail.example.com/api/v2/ping");
+});

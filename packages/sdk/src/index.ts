@@ -161,9 +161,14 @@ export class SpantailClient {
 			// Pre-serialized payload (e.g. an image upload) sent verbatim with its own
 			// content type, bypassing JSON encoding.
 			rawBody?: { data: Blob; contentType: string };
+			// The API version the endpoint lives under: V2 agent-activity endpoints
+			// are served from /api/v2, everything else from /api/v1.
+			version?: "v1" | "v2";
 		} = {},
 	): Promise<T> {
-		const url = new URL(`${this.baseUrl}/api/v1${path}`);
+		const url = new URL(
+			`${this.baseUrl}/api/${options.version ?? "v1"}${path}`,
+		);
 		for (const [key, value] of Object.entries(options.query ?? {})) {
 			if (value !== undefined) url.searchParams.set(key, String(value));
 		}
