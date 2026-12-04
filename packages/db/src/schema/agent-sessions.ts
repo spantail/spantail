@@ -1,0 +1,155 @@
+import type {
+	AgentProviderAccountFacts,
+	AgentSessionModelUsage,
+	AgentType,
+} from "@spantail/core";
+import { sql } from "drizzle-orm";
+import {
+	index,
+	integer,
+	primaryKey,
+	sqliteTable,
+	text,
+	uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+import { user } from "./auth";
+import { createdAtMs, projects, workspaces } from "./domain";
+import { userIngestTokens } from "./tokens";
+
+/**
+ * V2 agent session: one run of an agent (Claude Code, Codex, ...), subagents
+ * rolled in. Without a workspace it is unclassified: visible only to its user.
+ *
+ * `ingestTokenId` is the user ingest token (connected machine) the session
+ * first arrived through. The reference deliberately has no ON DELETE action:
+ * revoking a token is a soft revoke that keeps its row, and the reference must
+ * never be cascaded or nulled, so what a lost machine sent stays findable.
+ */
+export const agentSessions = sqliteTable(
+	"agent_sessions",
+	{
+		id: text("id").primaryKey(),
+		// The session's user. Optional in the model (a team bot's session has
+		// none); always set on the user ingest token path.
+		userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+		ingestTokenId: text("ingest_token_id").references(
+			() => userIngestTokens.id,
+		),
+		agent: text("agent").$type<AgentType>().notNull(),
+		// The agent's own session id (Claude Code's `session.id`).
+		externalSessionId: text("external_session_id").notNull(),
+		// Null while unclassified.
+		workspaceId: text("workspace_id").references(() => workspaces.id, {
+			onDelete: "cascade",
+		}),
+		projectId: text("project_id").references(() => projects.id, {
+			onDelete: "set null",
+		}),
+		// Reported repository remote, normalized to host and path.
+		repositoryUrl: text("repository_url"),
+		providerAccount: text("provider_account", {
+			mode: "json",
+		}).$type<AgentProviderAccountFacts | null>(),
+		// Tokens per model, recomputed from the session's events. Null: unknown.
+		usage: text("usage", { mode: "json" }).$type<
+			AgentSessionModelUsage[] | null
+		>(),
+		// Agent time in milliseconds, recomputed from the session's agent-time
+		// samples. Null: unknown (never added as 0).
+		agentTimeMs: integer("agent_time_ms"),
+		startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+		endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+		createdAt: createdAtMs(),
+		updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.$onUpdate(() => new Date())
+			.notNull(),
+	},
+	(table) => [
+		// Sessions are separated per user: the same agent session id under two
+		// users never mixes.
+		uniqueIndex("agent_sessions_external_uq").on(
+			table.userId,
+			table.agent,
+			table.externalSessionId,
+		),
+		index("agent_sessions_user_idx").on(table.userId, table.startedAt),
+		index("agent_sessions_workspace_idx").on(
+			table.workspaceId,
+			table.startedAt,
+		),
+		index("agent_sessions_ingest_token_idx").on(table.ingestTokenId),
+	],
+);
+
+/**
+ * V2 agent event: one model call within a session. Write-only; only the
+ * session's aggregates are read. Like its session, it records the user ingest
+ * token it arrived through, with no ON DELETE action (see agentSessions).
+ */
+export const agentSessionEvents = sqliteTable(
+	"agent_session_events",
+	{
+		id: text("id").primaryKey(),
+		agentSessionId: text("agent_session_id")
+			.notNull()
+			.references(() => agentSessions.id, { onDelete: "cascade" }),
+		// Denormalized from the session; null while it is unclassified.
+		workspaceId: text("workspace_id").references(() => workspaces.id, {
+			onDelete: "cascade",
+		}),
+		ingestTokenId: text("ingest_token_id").references(
+			() => userIngestTokens.id,
+		),
+		// The model call's id (Claude Code's `request_id`); with the session —
+		// itself per (user, agent, session id) — the idempotency key.
+		requestId: text("request_id").notNull(),
+		timestamp: integer("timestamp", { mode: "timestamp_ms" }).notNull(),
+		model: text("model").notNull(),
+		inputTokens: integer("input_tokens").notNull(),
+		outputTokens: integer("output_tokens").notNull(),
+		cacheReadTokens: integer("cache_read_tokens").notNull(),
+		cacheCreationTokens: integer("cache_creation_tokens").notNull(),
+		// Allowlisted metadata only (docs/data-model.md, OTel GenAI mapping).
+		attributes: text("attributes", { mode: "json" }).$type<Record<
+			string,
+			string
+		> | null>(),
+		createdAt: createdAtMs(),
+	},
+	(table) => [
+		uniqueIndex("agent_session_events_request_uq").on(
+			table.agentSessionId,
+			table.requestId,
+		),
+		index("agent_session_events_ingest_token_idx").on(table.ingestTokenId),
+	],
+);
+
+/**
+ * One agent-time data point of a session (a delta over its interval), kept so
+ * a re-sent export batch — which repeats the point with the same interval —
+ * is counted once. The session's agent time is their sum.
+ */
+export const agentSessionTimeSamples = sqliteTable(
+	"agent_session_time_samples",
+	{
+		agentSessionId: text("agent_session_id")
+			.notNull()
+			.references(() => agentSessions.id, { onDelete: "cascade" }),
+		// OTLP nanosecond timestamps as decimal strings (beyond 2^53).
+		startTimeUnixNano: text("start_time_unix_nano").notNull(),
+		timeUnixNano: text("time_unix_nano").notNull(),
+		durationMs: integer("duration_ms").notNull(),
+	},
+	(table) => [
+		primaryKey({
+			columns: [
+				table.agentSessionId,
+				table.startTimeUnixNano,
+				table.timeUnixNano,
+			],
+		}),
+	],
+);

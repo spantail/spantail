@@ -1,3 +1,4 @@
+import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
 /**
@@ -11,7 +12,7 @@ import { bodyLimit } from "hono/body-limit";
  * gets a 413, which is the point: the per-field caps bound each value, this
  * bounds what a single request can write in total.
  */
-const MAX_INGEST_BYTES = 8 * 1024 * 1024;
+export const MAX_INGEST_BYTES = 8 * 1024 * 1024;
 
 /**
  * Reject an oversized ingest body before it is buffered or parsed. Ingestion is
@@ -23,9 +24,12 @@ const MAX_INGEST_BYTES = 8 * 1024 * 1024;
  */
 export const ingestBodyLimit = bodyLimit({
 	maxSize: MAX_INGEST_BYTES,
-	onError: (c) =>
-		c.json(
-			{ error: { code: "bad_request", message: "Payload too large" } },
-			413,
-		),
+	onError: (c) => payloadTooLarge(c),
 });
+
+export function payloadTooLarge(c: Context): Response {
+	return c.json(
+		{ error: { code: "bad_request", message: "Payload too large" } },
+		413,
+	);
+}

@@ -1,6 +1,6 @@
 ---
 title: Capturing agent activity
-description: Set up agent tokens and capture the sessions your AI agents run.
+description: Connect a machine and capture the sessions your AI agents run.
 ---
 
 Spantail can capture what your AI agents do — coding sessions, tool calls, token
@@ -8,11 +8,6 @@ usage — and surface it next to your work: on each agent's activity page, and i
 the detail panel of any work entry the sessions are linked to. Activity is
 captured per **session**: each session carries its own duration and token usage,
 and sessions are grouped by agent.
-
-:::note
-Agent ingest must be enabled for the instance by an administrator. If you don't
-see the Agents settings described below, ask your instance admin.
-:::
 
 ## Connect a machine
 
@@ -58,7 +53,112 @@ was connected and last used. Choose **Revoke** to disconnect one: its token stop
 once. If a machine is lost or stolen, revoke it right away; the sessions it sent stay recorded
 with the machine they came from.
 
+## What is captured from Claude Code
+
+Claude Code sends its activity over OpenTelemetry. From it, Spantail records each **agent
+session** — one Claude Code session, with the subagents it started counted in — with:
+
+- **Tokens** per model and kind: input, output, cache read, and cache write.
+- **Agent time**: the time Claude Code spent running tools and generating responses. Time you
+  spend typing is not counted. Whether time waiting for you to approve a tool is counted is not
+  yet confirmed.
+- **Start and end**: the first and last activity Spantail received. Claude Code does not report
+  a session's end, so a session ends at its last activity.
+- **The repository**, as its remote URL reduced to host and path — any credentials, query, or
+  fragment in it are dropped.
+- **The AI provider account** Claude Code reports — the account, organization, provider, and
+  plan — recorded as reported. It never decides whose session it is: that is always the user of
+  the machine's token.
+
+`/clear` starts a new Claude Code session, and so a new agent session. New sessions arrive
+**unclassified**: only you can see them.
+
+**Never stored:** prompts, responses, tool input and output, cost, your email address, and the
+machine's host name — even when Claude Code is configured to export them, they are dropped when
+they arrive.
+
+Claude Code does not keep activity it failed to send: what it exports while Spantail is
+unreachable is lost. A batch Claude Code re-sends after a temporary error is counted once.
+
+## Configure OpenTelemetry by hand
+
+Connecting writes these settings for you. To set them yourself — on a machine where you cannot
+run the connecting client, for example — add them to the `env` of your Claude Code **user**
+settings (`~/.claude/settings.json`); Claude Code ignores them in a repository's settings.
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/v2/otlp",
+    "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer <user ingest token>",
+    "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
+  }
+}
+```
+
+- The token is a **user ingest token**, obtained by connecting the machine (see
+  [Connecting a machine](/api/connect/) in the API Reference to do it with `curl`). Written
+  this way it sits in the settings file in plain text, so keep that file out of anything shared.
+- Spantail accepts **logs and metrics**, in JSON (`http/json`) or protobuf (`http/protobuf`),
+  optionally gzip-compressed. Traces are not accepted: leave `OTEL_TRACES_EXPORTER` unset.
+- `OTEL_METRICS_INCLUDE_REPOSITORY` adds the repository URL, which Claude Code leaves out by
+  default.
+
+### Send a copy from your own collector
+
+If your organization already collects Claude Code's telemetry with an OpenTelemetry Collector,
+add Spantail as a second destination there instead of changing each machine — for example with
+an `otlphttp` exporter:
+
+```yaml
+exporters:
+  otlphttp/spantail:
+    endpoint: https://<your-instance>/api/v2/otlp
+    headers:
+      Authorization: Bearer ${env:SPANTAIL_INGEST_TOKEN}
+service:
+  pipelines:
+    logs:
+      exporters: [otlphttp/spantail] # alongside your existing exporters
+    metrics:
+      exporters: [otlphttp/spantail]
+```
+
+Forward metrics as Claude Code exports them, with **delta** temporality: agent time in metrics
+converted to cumulative is ignored.
+
+The token, not anything in the telemetry, decides whose sessions they are. Send one person's
+activity with that person's token: a collector that serves several people needs a separate
+route to Spantail for each of them.
+
+## Stop sending from one repository
+
+To keep one repository's Claude Code sessions out of Spantail, turn its exporters off in the
+repository's `.claude/settings.local.json`, which git does not track:
+
+```json
+{
+  "env": {
+    "OTEL_LOGS_EXPORTER": "none",
+    "OTEL_METRICS_EXPORTER": "none",
+    "OTEL_TRACES_EXPORTER": "none"
+  }
+}
+```
+
+Sessions in that repository then send nothing. This does not work where managed settings or
+environment variables set when Claude Code starts set the same variables — they take precedence.
+
 ## Register an agent
+
+:::note
+Registered agents and agent tokens need the instance's agents feature, which an administrator
+enables. Connecting a machine (above) does not.
+:::
 
 Open **Settings → Agents** (under Account) and create an agent. Each agent has
 a **type** (currently Claude Code), a name, and an optional token expiry —

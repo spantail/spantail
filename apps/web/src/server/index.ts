@@ -6,6 +6,7 @@ import { errorResponse } from "./lib/errors";
 import { resolveSocialConfig } from "./lib/oauth";
 import { pickRequestLocale } from "./lib/share-page";
 import { registerMcpRoute } from "./mcp";
+import { requireAgentIngestEnabled } from "./middleware/agent-ingest";
 import { loadAuth } from "./middleware/auth";
 import { requestContext } from "./middleware/context";
 import { agentEntryRoutes } from "./routes/agent-entries";
@@ -23,6 +24,7 @@ import { instanceRoutes } from "./routes/instance";
 import { instanceGithubRoutes } from "./routes/instance-github";
 import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
+import { otlpRoutes } from "./routes/otlp";
 import { projectRoutes } from "./routes/projects";
 import { realtimeRoutes } from "./routes/realtime";
 import { reportDiscussionRoutes } from "./routes/report-discussion";
@@ -130,9 +132,15 @@ app.route("/api/v1", v1);
 // middleware; each V2 feature mounts its routes here.
 const v2 = new Hono<AppEnv>();
 v2.use(loadAuth);
+// An operator can turn agent capture off for the deployment; listing and
+// revoking connected machines stays available.
+v2.use("/connect/*", requireAgentIngestEnabled);
+v2.use("/connection/*", requireAgentIngestEnabled);
+v2.use("/otlp/*", requireAgentIngestEnabled);
 v2.route("/connect", connectRoutes);
 v2.route("/connection", connectionRoutes);
 v2.route("/ingest-tokens", ingestTokenRoutes);
+v2.route("/otlp", otlpRoutes);
 app.route("/api/v2", v2);
 
 // Development-only email outbox viewer (404s in production).

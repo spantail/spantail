@@ -161,6 +161,10 @@ Notes:
   before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
   exposed — the settings values behind them (from-address, OAuth client config) stay instance-admin
   only, as the matrix says.
+- **No instance switch gates V2 agent activity.** The `agents` instance setting gates only the V1
+  agent features (registered agents, agent tokens, V1 ingest) and is removed with them in
+  `v2.0.0`. V2 ingest — the OTLP endpoint included — needs no instance admin to opt in: nothing is
+  captured until a user connects a machine, so each user opts in for themselves.
 - **Avatars are readable by any signed-in user** (`GET /api/v1/avatars/:userId`), with no
   shared-workspace check — an image keyed by a user id is not treated as sensitive. The rest of the
   profile row follows the matrix.

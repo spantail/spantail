@@ -19,3 +19,9 @@ GOOGLE_OAUTH_CLIENT_ID=
 GOOGLE_OAUTH_CLIENT_SECRET=
 GITHUB_OAUTH_CLIENT_ID=
 GITHUB_OAUTH_CLIENT_SECRET=
+
+# Optional. Set to false to turn agent capture off on this deployment:
+# connecting a machine, the connection check, and all V2 agent ingest answer
+# 403. Meant for a public demo where anyone can sign up. Unset (or any other
+# value) keeps it on.
+AGENT_INGEST_ENABLED=

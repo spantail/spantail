@@ -40,6 +40,8 @@ export const instanceSettings = sqliteTable("instance_settings", {
 	// substantially (per-agent sessions and, later, per-turn events), so an
 	// instance admin opts in. While off, the agents registry, access tokens,
 	// and ingest are all disabled.
+	// V1 only: V2 has no instance switch (connecting a machine is the opt-in)
+	// and V2 ingest ignores it. Removed with the V1 agent features (#333).
 	agentsEnabled: integer("agents_enabled", { mode: "boolean" })
 		.notNull()
 		.default(false),

@@ -135,7 +135,7 @@ erDiagram
 | `account` | User | OAuth provider link (google, github) or password credential. | belongs to `user` (cascade) |
 | `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
 | `api_tokens` | User | Personal access tokens for the REST API; scopes `read` / `write` / `admin`. Hashed; value shown once. | belongs to `user` (cascade) |
-| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email, social login, agents and realtime toggles. | none |
+| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email, social login, agents and realtime toggles. The agents toggle (`agentsEnabled`) gates only the V1 agent features and goes with them in `v2.0.0`: V2 has no instance switch for agent activity — nothing is captured until a user connects a machine, so each user opts in for themselves. | none |
 | `user_invitations` | Instance | Pending email invitations; may grant admin or template-author on accept. | invited by `user` (cascade) |
 
 ## Domain: Workspaces & work
@@ -207,8 +207,8 @@ erDiagram
 |---|---|---|---|
 | Agent | none (a kind) | The AI coding tool itself — Claude Code, Codex. **Not registered and not a record**: an agent belongs to no workspace and no user; each session simply names its agent. The set of kinds is open, not fixed to two. A session recorded from the GitHub App webhook whose agent cannot be told is recorded with the agent **unknown** (*derived*). | named by every agent session |
 | Bot | Workspace | A named worker that takes jobs and runs agents (an Orca bot, a CI job, a vendor-run review bot on GitHub). A separate layer from agents: which agent a bot ran on is recorded per session. A bot's user is **optional**: a **personal bot** is unique per (workspace, user, name), a **team bot** per (workspace, name); the same name in another workspace is another bot. Created automatically when its first activity arrives — nobody registers it; people only rename or stop it afterwards. Personal and team bots are not separate implementations: whether a bot's sessions carry a user is decided by the ingest path (see [Ingest paths and who a session belongs to](#ingest-paths-and-who-a-session-belongs-to)). | `workspaces`; optional `user` |
-| Agent session | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
-| Agent event | Follows its session | One model call within a session — workspace- or project-scoped like its session, and user-scoped while the session is unclassified — carrying its model and token usage and, like its session, the user ingest token it arrived through. Write-only: only session aggregates are read. | its session |
+| Agent session (`agent_sessions`) | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
+| Agent event (`agent_session_events`) | Follows its session | One model call within a session — workspace- or project-scoped like its session, and user-scoped while the session is unclassified — carrying its model and token usage and, like its session, the user ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | AI provider account | User | The contract an agent runs on — a subscription seat or an API key. Belongs to a **user, not a workspace** (one seat serves work in several workspaces). Users sharing one contract each get their own record; they are never merged. Registered automatically under the user the first time it is seen, recording the provider-reported id, the kind (subscription seat or API key) and the plan name; the user may add a display name later. A session whose account cannot be obtained records it as unknown, and the activity is kept. Used to show token usage per contract; usage against a plan's quota is not recorded. | `user` |
 | Ingest token | User / Workspace | A write-only credential for sending agent activity; it cannot read anything. Two kinds — there is no per-agent token. A **user ingest token** (`user_ingest_tokens`) belongs to a user and is issued for one machine when it [connects](#ingest-paths-and-who-a-session-belongs-to): one per machine, shared by every agent on it, labelled with the machine name the client reports (`machineName`), and without expiry. Its user revokes it; revoking stops it at once but keeps the row (`revokedAt`), so what the machine sent stays attributable to it. A **workspace ingest token** is issued by a workspace admin, belongs to no person, and is meant for bots — not for sessions a person starts (*derived*). | `user` or `workspaces`; a user ingest token is recorded on every agent session and event it carried |
 | Connect request (`connect_requests`) | none (short-lived) | A pending request to connect a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. The user ingest token is minted when the client polls the approved request, so its plaintext is never stored; the request is consumed at that point. | approving `user`; optional user ingest token it replaces |
@@ -243,7 +243,9 @@ The sources within those paths:
   per model call, the model, the session id, the start, and the AI provider account. Claude
   Code's also carries agent time and the repository remote URL (but not the branch); Codex's
   carries neither agent time nor any repository fact. Neither marks a session's end. What each
-  agent's export maps to is listed under [OTel GenAI mapping](#otel-genai-mapping).
+  agent's export maps to is listed under [OTel GenAI mapping](#otel-genai-mapping). The endpoint
+  is `/api/v2/otlp` — an exporter appends `/v1/logs` and `/v1/metrics` — and takes OTLP/HTTP
+  JSON or protobuf, optionally gzip-compressed.
 - **Hooks (supplement).** Facts OTel lacks: the bot name, an explicit workspace, the title, the
   branch, and the end. For Codex, a session-start hook also reports the repository URL and
   branch, and turn-boundary hooks report the turn durations its agent time is derived from.
@@ -351,6 +353,9 @@ Sessions **without a user** are never unclassified — there is nobody to show t
   or the re-read of its session files — Codex's export has no per-session time. If a Codex
   turn's duration includes time waiting for approval, that is a known Codex limitation: its
   agent time then includes approval waits.
+- **Agent time is stored in milliseconds** (`agentTimeMs`) — unlike other durations, which are
+  integer minutes — because a session's agent time is often seconds, and is unknown (null) until
+  the agent reports it.
 - **Start and end** timestamps. Elapsed time is not stored as a quantity; it is computed for
   display. No OTel export marks a session's end, so the end is the last event's time or the end
   a hook reports. A rough estimate of human time, when needed, can be computed from event timestamps.
@@ -402,11 +407,20 @@ Where each agent's facts come from:
 | Branch | hook, or the re-read | hook, or the re-read |
 | Title | hook | hook, or its local thread name |
 | Subagents | `agent_id` and `query_source=subagent` within the session | — |
+
+Each agent session id is its own session: Claude Code's `/clear` starts a new `session.id`, and
+so a new session, as in V1.
 | AI provider account | the account and organization attributes it reports | the account id and auth mode it reports |
 
 **Idempotency.** A Claude Code model call is keyed by (user, `session.id`, `request_id`); its OTel
 event and its transcript re-read carry the same request id, so they merge instead of
-duplicating. Codex's export has no per-call id, so for Codex the re-read of its session files is
+duplicating. Claude Code's agent-time metric is a delta with no id, but a re-sent batch repeats
+each data point with the same interval, so each `type=cli` data point — delta temporality only;
+a collector's cumulative conversion is ignored rather than double-counted — is kept once per (user,
+`session.id`, interval start, interval end) in `agent_session_time_samples`, and the session's
+agent time is their sum. A session's tokens and agent time are recomputed from these stored rows
+on every export, so a re-sent batch never double-counts; its start only moves earlier and its
+end only later. Codex's export has no per-call id, so for Codex the re-read of its session files is
 **authoritative**: when it arrives, it replaces that session's OTel-derived usage.
 
 **AI provider account facts.** Ingest stores the account facts an agent reports as they arrive —
@@ -642,13 +656,11 @@ Derived from agreed rules, not yet confirmed on their own (marked *derived* abov
 To be decided when implementing:
 
 - Whether Claude Code's `claude_code.active_time.total` with `type=cli` includes time waiting for
-  a permission prompt, and whether parallel subagents are counted once or overlapping.
+  a permission prompt, and whether parallel subagents are counted once or overlapping. Until
+  validated in an interactive session, agent time is the metric as reported.
 - Whether a Codex turn's duration includes time waiting for approval (if it does, that is
   documented as a known Codex limitation, see [Quantities](#quantities-title-and-references)),
   and whether Codex's input token count also includes cache-write tokens.
-- Whether Claude Code's new `session.id` after `/clear` starts a new session, as in V1.
-- How the instance-wide **AI agents** switch gates ingest: rejecting it while off (agents do not
-  retry, so activity sent meanwhile is lost to OTel) or only hiding the UI, and its default.
 
 - How far a mapping change re-attributes past sessions. Draft: it applies automatically only to
   future sessions; the user assigns their past unclassified sessions in bulk, so that someone
@@ -659,9 +671,8 @@ To be decided when implementing:
   rejects every write (see [`permissions.md`](./permissions.md#principles)), while a session
   with a user is never rejected.
 - The idempotency key of the sources not settled under [OTel GenAI mapping](#otel-genai-mapping)
-  — Claude Code's agent-time metric (a delta with no id, re-sent on some errors), hook facts, and
-  webhook redelivery — so that retries and backfills never duplicate sessions or double-count
-  agent time.
+  — hook facts and webhook redelivery — so that retries and backfills never duplicate sessions or
+  double-count agent time.
 - Who may edit the repository mapping. Today instance admins and workspace admins edit it and
   members read it (see [`permissions.md`](./permissions.md)).
 - Workspace ingest token details: issued per workspace or per bot, and how a session that claims

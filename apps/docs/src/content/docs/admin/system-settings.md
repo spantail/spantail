@@ -1,6 +1,6 @@
 ---
 title: System settings
-description: Configure email delivery, social login, the AI agents feature, and realtime updates.
+description: Configure email delivery, social login, and realtime updates.
 ---
 
 The **System** group in Settings holds the instance-wide administration. **Users** and **GitHub**
@@ -15,7 +15,7 @@ once at deploy time as environment secrets, not in this UI. See
 ## Features
 
 **Settings → System → Features.** One page, **instance admin only**, gathering every instance-wide
-feature switch: AI agents, realtime updates, email, and social login. Each is a card you toggle and
+feature switch: realtime updates, email, and social login. Each is a card you toggle and
 **Save** independently.
 
 ![The Features page: the AI agents and Realtime updates
@@ -23,14 +23,16 @@ cards.](../../../assets/admin/features-agents-realtime.png)
 
 ### AI agents
 
-A single switch for the agent-activity feature.
+There is no switch for agent activity. Capturing it needs no administrator setup: nothing is
+captured until a user [connects a machine](/guides/capturing-agents/#connect-a-machine), so each
+user opts in for themselves, and only the machines they connect send anything. To turn capture
+off for a whole deployment — one where anyone can sign up, such as a public demo — set
+`AGENT_INGEST_ENABLED` to `false` (see [Configuration](/self-hosting/configuration/)).
 
-- **On** — users can create agents and the **Account → Agents** screen appears for them, so AI
-  agents can ingest their sessions.
-- **Off** (default) — the agents UI is hidden and no new agents can be created.
-
-Turning it on can grow data volume substantially — each agent session, and later per-turn events,
-is stored — so leave it off unless you want that telemetry.
+:::note[Upgrading from V1]
+V1 had an **AI agents** switch here, off by default. V2 removes it: on an instance that had it
+off, users can connect their machines and capture their agents' activity after the upgrade.
+:::
 
 ### Realtime updates
 
