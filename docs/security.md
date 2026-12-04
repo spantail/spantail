@@ -80,7 +80,9 @@ exposes, not *what* the holder may write. What a leaked token allows:
 - A **workspace ingest token**: writing activity without a user into that one workspace. It
   cannot read anything, and a workspace admin revokes it.
 
-The bounds above are what protect the data itself.
+The bounds above are what protect the data itself. When a machine is lost or stolen, its user revokes its
+token on the connected-machines list: the token stops working at once, and every session and
+event it carried keeps a reference to it, so what it wrote can be found afterwards.
 
 **Keep the user ingest token out of agent settings files.** Agent user settings
 (`~/.claude/settings.json`, Codex's `config.toml`) are often synced or published as dotfiles. So
@@ -230,11 +232,21 @@ invariants:
 ## 7. Tokens and accounts
 
 - Personal Access Tokens and ingest tokens are **hashed at rest**, scoped (ingest tokens are
-  write-only), expirable, and revocable. A **share token is stored in plaintext** on
+  write-only), and revocable. Personal Access Tokens can expire; a user ingest token does not —
+  it lives on a machine where an agent uses it unattended, so its user revokes it instead, and
+  the connected-machines list shows when each was last used to spot one that should not be. A **share token is stored in plaintext** on
   purpose: a leaked database already exposes the rendered Markdown the token would unlock, so
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
+- **Connecting a machine is a device-authorization flow.** The client never sees a password or
+  a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
+  session, and the client then receives the token once. The risk of this flow is consent
+  phishing — someone starting a request and talking a user into approving it — so the approval
+  page names the machine and the code and asks the user to approve only a code shown in their
+  own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
+  token is minted when the approved request is consumed (never stored in plaintext), and the
+  unauthenticated start and poll calls are rate-limited per client address.
 - A **disabled account is locked out at every auth path** — session, PAT, user ingest token,
   and MCP —
   not just on next login.
