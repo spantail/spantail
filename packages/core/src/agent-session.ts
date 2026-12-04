@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import type { AgentType } from "./agent";
-import { FUTURE_SKEW_MS, MIN_TIMESTAMP } from "./common";
+import { type AgentType, agentTypeSchema } from "./agent";
+import { FUTURE_SKEW_MS, localDateSchema, MIN_TIMESTAMP } from "./common";
 import { normalizeRepositoryUrl } from "./github/repo";
 import {
 	type OtlpAttributes,
@@ -29,6 +29,161 @@ export const agentSessionModelUsageSchema = z.object({
 export type AgentSessionModelUsage = z.infer<
 	typeof agentSessionModelUsageSchema
 >;
+
+/** A session title: one line, at most 200 characters (docs/data-model.md). */
+export const MAX_AGENT_SESSION_TITLE_LENGTH = 200;
+
+/** One branch name or external reference, as stored on a session. */
+const sessionReferenceSchema = z.string().min(1).max(200);
+
+/**
+ * A session's distinct branch names, in order of first appearance. Stored as
+ * JSON on `agent_sessions.branches`; null there means unknown.
+ */
+export const agentSessionBranchesSchema = z
+	.array(sessionReferenceSchema)
+	.max(20);
+
+/**
+ * A session's distinct external references — opaque strings such as
+ * "github:owner/repo#123" that the server never interprets. Stored as JSON on
+ * `agent_sessions.refs`; null there means none reported.
+ */
+export const agentSessionRefsSchema = z.array(sessionReferenceSchema).max(20);
+
+/**
+ * An agent session as read through `/api/v2/agent-sessions`. A quantity the
+ * agent has not reported is null — unknown, never 0: `usage` (tokens per
+ * model and kind) and `agentTimeMs`. Elapsed time is not a field; it is
+ * `endedAt - startedAt`, computed for display.
+ */
+export const agentSessionSchema = z.object({
+	id: z.string(),
+	agent: agentTypeSchema,
+	// The agent's own session id (Claude Code's `session.id`).
+	externalSessionId: z.string(),
+	// Null for a session without a user (a team bot's).
+	userId: z.string().nullable(),
+	// Both null while the session is unclassified.
+	workspaceId: z.string().nullable(),
+	projectId: z.string().nullable(),
+	title: z.string().nullable(),
+	repositoryUrl: z.string().nullable(),
+	branches: agentSessionBranchesSchema.nullable(),
+	refs: agentSessionRefsSchema.nullable(),
+	usage: z.array(agentSessionModelUsageSchema).nullable(),
+	agentTimeMs: z.number().int().min(0).nullable(),
+	startedAt: z.string(),
+	endedAt: z.string().nullable(),
+});
+export type AgentSession = z.infer<typeof agentSessionSchema>;
+
+/**
+ * Filters for listing agent sessions: one workspace's sessions (`workspaceId`)
+ * or the caller's own unclassified ones (`unclassified=true`) — exactly one.
+ * `from`/`to` are inclusive local dates in the viewer's timezone, matched
+ * against `startedAt`.
+ */
+export const listAgentSessionsQuerySchema = z
+	.object({
+		workspaceId: z.string().min(1).optional(),
+		unclassified: z
+			.enum(["true", "false"])
+			.transform((v) => v === "true")
+			.optional(),
+		projectId: z.string().min(1).optional(),
+		agent: agentTypeSchema.optional(),
+		from: localDateSchema.optional(),
+		to: localDateSchema.optional(),
+		limit: z.coerce.number().int().min(1).max(200).default(50),
+		offset: z.coerce.number().int().min(0).default(0),
+	})
+	.superRefine((q, ctx) => {
+		if (Boolean(q.workspaceId) === Boolean(q.unclassified)) {
+			ctx.addIssue({
+				code: "custom",
+				message: "Pass exactly one of workspaceId or unclassified=true",
+				path: ["workspaceId"],
+			});
+		}
+		if (q.unclassified && q.projectId) {
+			ctx.addIssue({
+				code: "custom",
+				message: "An unclassified session has no project",
+				path: ["projectId"],
+			});
+		}
+	});
+export type ListAgentSessionsQuery = z.infer<
+	typeof listAgentSessionsQuerySchema
+>;
+export type ListAgentSessionsQueryData = Omit<
+	z.input<typeof listAgentSessionsQuerySchema>,
+	"unclassified" | "limit" | "offset"
+> & { unclassified?: boolean; limit?: number; offset?: number };
+
+/** The summary takes the list's filters, without paging. */
+export const agentSessionSummaryQuerySchema = listAgentSessionsQuerySchema;
+export type AgentSessionSummaryQueryData = Omit<
+	ListAgentSessionsQueryData,
+	"limit" | "offset"
+>;
+
+/** Token totals in the four disjoint kinds. */
+export const agentSessionTokenTotalsSchema = z.object({
+	inputTokens: z.number().int().min(0),
+	outputTokens: z.number().int().min(0),
+	cacheReadTokens: z.number().int().min(0),
+	cacheCreationTokens: z.number().int().min(0),
+	totalTokens: z.number().int().min(0),
+});
+export type AgentSessionTokenTotals = z.infer<
+	typeof agentSessionTokenTotalsSchema
+>;
+
+/**
+ * Totals over every session matching a filter. Unknown is never added as 0:
+ * each total sums only the sessions whose quantity is known, the matching
+ * `unknown*Count` says how many were left out, and a total is null when no
+ * session's quantity is known.
+ */
+export const agentSessionSummarySchema = z.object({
+	sessionCount: z.number().int().min(0),
+	tokens: agentSessionTokenTotalsSchema.nullable(),
+	unknownTokensCount: z.number().int().min(0),
+	agentTimeMs: z.number().int().min(0).nullable(),
+	unknownAgentTimeCount: z.number().int().min(0),
+});
+export type AgentSessionSummary = z.infer<typeof agentSessionSummarySchema>;
+
+/**
+ * A session's tokens summed across its models, or null when its usage is
+ * unknown.
+ */
+export function agentSessionTokenTotals(
+	usage: AgentSessionModelUsage[] | null,
+): AgentSessionTokenTotals | null {
+	if (usage === null) return null;
+	const totals = {
+		inputTokens: 0,
+		outputTokens: 0,
+		cacheReadTokens: 0,
+		cacheCreationTokens: 0,
+		totalTokens: 0,
+	};
+	for (const u of usage) {
+		totals.inputTokens += u.inputTokens;
+		totals.outputTokens += u.outputTokens;
+		totals.cacheReadTokens += u.cacheReadTokens;
+		totals.cacheCreationTokens += u.cacheCreationTokens;
+	}
+	totals.totalTokens =
+		totals.inputTokens +
+		totals.outputTokens +
+		totals.cacheReadTokens +
+		totals.cacheCreationTokens;
+	return totals;
+}
 
 /**
  * The AI provider account facts an agent reports, stored as reported. They
