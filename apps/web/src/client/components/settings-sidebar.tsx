@@ -5,6 +5,7 @@ import {
 	FolderIcon,
 	InfoIcon,
 	KeyIcon,
+	LaptopIcon,
 	LayersIcon,
 	PlugIcon,
 	SettingsIcon,
@@ -40,6 +41,7 @@ interface SettingsNavItem {
 		| "/settings/integrations"
 		| "/settings/templates"
 		| "/settings/tokens"
+		| "/settings/machines"
 		| "/settings/agents"
 		| "/settings/preferences"
 		| "/settings/authentication"
@@ -123,6 +125,11 @@ const GROUPS: SettingsNavGroup[] = [
 				to: "/settings/tokens",
 				labelKey: "settings.nav.tokens",
 				icon: KeyIcon,
+			},
+			{
+				to: "/settings/machines",
+				labelKey: "settings.nav.machines",
+				icon: LaptopIcon,
 			},
 			{
 				to: "/settings/agents",

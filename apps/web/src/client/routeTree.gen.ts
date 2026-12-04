@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -35,6 +36,7 @@ import { Route as SettingsAuthenticationRouteImport } from './routes/settings/au
 import { Route as SettingsEmailRouteImport } from './routes/settings/email'
 import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
 import { Route as SettingsGithubRouteImport } from './routes/settings/github'
+import { Route as SettingsMachinesRouteImport } from './routes/settings/machines'
 import { Route as SettingsOauthRouteImport } from './routes/settings/oauth'
 import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
@@ -57,6 +59,11 @@ import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -183,6 +190,11 @@ const SettingsGithubRoute = SettingsGithubRouteImport.update({
   path: '/github',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsMachinesRoute = SettingsMachinesRouteImport.update({
+  id: '/machines',
+  path: '/machines',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsOauthRoute = SettingsOauthRouteImport.update({
   id: '/oauth',
   path: '/oauth',
@@ -287,6 +299,7 @@ const AuthedWWsSlugProjectsProjectSlugRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
+  '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -307,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/settings/email': typeof SettingsEmailRoute
   '/settings/features': typeof SettingsFeaturesRoute
   '/settings/github': typeof SettingsGithubRoute
+  '/settings/machines': typeof SettingsMachinesRoute
   '/settings/oauth': typeof SettingsOauthRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
@@ -331,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
 }
 export interface FileRoutesByTo {
+  '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
@@ -347,6 +362,7 @@ export interface FileRoutesByTo {
   '/settings/email': typeof SettingsEmailRoute
   '/settings/features': typeof SettingsFeaturesRoute
   '/settings/github': typeof SettingsGithubRoute
+  '/settings/machines': typeof SettingsMachinesRoute
   '/settings/oauth': typeof SettingsOauthRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
@@ -372,6 +388,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
+  '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -393,6 +410,7 @@ export interface FileRoutesById {
   '/settings/email': typeof SettingsEmailRoute
   '/settings/features': typeof SettingsFeaturesRoute
   '/settings/github': typeof SettingsGithubRoute
+  '/settings/machines': typeof SettingsMachinesRoute
   '/settings/oauth': typeof SettingsOauthRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
@@ -421,6 +439,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connect'
     | '/forgot-password'
     | '/login'
     | '/messages'
@@ -441,6 +460,7 @@ export interface FileRouteTypes {
     | '/settings/email'
     | '/settings/features'
     | '/settings/github'
+    | '/settings/machines'
     | '/settings/oauth'
     | '/settings/preferences'
     | '/settings/profile'
@@ -465,6 +485,7 @@ export interface FileRouteTypes {
     | '/w/$wsSlug/projects/$projectSlug'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/connect'
     | '/forgot-password'
     | '/login'
     | '/setup'
@@ -481,6 +502,7 @@ export interface FileRouteTypes {
     | '/settings/email'
     | '/settings/features'
     | '/settings/github'
+    | '/settings/machines'
     | '/settings/oauth'
     | '/settings/preferences'
     | '/settings/profile'
@@ -505,6 +527,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authed'
+    | '/connect'
     | '/forgot-password'
     | '/login'
     | '/messages'
@@ -526,6 +549,7 @@ export interface FileRouteTypes {
     | '/settings/email'
     | '/settings/features'
     | '/settings/github'
+    | '/settings/machines'
     | '/settings/oauth'
     | '/settings/preferences'
     | '/settings/profile'
@@ -553,6 +577,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
+  ConnectRoute: typeof ConnectRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
@@ -570,6 +595,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -745,6 +777,13 @@ declare module '@tanstack/react-router' {
       path: '/github'
       fullPath: '/settings/github'
       preLoaderRoute: typeof SettingsGithubRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/machines': {
+      id: '/settings/machines'
+      path: '/machines'
+      fullPath: '/settings/machines'
+      preLoaderRoute: typeof SettingsMachinesRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/oauth': {
@@ -999,6 +1038,7 @@ interface SettingsRouteChildren {
   SettingsEmailRoute: typeof SettingsEmailRoute
   SettingsFeaturesRoute: typeof SettingsFeaturesRoute
   SettingsGithubRoute: typeof SettingsGithubRoute
+  SettingsMachinesRoute: typeof SettingsMachinesRoute
   SettingsOauthRoute: typeof SettingsOauthRoute
   SettingsPreferencesRoute: typeof SettingsPreferencesRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
@@ -1018,6 +1058,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsEmailRoute: SettingsEmailRoute,
   SettingsFeaturesRoute: SettingsFeaturesRoute,
   SettingsGithubRoute: SettingsGithubRoute,
+  SettingsMachinesRoute: SettingsMachinesRoute,
   SettingsOauthRoute: SettingsOauthRoute,
   SettingsPreferencesRoute: SettingsPreferencesRoute,
   SettingsProfileRoute: SettingsProfileRoute,
@@ -1034,6 +1075,7 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
+  ConnectRoute: ConnectRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,

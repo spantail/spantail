@@ -590,6 +590,7 @@
 			"integrations": "連携",
 			"templates": "レポートテンプレート",
 			"tokens": "API トークン",
+			"machines": "接続済みのマシン",
 			"agents": "エージェント",
 			"preferences": "環境設定",
 			"authentication": "認証",
@@ -678,6 +679,16 @@
 			"copyAction": "コピー",
 			"copied": "クリップボードにコピーしました。",
 			"doneAction": "完了"
+		},
+		"machines": {
+			"title": "接続済みのマシン",
+			"description": "エージェントの活動が自分の活動として届くマシンです。マシンごとに書き込み専用の取り込み用トークンがあり、失効させるとすぐに止まります。",
+			"empty": "接続済みのマシンはありません。マシンのターミナルから、Spantail CLI か Claude プラグインで接続します。",
+			"machine": "マシン",
+			"connected": "接続日",
+			"lastUsed": "最終使用",
+			"never": "未使用",
+			"revokeAction": "失効"
 		},
 		"agents": {
 			"title": "エージェント",
@@ -1017,5 +1028,18 @@
 			"title": "セットアップ完了",
 			"subtitle": "ワークスペースの準備ができました。"
 		}
+	},
+	"connect": {
+		"title": "マシンを接続",
+		"description": "このマシンのエージェントの活動を、自分の活動として Spantail に送れるよう承認します。",
+		"codeLabel": "ターミナルに表示されたコード",
+		"continueAction": "次へ",
+		"invalidCode": "コードが正しくありません。ターミナルに表示されたコードを確認してください。",
+		"confirmHint": "ターミナルに表示されたコードと一致する場合だけ承認してください。",
+		"approveAction": "承認",
+		"denyAction": "拒否",
+		"approved": "マシンを接続しました。ターミナルに戻ってください。",
+		"denied": "接続を拒否しました。何も接続されていません。",
+		"notFound": "このリクエストは見つからないか、期限が切れています。ターミナルからもう一度接続してください。"
 	}
 }

@@ -595,6 +595,7 @@
 			"integrations": "Integrations",
 			"templates": "Report templates",
 			"tokens": "API tokens",
+			"machines": "Connected machines",
 			"agents": "Agents",
 			"preferences": "Preferences",
 			"authentication": "Authentication",
@@ -683,6 +684,16 @@
 			"copyAction": "Copy",
 			"copied": "Copied to clipboard.",
 			"doneAction": "Done"
+		},
+		"machines": {
+			"title": "Connected machines",
+			"description": "Machines whose agents send their activity as yours. Each has its own write-only ingest token; revoke one to stop it at once.",
+			"empty": "No machines are connected. Connect a machine from its terminal with the Spantail CLI or the Claude plugin.",
+			"machine": "Machine",
+			"connected": "Connected",
+			"lastUsed": "Last used",
+			"never": "Never",
+			"revokeAction": "Revoke"
 		},
 		"agents": {
 			"title": "Agents",
@@ -1022,5 +1033,18 @@
 			"title": "You're all set",
 			"subtitle": "Your workspace is ready to use."
 		}
+	},
+	"connect": {
+		"title": "Connect a machine",
+		"description": "Approve this machine to send the activity of its agents to Spantail as yours.",
+		"codeLabel": "Code shown in the terminal",
+		"continueAction": "Continue",
+		"invalidCode": "That code is not valid. Check the code shown in the terminal.",
+		"confirmHint": "Approve only if this code matches the one shown in your terminal.",
+		"approveAction": "Approve",
+		"denyAction": "Deny",
+		"approved": "The machine is connected. You can return to the terminal.",
+		"denied": "The connection was denied. Nothing was connected.",
+		"notFound": "This request was not found or has expired. Start connecting again from the terminal."
 	}
 }
