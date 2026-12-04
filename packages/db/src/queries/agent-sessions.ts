@@ -195,7 +195,7 @@ export async function ingestAgentSessionBatch(
 			: sql`${agentSessions.destinationSource} is null and ${agentSessions.repositoryUrl} is null`;
 	const ifMovable = <T>(value: T, column: AnyColumn) =>
 		sql`case when ${movable} then ${value} else ${column} end`;
-	const [session] = await db
+	const upsert = db
 		.insert(agentSessions)
 		.values({
 			id: crypto.randomUUID(),
@@ -235,17 +235,25 @@ export async function ingestAgentSessionBatch(
 			},
 		})
 		.returning({ id: agentSessions.id });
+	// When the destination may change, the existing events follow it in the
+	// same transaction, so the session and its events never disagree.
+	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.agent} = ${batch.agent} and ${agentSessions.externalSessionId} = ${batch.externalSessionId})`;
+	const [[session]] = destination
+		? await db.batch([
+				upsert,
+				db
+					.update(agentSessionEvents)
+					.set({
+						workspaceId: sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${agentSessionEvents.agentSessionId})`,
+					})
+					.where(eq(agentSessionEvents.agentSessionId, sessionId)),
+			])
+		: [await upsert];
 	if (!session) throw new Error("agent session upsert returned no row");
-	// Events carry the session's workspace, read from the stored row in each
-	// statement rather than from a snapshot, so they converge however
+	// New events carry the session's workspace, read from the stored row in
+	// each statement rather than from a snapshot, so they converge however
 	// concurrent requests interleave.
 	const sessionWorkspace = sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${session.id})`;
-	if (destination) {
-		await db
-			.update(agentSessionEvents)
-			.set({ workspaceId: sessionWorkspace })
-			.where(eq(agentSessionEvents.agentSessionId, session.id));
-	}
 
 	for (let i = 0; i < batch.events.length; i += EVENT_INSERT_CHUNK) {
 		await db
