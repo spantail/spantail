@@ -29,8 +29,6 @@ import { Route as ReportsTabRouteImport } from './routes/reports/$tab'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsWorkspaceRouteImport } from './routes/settings/_workspace'
-import { Route as SettingsAgentsRouteImport } from './routes/settings/agents'
-import { Route as SettingsAgentsAdminRouteImport } from './routes/settings/agents-admin'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
 import { Route as SettingsAuthenticationRouteImport } from './routes/settings/authentication'
 import { Route as SettingsEmailRouteImport } from './routes/settings/email'
@@ -55,7 +53,6 @@ import { Route as SettingsWorkspaceMembersRouteImport } from './routes/settings/
 import { Route as SettingsWorkspaceProjectsRouteImport } from './routes/settings/_workspace/projects'
 import { Route as AuthedWWsSlugIndexRouteImport } from './routes/_authed/w.$wsSlug.index'
 import { Route as AuthedWWsSlugSessionsRouteImport } from './routes/_authed/w.$wsSlug.sessions'
-import { Route as AuthedWWsSlugAgentsAgentIdRouteImport } from './routes/_authed/w.$wsSlug.agents.$agentId'
 import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_authed/w.$wsSlug.projects.$projectSlug'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -154,16 +151,6 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
 } as any)
 const SettingsWorkspaceRoute = SettingsWorkspaceRouteImport.update({
   id: '/_workspace',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAgentsRoute = SettingsAgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAgentsAdminRoute = SettingsAgentsAdminRouteImport.update({
-  id: '/agents-admin',
-  path: '/agents-admin',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
@@ -290,12 +277,6 @@ const AuthedWWsSlugSessionsRoute = AuthedWWsSlugSessionsRouteImport.update({
   path: '/sessions',
   getParentRoute: () => AuthedWWsSlugRoute,
 } as any)
-const AuthedWWsSlugAgentsAgentIdRoute =
-  AuthedWWsSlugAgentsAgentIdRouteImport.update({
-    id: '/agents/$agentId',
-    path: '/agents/$agentId',
-    getParentRoute: () => AuthedWWsSlugRoute,
-  } as any)
 const AuthedWWsSlugProjectsProjectSlugRoute =
   AuthedWWsSlugProjectsProjectSlugRouteImport.update({
     id: '/projects/$projectSlug',
@@ -319,8 +300,6 @@ export interface FileRoutesByFullPath {
   '/messages/$folder': typeof MessagesFolderRouteWithChildren
   '/reports/$tab': typeof ReportsTabRouteWithChildren
   '/reset-password/$token': typeof ResetPasswordTokenRoute
-  '/settings/agents': typeof SettingsAgentsRoute
-  '/settings/agents-admin': typeof SettingsAgentsAdminRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
   '/settings/email': typeof SettingsEmailRoute
@@ -348,7 +327,6 @@ export interface FileRoutesByFullPath {
   '/reports/$tab/': typeof ReportsTabIndexRoute
   '/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
   '/w/$wsSlug/': typeof AuthedWWsSlugIndexRoute
-  '/w/$wsSlug/agents/$agentId': typeof AuthedWWsSlugAgentsAgentIdRoute
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
 }
 export interface FileRoutesByTo {
@@ -362,8 +340,6 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/settings': typeof SettingsIndexRoute
-  '/settings/agents': typeof SettingsAgentsRoute
-  '/settings/agents-admin': typeof SettingsAgentsAdminRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
   '/settings/email': typeof SettingsEmailRoute
@@ -390,7 +366,6 @@ export interface FileRoutesByTo {
   '/reports/$tab': typeof ReportsTabIndexRoute
   '/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
   '/w/$wsSlug': typeof AuthedWWsSlugIndexRoute
-  '/w/$wsSlug/agents/$agentId': typeof AuthedWWsSlugAgentsAgentIdRoute
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
 }
 export interface FileRoutesById {
@@ -411,8 +386,6 @@ export interface FileRoutesById {
   '/reports/$tab': typeof ReportsTabRouteWithChildren
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/settings/_workspace': typeof SettingsWorkspaceRouteWithChildren
-  '/settings/agents': typeof SettingsAgentsRoute
-  '/settings/agents-admin': typeof SettingsAgentsAdminRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
   '/settings/email': typeof SettingsEmailRoute
@@ -441,7 +414,6 @@ export interface FileRoutesById {
   '/reports/$tab/': typeof ReportsTabIndexRoute
   '/_authed/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
   '/_authed/w/$wsSlug/': typeof AuthedWWsSlugIndexRoute
-  '/_authed/w/$wsSlug/agents/$agentId': typeof AuthedWWsSlugAgentsAgentIdRoute
   '/_authed/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
 }
 export interface FileRouteTypes {
@@ -462,8 +434,6 @@ export interface FileRouteTypes {
     | '/messages/$folder'
     | '/reports/$tab'
     | '/reset-password/$token'
-    | '/settings/agents'
-    | '/settings/agents-admin'
     | '/settings/appearance'
     | '/settings/authentication'
     | '/settings/email'
@@ -491,7 +461,6 @@ export interface FileRouteTypes {
     | '/reports/$tab/'
     | '/w/$wsSlug/sessions'
     | '/w/$wsSlug/'
-    | '/w/$wsSlug/agents/$agentId'
     | '/w/$wsSlug/projects/$projectSlug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -505,8 +474,6 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/reset-password/$token'
     | '/settings'
-    | '/settings/agents'
-    | '/settings/agents-admin'
     | '/settings/appearance'
     | '/settings/authentication'
     | '/settings/email'
@@ -533,7 +500,6 @@ export interface FileRouteTypes {
     | '/reports/$tab'
     | '/w/$wsSlug/sessions'
     | '/w/$wsSlug'
-    | '/w/$wsSlug/agents/$agentId'
     | '/w/$wsSlug/projects/$projectSlug'
   id:
     | '__root__'
@@ -553,8 +519,6 @@ export interface FileRouteTypes {
     | '/reports/$tab'
     | '/reset-password/$token'
     | '/settings/_workspace'
-    | '/settings/agents'
-    | '/settings/agents-admin'
     | '/settings/appearance'
     | '/settings/authentication'
     | '/settings/email'
@@ -583,7 +547,6 @@ export interface FileRouteTypes {
     | '/reports/$tab/'
     | '/_authed/w/$wsSlug/sessions'
     | '/_authed/w/$wsSlug/'
-    | '/_authed/w/$wsSlug/agents/$agentId'
     | '/_authed/w/$wsSlug/projects/$projectSlug'
   fileRoutesById: FileRoutesById
 }
@@ -740,20 +703,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsWorkspaceRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/agents': {
-      id: '/settings/agents'
-      path: '/agents'
-      fullPath: '/settings/agents'
-      preLoaderRoute: typeof SettingsAgentsRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/agents-admin': {
-      id: '/settings/agents-admin'
-      path: '/agents-admin'
-      fullPath: '/settings/agents-admin'
-      preLoaderRoute: typeof SettingsAgentsAdminRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/appearance': {
@@ -924,13 +873,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWsSlugSessionsRouteImport
       parentRoute: typeof AuthedWWsSlugRoute
     }
-    '/_authed/w/$wsSlug/agents/$agentId': {
-      id: '/_authed/w/$wsSlug/agents/$agentId'
-      path: '/agents/$agentId'
-      fullPath: '/w/$wsSlug/agents/$agentId'
-      preLoaderRoute: typeof AuthedWWsSlugAgentsAgentIdRouteImport
-      parentRoute: typeof AuthedWWsSlugRoute
-    }
     '/_authed/w/$wsSlug/projects/$projectSlug': {
       id: '/_authed/w/$wsSlug/projects/$projectSlug'
       path: '/projects/$projectSlug'
@@ -944,14 +886,12 @@ declare module '@tanstack/react-router' {
 interface AuthedWWsSlugRouteChildren {
   AuthedWWsSlugSessionsRoute: typeof AuthedWWsSlugSessionsRoute
   AuthedWWsSlugIndexRoute: typeof AuthedWWsSlugIndexRoute
-  AuthedWWsSlugAgentsAgentIdRoute: typeof AuthedWWsSlugAgentsAgentIdRoute
   AuthedWWsSlugProjectsProjectSlugRoute: typeof AuthedWWsSlugProjectsProjectSlugRoute
 }
 
 const AuthedWWsSlugRouteChildren: AuthedWWsSlugRouteChildren = {
   AuthedWWsSlugSessionsRoute: AuthedWWsSlugSessionsRoute,
   AuthedWWsSlugIndexRoute: AuthedWWsSlugIndexRoute,
-  AuthedWWsSlugAgentsAgentIdRoute: AuthedWWsSlugAgentsAgentIdRoute,
   AuthedWWsSlugProjectsProjectSlugRoute: AuthedWWsSlugProjectsProjectSlugRoute,
 }
 
@@ -1052,8 +992,6 @@ const SettingsWorkspaceRouteWithChildren =
 
 interface SettingsRouteChildren {
   SettingsWorkspaceRoute: typeof SettingsWorkspaceRouteWithChildren
-  SettingsAgentsRoute: typeof SettingsAgentsRoute
-  SettingsAgentsAdminRoute: typeof SettingsAgentsAdminRoute
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsAuthenticationRoute: typeof SettingsAuthenticationRoute
   SettingsEmailRoute: typeof SettingsEmailRoute
@@ -1072,8 +1010,6 @@ interface SettingsRouteChildren {
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsWorkspaceRoute: SettingsWorkspaceRouteWithChildren,
-  SettingsAgentsRoute: SettingsAgentsRoute,
-  SettingsAgentsAdminRoute: SettingsAgentsAdminRoute,
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsAuthenticationRoute: SettingsAuthenticationRoute,
   SettingsEmailRoute: SettingsEmailRoute,

@@ -43,7 +43,6 @@ import {
 	resolveEntryAccess,
 } from "../lib/permissions";
 import { validate } from "../lib/validate";
-import { requireAgentsFeature } from "../middleware/agents-feature";
 import { requireAuth, requireScope } from "../middleware/auth";
 import { ingestBodyLimit } from "../middleware/body-limit";
 import { ingestRateLimit } from "../middleware/rate-limit";
@@ -366,7 +365,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	// The agent sessions this entry was logged from (write-only provenance made
 	// readable). Requires read access to the entry, then filters linked sessions
 	// by the standard agent-entry ACL so a link never widens visibility.
-	.get("/:id/agent-entries", requireAgentsFeature, async (c) => {
+	.get("/:id/agent-entries", async (c) => {
 		const { user } = requireScope(c, "read");
 		const { entry, membership } = await requireEntryAccess(
 			c,

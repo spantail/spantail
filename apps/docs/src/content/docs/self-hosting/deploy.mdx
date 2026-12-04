@@ -105,6 +105,19 @@ Before a major upgrade, back up your database (`wrangler d1 export spantail-db -
 [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) also lets you restore
 to a point in time.
 
+#### Upgrading from V1 to V2
+
+The upgrade to `v2.0.0` carries your V1 agent sessions over and retires registered agents and
+their agent access tokens.
+
+- **Back up first**, as above.
+- **If your instance is very large** — hundreds of thousands of V1 model calls or more — rehearse
+  the upgrade on a copy of the database first. The steps are in the
+  [upgrade runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
+- **After the upgrade, tell your users to reconnect.** The V1 Claude Code plugin stops sending at
+  once; each user updates the plugin and connects each machine again (see
+  [Upgrading from V1](/guides/capturing-agents/#upgrading-from-v1)).
+
 ## Deploy manually with Wrangler
 
 If you prefer to deploy from your own machine, provision the resources and deploy directly. This

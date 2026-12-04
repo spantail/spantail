@@ -283,7 +283,7 @@ default is an insecure deployment. The rule is **fail closed**:
   repositories): enable **GitHub secret scanning** (detects credentials already present in
   the repo and its history) and **push protection** (blocks a recognized secret from being
   pushed in the first place), and register a custom pattern for Spantail's own token formats
-  — `spantail_(pat|aat)_[A-Za-z0-9_-]{43}` (prefixes in `packages/core/src/pat.ts`) — so a
+  — `spantail_(pat|uit)_[A-Za-z0-9_-]{43}` (prefixes in `packages/core/src/pat.ts`) — so a
   leaked instance token is caught. This guards the *repository*, a distinct surface from the
   *captured runtime content* in §2.
 

@@ -80,17 +80,12 @@ export function EntryDetailPanel({
 		queryFn: () => api.listMembers(current?.id as string),
 		enabled: Boolean(current) && !isOwn,
 	});
-	// Agent sessions this entry was logged from — gated on the instance feature
-	// flag. The server filters by the agent-entry ACL, so a viewer sees only
-	// sessions they may read.
-	const agentsEnabled = useQuery({
-		queryKey: ["agents-enabled"],
-		queryFn: () => api.getAgentsEnabled(),
-	});
+	// Agent sessions this entry was logged from. The server filters by the
+	// agent-entry ACL, so a viewer sees only sessions they may read.
 	const linkedSessions = useQuery({
 		queryKey: ["work-entry-agent-entries", current?.id, entry.id],
 		queryFn: () => api.listWorkEntryAgentEntries(entry.id),
-		enabled: Boolean(current) && (agentsEnabled.data?.enabled ?? false),
+		enabled: Boolean(current),
 	});
 	// Resolves the sessions' agentId to a display name for the activity card —
 	// only worth fetching once we know this entry actually has linked sessions.

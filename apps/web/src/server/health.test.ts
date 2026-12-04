@@ -31,8 +31,8 @@ it("routes a doubled-slash POST like the single-slash form", async () => {
 			new Request(`https://example.com${path}`, { method: "POST" }),
 		);
 
-	const doubled = await post("//api/v1/agent-events");
-	const single = await post("/api/v1/agent-events");
+	const doubled = await post("//api/v1/work-entries");
+	const single = await post("/api/v1/work-entries");
 
 	expect(doubled.status).not.toBe(404);
 	expect(doubled.status).toBe(single.status);

@@ -28,6 +28,7 @@ import {
 	agentSessions,
 	agentSessionTimeSamples,
 } from "../schema/agent-sessions";
+import { agentEntries, agentEvents } from "../schema/agents";
 import { projects, workspaceMembers, workspaces } from "../schema/domain";
 import { githubRepoMappings } from "../schema/github";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
@@ -628,6 +629,9 @@ export async function listOwnAgentSessionsForDelete(
  * Deletes the user's own sessions among `ids`; their events and agent-time
  * samples cascade. Returns how many went away. The owner scope is applied in
  * SQL too, so a row that changed hands meanwhile is never deleted.
+ *
+ * A session carried over from V1 keeps its V1 id, and its V1 row and model
+ * calls are still read by the V1 endpoints, so they are deleted with it.
  */
 export async function deleteOwnAgentSessions(
 	db: Database,
@@ -646,6 +650,30 @@ export async function deleteOwnAgentSessions(
 			)
 			.returning({ id: agentSessions.id });
 		count += rows.length;
+		if (rows.length > 0)
+			await deleteV1Copies(
+				db,
+				userId,
+				rows.map((r) => r.id),
+			);
 	}
 	return count;
+}
+
+/** Deletes the V1 rows a deleted, carried-over session was copied from. */
+async function deleteV1Copies(
+	db: Database,
+	userId: string,
+	ids: string[],
+): Promise<void> {
+	const v1 = and(
+		eq(agentEntries.ownerUserId, userId),
+		inArray(agentEntries.id, ids),
+	);
+	await db.delete(agentEvents).where(
+		sql`exists (select 1 from ${agentEntries} where ${v1}
+			and ${agentEntries.agentId} = ${agentEvents.agentId}
+			and ${agentEntries.sessionId} = ${agentEvents.sessionId})`,
+	);
+	await db.delete(agentEntries).where(v1);
 }

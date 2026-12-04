@@ -5,7 +5,6 @@ import {
 	buildReportFrontMatter,
 	computeActiveDurationMinutes,
 	generateShareToken,
-	hashToken,
 	lastDayOfMonth,
 	type ReportContextInput,
 	type ReportFilters,
@@ -909,7 +908,6 @@ export async function generateDataset(
 			googleOAuthEnabled: config.instance.googleOAuthEnabled,
 			githubOAuthEnabled: config.instance.githubOAuthEnabled,
 			googleAllowedDomains: [],
-			agentsEnabled: config.instance.agentsEnabled,
 			realtimeEnabled: config.instance.realtimeEnabled,
 			updatedAt: baseCreatedAt,
 		},
@@ -922,7 +920,6 @@ export async function generateDataset(
 	// here in JS so the two stay coherent (entry.totalTokens == Σ event tokens,
 	// duration == max−min). Tokens are placeholder hashes (no usable secret).
 	const agentRows: Row[] = [];
-	const agentTokenRows: Row[] = [];
 	const agentEntryRows: Row[] = [];
 	const agentEventRows: Row[] = [];
 	// Provenance links from work entries to the agent sessions they were logged
@@ -955,17 +952,6 @@ export async function generateDataset(
 			createdAt: baseCreatedAt,
 			disabledAt: null,
 			archivedAt: null,
-		});
-		agentTokenRows.push({
-			id: randomUUID(),
-			agentId,
-			name: "Default",
-			// Hash of a throwaway value: the token exists for display but no
-			// plaintext is known, so nothing usable is committed.
-			tokenHash: await hashToken(randomUUID()),
-			lastUsedAt: null,
-			expiresAt: null,
-			createdAt: baseCreatedAt,
 		});
 
 		// Three sessions on every weekday in the window (workspace-local dates), so
@@ -1132,7 +1118,6 @@ export async function generateDataset(
 		{ table: "reportShares", rows: shareRows },
 		{ table: "reportDeliveries", rows: deliveryRows },
 		{ table: "agents", rows: agentRows },
-		{ table: "agentTokens", rows: agentTokenRows },
 		{ table: "agentEntries", rows: agentEntryRows },
 		{ table: "agentEvents", rows: agentEventRows },
 		// After both parents (workEntries, agentEntries): the join's FKs are

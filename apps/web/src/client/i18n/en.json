@@ -63,7 +63,6 @@
 		"projects": "Projects",
 		"projectsEmpty": "No active projects yet",
 		"copyProjectId": "Copy project ID",
-		"agents": "Agents",
 		"agentSessions": "Agent sessions",
 		"agentsEmpty": "No agent activity yet",
 		"reports": "Reports",
@@ -91,75 +90,12 @@
 		"unassigned": "No project"
 	},
 	"agents": {
-		"notFound": "No activity for this agent in this workspace.",
-		"backHome": "Back to home",
-		"totalTokens": "Tokens",
-		"entryCount": "Sessions",
-		"entriesTitle": "Sessions",
-		"empty": "No sessions logged yet.",
-		"sessionTime": "Session time",
-		"sessionsSub": "{{days}} active days · {{perDay}}/day",
-		"sessionTimeSub": "avg {{avg}} / session",
-		"sessionCount_one": "{{count}} session",
-		"sessionCount_other": "{{count}} sessions",
-		"input": "Input",
-		"output": "Output",
-		"dailyActivity": "Daily activity",
-		"tokensSplit": "Input {{input}} · Output {{output}}",
-		"metric": {
-			"sessions": "Sessions",
-			"time": "Time",
-			"tokens": "Tokens"
-		},
-		"table": {
-			"date": "Date",
-			"duration": "Duration",
-			"model": "Model",
-			"description": "Description",
-			"project": "Project",
-			"input": "Input",
-			"output": "Output"
-		},
-		"detail": {
-			"open": "Open session details",
-			"noDescription": "Untitled session",
-			"usage": "Usage",
-			"events": "Events",
-			"active": "Active",
-			"tokens": "Tokens",
-			"cacheWrite": "Cache write",
-			"cacheRead": "Cache read",
-			"totalTokens": "Total",
-			"cost": "Cost",
-			"context": "Context",
-			"repositories": "Repositories",
-			"branches": "Branches",
-			"refs": "References",
-			"models": "Models",
-			"sessionId": "Session ID"
-		},
 		"panel": {
 			"prevSession": "Previous session",
 			"nextSession": "Next session",
 			"moveHint": "to move",
 			"close": "Close panel",
 			"resize": "Drag to resize"
-		},
-		"selection": {
-			"selectEntry": "Select session",
-			"count_one": "{{count}} selected",
-			"count_other": "{{count}} selected",
-			"logWork": "Log work from selection",
-			"mixedProjects": "Sessions from different projects can't be combined.",
-			"tooMany": "Up to {{max}} sessions at a time.",
-			"deleteAction": "Delete sessions",
-			"deleteTitle": "Delete selected sessions?",
-			"deleteDescription_one": "This permanently deletes {{count}} session. This cannot be undone.",
-			"deleteDescription_other": "This permanently deletes {{count}} sessions. This cannot be undone.",
-			"deleteConfirm": "Delete",
-			"deleteCancel": "Cancel",
-			"deletedToast_one": "Deleted {{count}} session",
-			"deletedToast_other": "Deleted {{count}} sessions"
 		}
 	},
 	"agentSessions": {
@@ -369,7 +305,9 @@
 			"title": "No {{template}} reports yet.",
 			"createAction": "Create the first {{template}} report"
 		},
-		"tab": { "all": "All" },
+		"tab": {
+			"all": "All"
+		},
 		"rail": {
 			"library": "Reports",
 			"templates": "Templates",
@@ -495,7 +433,9 @@
 	},
 	"messages": {
 		"title": "Messages",
-		"rail": { "close": "Close" },
+		"rail": {
+			"close": "Close"
+		},
 		"documentTitle": {
 			"received": "{{report}} by {{sender}}",
 			"sent": "{{report}} to {{recipient}}"
@@ -629,8 +569,12 @@
 	},
 	"settings": {
 		"title": "Settings",
-		"rail": { "close": "Close" },
-		"workspacePane": { "title": "Workspaces" },
+		"rail": {
+			"close": "Close"
+		},
+		"workspacePane": {
+			"title": "Workspaces"
+		},
 		"adminOnlyHint": "Only workspace admins can change these settings.",
 		"nav": {
 			"workspace": "Workspace",
@@ -644,7 +588,6 @@
 			"templates": "Report templates",
 			"tokens": "API tokens",
 			"machines": "Connected machines",
-			"agents": "Agents",
 			"preferences": "Preferences",
 			"authentication": "Authentication",
 			"systemUsers": "Users",
@@ -679,7 +622,10 @@
 			"color": "Color",
 			"symbol": "Symbol",
 			"symbolHint": "A shape shown with the color, so projects can be told apart without relying on color alone.",
-			"status": { "active": "Active", "archived": "Archived" },
+			"status": {
+				"active": "Active",
+				"archived": "Archived"
+			},
 			"editTitle": "Edit project",
 			"editDescription": "Update this project's details and members.",
 			"descriptionLabel": "Description",
@@ -753,46 +699,6 @@
 			"deletedToast_one": "Deleted {{count}} session",
 			"deletedToast_other": "Deleted {{count}} sessions",
 			"deleteSessionsArchived": "Some of these sessions are in an archived workspace, so nothing was deleted."
-		},
-		"agents": {
-			"title": "Agents",
-			"description": "Register the AI coding agents you use. Each agent gets one access token at creation so it can log its work.",
-			"name": "Agent name",
-			"namePlaceholder": "My Claude Code",
-			"type": "Type",
-			"expiresInDays": "Expires in (days)",
-			"noExpiry": "No expiry",
-			"status": "Status",
-			"statusActive": "Active",
-			"statusDisabled": "Disabled",
-			"lastUsed": "Last used",
-			"expires": "Expires",
-			"never": "Never",
-			"created": "Created",
-			"newAction": "New agent",
-			"createTitle": "New agent",
-			"createDescription": "Register an AI coding agent. One access token is issued on creation.",
-			"createAction": "Add agent",
-			"actions": "Agent actions",
-			"regenerateAction": "Regenerate token",
-			"disableAction": "Disable",
-			"enableAction": "Enable",
-			"deleteAction": "Delete",
-			"empty": "No agents yet.",
-			"types": {
-				"claude_code": "Claude Code"
-			},
-			"secretTitle": "Access token created",
-			"secretDescription": "Copy the token for \"{{name}}\" now — it will not be shown again.",
-			"copyAction": "Copy",
-			"doneAction": "Done",
-			"deleteConfirmTitle": "Delete agent?",
-			"deleteConfirmDescription": "This permanently removes \"{{name}}\" and revokes its access token. Logged work is preserved. This cannot be undone.",
-			"toast": {
-				"enabled": "Agent enabled.",
-				"disabled": "Agent disabled.",
-				"deleted": "Agent deleted."
-			}
 		},
 		"profile": {
 			"title": "Profile photo",
@@ -895,15 +801,6 @@
 			},
 			"adminBanner": "These accounts span every workspace on this Spantail instance and are visible only to instance admins."
 		},
-		"agentsAdmin": {
-			"title": "AI agents",
-			"description": "Let members log the work time and token usage of their AI coding agents. Off by default.",
-			"enableLabel": "Enable agent activity logging",
-			"enableHint": "Heads up: turning this on can grow data volume substantially — each agent session, and later per-turn events, is stored. Leave it off unless you want this telemetry.",
-			"saveAction": "Save",
-			"statusEnabled": "Enabled",
-			"statusDisabled": "Disabled"
-		},
 		"realtimeAdmin": {
 			"title": "Realtime updates",
 			"description": "Push live updates to open browser tabs over a WebSocket. Off by default.",
@@ -937,7 +834,7 @@
 			"statusDisabled": "Disabled"
 		},
 		"features": {
-			"adminBanner": "AI agents, realtime updates, email delivery and social login apply to the whole instance and are visible only to instance admins."
+			"adminBanner": "Realtime updates, email delivery and social login apply to the whole instance and are visible only to instance admins."
 		},
 		"system": {
 			"description": "Open-source work observability platform.",

@@ -257,35 +257,6 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 	);
 });
 
-it("lets admins read agents without leaking token secrets", async () => {
-	const { iAdmin, member } = await setup();
-	const memberId = await userId(member);
-	await apiJson(
-		"PATCH",
-		"/api/v1/instance/agents",
-		{ agentsEnabled: true },
-		iAdmin,
-	);
-	const agent = (await (
-		await apiJson(
-			"POST",
-			"/api/v1/agents",
-			{ type: "claude_code", name: "CC" },
-			member,
-		)
-	).json()) as { id: string };
-
-	// Instance admin reads the user's agents (R). No token hash is ever
-	// returned. (There is no workspace-scoped agent registry: agents carry no
-	// workspace binding, so per-workspace activity is read via agent entries.)
-	const byUser = (await (
-		await apiGet(`/api/v1/agents?ownerUserId=${memberId}`, iAdmin)
-	).json()) as Array<{ id: string; token: Record<string, unknown> | null }>;
-	expect(byUser.map((a) => a.id)).toContain(agent.id);
-	expect(byUser[0]?.token).not.toHaveProperty("tokenHash");
-	expect(byUser[0]).not.toHaveProperty("userId");
-});
-
 it("requires the read scope for workspace-scoped admin reads via PAT", async () => {
 	const { wsAdmin, ws1 } = await setup();
 	const mint = async (scopes: string[]) =>

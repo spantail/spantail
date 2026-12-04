@@ -7,12 +7,7 @@ import {
 } from "@spantail/db";
 import { expect, it } from "vitest";
 
-import {
-	apiJson,
-	appFetch,
-	issueIngestToken,
-	signUpUser,
-} from "../../../test/helpers";
+import { appFetch, issueIngestToken, signUpUser } from "../../../test/helpers";
 
 async function connect(name: string) {
 	const cookie = await signUpUser(name, `${name}@example.com`);
@@ -305,20 +300,6 @@ it("removes a deleted user's sessions with their tokens", async () => {
 	expect(await deleteUser(createDb(env.DB), user.id)).toBe(true);
 	expect(await sessions()).toEqual([]);
 	expect(await events()).toEqual([]);
-});
-
-it("is not gated by the V1 AI agents switch", async () => {
-	const admin = await signUpUser("root", "root@example.com");
-	const off = await apiJson(
-		"PATCH",
-		"/api/v1/instance/agents",
-		{ agentsEnabled: false },
-		admin,
-	);
-	expect(off.status).toBe(200);
-	const { token } = await connect("hal");
-	const res = await post("logs", token, JSON.stringify(logsBody("s1", ["r1"])));
-	expect(res.status).toBe(200);
 });
 
 it("stores exports larger than one insert chunk", async () => {

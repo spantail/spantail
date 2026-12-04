@@ -135,7 +135,7 @@ erDiagram
 | `account` | User | OAuth provider link (google, github) or password credential. | belongs to `user` (cascade) |
 | `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
 | `api_tokens` | User | Personal access tokens for the REST API; scopes `read` / `write` / `admin`. Hashed; value shown once. | belongs to `user` (cascade) |
-| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email, social login, agents and realtime toggles. The agents toggle (`agentsEnabled`) gates only the V1 agent features and goes with them in `v2.0.0`: V2 has no instance switch for agent activity — nothing is captured until a user connects a machine, so each user opts in for themselves. | none |
+| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email, social login and realtime toggles. There is no switch for agent activity — nothing is captured until a user connects a machine, so each user opts in for themselves; V1's agents toggle (`agents_enabled`) was dropped in `v2.0.0`. | none |
 | `user_invitations` | Instance | Pending email invitations; may grant admin or template-author on accept. | invited by `user` (cascade) |
 
 ## Domain: Workspaces & work
@@ -493,16 +493,35 @@ above (the OTel content-capture guidance and [`security.md`](./security.md) §2 
 
 ### Migration from V1
 
-V2 carries V1 agent sessions over; nothing is discarded except what V2 no longer models.
+V2 carries V1 agent sessions over; nothing is discarded except what V2 no longer models
+(migrations `0019`–`0023`; the upgrade steps are in [`deploy.md`](./deploy.md#upgrading-to-v200)).
 
-- Each V1 session keeps its quantities, timestamps, workspace, project, references, and user; its
-  agent becomes Claude Code, its bot none, and its AI provider account unknown. Its repository
-  references are normalized like newly reported ones.
-- Agent time stays empty on migrated sessions: V1 active time includes human time, so it is not
-  copied into agent time.
-- `costUsd` is dropped.
-- Registered agents and per-agent tokens (Agent Access Tokens) are removed, and the tokens stop
-  working.
+- Each V1 session (`agent_entries`) becomes an agent session with the same id, so its
+  `work_entry_agent_entries` links keep pointing at it. It keeps its user, workspace, project,
+  `startedAt`, and references; its `endedAt` is the V1 end, or the start plus the V1 duration
+  when the session never ended. Its agent becomes Claude Code, its bot none, its AI provider
+  account unknown, and its destination `explicit` — it stays in its V1 workspace even without a
+  repository reference.
+- Its first V1 repository is kept, normalized like a newly reported one (an SSH remote becomes
+  `https`, credentials, query and fragment are dropped, a URL that is not `http(s)` is dropped);
+  further repositories are dropped. Branches and references are copied.
+- The V1 description is dropped: it is not a one-line title, so the title stays empty.
+- Agent time stays empty: V1 active time includes human time, so it is not copied into agent time.
+- The session's model calls (`agent_events`) are copied into `agent_session_events`, keyed by
+  Claude Code's request id — the key V2 ingest uses, so a later re-read does not count a call
+  twice — or `v1:<message id>` when a call has none or shares one with an earlier call. Only the
+  `app.version` attribute is kept, and `costUsd` is dropped. Calls of a V1 session with no
+  session row are not carried over. The session's tokens are added up from the copied calls, or
+  taken from the V1 totals when the session had no calls (the summary path). A V1 total with no
+  per-kind count has no V2 shape, so such a session's tokens are unknown rather than 0.
+- V2 identifies a session by (user, agent, external session id), while V1 allowed the same
+  session id under two agents of one user. The earliest such session keeps its id; each later
+  one becomes `<session id>~v1:<V1 id>`.
+- Registered agents and per-agent tokens (Agent Access Tokens) are removed: `agent_tokens` and
+  `instance_settings.agents_enabled` are dropped, and a request presenting an Agent Access Token
+  answers `410 gone`.
+- The V1 tables (`agents`, `agent_entries`, `agent_events`) stay, read-only, until the V1 readers
+  move to V2; nothing writes them any more.
 - The V1 plugin and the V1 agent endpoints stop in `v2.0.0` (see
   [`conventions.md`](./conventions.md#architecture-invariants)).
 

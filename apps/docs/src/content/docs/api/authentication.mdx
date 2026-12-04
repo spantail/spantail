@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Session cookies, Personal Access Tokens, Agent Access Tokens, and the /api/auth endpoints.
+description: Session cookies, Personal Access Tokens, user ingest tokens, and the /api/auth endpoints.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,7 +12,6 @@ There are three ways to authenticate, and the right one depends on who is callin
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | Personal Access Token | `spantail_pat_…` as a Bearer token | Scripts, the [CLI](/guides/tools/cli/), the [MCP server](/guides/tools/mcp/) | `read` / `write` / `admin` |
-| Agent Access Token | `spantail_aat_…` as a Bearer token | AI agents, ingest only | None (ingest-only) |
 | User ingest token | `spantail_uit_…` as a Bearer token | The agents on a [connected machine](/api/connect/), ingest only (`/api/v2`) | None (ingest-only) |
 
 The sign-in, sign-up, and password-reset endpoints themselves live under `/api/auth` — see
@@ -66,16 +65,11 @@ Token management itself is session-only: a PAT cannot create or delete PATs, eve
 `admin` scope. Manage tokens from a signed-in browser session.
 </Aside>
 
-## Agent Access Tokens
+## Agent Access Tokens (retired)
 
-An Agent Access Token (AAT) is an **ingest-only** credential bound to a single agent. It is
-the literal prefix `spantail_aat_` followed by 43 URL-safe base64 characters. An AAT carries
-no scopes — its capability is structurally "ingest activity for this agent" — and it acts on
-behalf of the agent's owner.
-
-AATs are rejected on normal user routes: presenting one to any `/api/v1` endpoint other than
-agent ingest returns `403 forbidden` ("Agent tokens can only ingest agent entries"). Use one
-only against the ingest endpoints documented under [Agent ingest](/api/agent-ingest/).
+Agent Access Tokens (`spantail_aat_…`), V1's per-agent ingest credential, were retired in
+Spantail v2 together with [registered agents](/api/agents/). Any request that presents one
+answers `410 gone`; a machine sends with a user ingest token instead.
 
 ## User ingest tokens
 
@@ -93,8 +87,6 @@ When an instance admin disables an account, it is locked out immediately and com
 - Its session is ignored — every authenticated route sees an anonymous caller and returns
   `401`.
 - Its Personal Access Tokens are rejected with `401` ("This account is disabled").
-- Agent Access Tokens whose owner is disabled are rejected the same way; a disabled or
-  archived agent's tokens are also rejected.
 - Its user ingest tokens are rejected with `401`.
 
 Re-enabling the account restores its sessions and tokens.

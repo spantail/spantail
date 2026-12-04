@@ -1,6 +1,6 @@
 ---
 title: インスタンス設定
-description: インスタンス全体の設定（メール配信、AI エージェント活動、リアルタイム更新、ソーシャルログイン）の読み取りと管理、および稼働バージョンの確認。
+description: インスタンス全体の設定（メール配信、リアルタイム更新、ソーシャルログイン）の読み取りと管理、および稼働バージョンの確認。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -72,48 +72,6 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/email" \
   -H "Content-Type: application/json" \
   -d '{ "emailEnabled": true, "emailFromAddress": "noreply@example.com", "emailFromName": "Spantail" }'
 ```
-
-## Agents
-
-AI エージェント活動機能がオンかどうか。データ量が増えうるため、既定はオフです。
-
-### エージェント有効状態
-
-`GET /api/v1/instance/agents-enabled` <Badge text="public" variant="tip" />
-
-エージェント UI をゲートするために任意の呼び出し元が読みます。ブール値のみを報告します。
-
-```json
-{ "enabled": false }
-```
-
-### エージェントの更新
-
-`PATCH /api/v1/instance/agents` <Badge text="scope: admin" variant="danger" />
-
-インスタンス管理者のみ。機能を切り替えます。
-
-**リクエストボディ**
-
-| Field | Type | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `agentsEnabled` | boolean | はい | AI エージェント活動機能のオン／オフを切り替える。 |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X PATCH "https://<your-instance>/api/v1/instance/agents" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
-  -H "Content-Type: application/json" \
-  -d '{ "agentsEnabled": true }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{ "enabled": true }
-```
-</TabItem>
-</Tabs>
 
 ## Realtime updates
 

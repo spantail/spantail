@@ -13,7 +13,7 @@ import {
 import type { Context } from "hono";
 
 import { requireAuth, requireScope } from "../middleware/auth";
-import type { AgentAuthContext, AppEnv, UserAuthContext } from "../types";
+import type { AppEnv, UserAuthContext } from "../types";
 import { AppError } from "./errors";
 
 /** Workspace admins/owners read every project; members are scoped by ACL. */
@@ -100,43 +100,6 @@ export async function requireWorkspaceAccess(
 		throw new AppError("conflict", "Workspace is archived");
 	}
 	return { workspace, membership };
-}
-
-/**
- * Authorizes the workspace an agent ingest targets. There is no fallback: the
- * payload must name its workspace (the client resolves it from the repository
- * link), so an unlinked repository is rejected loudly instead of landing
- * anywhere by default. Live delegation check — the agent may only write where
- * its owner is currently a member. No instance-admin bypass: ingest always
- * acts as the owner, never as an admin. Ingest is always a write, so an
- * archived workspace rejects it.
- */
-export async function requireAgentIngestWorkspace(
-	c: Context<AppEnv>,
-	auth: AgentAuthContext,
-	inputWorkspaceId: string | undefined,
-): Promise<{ workspaceId: string; membership: MembershipRow }> {
-	const workspaceId = inputWorkspaceId;
-	if (!workspaceId) {
-		throw new AppError(
-			"bad_request",
-			"No workspace: provide workspaceId (link the repository with /spantail:link)",
-		);
-	}
-	const workspace = await getWorkspaceById(c.var.db, workspaceId);
-	const membership = workspace
-		? await getMembership(c.var.db, workspaceId, auth.ownerUserId)
-		: undefined;
-	if (!workspace || !membership) {
-		throw new AppError(
-			"forbidden",
-			"The agent's owner is not a member of this workspace",
-		);
-	}
-	if (workspace.archivedAt) {
-		throw new AppError("conflict", "Workspace is archived");
-	}
-	return { workspaceId, membership };
 }
 
 /**

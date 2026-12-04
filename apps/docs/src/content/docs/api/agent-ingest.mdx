@@ -1,38 +1,19 @@
 ---
-title: Agent ingest
-description: Ingest AI coding-agent activity with an Agent Access Token, and read back agent sessions and stats.
+title: V1 agent sessions
+description: Read the agent sessions captured by V1 and their stats. V1 ingest was retired in Spantail v2.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-The ingest endpoints capture AI coding-agent activity as **agent sessions** — one row of
-`agent_entries` per agent and session. An [agent](/api/agents/) writes them with its **Agent
-Access Token (AAT)**, passed as `Authorization: Bearer spantail_aat_…`.
+These endpoints read the **agent sessions captured by V1**, one row per V1 agent and session.
+Reads use the regular user credentials (session or PAT) and follow the project ACL. Sessions
+captured by V2 are read through [Agent sessions](/api/agent-sessions/).
 
-There are two write paths into the same `agent_entries` row, and a session is fed by exactly
-one of them:
-
-- `POST /agent-entries` — the agent posts a client-computed session summary (e.g. Cursor).
-- `POST /agent-events` — the agent posts raw per-turn telemetry; the server rolls it up into
-  the session entry (e.g. Claude Code via a Stop hook).
-
-An events-fed session can additionally be **finalized** (`POST /agent-events/finalize`) with
-closing facts when the session ends — this supplements the entry without touching the
-events-derived rollup.
-
-Reads go through the regular user credentials (session or PAT) and follow the project ACL.
-
-<Aside type="danger">
-Ingest is the untrusted write path. It is rate-limited per token. The token is write-only:
-it can only ingest, never act as its owner elsewhere. The agent acts **for its owner** — on
-every ingest the owner's workspace membership and (when a project is named) project access
-are re-checked live, so the token cannot write where the owner does not
-belong. A disabled or archived agent's token is rejected. Ingest into an archived
-workspace returns `409 conflict` — archived workspaces are read-only.
-
-Every endpoint on this page is gated by the instance's **AI agents** feature. When an
-instance admin has it off, these routes are unavailable — see
-[System settings](/admin/system-settings/).
+<Aside type="caution">
+V1 ingest was retired in Spantail v2, together with [registered agents](/api/agents/) and their
+Agent Access Tokens. `POST /api/v1/agent-entries`, `POST /api/v1/agent-entries/delete`, and
+every `/api/v1/agent-events` endpoint answer `410 gone`. The V1 sessions were also carried over
+to the V2 shape; see [Upgrading from V1](/guides/capturing-agents/#upgrading-from-v1).
 </Aside>
 
 ## The agent session object
@@ -57,9 +38,9 @@ instance admin has it off, these routes are unavailable — see
 | `updatedAt` | string | ISO 8601 last-update instant. |
 
 The `usage` object carries session token totals. Agents differ in which buckets they expose,
-so only `totalTokens` is required:
+so only `totalTokens` is always present:
 
-| Field | Type | Required | Description |
+| Field | Type | Always present | Description |
 | --- | --- | --- | --- |
 | `totalTokens` | integer | yes | Total tokens for the session. |
 | `inputTokens` | integer | no | Input tokens. |
@@ -79,215 +60,6 @@ of up to 20 strings (each ≤ 200 chars). On the events path the server derives 
 | `branches` | string[] | Distinct git branches (from the `vcs.ref.head.name` event attribute). |
 | `repositories` | string[] | Distinct repository URLs (from the `vcs.repository.url.full` event attribute). |
 | `refs` | string[] | Opaque external references extracted by the client (e.g. `github:owner/repo#123`). The server never interprets the format. |
-
-## Ingest a session summary
-
-`POST /api/v1/agent-entries` <Badge text="agent token" variant="danger" />
-
-Records one agent session. Idempotent on `(agent, sessionId)`: re-sending the same session
-updates the row instead of inserting a duplicate, so retries and batch reconciliation never
-double-count.
-
-`workspaceId` is required: the token carries no workspace, so a payload that names none is
-rejected with `400` (the plugin resolves it from the repository link). `projectId` has no
-default anywhere — omitting it records the work at the workspace level. `entryDate` is never sent —
-it is derived from `startedAt` at read time. When `startedAt` is omitted it falls back to
-`endedAt`, then to ingest time.
-
-**Request body**
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `sessionId` | string | yes | External session id (1–200 chars). |
-| `durationMinutes` | integer | yes | Session duration in minutes (≥ 0). |
-| `workspaceId` | string | yes | Target workspace. A payload naming none is rejected. |
-| `projectId` | string | no | Target project (must belong to the workspace). Omit for workspace-level work. |
-| `usage` | object | no | Token-usage totals (see above). |
-| `context` | object | no | Non-usage session context (see above); the summary path supplies every facet itself. |
-| `description` | string | no | Short summary (≤ 2000 chars). |
-| `startedAt` | string | no | ISO 8601 session start. |
-| `endedAt` | string | no | ISO 8601 session end (must not precede `startedAt`). |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-entries" \
-  -H "Authorization: Bearer spantail_aat_youragenttoken" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sessionId": "sess_8f21",
-    "durationMinutes": 42,
-    "projectId": "prj_site",
-    "description": "Refactored the auth middleware",
-    "usage": { "totalTokens": 18400, "inputTokens": 12000, "outputTokens": 6400 },
-    "startedAt": "2026-06-28T09:00:00.000Z",
-    "endedAt": "2026-06-28T09:42:00.000Z"
-  }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{
-  "id": "ae_01K2",
-  "workspaceId": "wrk_demo",
-  "ownerUserId": "usr_ana",
-  "projectId": "prj_site",
-  "agentId": "agt_bot",
-  "sessionId": "sess_8f21",
-  "durationMinutes": 42,
-  "usage": { "totalTokens": 18400, "inputTokens": 12000, "outputTokens": 6400 },
-  "context": null,
-  "eventCount": null,
-  "description": "Refactored the auth middleware",
-  "startedAt": "2026-06-28T09:00:00.000Z",
-  "endedAt": "2026-06-28T09:42:00.000Z",
-  "createdAt": "2026-06-28T09:42:05.000Z",
-  "updatedAt": "2026-06-28T09:42:05.000Z",
-  "entryDate": "2026-06-28"
-}
-```
-</TabItem>
-</Tabs>
-
-<Aside type="note">
-The echoed `entryDate` is derived in UTC (ingest has no human viewer). When a user reads the
-entry back, it is recomputed in their own timezone.
-</Aside>
-
-## Ingest per-turn events
-
-`POST /api/v1/agent-events` <Badge text="agent token" variant="danger" />
-
-Posts a session's raw per-turn telemetry: one event per assistant message. The server
-idempotently inserts new events, then recomputes the session's rollup into the same
-`agent_entries` row the summary path writes. Idempotent on `(agent, sourceId)`: re-posting
-the cumulative transcript every turn is safe — seen events are no-ops and the rollup is
-recomputed (not incremented), so totals converge.
-
-`workspaceId` is required, exactly as on the summary path; `projectId` has no default
-anywhere (omitting it records workspace-level work). The same live delegation checks as the
-summary path apply.
-
-**Request body**
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `sessionId` | string | yes | External session id (1–200 chars). |
-| `events` | object[] | yes | 1–5000 per-turn events (see below). |
-| `workspaceId` | string | yes | Target workspace. A payload naming none is rejected. |
-| `projectId` | string | no | Target project (must belong to the workspace). |
-
-Each **event** is one assistant turn (one API response, one usage block):
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `sourceId` | string | yes | Transcript message id (1–200 chars); the idempotency key within the agent. |
-| `timestamp` | string | yes | ISO 8601 (UTC) time of the message. |
-| `usage` | object | yes | The agent's native usage object, stored verbatim. |
-| `model` | string | no | Model name (≤ 100 chars). |
-| `operation` | string | no | What the event records, in [`gen_ai.operation.name`](https://github.com/open-telemetry/semantic-conventions-genai) terms. Defaults to `chat` (one inference turn). |
-| `costUsd` | number | no | Cost of this turn in USD, when the source provides it. Summed into the session's `usage.costUsd`. |
-| `attributes` | object | no | Non-usage metadata: up to 20 string/number/boolean values (strings ≤ 500 chars), keyed by OTel attribute names where one exists. |
-
-Recommended `attributes` keys — the server validates bounds, not names, so anything within
-the limits is stored; these are the keys it aggregates into the entry's `context`:
-
-| Key | Meaning |
-| --- | --- |
-| `vcs.ref.head.name` | Git branch the agent worked on. |
-| `vcs.repository.url.full` | Repository URL (e.g. from `git remote get-url origin`). |
-| `process.working_directory` | Working directory of the session. |
-| `app.version` | Agent client version. |
-| `request.id` | Provider request id, for traceability. |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-events" \
-  -H "Authorization: Bearer spantail_aat_youragenttoken" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sessionId": "sess_8f21",
-    "projectId": "prj_site",
-    "events": [
-      {
-        "sourceId": "msg_01a",
-        "timestamp": "2026-06-28T09:00:00.000Z",
-        "model": "claude-opus-4",
-        "usage": { "input_tokens": 8000, "output_tokens": 3200 },
-        "attributes": { "vcs.ref.head.name": "feature/auth-refactor" }
-      },
-      {
-        "sourceId": "msg_01b",
-        "timestamp": "2026-06-28T09:12:00.000Z",
-        "model": "claude-opus-4",
-        "usage": { "input_tokens": 4000, "output_tokens": 3200 },
-        "attributes": { "vcs.ref.head.name": "feature/auth-refactor" }
-      }
-    ]
-  }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{
-  "id": "ae_01K2",
-  "workspaceId": "wrk_demo",
-  "ownerUserId": "usr_ana",
-  "projectId": "prj_site",
-  "agentId": "agt_bot",
-  "sessionId": "sess_8f21",
-  "durationMinutes": 12,
-  "usage": { "totalTokens": 18400, "inputTokens": 12000, "outputTokens": 6400 },
-  "context": { "models": ["claude-opus-4"], "branches": ["feature/auth-refactor"] },
-  "eventCount": 2,
-  "description": null,
-  "startedAt": "2026-06-28T09:00:00.000Z",
-  "endedAt": "2026-06-28T09:12:00.000Z",
-  "createdAt": "2026-06-28T09:12:05.000Z",
-  "updatedAt": "2026-06-28T09:12:05.000Z",
-  "entryDate": "2026-06-28"
-}
-```
-</TabItem>
-</Tabs>
-
-## Finalize a session
-
-`POST /api/v1/agent-events/finalize` <Badge text="agent token" variant="danger" />
-
-Supplements an **events-fed** session with closing facts when it ends (e.g. from Claude
-Code's SessionEnd hook): the wall-clock end, a summary description, and external references.
-The usage rollup stays derived from events — a finalize never changes it, and a late event
-re-post never erases the finalized facts. `endedAt` never moves the entry backward: it is
-clamped so the session cannot end before it started or earlier than already recorded.
-
-Finalizing is best-effort: if the session has no entry yet (its events never arrived), the
-request returns `404` and the client may simply ignore it.
-
-**Request body**
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `sessionId` | string | yes | External session id (1–200 chars). |
-| `workspaceId` | string | yes | Target workspace. A payload naming none is rejected. |
-| `endedAt` | string | no | ISO 8601 wall-clock session end. |
-| `description` | string | no | Session summary (≤ 2000 chars). |
-| `context` | object | no | Only the `refs` facet — the other facets are server-derived from events and cannot be overridden here. |
-
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-events/finalize" \
-  -H "Authorization: Bearer spantail_aat_youragenttoken" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sessionId": "sess_8f21",
-    "endedAt": "2026-06-28T09:15:00.000Z",
-    "description": "Refactored the auth middleware",
-    "context": { "refs": ["github:acme/site#128"] }
-  }'
-```
-
-The response is the updated agent session, in the same shape as the ingest responses.
 
 ## List agent sessions
 
@@ -313,39 +85,6 @@ instance admin sees all agent activity in the workspace.
 curl "https://<your-instance>/api/v1/agent-entries?workspaceId=wrk_demo&agentId=agt_bot" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
-
-## Delete sessions
-
-`POST /api/v1/agent-entries/delete` <Badge text="scope: write" variant="caution" />
-
-Bulk-deletes agent sessions you own. It is a `POST` with a body (not `DELETE`, whose bodies
-intermediaries handle poorly) and is **all-or-nothing**: if any id is missing, belongs to
-another owner, or is outside the given workspace, nothing is deleted and the call returns
-`404` (never `403`, so foreign ids are never confirmed to exist). Owner-only — an admin cannot
-delete another user's sessions.
-
-**Request body**
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `workspaceId` | string | yes | Workspace the sessions belong to. |
-| `ids` | string[] | yes | Session ids to delete (deduplicated). |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X POST "https://<your-instance>/api/v1/agent-entries/delete" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
-  -H "Content-Type: application/json" \
-  -d '{ "workspaceId": "wrk_demo", "ids": ["ae_01K2", "ae_01K3"] }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{ "count": 2 }
-```
-</TabItem>
-</Tabs>
 
 ## Stats
 

@@ -63,7 +63,6 @@
 		"projects": "プロジェクト",
 		"projectsEmpty": "稼働中のプロジェクトはありません",
 		"copyProjectId": "プロジェクト ID をコピー",
-		"agents": "エージェント",
 		"agentSessions": "エージェントセッション",
 		"agentsEmpty": "エージェントの記録はまだありません",
 		"reports": "レポート",
@@ -91,71 +90,12 @@
 		"unassigned": "プロジェクトなし"
 	},
 	"agents": {
-		"notFound": "このワークスペースにこのエージェントの記録がありません。",
-		"backHome": "ホームへ戻る",
-		"totalTokens": "トークン",
-		"entryCount": "セッション",
-		"entriesTitle": "セッション",
-		"empty": "記録されたセッションはまだありません。",
-		"sessionTime": "セッション時間",
-		"sessionsSub": "稼働 {{days}}日 · {{perDay}}/日",
-		"sessionTimeSub": "平均 {{avg}}/セッション",
-		"sessionCount_other": "{{count}}件のセッション",
-		"input": "入力",
-		"output": "出力",
-		"dailyActivity": "日々のアクティビティ",
-		"tokensSplit": "入力 {{input}} · 出力 {{output}}",
-		"metric": {
-			"sessions": "セッション",
-			"time": "時間",
-			"tokens": "トークン"
-		},
-		"table": {
-			"date": "日付",
-			"duration": "時間",
-			"model": "モデル",
-			"description": "内容",
-			"project": "プロジェクト",
-			"input": "入力",
-			"output": "出力"
-		},
-		"detail": {
-			"open": "セッションの詳細を開く",
-			"noDescription": "無題のセッション",
-			"usage": "使用量",
-			"events": "イベント",
-			"active": "アクティブ",
-			"tokens": "トークン",
-			"cacheWrite": "キャッシュ書き込み",
-			"cacheRead": "キャッシュ読み込み",
-			"totalTokens": "合計",
-			"cost": "コスト",
-			"context": "コンテキスト",
-			"repositories": "リポジトリ",
-			"branches": "ブランチ",
-			"refs": "参照",
-			"models": "モデル",
-			"sessionId": "セッション ID"
-		},
 		"panel": {
 			"prevSession": "前のセッション",
 			"nextSession": "次のセッション",
 			"moveHint": "で移動",
 			"close": "パネルを閉じる",
 			"resize": "ドラッグでサイズ変更"
-		},
-		"selection": {
-			"selectEntry": "セッションを選択",
-			"count_other": "{{count}}件選択中",
-			"logWork": "選択から作業を記録",
-			"mixedProjects": "異なるプロジェクトのセッションは組み合わせられません。",
-			"tooMany": "一度に選択できるのは{{max}}件までです。",
-			"deleteAction": "セッションを削除",
-			"deleteTitle": "選択したセッションを削除しますか？",
-			"deleteDescription_other": "{{count}}件のセッションを完全に削除します。この操作は取り消せません。",
-			"deleteConfirm": "削除",
-			"deleteCancel": "キャンセル",
-			"deletedToast_other": "{{count}}件のセッションを削除しました"
 		}
 	},
 	"agentSessions": {
@@ -364,7 +304,9 @@
 			"title": "{{template}} のレポートはまだありません。",
 			"createAction": "最初の {{template}} レポートを作成"
 		},
-		"tab": { "all": "すべて" },
+		"tab": {
+			"all": "すべて"
+		},
 		"rail": {
 			"library": "レポート",
 			"templates": "テンプレート",
@@ -490,7 +432,9 @@
 	},
 	"messages": {
 		"title": "メッセージ",
-		"rail": { "close": "閉じる" },
+		"rail": {
+			"close": "閉じる"
+		},
 		"documentTitle": {
 			"received": "{{report}}（{{sender}} より）",
 			"sent": "{{report}}（{{recipient}} 宛）"
@@ -624,8 +568,12 @@
 	},
 	"settings": {
 		"title": "設定",
-		"rail": { "close": "閉じる" },
-		"workspacePane": { "title": "ワークスペース" },
+		"rail": {
+			"close": "閉じる"
+		},
+		"workspacePane": {
+			"title": "ワークスペース"
+		},
 		"adminOnlyHint": "これらの設定はワークスペース管理者のみ変更できます。",
 		"nav": {
 			"workspace": "ワークスペース",
@@ -639,7 +587,6 @@
 			"templates": "レポートテンプレート",
 			"tokens": "API トークン",
 			"machines": "接続済みのマシン",
-			"agents": "エージェント",
 			"preferences": "環境設定",
 			"authentication": "認証",
 			"systemUsers": "ユーザー",
@@ -674,7 +621,10 @@
 			"color": "カラー",
 			"symbol": "シンボル",
 			"symbolHint": "カラーと組み合わせて表示される形です。色だけに頼らずプロジェクトを見分けられます。",
-			"status": { "active": "稼働中", "archived": "アーカイブ済み" },
+			"status": {
+				"active": "稼働中",
+				"archived": "アーカイブ済み"
+			},
 			"editTitle": "プロジェクトを編集",
 			"editDescription": "プロジェクトの詳細とメンバーを更新します。",
 			"descriptionLabel": "説明",
@@ -748,46 +698,6 @@
 			"deletedToast_one": "{{count}}件のセッションを削除しました",
 			"deletedToast_other": "{{count}}件のセッションを削除しました",
 			"deleteSessionsArchived": "アーカイブされたワークスペースのセッションが含まれているため、何も削除しませんでした。"
-		},
-		"agents": {
-			"title": "エージェント",
-			"description": "利用する AI コーディングエージェントを登録します。各エージェントには作成時にアクセストークンが1つ発行され、作業を記録できます。",
-			"name": "エージェント名",
-			"namePlaceholder": "私の Claude Code",
-			"type": "種別",
-			"expiresInDays": "有効期限(日)",
-			"noExpiry": "無期限",
-			"status": "状態",
-			"statusActive": "有効",
-			"statusDisabled": "無効",
-			"lastUsed": "最終使用",
-			"expires": "有効期限",
-			"never": "なし",
-			"created": "作成日",
-			"newAction": "新規エージェント",
-			"createTitle": "新規エージェント",
-			"createDescription": "AI コーディングエージェントを登録します。作成時にアクセストークンが 1 つ発行されます。",
-			"createAction": "エージェントを追加",
-			"actions": "エージェントの操作",
-			"regenerateAction": "トークンを再生成",
-			"disableAction": "無効化",
-			"enableAction": "有効化",
-			"deleteAction": "削除",
-			"empty": "エージェントはまだありません。",
-			"types": {
-				"claude_code": "Claude Code"
-			},
-			"secretTitle": "アクセストークンを作成しました",
-			"secretDescription": "「{{name}}」のトークンを今すぐコピーしてください。二度と表示されません。",
-			"copyAction": "コピー",
-			"doneAction": "完了",
-			"deleteConfirmTitle": "エージェントを削除しますか?",
-			"deleteConfirmDescription": "「{{name}}」を完全に削除し、アクセストークンを失効します。記録済みの作業は保持されます。この操作は取り消せません。",
-			"toast": {
-				"enabled": "エージェントを有効化しました。",
-				"disabled": "エージェントを無効化しました。",
-				"deleted": "エージェントを削除しました。"
-			}
 		},
 		"profile": {
 			"title": "プロフィール画像",
@@ -890,15 +800,6 @@
 			},
 			"adminBanner": "これらのアカウントはこの Spantail インスタンスの全ワークスペースにまたがり、インスタンス管理者のみが閲覧できます。"
 		},
-		"agentsAdmin": {
-			"title": "AI エージェント",
-			"description": "メンバーが利用する AI コーディングエージェントの作業時間・トークン使用量を記録できるようにします。既定ではオフです。",
-			"enableLabel": "エージェント活動の記録を有効化",
-			"enableHint": "注意: 有効にするとデータ量が大きく増える可能性があります（エージェントのセッション、将来的にはターン毎のイベントを保存）。このテレメトリが不要ならオフのままにしてください。",
-			"saveAction": "保存",
-			"statusEnabled": "有効",
-			"statusDisabled": "無効"
-		},
 		"realtimeAdmin": {
 			"title": "リアルタイム更新",
 			"description": "WebSocket で、開いているブラウザタブに更新を即時反映します。既定ではオフです。",
@@ -932,7 +833,7 @@
 			"statusDisabled": "無効"
 		},
 		"features": {
-			"adminBanner": "AI エージェント・リアルタイム更新・メール配信・ソーシャルログインはインスタンス全体に適用され、インスタンス管理者のみが閲覧できます。"
+			"adminBanner": "リアルタイム更新・メール配信・ソーシャルログインはインスタンス全体に適用され、インスタンス管理者のみが閲覧できます。"
 		},
 		"system": {
 			"description": "オープンソースの作業可観測性プラットフォーム。",

@@ -11,7 +11,6 @@ import {
 	SettingsIcon,
 	ShieldIcon,
 	SlidersHorizontalIcon,
-	TerminalIcon,
 	ZapIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -42,7 +41,6 @@ interface SettingsNavItem {
 		| "/settings/templates"
 		| "/settings/tokens"
 		| "/settings/machines"
-		| "/settings/agents"
 		| "/settings/preferences"
 		| "/settings/authentication"
 		| "/settings/users"
@@ -51,8 +49,6 @@ interface SettingsNavItem {
 		| "/settings/system";
 	labelKey: string;
 	icon: React.ComponentType<{ className?: string }>;
-	/** Hidden unless the instance has the agents feature enabled. */
-	requiresAgents?: boolean;
 	/**
 	 * Overrides the group's visibility for this item. "public" shows it to
 	 * everyone even inside an admin-only group (e.g. system info under System).
@@ -131,12 +127,6 @@ const GROUPS: SettingsNavGroup[] = [
 				labelKey: "settings.nav.machines",
 				icon: LaptopIcon,
 			},
-			{
-				to: "/settings/agents",
-				labelKey: "settings.nav.agents",
-				icon: TerminalIcon,
-				requiresAgents: true,
-			},
 		],
 	},
 	{
@@ -181,11 +171,9 @@ export function settingsSectionLabelKey(pathname: string): string | undefined {
 export function SettingsSidebar({
 	isAdmin,
 	canManageTemplates,
-	agentsEnabled,
 }: {
 	isAdmin: boolean;
 	canManageTemplates: boolean;
-	agentsEnabled: boolean;
 }) {
 	const { t } = useTranslation();
 	const { setOpenMobile } = useSidebar();
@@ -195,7 +183,6 @@ export function SettingsSidebar({
 		item: SettingsNavItem,
 		group: SettingsNavGroup,
 	): boolean => {
-		if (item.requiresAgents && !agentsEnabled) return false;
 		// An item's own visibility overrides the group's default.
 		const visibility = item.visibility ?? group.visibility;
 		if (visibility === "admin") return isAdmin;

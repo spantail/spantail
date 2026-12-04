@@ -26,7 +26,7 @@ Spantail は **Model Context Protocol (MCP)** に対応しているため、AI �
 MCP は**個人用 API トークン**（[設定 → API トークン](/ja/guides/account-preferences/)）で認証
 し、Bearer トークンとして渡します。トークンはあなたとして、あなたの権限で動作します。
 
-エージェントアクセストークンはここでは**使えません**。取り込み専用で、エージェント活動の送信
+接続したマシンの取り込み用トークンはここでは**使えません**。取り込み専用で、エージェント活動の送信
 しかできず、MCP ツールの呼び出しには使えません。[エージェント活動を記録する](/ja/guides/capturing-agents/)
 を参照してください。
 
@@ -76,7 +76,6 @@ claude mcp add spantail -- spantail mcp
 | `delete_report_comment` | 自分のコメントを削除。 |
 | `add_report_reaction` | レポートの本文かコメントに自分のリアクション（例: `+1`）を付ける。すでに付いていればそのまま残ります。 |
 | `remove_report_reaction` | レポートの本文かコメントから自分のリアクションを外す。付いていなければ何もしません。 |
-| `list_agents` | ワークスペース内の自分の AI エージェントを一覧（agent ID の解決用）。 |
 | `get_agent_stats` | 期間指定の AI エージェント活動の集計（合計・日別・エージェント別）。 |
 | `list_agent_entries` | AI エージェントのセッションを一覧（時間・トークン使用量・コンテキスト付き）。 |
 

@@ -100,7 +100,7 @@ full. Every resource belongs to exactly one scope:
 
 User-scoped resources are managed by their owner only. Admins get **read** access (per
 principles 1–2) but **never write** — there is no admin override for editing a user's reports,
-tokens, agents, inbox, or account. This is intentional: data management is self-service.
+tokens, inbox, or account. This is intentional: data management is self-service.
 
 > Off-boarding (an admin acting on a departed user's data) is a known future need. When it
 > arrives it will be a dedicated, audited admin API — out of scope today.
@@ -116,7 +116,7 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Resource (scope) | Instance Admin | Workspace Admin | Template Author | WS Member | Proj Member | Self |
 |---|---|---|---|---|---|---|
 | Users / Invitations (instance) | RW | – | – | – | – | – |
-| Instance settings: email/oauth/agents (instance) | RW | – | – | – | – | – |
+| Instance settings: email/oauth/realtime (instance) | RW | – | – | – | – | – |
 | GitHub App config (instance, secrets hidden) | RW | – | – | – | – | – |
 | GitHub repo mappings (workspace) | RW | RW | – | R | R | – |
 | GitHub identity link (user) | – | – | – | – | – | RW (own, via verified OAuth) |
@@ -157,15 +157,15 @@ Notes:
   access (`–`); only instance admins can read token metadata (`?ownerUserId`). Secret values are
   never returned. Listing your *own* tokens requires a **session**, not a PAT: token management is
   interactive, so this is the one route deliberately narrower over API/MCP than in the UI.
-- **A few instance booleans are readable without any account.** `email-enabled`, `agents-enabled`,
+- **A few instance booleans are readable without any account.** `email-enabled`,
   `realtime-enabled`, and `auth-providers` are unauthenticated because the login screen needs them
   before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
   exposed — the settings values behind them (from-address, OAuth client config) stay instance-admin
   only, as the matrix says.
-- **No instance switch gates V2 agent activity.** The `agents` instance setting gates only the V1
-  agent features (registered agents, agent tokens, V1 ingest) and is removed with them in
-  `v2.0.0`. V2 ingest — the OTLP endpoint included — needs no instance admin to opt in: nothing is
-  captured until a user connects a machine, so each user opts in for themselves.
+- **No instance switch gates agent activity.** V1's `agents` instance setting was removed with
+  registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
+  no instance admin to opt in: nothing is captured until a user connects a machine, so each user
+  opts in for themselves.
 - **Avatars are readable by any signed-in user** (`GET /api/v1/avatars/:userId`), with no
   shared-workspace check — an image keyed by a user id is not treated as sensitive. The rest of the
   profile row follows the matrix.

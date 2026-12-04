@@ -105,7 +105,7 @@ async function connect(client: SpantailClient) {
 	return mcpClient;
 }
 
-it("exposes the thirty-one spantail tools", async () => {
+it("exposes the thirty spantail tools", async () => {
 	const { stub } = makeStub();
 	const client = await connect(stub);
 
@@ -121,7 +121,6 @@ it("exposes the thirty-one spantail tools", async () => {
 		"get_report",
 		"get_report_discussion",
 		"list_agent_entries",
-		"list_agents",
 		"list_entries",
 		"list_messages",
 		"list_projects",
@@ -762,19 +761,6 @@ it("routes search to the api client", async () => {
 it("routes the agent read tools to the api client", async () => {
 	const { stub, calls } = makeStub();
 	const client = await connect(stub);
-
-	const agents = await client.callTool({
-		name: "list_agents",
-		arguments: { workspaceId: "ws1" },
-	});
-	expect(calls.at(-1)).toEqual({
-		method: "listWorkspaceAgents",
-		args: ["ws1"],
-	});
-	const agentsContent = agents.content as Array<{ type: string; text: string }>;
-	expect(JSON.parse(agentsContent[0]?.text ?? "")).toEqual([
-		{ id: "agt1", type: "claude_code", name: "Build bot" },
-	]);
 
 	await client.callTool({
 		name: "get_agent_stats",
