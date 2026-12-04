@@ -845,7 +845,9 @@
 			"themeLight": "ライト",
 			"themeDark": "ダーク",
 			"timezone": "タイムゾーン",
-			"timezoneHint": "IANA 名（例: Asia/Tokyo）。アプリ全体の日付・時刻がこのTZで表示されます。空欄で UTC を使用します。"
+			"timezoneHint": "IANA 名（例: Asia/Tokyo）。アプリ全体の日付・時刻がこのTZで表示されます。空欄で UTC を使用します。",
+			"agentSessionTitles": "エージェントセッションのタイトルを記録する",
+			"agentSessionTitlesHint": "エージェントセッションに 1 行のタイトル（200 文字まで）を残します。オフにすると、以降のタイトルは記録されません。記録済みのタイトルは残ります。"
 		},
 		"users": {
 			"title": "ユーザー",

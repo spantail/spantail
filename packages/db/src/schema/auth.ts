@@ -31,6 +31,14 @@ export const user = sqliteTable("user", {
 	// user from account preferences. Timezone is a per-user concept — workspaces
 	// and projects do not have one.
 	timezone: text("timezone"),
+	// Whether ingest records the title of this user's agent sessions. On by
+	// default; turning it off stops recording new titles (docs/data-model.md,
+	// Quantities, title, and references).
+	recordAgentSessionTitles: integer("record_agent_session_titles", {
+		mode: "boolean",
+	})
+		.default(true)
+		.notNull(),
 });
 
 export const session = sqliteTable(

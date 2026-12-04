@@ -43,6 +43,45 @@ const SAMPLE_INSERT_CHUNK = Math.floor(
 
 export type AgentSessionRow = typeof agentSessions.$inferSelect;
 
+/** Session facts reported by hooks or the re-read (beyond the batch). */
+export interface AgentSessionFactsInput {
+	title: string | null;
+	claimedBotName: string | null;
+	branch: string | null;
+	refs: string[] | null;
+}
+
+// The most branches or references a session keeps (agentSessionBranchesSchema,
+// agentSessionRefsSchema).
+const MAX_SESSION_REFERENCES = 20;
+
+/**
+ * A JSON-array column merged with an incoming JSON array: the stored items,
+ * then incoming items not yet stored, in order of first appearance, capped at
+ * MAX_SESSION_REFERENCES. Null incoming leaves the column unchanged.
+ */
+function appendDistinct(column: AnyColumn, incoming: SQL) {
+	return sql`case
+		when ${incoming} is null then ${column}
+		else (
+			select json_group_array(value) from (
+				select value from (
+					select value, 0 as src, cast(key as integer) as pos
+						from json_each(coalesce(${column}, '[]'))
+					union all
+					select value, 1 as src, cast(key as integer) as pos
+						from json_each(${incoming})
+						where value not in (
+							select value from json_each(coalesce(${column}, '[]'))
+						)
+				)
+				order by src, pos
+				limit ${MAX_SESSION_REFERENCES}
+			)
+		)
+	end`;
+}
+
 /** A destination a client reports explicitly (a link file, a launch-time setting). */
 export interface ExplicitAgentSessionDestination {
 	workspaceId: string;
@@ -163,6 +202,12 @@ async function resolveAgentSessionDestination(
  * its user assigned is never moved, and a re-sent or backfilled batch does
  * not re-resolve a session, so a mapping change applies to future sessions
  * only. Nothing is recorded for a session whose workspace is archived.
+ *
+ * Session facts from hooks and the re-read (`facts`) merge per field, so a
+ * repeated call changes nothing and a stale out-of-order one is corrected by
+ * the next call: the title and the claimed bot name take the last value
+ * received; a branch and references are added to the session's distinct lists
+ * (in order of first appearance, up to MAX_SESSION_REFERENCES each).
  */
 export async function ingestAgentSessionBatch(
 	db: Database,
@@ -171,9 +216,10 @@ export async function ingestAgentSessionBatch(
 		ingestTokenId: string;
 		batch: AgentSessionBatch;
 		explicit?: ExplicitAgentSessionDestination;
+		facts?: AgentSessionFactsInput;
 	},
 ): Promise<string> {
-	const { userId, ingestTokenId, batch, explicit } = input;
+	const { userId, ingestTokenId, batch, explicit, facts } = input;
 	const existing = await db
 		.select({
 			id: agentSessions.id,
@@ -224,6 +270,10 @@ export async function ingestAgentSessionBatch(
 			externalSessionId: batch.externalSessionId,
 			repositoryUrl: batch.repositoryUrl,
 			providerAccount: batch.providerAccount,
+			claimedBotName: facts?.claimedBotName ?? null,
+			title: facts?.title ?? null,
+			branches: facts?.branch ? [facts.branch] : null,
+			refs: facts?.refs ?? null,
 			startedAt: batch.startedAt,
 			endedAt: batch.endedAt,
 			...destination,
@@ -239,6 +289,13 @@ export async function ingestAgentSessionBatch(
 				endedAt: sql`max(coalesce(${agentSessions.endedAt}, excluded.ended_at), coalesce(excluded.ended_at, ${agentSessions.endedAt}))`,
 				repositoryUrl: sql`coalesce(excluded.repository_url, ${agentSessions.repositoryUrl})`,
 				providerAccount: sql`coalesce(excluded.provider_account, ${agentSessions.providerAccount})`,
+				claimedBotName: sql`coalesce(excluded.claimed_bot_name, ${agentSessions.claimedBotName})`,
+				title: sql`coalesce(excluded.title, ${agentSessions.title})`,
+				branches: appendDistinct(
+					agentSessions.branches,
+					sql`excluded.branches`,
+				),
+				refs: appendDistinct(agentSessions.refs, sql`excluded.refs`),
 				...(destination && {
 					workspaceId: ifMovable(
 						destination.workspaceId,

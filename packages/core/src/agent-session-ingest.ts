@@ -1,0 +1,162 @@
+import { z } from "zod";
+
+import { agentTypeSchema } from "./agent";
+import {
+	type AgentSessionBatch,
+	agentSessionBranchesSchema,
+	agentSessionRefsSchema,
+	MAX_AGENT_SESSION_TITLE_LENGTH,
+	MAX_RECORDS_PER_EXPORT,
+} from "./agent-session";
+import { isTimestampInRange } from "./common";
+import { normalizeRepositoryUrl } from "./github/repo";
+
+/**
+ * The agent-neutral ingest for what OpenTelemetry does not carry
+ * (docs/data-model.md, Ingest paths): session facts from hooks, and model
+ * calls re-read from the agent's local session record to fill in what did not
+ * arrive. The schema is strict and holds no free-form content field, so
+ * conversation text, tool input/output, and source code cannot be sent.
+ */
+
+/** Longest title accepted on the wire; a longer one is a malformed request. */
+const MAX_TITLE_INPUT_LENGTH = 2000;
+
+const timestampSchema = z.iso
+	.datetime({ offset: true })
+	.refine((v) => isTimestampInRange(v), "Timestamp out of range");
+
+const tokenCountSchema = z.number().int().min(0).max(100_000_000);
+
+/** One model call re-read from the agent's local session record. */
+const agentSessionIngestEventSchema = z.strictObject({
+	// The model call's id (Claude Code's transcript `requestId`, equal to the
+	// OTel `request_id`); with the session, the idempotency key.
+	requestId: z.string().min(1).max(200),
+	timestamp: timestampSchema,
+	model: z.string().min(1).max(200),
+	inputTokens: tokenCountSchema,
+	outputTokens: tokenCountSchema,
+	cacheReadTokens: tokenCountSchema,
+	cacheCreationTokens: tokenCountSchema,
+	appVersion: z.string().min(1).max(100).optional(),
+});
+
+export const agentSessionIngestInputSchema = z
+	.strictObject({
+		agent: agentTypeSchema,
+		// The agent's own session id (Claude Code's `session.id`).
+		sessionId: z.string().min(1).max(200),
+		startedAt: timestampSchema.optional(),
+		endedAt: timestampSchema.optional(),
+		// Kept only when it is one line of at most 200 characters and the user
+		// records titles; otherwise dropped, never cut.
+		title: z.string().max(MAX_TITLE_INPUT_LENGTH).optional(),
+		// The bot name the client claims. Never decides the session's user.
+		botName: z.string().trim().min(1).max(100).optional(),
+		// The explicit destination (a repository link file or a launch-time
+		// setting). A project must come with its workspace.
+		workspaceId: z.string().min(1).max(100).optional(),
+		projectId: z.string().min(1).max(100).optional(),
+		// The current head branch, added to the session's branches.
+		branch: agentSessionBranchesSchema.element.optional(),
+		// External references (opaque strings such as "github:owner/repo#123"),
+		// added to the session's references.
+		refs: agentSessionRefsSchema.optional(),
+		// The repository remote URL, normalized to host and path on the server.
+		repositoryUrl: z.string().min(1).max(2048).optional(),
+		events: z
+			.array(agentSessionIngestEventSchema)
+			.max(MAX_RECORDS_PER_EXPORT)
+			.optional(),
+	})
+	.refine((input) => !input.projectId || input.workspaceId, {
+		message: "projectId requires workspaceId",
+		path: ["projectId"],
+	});
+export type AgentSessionIngestInput = z.infer<
+	typeof agentSessionIngestInputSchema
+>;
+
+/**
+ * A title as stored: trimmed, one line, at most 200 characters. Anything else —
+ * a multi-line summary, an overlong text — is dropped rather than cut, so no
+ * part of it is stored.
+ */
+export function agentSessionTitle(raw: string | undefined): string | null {
+	const title = raw?.trim();
+	if (!title || /[\r\n\u2028\u2029]/.test(title)) return null;
+	return title.length <= MAX_AGENT_SESSION_TITLE_LENGTH ? title : null;
+}
+
+/** The session facts of one ingest request, besides its batch. */
+export interface AgentSessionFacts {
+	title: string | null;
+	claimedBotName: string | null;
+	branch: string | null;
+	/** Distinct references, in order of first appearance. */
+	refs: string[] | null;
+	/** The explicit destination the client named, for destination resolution. */
+	explicitDestination: { workspaceId: string; projectId: string | null } | null;
+}
+
+/**
+ * Maps one ingest request to the batch the OTLP path also produces — so both
+ * merge into the same session — plus the facts OTel lacks. The session's start
+ * is the earliest time the request reports and its end the latest, as on the
+ * OTLP path; a request that reports no time starts the session at `now`, and
+ * an earlier report moves the start back.
+ */
+export function mapAgentSessionIngest(
+	input: AgentSessionIngestInput,
+	now: Date = new Date(),
+): { batch: AgentSessionBatch; facts: AgentSessionFacts } {
+	const events = (input.events ?? []).map((e) => ({
+		requestId: e.requestId,
+		timestamp: new Date(e.timestamp),
+		model: e.model,
+		inputTokens: e.inputTokens,
+		outputTokens: e.outputTokens,
+		cacheReadTokens: e.cacheReadTokens,
+		cacheCreationTokens: e.cacheCreationTokens,
+		attributes: e.appVersion ? { "app.version": e.appVersion } : null,
+	}));
+	const times = [
+		input.startedAt,
+		input.endedAt,
+		...(input.events ?? []).map((e) => e.timestamp),
+	]
+		.filter((t) => t !== undefined)
+		.map((t) => Date.parse(t));
+	const latest = [
+		input.endedAt,
+		...(input.events ?? []).map((e) => e.timestamp),
+	]
+		.filter((t) => t !== undefined)
+		.map((t) => Date.parse(t));
+	return {
+		batch: {
+			agent: input.agent,
+			externalSessionId: input.sessionId,
+			startedAt: new Date(
+				times.length > 0 ? Math.min(...times) : now.getTime(),
+			),
+			endedAt: latest.length > 0 ? new Date(Math.max(...latest)) : null,
+			repositoryUrl: input.repositoryUrl
+				? normalizeRepositoryUrl(input.repositoryUrl)
+				: null,
+			providerAccount: null,
+			events,
+			agentTime: [],
+		},
+		facts: {
+			title: agentSessionTitle(input.title),
+			claimedBotName: input.botName ?? null,
+			branch: input.branch ?? null,
+			refs: input.refs?.length ? [...new Set(input.refs)] : null,
+			explicitDestination: input.workspaceId
+				? { workspaceId: input.workspaceId, projectId: input.projectId ?? null }
+				: null,
+		},
+	};
+}

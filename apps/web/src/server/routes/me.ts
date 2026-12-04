@@ -26,17 +26,18 @@ export const meRoutes = new Hono<AppEnv>()
 		const memberships = await listVisibleWorkspaces(c.var.db, user);
 		return c.json({ user, memberships });
 	})
-	// Update the caller's own account preferences (currently just timezone).
-	// Interactive sessions only — preferences are a profile concern, not an
-	// API-token operation. `timezone: null` clears it back to the UTC fallback.
+	// Update the caller's own account preferences (timezone, agent session
+	// titles); omitted fields are unchanged. Interactive sessions only —
+	// preferences are a profile concern, not an API-token operation.
+	// `timezone: null` clears it back to the UTC fallback.
 	.patch("/", async (c) => {
 		const { user } = requireSession(c);
 		const input = validate(
 			updateAccountPreferencesInputSchema,
 			await c.req.json(),
 		);
-		await updateUser(c.var.db, user.id, { timezone: input.timezone });
-		const updated = { ...user, timezone: input.timezone };
+		await updateUser(c.var.db, user.id, input);
+		const updated = { ...user, ...input };
 		const memberships = await listVisibleWorkspaces(c.var.db, updated);
 		return c.json({ user: updated, memberships });
 	})

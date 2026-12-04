@@ -74,6 +74,38 @@ it("sets and clears the caller's timezone preference", async () => {
 	expect(bad.status).toBe(400);
 });
 
+it("turns agent session titles off and on, leaving the timezone alone", async () => {
+	const cookie = await signUpUser("Ti", "ti@example.com");
+	type Body = {
+		user: { timezone: string | null; recordAgentSessionTitles: boolean };
+	};
+	const me = async () =>
+		((await (await apiGet("/api/v1/me", cookie)).json()) as Body).user;
+
+	// On by default.
+	expect((await me()).recordAgentSessionTitles).toBe(true);
+	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, cookie);
+
+	const off = await apiJson(
+		"PATCH",
+		"/api/v1/me",
+		{ recordAgentSessionTitles: false },
+		cookie,
+	);
+	expect(off.status).toBe(200);
+	expect(((await off.json()) as Body).user).toMatchObject({
+		timezone: "Asia/Tokyo",
+		recordAgentSessionTitles: false,
+	});
+	expect(await me()).toMatchObject({
+		timezone: "Asia/Tokyo",
+		recordAgentSessionTitles: false,
+	});
+
+	// A request that updates nothing is rejected.
+	expect((await apiJson("PATCH", "/api/v1/me", {}, cookie)).status).toBe(400);
+});
+
 it("returns a structured 404 for unknown api paths", async () => {
 	const res = await apiGet("/api/v1/nope");
 

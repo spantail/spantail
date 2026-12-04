@@ -18,6 +18,9 @@ export const authUserSchema = z.object({
 	// The user's IANA timezone, or null to follow the UTC fallback. Local dates
 	// (entry_date), the home timeline, and clock display all resolve in it.
 	timezone: timezoneSchema.nullable(),
+	// Whether ingest records the titles of this user's agent sessions (on by
+	// default). Off stops recording new titles; stored ones are kept.
+	recordAgentSessionTitles: z.boolean(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
@@ -73,13 +76,21 @@ export const updateUserInputSchema = z
 export type UpdateUserInput = z.infer<typeof updateUserInputSchema>;
 
 /**
- * The caller updates their own account preferences. `timezone` is server-side
- * state (unlike language/theme, which are client-local) because ingest computes
- * local dates on the server; `null` clears it back to the UTC fallback.
+ * The caller updates their own account preferences; omitted fields are left
+ * unchanged. `timezone` is server-side state (unlike language/theme, which are
+ * client-local) because ingest computes local dates on the server; `null`
+ * clears it back to the UTC fallback. `recordAgentSessionTitles` is enforced by
+ * ingest, so it is server-side too.
  */
-export const updateAccountPreferencesInputSchema = z.object({
-	timezone: timezoneSchema.nullable(),
-});
+export const updateAccountPreferencesInputSchema = z
+	.object({
+		timezone: timezoneSchema.nullable(),
+		recordAgentSessionTitles: z.boolean(),
+	})
+	.partial()
+	.refine((input) => Object.keys(input).length > 0, {
+		message: "Nothing to update",
+	});
 export type UpdateAccountPreferencesInput = z.infer<
 	typeof updateAccountPreferencesInputSchema
 >;

@@ -51,6 +51,9 @@ export const agentSessions = sqliteTable(
 		destinationSource: text("destination_source", {
 			enum: AGENT_SESSION_DESTINATION_SOURCES,
 		}),
+		// The bot name the client claimed, as reported (hooks). Until bots exist
+		// it is kept raw; it never decides the session's user.
+		claimedBotName: text("claimed_bot_name"),
 		// Reported repository remote, normalized to host and path.
 		repositoryUrl: text("repository_url"),
 		// One line, at most 200 characters (written by the hook ingest). Null:

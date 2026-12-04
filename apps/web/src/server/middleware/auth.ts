@@ -61,8 +61,16 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 	// A disabled account is locked out immediately: ignore its still-valid
 	// session so every authenticated route sees an anonymous caller (401).
 	if (session && !session.user.disabled) {
-		const { id, name, email, isAdmin, canManageTemplates, image, timezone } =
-			session.user;
+		const {
+			id,
+			name,
+			email,
+			isAdmin,
+			canManageTemplates,
+			image,
+			timezone,
+			recordAgentSessionTitles,
+		} = session.user;
 		c.set("auth", {
 			user: {
 				id,
@@ -72,6 +80,7 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 				canManageTemplates: canManageTemplates ?? false,
 				imageUrl: resolveAvatarUrl(id, image),
 				timezone: timezone ?? null,
+				recordAgentSessionTitles: recordAgentSessionTitles ?? true,
 			},
 			via: "session",
 		});
@@ -111,6 +120,7 @@ async function resolvePat(
 			canManageTemplates: user.canManageTemplates ?? false,
 			imageUrl: resolveAvatarUrl(user.id, user.image),
 			timezone: user.timezone ?? null,
+			recordAgentSessionTitles: user.recordAgentSessionTitles,
 		},
 		via: "pat",
 		scopes: row.scopes,
@@ -190,7 +200,12 @@ async function resolveUserIngestToken(
 		c.executionCtx.waitUntil(touchUserIngestToken(c.var.db, row.id));
 	}
 
-	return { via: "ingest", userId: user.id, tokenId: row.id };
+	return {
+		via: "ingest",
+		userId: user.id,
+		tokenId: row.id,
+		recordAgentSessionTitles: user.recordAgentSessionTitles,
+	};
 }
 
 /**

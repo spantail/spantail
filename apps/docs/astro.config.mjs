@@ -208,6 +208,7 @@ export default defineConfig({
 									{ slug: "api/agent-ingest" },
 									{ slug: "api/connect" },
 									{ slug: "api/agent-sessions" },
+									{ slug: "api/agent-session-ingest" },
 								],
 							},
 							{

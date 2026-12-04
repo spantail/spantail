@@ -43,6 +43,13 @@ export const authOptions = {
 				required: false,
 				input: false,
 			},
+			// Whether ingest records the titles of the user's agent sessions. Like
+			// timezone, updated solely through PATCH /api/v1/me.
+			recordAgentSessionTitles: {
+				type: "boolean",
+				defaultValue: true,
+				input: false,
+			},
 		},
 	},
 } satisfies BetterAuthOptions;
