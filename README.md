@@ -14,7 +14,7 @@
 > If you are adopting Spantail now, please wait for V2: the agent-activity model, the Claude
 > plugin and the API change incompatibly. V2 is an in-place upgrade of this repository —
 > existing instances upgrade and keep their V1 records.
-> Follow progress in the [issues labeled `v2`](https://github.com/spantail/spantail/issues?q=is%3Aissue%20label%3Av2).
+> Follow progress on the [V2 roadmap](https://github.com/orgs/spantail/projects/1) and in [#339](https://github.com/spantail/spantail/issues/339).
 
 > Understand how you and your AI agents actually work.
 

@@ -3,16 +3,16 @@
 // Starlight's Banner component; no page sets its own `banner` frontmatter.
 // Replace the text with the "V1 has ended" notice at
 // v2.0.0 (see docs/releasing.md on the v2 branch).
-const ROADMAP = "https://github.com/spantail/spantail/issues?q=is%3Aissue%20label%3Av2";
+const ANNOUNCEMENT = "https://github.com/spantail/spantail/issues/339";
 
 const notice = {
 	en: {
 		text: "Spantail V2 is in development. V1 receives fixes until v2.0.0; if you are adopting Spantail now, wait for V2, which changes the agent model, the Claude plugin and the API.",
-		link: "Follow V2",
+		link: "Read the announcement",
 	},
 	ja: {
 		text: "Spantail V2 を開発中です。V1 の修正は v2.0.0 のリリースまでです。これから導入する場合は V2 をお待ちください（エージェントのモデル、Claude プラグイン、API が互換なしに変わります）。",
-		link: "V2 の進み具合",
+		link: "告知を読む",
 	},
 };
 
@@ -20,7 +20,7 @@ const { text, link } = Astro.locals.starlightRoute.lang === "ja" ? notice.ja : n
 ---
 
 <div class="sl-banner eol-banner" data-pagefind-ignore>
-	{text} <a href={ROADMAP}>{link}</a>
+	{text} <a href={ANNOUNCEMENT}>{link}</a>
 </div>
 
 <style>
