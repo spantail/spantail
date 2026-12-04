@@ -369,9 +369,9 @@ Sessions **without a user** are never unclassified — there is nobody to show t
   ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
   `claude_code.active_time.total` metric with `type=cli` (tool execution and model responses;
   `type=user` is keyboard time and is not counted). Codex: the sum of turn durations, from hooks
-  or the re-read of its session files — Codex's export has no per-session time. If a Codex
-  turn's duration includes time waiting for approval, that is a known Codex limitation: its
-  agent time then includes approval waits.
+  or the re-read of its session files — Codex's export has no per-session time. A Codex turn's
+  duration is its wall time from start to completion (`task_complete`'s `duration_ms`), so it
+  includes time spent waiting for approval: a known Codex limitation.
 - **Agent time is stored in milliseconds** (`agentTimeMs`) — unlike other durations, which are
   integer minutes — because a session's agent time is often seconds, and is unknown (null) until
   the agent reports it.
@@ -425,9 +425,9 @@ Where each agent's facts come from:
 | Fact | Claude Code | Codex |
 |---|---|---|
 | Session id | `session.id` (logs and metrics) | `conversation.id` (logs) |
-| Tokens per model and kind | log event `claude_code.api_request` — not the `claude_code.token.usage` metric, which has no id to deduplicate a re-sent batch | log event `codex.sse_event` (`response.completed`); its input count includes cached tokens, so it is converted to the disjoint buckets. The re-read of its session files supersedes it (see below) |
-| Agent time | metric `claude_code.active_time.total`, `type=cli` | turn durations from hooks or the re-read |
-| Start | first event, or the `claude_code.session.count` metric | log event `codex.conversation_starts` |
+| Tokens per model and kind | log event `claude_code.api_request` — not the `claude_code.token.usage` metric, which has no id to deduplicate a re-sent batch | log event `codex.sse_event` (`response.completed`); its input count includes cached tokens — and is read as including cache-write tokens too, as OpenAI counts every prompt token as input (Codex has not been seen reporting a cache write) — so input = `input_token_count` − `cached_token_count` − `cache_write_token_count`, floored at 0. The re-read of its session files (`token_usage_record`) supersedes it (see below) |
+| Agent time | metric `claude_code.active_time.total`, `type=cli` | completed turn durations from hooks or the re-read |
+| Start | first event, or the `claude_code.session.count` metric | log event `codex.conversation_starts` (Codex leaves the record time unset; every Codex time is its `event.timestamp` attribute) |
 | End | last event, or a hook | last event, or a hook |
 | Repository URL | `vcs.repository.url.full` (enabled by connecting) | session-start hook, or the re-read |
 | Branch | hook, or the re-read | hook, or the re-read |
@@ -447,7 +447,17 @@ a collector's cumulative conversion is ignored rather than double-counted — is
 agent time is their sum. A session's tokens and agent time are recomputed from these stored rows
 on every export, so a re-sent batch never double-counts; its start only moves earlier and its
 end only later. Codex's export has no per-call id, so for Codex the re-read of its session files is
-**authoritative**: when it arrives, it replaces that session's OTel-derived usage.
+**authoritative**: when it arrives, it replaces that session's OTel-derived usage. An
+OTel-derived Codex model call is stored as a provisional event whose request id is `otel:`
+followed by its event time (`codex.sse_event` carries no id of its own; the `otel:` prefix is
+reserved and rejected from any other source), and a re-read call is keyed by the
+`response_id` Codex's session file records. After every Codex write, from either path, the
+provisional events at or before the session's latest re-read call are deleted, so the re-read
+replaces what OTel reported up to it in either arrival order, and calls after it stay
+provisional until the next re-read. Codex's agent time is the sum of its **completed** turns
+(`task_complete` in its session file, with Codex's own `duration_ms`), stored in
+`agent_session_time_samples` keyed by the turn's start and end; a hook and a later re-read
+report the same completed turn with the same bounds, so it is counted once.
 **Hook facts** — from hooks or the re-read, repeated or out of order — merge into the session
 per field: the start only moves earlier and the end only later; the title, claimed bot name,
 and repository URL take the last value received; a reported branch or reference is added to the
@@ -690,9 +700,6 @@ To be decided when implementing:
 - Whether Claude Code's `claude_code.active_time.total` with `type=cli` includes time waiting for
   a permission prompt, and whether parallel subagents are counted once or overlapping. Until
   validated in an interactive session, agent time is the metric as reported.
-- Whether a Codex turn's duration includes time waiting for approval (if it does, that is
-  documented as a known Codex limitation, see [Quantities](#quantities-title-and-references)),
-  and whether Codex's input token count also includes cache-write tokens.
 
 - The idempotency key of webhook redelivery (hook facts are settled under
   [OTel GenAI mapping](#otel-genai-mapping)), so that retries never duplicate sessions.

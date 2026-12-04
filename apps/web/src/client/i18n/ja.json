@@ -164,7 +164,8 @@
 		"unknown": "不明",
 		"empty": "この期間のエージェントセッションはありません。",
 		"agents": {
-			"claude_code": "Claude Code"
+			"claude_code": "Claude Code",
+			"codex": "Codex"
 		},
 		"filter": {
 			"project": "プロジェクト",

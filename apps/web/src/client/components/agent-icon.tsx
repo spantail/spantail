@@ -1,4 +1,4 @@
-import type { AgentType } from "@spantail/core";
+import type { AgentSessionAgent } from "@spantail/core";
 import { BotIcon } from "lucide-react";
 
 // Brand mark for the Claude coding agent, sized via `className` (defaults to
@@ -18,14 +18,14 @@ export function ClaudeIcon({ className = "size-4" }: { className?: string }) {
 	);
 }
 
-// Single source for the sidebar's per-type agent icon. v1 targets Claude Code
-// only; any other type falls back to a generic bot, so adding a brand mark for a
-// future agent kind is a one-line entry here.
+// Single source for the per-type agent icon (V1 registered agents and V2
+// session agents). Only Claude Code has a brand mark; any other kind falls back
+// to a generic bot, so adding one is a one-line entry here.
 export function AgentTypeIcon({
 	type,
 	className,
 }: {
-	type: AgentType;
+	type: AgentSessionAgent;
 	className?: string;
 }) {
 	if (type === "claude_code") return <ClaudeIcon className={className} />;

@@ -1,10 +1,11 @@
 import { z } from "zod";
 
-import { agentTypeSchema } from "./agent";
 import {
 	type AgentSessionBatch,
+	agentSessionAgentSchema,
 	agentSessionBranchesSchema,
 	agentSessionRefsSchema,
+	CODEX_OTEL_REQUEST_ID_PREFIX,
 	MAX_AGENT_SESSION_TITLE_LENGTH,
 	MAX_RECORDS_PER_EXPORT,
 } from "./agent-session";
@@ -31,8 +32,17 @@ const tokenCountSchema = z.number().int().min(0).max(100_000_000);
 /** One model call re-read from the agent's local session record. */
 const agentSessionIngestEventSchema = z.strictObject({
 	// The model call's id (Claude Code's transcript `requestId`, equal to the
-	// OTel `request_id`); with the session, the idempotency key.
-	requestId: z.string().min(1).max(200),
+	// OTel `request_id`; Codex's `response_id`); with the session, the
+	// idempotency key. The prefix of provisional OTel-derived Codex calls is
+	// reserved.
+	requestId: z
+		.string()
+		.min(1)
+		.max(200)
+		.refine(
+			(id) => !id.startsWith(CODEX_OTEL_REQUEST_ID_PREFIX),
+			`requestId must not start with "${CODEX_OTEL_REQUEST_ID_PREFIX}"`,
+		),
 	timestamp: timestampSchema,
 	model: z.string().min(1).max(200),
 	inputTokens: tokenCountSchema,
@@ -42,10 +52,30 @@ const agentSessionIngestEventSchema = z.strictObject({
 	appVersion: z.string().min(1).max(100).optional(),
 });
 
+/** A turn's longest plausible duration (one day). */
+const MAX_TURN_DURATION_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * One completed Codex turn, as its session file records it (`task_started`,
+ * `task_complete` and its `duration_ms`). Its bounds are its idempotency key,
+ * so a hook and a later re-read reporting the same turn count it once.
+ */
+const agentSessionIngestTurnSchema = z
+	.strictObject({
+		startedAt: timestampSchema,
+		endedAt: timestampSchema,
+		durationMs: z.number().int().min(0).max(MAX_TURN_DURATION_MS),
+	})
+	.refine((t) => Date.parse(t.startedAt) <= Date.parse(t.endedAt), {
+		message: "A turn cannot end before it starts",
+		path: ["endedAt"],
+	});
+
 export const agentSessionIngestInputSchema = z
 	.strictObject({
-		agent: agentTypeSchema,
-		// The agent's own session id (Claude Code's `session.id`).
+		agent: agentSessionAgentSchema,
+		// The agent's own session id (Claude Code's `session.id`, Codex's
+		// `conversation.id`).
 		sessionId: z.string().min(1).max(200),
 		startedAt: timestampSchema.optional(),
 		endedAt: timestampSchema.optional(),
@@ -69,14 +99,26 @@ export const agentSessionIngestInputSchema = z
 			.array(agentSessionIngestEventSchema)
 			.max(MAX_RECORDS_PER_EXPORT)
 			.optional(),
+		// Completed turns, whose durations add up to the session's agent time.
+		// Codex only: Claude Code's agent time comes from its OTel metric.
+		turns: z
+			.array(agentSessionIngestTurnSchema)
+			.max(MAX_RECORDS_PER_EXPORT)
+			.optional(),
 	})
 	.refine((input) => !input.projectId || input.workspaceId, {
 		message: "projectId requires workspaceId",
 		path: ["projectId"],
+	})
+	.refine((input) => !input.turns || input.agent === "codex", {
+		message: "turns are accepted for Codex only",
+		path: ["turns"],
 	});
 export type AgentSessionIngestInput = z.infer<
 	typeof agentSessionIngestInputSchema
 >;
+
+const millisToNanos = (ms: number) => (BigInt(ms) * 1_000_000n).toString();
 
 /**
  * A title as stored: trimmed, one line, at most 200 characters. Anything else —
@@ -121,16 +163,19 @@ export function mapAgentSessionIngest(
 		cacheCreationTokens: e.cacheCreationTokens,
 		attributes: e.appVersion ? { "app.version": e.appVersion } : null,
 	}));
+	const turns = input.turns ?? [];
 	const times = [
 		input.startedAt,
 		input.endedAt,
 		...(input.events ?? []).map((e) => e.timestamp),
+		...turns.flatMap((t) => [t.startedAt, t.endedAt]),
 	]
 		.filter((t) => t !== undefined)
 		.map((t) => Date.parse(t));
 	const latest = [
 		input.endedAt,
 		...(input.events ?? []).map((e) => e.timestamp),
+		...turns.map((t) => t.endedAt),
 	]
 		.filter((t) => t !== undefined)
 		.map((t) => Date.parse(t));
@@ -147,7 +192,11 @@ export function mapAgentSessionIngest(
 				: null,
 			providerAccount: null,
 			events,
-			agentTime: [],
+			agentTime: turns.map((t) => ({
+				startTimeUnixNano: millisToNanos(Date.parse(t.startedAt)),
+				timeUnixNano: millisToNanos(Date.parse(t.endedAt)),
+				durationMs: t.durationMs,
+			})),
 		},
 		facts: {
 			title: agentSessionTitle(input.title),

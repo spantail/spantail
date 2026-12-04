@@ -8,9 +8,11 @@ import {
 	MAX_RECORDS_PER_EXPORT,
 	mapClaudeCodeLogs,
 	mapClaudeCodeMetrics,
+	mapCodexLogs,
 } from "./agent-session";
 import type {
 	OtlpAttributeValue,
+	OtlpLogRecord,
 	OtlpResourceLogs,
 	OtlpResourceMetrics,
 } from "./otlp";
@@ -341,5 +343,167 @@ describe("agentSessionBranchesSchema", () => {
 		expect(
 			agentSessionBranchesSchema.safeParse(Array(21).fill("b")).success,
 		).toBe(false);
+	});
+});
+
+describe("mapCodexLogs", () => {
+	const codexCommon = {
+		"conversation.id": "c1",
+		"app.version": "0.167.0",
+		auth_mode: "Chatgpt",
+		originator: "codex_exec",
+		"user.account_id": "acct-9",
+		"user.email": "someone@example.com",
+		"terminal.type": "xterm",
+		model: "gpt-6.1-sol",
+	};
+	// Codex leaves the record time unset and reports it as an attribute.
+	const record = (name: string, at: string, extra = {}) => ({
+		timeUnixNano: "0",
+		eventName: "event otel/src/events/session_telemetry.rs:1143",
+		body: null,
+		attributes: attrs({
+			"event.name": name,
+			"event.timestamp": at,
+			...codexCommon,
+			...extra,
+		}),
+	});
+	const completed = (at: string, extra = {}) =>
+		record("codex.sse_event", at, {
+			"event.kind": "response.completed",
+			input_token_count: "25627",
+			output_token_count: "29",
+			cached_token_count: "13696",
+			cache_write_token_count: "0",
+			reasoning_token_count: "0",
+			tool_token_count: "25656",
+			...extra,
+		});
+	const logs = (...records: OtlpLogRecord[]): OtlpResourceLogs[] => [
+		{ resource: attrs({ "service.name": "codex_exec" }), records },
+	];
+
+	it("maps a conversation's model calls to disjoint buckets", () => {
+		const [batch] = mapCodexLogs(
+			logs(
+				record("codex.conversation_starts", "2026-12-04T02:46:58.750Z", {
+					provider_name: "OpenAI",
+					mcp_servers: "context7",
+					approval_policy: "never",
+				}),
+				completed("2026-12-04T02:47:04.297Z"),
+				completed("2026-12-04T02:47:06.336Z", {
+					input_token_count: "25714",
+					output_token_count: "5",
+					cached_token_count: "25472",
+				}),
+			),
+			NOW,
+		);
+		expect(batch).toEqual({
+			agent: "codex",
+			externalSessionId: "c1",
+			startedAt: new Date("2026-12-04T02:46:58.750Z"),
+			endedAt: new Date("2026-12-04T02:47:06.336Z"),
+			repositoryUrl: null,
+			providerAccount: {
+				accountId: "acct-9",
+				authMode: "Chatgpt",
+			},
+			events: [
+				{
+					requestId: "otel:2026-12-04T02:47:04.297Z",
+					timestamp: new Date("2026-12-04T02:47:04.297Z"),
+					model: "gpt-6.1-sol",
+					inputTokens: 25627 - 13696,
+					outputTokens: 29,
+					cacheReadTokens: 13696,
+					cacheCreationTokens: 0,
+					attributes: { "app.version": "0.167.0" },
+				},
+				{
+					requestId: "otel:2026-12-04T02:47:06.336Z",
+					timestamp: new Date("2026-12-04T02:47:06.336Z"),
+					model: "gpt-6.1-sol",
+					inputTokens: 25714 - 25472,
+					outputTokens: 5,
+					cacheReadTokens: 25472,
+					cacheCreationTokens: 0,
+					attributes: { "app.version": "0.167.0" },
+				},
+			],
+			agentTime: [],
+		});
+	});
+
+	it("reads cache writes as part of the input count", () => {
+		const [batch] = mapCodexLogs(
+			logs(
+				completed("2026-12-04T02:47:04.297Z", {
+					input_token_count: "1000",
+					cached_token_count: "600",
+					cache_write_token_count: "300",
+				}),
+			),
+			NOW,
+		);
+		expect(batch?.events[0]).toMatchObject({
+			inputTokens: 100,
+			cacheReadTokens: 600,
+			cacheCreationTokens: 300,
+		});
+	});
+
+	it("drops tool arguments and output, and keeps nothing but the allowlist", () => {
+		const [batch] = mapCodexLogs(
+			logs(
+				record("codex.tool_result", "2026-12-04T02:47:04.545Z", {
+					arguments: '{"cmd":"echo secret"}',
+					output: "secret output",
+					tool_name: "exec_command",
+				}),
+			),
+			NOW,
+		);
+		expect(batch?.events).toEqual([]);
+		expect(JSON.stringify(batch)).not.toMatch(/secret|someone@example/);
+	});
+
+	it("skips records without a conversation, a valid time, or valid counts", () => {
+		const batches = mapCodexLogs(
+			logs(
+				record("codex.api_request", "2026-12-04T02:47:00Z", {
+					"conversation.id": "",
+				}),
+				record("codex.user_prompt", "not a time"),
+				completed("2026-12-04T02:47:04Z", { input_token_count: "-1" }),
+				completed("2026-12-04T02:47:05Z", { output_token_count: "1.5" }),
+				{
+					timeUnixNano: nanos("2026-12-04T02:47:06Z"),
+					eventName: null,
+					body: "claude_code.api_request",
+					attributes: attrs({ "session.id": "s1" }),
+				},
+			),
+			NOW,
+		);
+		expect(batches).toEqual([]);
+	});
+
+	it("ignores Claude Code's records, and Claude Code's mapping ignores Codex's", () => {
+		const codex = logs(completed("2026-12-04T02:47:04.297Z"));
+		expect(mapClaudeCodeLogs(codex, NOW)).toEqual([]);
+		expect(
+			mapCodexLogs(
+				[
+					{
+						resource: claude,
+						records: [apiRequest("2026-12-04T02:00:00Z", "r1")],
+					},
+				],
+				NOW,
+			),
+		).toEqual([]);
 	});
 });

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { type AgentType, agentTypeSchema } from "./agent";
 import { FUTURE_SKEW_MS, localDateSchema, MIN_TIMESTAMP } from "./common";
 import { normalizeRepositoryUrl } from "./github/repo";
 import {
@@ -17,6 +16,15 @@ import {
  * other attribute — prompts, responses, tool input and output, cost, host
  * identifiers — is dropped here, before anything reaches storage.
  */
+
+/**
+ * The agents whose sessions are captured (docs/data-model.md: an agent is a
+ * kind, not a record). Separate from V1's registered-agent `agentTypes`, which
+ * stay Claude Code only.
+ */
+export const agentSessionAgents = ["claude_code", "codex"] as const;
+export const agentSessionAgentSchema = z.enum(agentSessionAgents);
+export type AgentSessionAgent = z.infer<typeof agentSessionAgentSchema>;
 
 /** Tokens used by one model within a session, in disjoint buckets. */
 export const agentSessionModelUsageSchema = z.object({
@@ -59,8 +67,9 @@ export const agentSessionRefsSchema = z.array(sessionReferenceSchema).max(20);
  */
 export const agentSessionSchema = z.object({
 	id: z.string(),
-	agent: agentTypeSchema,
-	// The agent's own session id (Claude Code's `session.id`).
+	agent: agentSessionAgentSchema,
+	// The agent's own session id (Claude Code's `session.id`, Codex's
+	// `conversation.id`).
 	externalSessionId: z.string(),
 	// Null for a session without a user (a team bot's).
 	userId: z.string().nullable(),
@@ -94,7 +103,7 @@ export const listAgentSessionsQuerySchema = z
 			.optional(),
 		ingestTokenId: z.string().min(1).optional(),
 		projectId: z.string().min(1).optional(),
-		agent: agentTypeSchema.optional(),
+		agent: agentSessionAgentSchema.optional(),
 		from: localDateSchema.optional(),
 		to: localDateSchema.optional(),
 		limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -213,6 +222,8 @@ export interface AgentProviderAccountFacts {
 	accountUuid?: string;
 	organizationId?: string;
 	plan?: string;
+	/** Codex's `auth_mode` (e.g. ChatGPT sign-in or API key). */
+	authMode?: string;
 }
 
 /**
@@ -255,7 +266,7 @@ export interface AgentTimeSampleInput {
 
 /** What one export request says about one session. */
 export interface AgentSessionBatch {
-	agent: AgentType;
+	agent: AgentSessionAgent;
 	externalSessionId: string;
 	/** Earliest and latest event time seen in this request (epoch ms). */
 	startedAt: Date;
@@ -326,7 +337,7 @@ function repositoryUrl(attributes: OtlpAttributes): string | null {
 	return raw ? normalizeRepositoryUrl(raw) : null;
 }
 
-function providerAccount(
+function claudeCodeProviderAccount(
 	attributes: OtlpAttributes,
 ): AgentProviderAccountFacts | null {
 	const facts: AgentProviderAccountFacts = {};
@@ -348,7 +359,12 @@ class SessionBatches {
 	private readonly batches = new Map<string, AgentSessionBatch>();
 	private recordCount = 0;
 
-	constructor(private readonly agent: AgentType) {}
+	constructor(
+		private readonly agent: AgentSessionAgent,
+		private readonly accountFacts: (
+			attributes: OtlpAttributes,
+		) => AgentProviderAccountFacts | null,
+	) {}
 
 	private get(sessionId: string, at: Date): AgentSessionBatch {
 		let batch = this.batches.get(sessionId);
@@ -383,7 +399,7 @@ class SessionBatches {
 		if (end && (!batch.endedAt || end > batch.endedAt)) batch.endedAt = end;
 		batch.repositoryUrl = repositoryUrl(attributes) ?? batch.repositoryUrl;
 		batch.providerAccount =
-			providerAccount(attributes) ?? batch.providerAccount;
+			this.accountFacts(attributes) ?? batch.providerAccount;
 		return batch;
 	}
 
@@ -432,7 +448,7 @@ export function mapClaudeCodeLogs(
 	resourceLogs: OtlpResourceLogs[],
 	now: Date = new Date(),
 ): AgentSessionBatch[] {
-	const sessions = new SessionBatches("claude_code");
+	const sessions = new SessionBatches("claude_code", claudeCodeProviderAccount);
 	for (const { resource, records } of resourceLogs) {
 		if (!isClaudeCode(resource)) continue;
 		for (const record of records) {
@@ -497,7 +513,7 @@ export function mapClaudeCodeMetrics(
 	resourceMetrics: OtlpResourceMetrics[],
 	now: Date = new Date(),
 ): AgentSessionBatch[] {
-	const sessions = new SessionBatches("claude_code");
+	const sessions = new SessionBatches("claude_code", claudeCodeProviderAccount);
 	for (const { resource, metrics } of resourceMetrics) {
 		if (!isClaudeCode(resource)) continue;
 		for (const metric of metrics) {
@@ -543,6 +559,126 @@ export function mapClaudeCodeMetrics(
 					},
 				);
 			}
+		}
+	}
+	return sessions.result();
+}
+
+const CODEX_EVENT_PREFIX = "codex.";
+
+/**
+ * The request-id prefix of a Codex model call taken from OpenTelemetry. Codex's
+ * export has no per-call id, so such a call is keyed by its event time under
+ * this prefix; it is provisional, and the re-read of Codex's session files —
+ * keyed by the response id — supersedes it (docs/data-model.md, OTel GenAI
+ * mapping). No other source may use the prefix.
+ */
+export const CODEX_OTEL_REQUEST_ID_PREFIX = "otel:";
+
+/** A Codex token count: Codex exports them as decimal strings. */
+function codexTokenCount(
+	attributes: OtlpAttributes,
+	key: string,
+): number | null {
+	const raw = attributes.get(key) ?? 0;
+	const value =
+		typeof raw === "string" && /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
+	return typeof value === "number" &&
+		Number.isSafeInteger(value) &&
+		value >= 0 &&
+		value <= MAX_TOKENS_PER_CALL
+		? value
+		: null;
+}
+
+/**
+ * A Codex record's time. Codex leaves the record's own timestamp unset (0) and
+ * reports the time in the `event.timestamp` attribute.
+ */
+function codexEventTime(
+	record: OtlpResourceLogs["records"][number],
+): number | null {
+	const stamp = boundedString(record.attributes, "event.timestamp", 64);
+	const ms = stamp
+		? Date.parse(stamp)
+		: otlpNanosToMillis(record.timeUnixNano) || Number.NaN;
+	return Number.isFinite(ms) ? ms : null;
+}
+
+function codexProviderAccount(
+	attributes: OtlpAttributes,
+): AgentProviderAccountFacts | null {
+	const facts: AgentProviderAccountFacts = {};
+	const pick = (field: keyof AgentProviderAccountFacts, key: string) => {
+		const value = boundedString(attributes, key, MAX_FACT_LENGTH);
+		if (value) facts[field] = value;
+	};
+	pick("accountId", "user.account_id");
+	pick("authMode", "auth_mode");
+	return Object.keys(facts).length > 0 ? facts : null;
+}
+
+/**
+ * Maps Codex's log events (Codex exports logs only; its traces and metrics are
+ * not accepted). Every `codex.*` event of a conversation moves its start and
+ * end — `codex.conversation_starts` is the first — and each `codex.sse_event`
+ * of kind `response.completed` becomes one provisional agent event. OpenAI's
+ * input count includes the cached tokens (and, read the same way, the cache
+ * writes), so it is converted to Spantail's disjoint buckets. Codex carries no
+ * repository fact and no agent time; those come from hooks and the re-read.
+ * Everything else — tool arguments and output, prompts, the user's email, MCP
+ * server names — is dropped.
+ */
+export function mapCodexLogs(
+	resourceLogs: OtlpResourceLogs[],
+	now: Date = new Date(),
+): AgentSessionBatch[] {
+	const sessions = new SessionBatches("codex", codexProviderAccount);
+	for (const { records } of resourceLogs) {
+		for (const record of records) {
+			const name = record.attributes.get("event.name");
+			if (typeof name !== "string" || !name.startsWith(CODEX_EVENT_PREFIX)) {
+				continue;
+			}
+			const a = record.attributes;
+			const sessionId = boundedString(a, "conversation.id", MAX_ID_LENGTH);
+			const ms = codexEventTime(record);
+			if (!sessionId || ms === null || !inIngestWindow(ms, now)) continue;
+			const at = new Date(ms);
+			const touch = () => sessions.touch(sessionId, a, at, at);
+
+			if (
+				name !== "codex.sse_event" ||
+				a.get("event.kind") !== "response.completed"
+			) {
+				touch();
+				continue;
+			}
+			const model = boundedString(a, "model", MAX_MODEL_LENGTH);
+			const input = codexTokenCount(a, "input_token_count");
+			const cached = codexTokenCount(a, "cached_token_count");
+			const cacheWrite = codexTokenCount(a, "cache_write_token_count");
+			const output = codexTokenCount(a, "output_token_count");
+			if (
+				!model ||
+				input === null ||
+				cached === null ||
+				cacheWrite === null ||
+				output === null
+			) {
+				continue;
+			}
+			const version = boundedString(a, "app.version", MAX_VERSION_LENGTH);
+			sessions.addEvent(touch(), {
+				requestId: CODEX_OTEL_REQUEST_ID_PREFIX + at.toISOString(),
+				timestamp: at,
+				model,
+				inputTokens: Math.max(0, input - cached - cacheWrite),
+				outputTokens: output,
+				cacheReadTokens: cached,
+				cacheCreationTokens: cacheWrite,
+				attributes: version ? { "app.version": version } : null,
+			});
 		}
 	}
 	return sessions.result();
