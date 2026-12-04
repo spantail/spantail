@@ -1,6 +1,6 @@
 ---
 title: エージェント活動を記録する
-description: エージェントトークンを設定し、AI エージェントが実行したセッションを取り込みます。
+description: マシンを接続し、AI エージェントが実行したセッションを取り込みます。
 ---
 
 Spantail は、AI エージェントがやったこと — コーディングのセッション、ツール呼び出し、
@@ -8,11 +8,6 @@ Spantail は、AI エージェントがやったこと — コーディングの
 セッションが紐づいた作業エントリの詳細パネルの両方に現れます。活動は**セッション**単位で
 取り込まれ、各セッションが所要時間とトークン使用量を持ちます。セッションはエージェント
 ごとにグループ化されます。
-
-:::note
-エージェントの取り込みは、管理者がインスタンスで有効にしておく必要があります。以下の
-エージェント設定が見当たらない場合は、インスタンス管理者に確認してください。
-:::
 
 ## マシンを接続する
 
@@ -58,7 +53,109 @@ Spantail は、AI エージェントがやったこと — コーディングの
 マシンを紛失したり盗まれたりしたときは、すぐに失効させてください。そのマシンから届いた
 セッションは、どのマシンから届いたかとともに記録に残ります。
 
+## Claude Code から記録するもの
+
+Claude Code は活動を OpenTelemetry で送ります。Spantail はそこから**エージェントセッション**
+（Claude Code の 1 セッション。起動したサブエージェントの分も含みます）ごとに次を記録します。
+
+- **トークン**: モデルごと・種類ごと（入力・出力・キャッシュ読み取り・キャッシュ書き込み）。
+- **稼働時間**: Claude Code がツールを実行し、応答を生成していた時間。あなたが入力している
+  時間は数えません。ツールの承認を待っている時間を数えるかは、まだ確かめられていません。
+- **開始と終了**: Spantail が受け取った最初と最後の活動の時刻。Claude Code はセッションの
+  終了を知らせないため、最後の活動の時刻を終了とします。
+- **リポジトリ**: リモート URL をホストとパスだけにしたもの。URL に含まれる認証情報・
+  クエリ・フラグメントは捨てます。
+- **AI プロバイダーアカウント**: Claude Code が報告するアカウント・組織・プロバイダー・
+  プランを、報告どおりに記録します。誰のセッションかをこれで決めることはなく、常にマシンの
+  トークンのユーザーのセッションになります。
+
+`/clear` は Claude Code の新しいセッションを始めるので、エージェントセッションも新しくなります。
+新しいセッションは**未分類**として届き、あなただけに見えます。
+
+**保存しないもの:** プロンプト、応答、ツールの入力と出力、コスト、メールアドレス、マシンの
+ホスト名。Claude Code でこれらを送る設定にしていても、届いた時点で捨てます。
+
+Claude Code は送れなかった活動を残しません。Spantail に届かない間に送られた分は失われます。
+一時的なエラーのあとに Claude Code が送り直したバッチは、一度だけ数えます。
+
+## OpenTelemetry を手で設定する
+
+接続すると、これらの設定は自動で書き込まれます。自分で設定する場合（たとえば接続用の
+クライアントを実行できないマシン）は、Claude Code の**ユーザー設定**
+（`~/.claude/settings.json`）の `env` に追加します。リポジトリの設定に書いても Claude Code は
+無視します。
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/v2/otlp",
+    "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer <ユーザーの取り込み用トークン>",
+    "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
+  }
+}
+```
+
+- トークンは**ユーザーの取り込み用トークン**で、マシンを接続して受け取ります（`curl` で行う
+  方法は API リファレンスの[マシンの接続](/ja/api/connect/)を参照）。この方法では設定ファイルに
+  平文で残るので、そのファイルを共有するものに含めないでください。
+- Spantail が受け取るのは**ログとメトリクス**で、形式は JSON（`http/json`）か protobuf
+  （`http/protobuf`）、gzip 圧縮にも対応します。トレースは受け取らないので、
+  `OTEL_TRACES_EXPORTER` は設定しないでください。
+- `OTEL_METRICS_INCLUDE_REPOSITORY` はリポジトリの URL を付けます。Claude Code は既定では
+  付けません。
+
+### 自分たちの収集側から分けて送る
+
+組織で既に OpenTelemetry Collector を使って Claude Code のテレメトリを集めている場合は、
+各マシンを変えるのではなく、Collector に Spantail を 2 つ目の送り先として加えます。たとえば
+`otlphttp` エクスポーターを使います。
+
+```yaml
+exporters:
+  otlphttp/spantail:
+    endpoint: https://<your-instance>/api/v2/otlp
+    headers:
+      Authorization: Bearer ${env:SPANTAIL_INGEST_TOKEN}
+service:
+  pipelines:
+    logs:
+      exporters: [otlphttp/spantail] # 既存のエクスポーターと並べる
+    metrics:
+      exporters: [otlphttp/spantail]
+```
+
+誰のセッションかを決めるのはトークンで、テレメトリの中身ではありません。1 人の活動はその人の
+トークンで送ってください。複数人が使う Collector では、Spantail への送り先を人ごとに分ける
+必要があります。
+
+## リポジトリごとに送らないようにする
+
+あるリポジトリの Claude Code のセッションを Spantail に送らないようにするには、git で管理
+されないそのリポジトリの `.claude/settings.local.json` でエクスポーターを止めます。
+
+```json
+{
+  "env": {
+    "OTEL_LOGS_EXPORTER": "none",
+    "OTEL_METRICS_EXPORTER": "none",
+    "OTEL_TRACES_EXPORTER": "none"
+  }
+}
+```
+
+これで、そのリポジトリのセッションは何も送りません。ただし、管理設定や Claude Code の起動時の
+環境変数が同じ変数を設定している場合は、そちらが優先され、止まりません。
+
 ## エージェントを登録する
+
+:::note
+登録エージェントとエージェントトークンには、管理者がインスタンスでエージェント機能を有効に
+しておく必要があります。マシンの接続（上記）には要りません。
+:::
 
 **設定 → エージェント**（アカウント内）を開き、エージェントを作成します。各エージェントが
 持つのは**種類**（現在は Claude Code のみ）、名前、任意のトークン有効期限だけです。

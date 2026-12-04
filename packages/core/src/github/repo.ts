@@ -18,6 +18,27 @@ export function normalizeRemoteUrl(url: string): string | null {
 }
 
 /**
+ * A reported repository URL reduced to its host and path
+ * (`https://host/owner/repo`): on top of {@link normalizeRemoteUrl}, the query
+ * and fragment — either of which can carry a credential — and a trailing
+ * slash are dropped and the host is lowercased (docs/security.md §1). Null
+ * when it is not an http(s) repository URL.
+ */
+export function normalizeRepositoryUrl(url: string): string | null {
+	const remote = normalizeRemoteUrl(url);
+	if (!remote) return null;
+	let parsed: URL;
+	try {
+		parsed = new URL(remote);
+	} catch {
+		return null;
+	}
+	const path = parsed.pathname.replace(/\/+$/, "").replace(/\.git$/, "");
+	if (!path) return null;
+	return `${parsed.protocol}//${parsed.host}${path}`;
+}
+
+/**
  * Extracts `owner/repo` (lowercased) from a github.com remote URL. Non-GitHub
  * hosts return null — GHES is out of scope for v1. Full names are lowercased
  * because GitHub treats them case-insensitively and the mapping table stores

@@ -1,0 +1,353 @@
+import { z } from "zod";
+
+import type { AgentType } from "./agent";
+import { FUTURE_SKEW_MS, MIN_TIMESTAMP } from "./common";
+import { normalizeRepositoryUrl } from "./github/repo";
+import {
+	type OtlpAttributes,
+	type OtlpResourceLogs,
+	type OtlpResourceMetrics,
+	otlpNanosToMillis,
+} from "./otlp";
+
+/**
+ * V2 agent sessions (docs/data-model.md, Domain: Agent activity): one run of
+ * an agent, fed by its OTLP export. This module maps an agent's own telemetry
+ * names to Spantail's vocabulary; only the facts below are kept and every
+ * other attribute — prompts, responses, tool input and output, cost, host
+ * identifiers — is dropped here, before anything reaches storage.
+ */
+
+/** Tokens used by one model within a session, in disjoint buckets. */
+export const agentSessionModelUsageSchema = z.object({
+	model: z.string(),
+	inputTokens: z.number().int().min(0),
+	outputTokens: z.number().int().min(0),
+	cacheReadTokens: z.number().int().min(0),
+	cacheCreationTokens: z.number().int().min(0),
+});
+export type AgentSessionModelUsage = z.infer<
+	typeof agentSessionModelUsageSchema
+>;
+
+/**
+ * The AI provider account facts an agent reports, stored as reported. They
+ * never decide the session's user (docs/security.md §1).
+ */
+export interface AgentProviderAccountFacts {
+	provider?: string;
+	accountId?: string;
+	accountUuid?: string;
+	organizationId?: string;
+	plan?: string;
+}
+
+/** One model call (an agent event). */
+export interface AgentSessionEventInput {
+	/** The model call's id; with the session, the idempotency key. */
+	requestId: string;
+	timestamp: Date;
+	model: string;
+	inputTokens: number;
+	outputTokens: number;
+	cacheReadTokens: number;
+	cacheCreationTokens: number;
+	/** Allowlisted metadata only (docs/data-model.md, OTel GenAI mapping). */
+	attributes: { "app.version"?: string } | null;
+}
+
+/**
+ * One agent-time data point: a delta over [start, end]. A re-sent export batch
+ * repeats the point with the same bounds, which is its idempotency key.
+ */
+export interface AgentTimeSampleInput {
+	startTimeUnixNano: string;
+	timeUnixNano: string;
+	durationMs: number;
+}
+
+/** What one export request says about one session. */
+export interface AgentSessionBatch {
+	agent: AgentType;
+	externalSessionId: string;
+	/** Earliest and latest event time seen in this request (epoch ms). */
+	startedAt: Date;
+	endedAt: Date | null;
+	repositoryUrl: string | null;
+	providerAccount: AgentProviderAccountFacts | null;
+	events: AgentSessionEventInput[];
+	agentTime: AgentTimeSampleInput[];
+}
+
+// Field bounds (docs/security.md §1). A record whose kept fields fall outside
+// them is dropped; the request-wide caps below reject the whole request.
+const MAX_ID_LENGTH = 200;
+const MAX_MODEL_LENGTH = 200;
+const MAX_FACT_LENGTH = 200;
+const MAX_VERSION_LENGTH = 100;
+const MAX_REPOSITORY_URL_LENGTH = 2048;
+/** Tokens a single model call can plausibly use, per bucket. */
+const MAX_TOKENS_PER_CALL = 100_000_000;
+/** Agent time a single data point can plausibly cover (one day). */
+const MAX_AGENT_TIME_POINT_MS = 24 * 60 * 60 * 1000;
+/** Sessions one export request may touch. */
+export const MAX_SESSIONS_PER_EXPORT = 100;
+/** Model calls and agent-time points one export request may carry. */
+export const MAX_RECORDS_PER_EXPORT = 5000;
+
+/** The request exceeds a request-wide cap. */
+export class AgentExportTooLargeError extends Error {}
+
+const CLAUDE_CODE_SERVICE = "claude-code";
+const CLAUDE_CODE_EVENT_PREFIX = "claude_code.";
+
+function boundedString(
+	attributes: OtlpAttributes,
+	key: string,
+	max: number,
+): string | null {
+	const value = attributes.get(key);
+	return typeof value === "string" && value.length > 0 && value.length <= max
+		? value
+		: null;
+}
+
+function tokenCount(attributes: OtlpAttributes, key: string): number | null {
+	const value = attributes.get(key) ?? 0;
+	return typeof value === "number" &&
+		Number.isSafeInteger(value) &&
+		value >= 0 &&
+		value <= MAX_TOKENS_PER_CALL
+		? value
+		: null;
+}
+
+function inIngestWindow(ms: number, now: Date): boolean {
+	return (
+		Number.isFinite(ms) &&
+		ms >= Date.parse(MIN_TIMESTAMP) &&
+		ms <= now.getTime() + FUTURE_SKEW_MS
+	);
+}
+
+function repositoryUrl(attributes: OtlpAttributes): string | null {
+	const raw = boundedString(
+		attributes,
+		"vcs.repository.url.full",
+		MAX_REPOSITORY_URL_LENGTH,
+	);
+	return raw ? normalizeRepositoryUrl(raw) : null;
+}
+
+function providerAccount(
+	attributes: OtlpAttributes,
+): AgentProviderAccountFacts | null {
+	const facts: AgentProviderAccountFacts = {};
+	const pick = (field: keyof AgentProviderAccountFacts, key: string) => {
+		const value = boundedString(attributes, key, MAX_FACT_LENGTH);
+		if (value) facts[field] = value;
+	};
+	pick("provider", "anthropic.provider");
+	pick("accountId", "user.account_id");
+	pick("accountUuid", "user.account_uuid");
+	pick("organizationId", "organization.id");
+	// Undocumented by Claude Code; kept when present.
+	pick("plan", "anthropic.plan");
+	return Object.keys(facts).length > 0 ? facts : null;
+}
+
+/** Collects per-session facts across one request. */
+class SessionBatches {
+	private readonly batches = new Map<string, AgentSessionBatch>();
+	private recordCount = 0;
+
+	constructor(private readonly agent: AgentType) {}
+
+	private get(sessionId: string, at: Date): AgentSessionBatch {
+		let batch = this.batches.get(sessionId);
+		if (!batch) {
+			if (this.batches.size >= MAX_SESSIONS_PER_EXPORT) {
+				throw new AgentExportTooLargeError("Too many sessions in one export");
+			}
+			batch = {
+				agent: this.agent,
+				externalSessionId: sessionId,
+				startedAt: at,
+				endedAt: null,
+				repositoryUrl: null,
+				providerAccount: null,
+				events: [],
+				agentTime: [],
+			};
+			this.batches.set(sessionId, batch);
+		}
+		return batch;
+	}
+
+	/** Records the session-level facts every record carries. */
+	touch(
+		sessionId: string,
+		attributes: OtlpAttributes,
+		start: Date,
+		end: Date | null,
+	): AgentSessionBatch {
+		const batch = this.get(sessionId, start);
+		if (start < batch.startedAt) batch.startedAt = start;
+		if (end && (!batch.endedAt || end > batch.endedAt)) batch.endedAt = end;
+		batch.repositoryUrl = repositoryUrl(attributes) ?? batch.repositoryUrl;
+		batch.providerAccount =
+			providerAccount(attributes) ?? batch.providerAccount;
+		return batch;
+	}
+
+	private count(): void {
+		if (++this.recordCount > MAX_RECORDS_PER_EXPORT) {
+			throw new AgentExportTooLargeError("Too many records in one export");
+		}
+	}
+
+	addEvent(batch: AgentSessionBatch, event: AgentSessionEventInput): void {
+		this.count();
+		batch.events.push(event);
+	}
+
+	addAgentTime(batch: AgentSessionBatch, sample: AgentTimeSampleInput): void {
+		this.count();
+		batch.agentTime.push(sample);
+	}
+
+	result(): AgentSessionBatch[] {
+		return [...this.batches.values()];
+	}
+}
+
+const isClaudeCode = (resource: OtlpAttributes) =>
+	resource.get("service.name") === CLAUDE_CODE_SERVICE;
+
+function claudeCodeEventName(
+	record: OtlpResourceLogs["records"][number],
+): string | null {
+	const name =
+		record.eventName ??
+		(record.body?.startsWith(CLAUDE_CODE_EVENT_PREFIX) ? record.body : null);
+	if (name) return name;
+	const short = record.attributes.get("event.name");
+	return typeof short === "string" ? CLAUDE_CODE_EVENT_PREFIX + short : null;
+}
+
+/**
+ * Maps Claude Code's log events. Every `claude_code.*` event of a session
+ * moves its start and end; each `claude_code.api_request` becomes one agent
+ * event (subagent calls share the session's `session.id`, so they roll into
+ * it). Records from other services are ignored.
+ */
+export function mapClaudeCodeLogs(
+	resourceLogs: OtlpResourceLogs[],
+	now: Date = new Date(),
+): AgentSessionBatch[] {
+	const sessions = new SessionBatches("claude_code");
+	for (const { resource, records } of resourceLogs) {
+		if (!isClaudeCode(resource)) continue;
+		for (const record of records) {
+			const name = claudeCodeEventName(record);
+			if (!name?.startsWith(CLAUDE_CODE_EVENT_PREFIX)) continue;
+			const sessionId = boundedString(
+				record.attributes,
+				"session.id",
+				MAX_ID_LENGTH,
+			);
+			const ms = otlpNanosToMillis(record.timeUnixNano);
+			if (!sessionId || !inIngestWindow(ms, now)) continue;
+			const at = new Date(ms);
+
+			if (name !== "claude_code.api_request") {
+				sessions.touch(sessionId, record.attributes, at, at);
+				continue;
+			}
+			const a = record.attributes;
+			const requestId = boundedString(a, "request_id", MAX_ID_LENGTH);
+			const model = boundedString(a, "model", MAX_MODEL_LENGTH);
+			const inputTokens = tokenCount(a, "input_tokens");
+			const outputTokens = tokenCount(a, "output_tokens");
+			const cacheReadTokens = tokenCount(a, "cache_read_tokens");
+			const cacheCreationTokens = tokenCount(a, "cache_creation_tokens");
+			if (
+				!requestId ||
+				!model ||
+				inputTokens === null ||
+				outputTokens === null ||
+				cacheReadTokens === null ||
+				cacheCreationTokens === null
+			) {
+				continue;
+			}
+			const batch = sessions.touch(sessionId, a, at, at);
+			const version = boundedString(a, "app.version", MAX_VERSION_LENGTH);
+			sessions.addEvent(batch, {
+				requestId,
+				timestamp: at,
+				model,
+				inputTokens,
+				outputTokens,
+				cacheReadTokens,
+				cacheCreationTokens,
+				attributes: version ? { "app.version": version } : null,
+			});
+		}
+	}
+	return sessions.result();
+}
+
+/**
+ * Maps Claude Code's metrics: agent time from `claude_code.active_time.total`
+ * with `type=cli` (`type=user` is a person's keyboard time and is not
+ * counted), and the session start from `claude_code.session.count`. Token
+ * metrics are not used: tokens come from `claude_code.api_request`, which
+ * carries an id to deduplicate on.
+ */
+export function mapClaudeCodeMetrics(
+	resourceMetrics: OtlpResourceMetrics[],
+	now: Date = new Date(),
+): AgentSessionBatch[] {
+	const sessions = new SessionBatches("claude_code");
+	for (const { resource, metrics } of resourceMetrics) {
+		if (!isClaudeCode(resource)) continue;
+		for (const metric of metrics) {
+			const isSessionCount = metric.name === "claude_code.session.count";
+			const isActiveTime = metric.name === "claude_code.active_time.total";
+			if (!isSessionCount && !isActiveTime) continue;
+			for (const point of metric.points) {
+				const sessionId = boundedString(
+					point.attributes,
+					"session.id",
+					MAX_ID_LENGTH,
+				);
+				const startMs = otlpNanosToMillis(point.startTimeUnixNano);
+				if (!sessionId || !inIngestWindow(startMs, now)) continue;
+				if (isSessionCount) {
+					sessions.touch(sessionId, point.attributes, new Date(startMs), null);
+					continue;
+				}
+				if (point.attributes.get("type") !== "cli") continue;
+				const durationMs = Math.round(point.value * 1000);
+				if (
+					!Number.isFinite(durationMs) ||
+					durationMs < 0 ||
+					durationMs > MAX_AGENT_TIME_POINT_MS ||
+					!inIngestWindow(otlpNanosToMillis(point.timeUnixNano), now)
+				) {
+					continue;
+				}
+				sessions.addAgentTime(
+					sessions.touch(sessionId, point.attributes, new Date(startMs), null),
+					{
+						startTimeUnixNano: point.startTimeUnixNano,
+						timeUnixNano: point.timeUnixNano,
+						durationMs,
+					},
+				);
+			}
+		}
+	}
+	return sessions.result();
+}

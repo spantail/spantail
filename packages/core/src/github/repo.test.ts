@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import {
 	matchRemoteToMapping,
 	normalizeRemoteUrl,
+	normalizeRepositoryUrl,
 	repoFullNameFromUrl,
 } from "./repo";
 
@@ -56,4 +57,15 @@ it("matches the first mapped remote in array order", () => {
 	expect(
 		matchRemoteToMapping(["https://github.com/no/match"], mapped),
 	).toBeNull();
+});
+
+it("reduces a repository URL to its host and path", () => {
+	expect(
+		normalizeRepositoryUrl("https://user:token@GitHub.com/acme/app.git?t=1#x"),
+	).toBe("https://github.com/acme/app");
+	expect(normalizeRepositoryUrl("git@gitlab.example.com:team/app.git/")).toBe(
+		"https://gitlab.example.com/team/app",
+	);
+	expect(normalizeRepositoryUrl("https://github.com/")).toBeNull();
+	expect(normalizeRepositoryUrl("/home/me/app")).toBeNull();
 });

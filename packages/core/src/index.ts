@@ -1,5 +1,6 @@
 export * from "./agent";
 export * from "./agent-events";
+export * from "./agent-session";
 export * from "./common";
 export * from "./connect";
 export * from "./datetime-format";
@@ -15,6 +16,7 @@ export * from "./github/replies";
 export * from "./github/repo";
 export * from "./instance";
 export * from "./invitation";
+export * from "./otlp";
 export * from "./pat";
 export * from "./project";
 export * from "./realtime";

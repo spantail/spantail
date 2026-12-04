@@ -23,6 +23,7 @@ import { instanceRoutes } from "./routes/instance";
 import { instanceGithubRoutes } from "./routes/instance-github";
 import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
+import { otlpRoutes } from "./routes/otlp";
 import { projectRoutes } from "./routes/projects";
 import { realtimeRoutes } from "./routes/realtime";
 import { reportDiscussionRoutes } from "./routes/report-discussion";
@@ -133,6 +134,7 @@ v2.use(loadAuth);
 v2.route("/connect", connectRoutes);
 v2.route("/connection", connectionRoutes);
 v2.route("/ingest-tokens", ingestTokenRoutes);
+v2.route("/otlp", otlpRoutes);
 app.route("/api/v2", v2);
 
 // Development-only email outbox viewer (404s in production).

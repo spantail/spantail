@@ -9,6 +9,7 @@ export function createDb(d1: D1Database) {
 export type Database = ReturnType<typeof createDb>;
 
 export { authOptions } from "./auth-options";
+export * from "./queries/agent-sessions";
 export * from "./queries/agents";
 export * from "./queries/connect";
 export * from "./queries/discussions";
