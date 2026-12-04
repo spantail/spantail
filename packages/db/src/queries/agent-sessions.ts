@@ -163,6 +163,10 @@ async function resolveAgentSessionDestination(
  * its user assigned is never moved, and a re-sent or backfilled batch does
  * not re-resolve a session, so a mapping change applies to future sessions
  * only. Nothing is recorded for a session whose workspace is archived.
+ *
+ * Session facts from hooks and the re-read (`facts`) merge per field: the
+ * last non-null value received wins, so a repeated call changes nothing and a
+ * stale out-of-order one is corrected by the next call.
  */
 export async function ingestAgentSessionBatch(
 	db: Database,
@@ -171,9 +175,10 @@ export async function ingestAgentSessionBatch(
 		ingestTokenId: string;
 		batch: AgentSessionBatch;
 		explicit?: ExplicitAgentSessionDestination;
+		facts?: { claimedBotName: string | null };
 	},
 ): Promise<string> {
-	const { userId, ingestTokenId, batch, explicit } = input;
+	const { userId, ingestTokenId, batch, explicit, facts } = input;
 	const existing = await db
 		.select({
 			id: agentSessions.id,
@@ -224,6 +229,7 @@ export async function ingestAgentSessionBatch(
 			externalSessionId: batch.externalSessionId,
 			repositoryUrl: batch.repositoryUrl,
 			providerAccount: batch.providerAccount,
+			claimedBotName: facts?.claimedBotName ?? null,
 			startedAt: batch.startedAt,
 			endedAt: batch.endedAt,
 			...destination,
@@ -239,6 +245,7 @@ export async function ingestAgentSessionBatch(
 				endedAt: sql`max(coalesce(${agentSessions.endedAt}, excluded.ended_at), coalesce(excluded.ended_at, ${agentSessions.endedAt}))`,
 				repositoryUrl: sql`coalesce(excluded.repository_url, ${agentSessions.repositoryUrl})`,
 				providerAccount: sql`coalesce(excluded.provider_account, ${agentSessions.providerAccount})`,
+				claimedBotName: sql`coalesce(excluded.claimed_bot_name, ${agentSessions.claimedBotName})`,
 				...(destination && {
 					workspaceId: ifMovable(
 						destination.workspaceId,

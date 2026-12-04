@@ -19,7 +19,13 @@ export type AuthContext =
 	// User ingest token: a machine's write-only credential. Carries only the
 	// token's user id — never an AuthUser, so it cannot act as the user on read
 	// or management routes. Consumed solely by requireIngestAuth.
-	| { via: "ingest"; userId: string; tokenId: string };
+	| {
+			via: "ingest";
+			userId: string;
+			tokenId: string;
+			// The user's title preference, applied by agent-session ingest.
+			recordAgentSessionTitles: boolean;
+	  };
 
 /** Interactive/PAT auth that carries a user; excludes ingest credentials. */
 export type UserAuthContext = Exclude<

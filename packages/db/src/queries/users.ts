@@ -98,6 +98,7 @@ export async function updateUser(
 			| "canManageTemplates"
 			| "disabled"
 			| "timezone"
+			| "recordAgentSessionTitles"
 			| "image"
 		>
 	>,

@@ -75,14 +75,43 @@ session** — one Claude Code session, with the subagents it started counted in 
   plan — recorded as reported. It never decides whose session it is: that is always the user of
   the machine's token.
 
+OpenTelemetry does not carry everything, so the [Claude Plugin](/guides/tools/claude-plugin/)'s
+hooks add:
+
+- **The title**: the session's name, or the title of its plan — see [Session titles](#session-titles).
+- **The branch** the session worked on.
+- **The end**, when the session closes.
+- **A bot name**, when the session was started by a bot that names itself.
+
 `/clear` starts a new Claude Code session, and so a new agent session.
 
 **Never stored:** prompts, responses, tool input and output, cost, your email address, and the
 machine's host name — even when Claude Code is configured to export them, they are dropped when
 they arrive.
 
-Claude Code does not keep activity it failed to send: what it exports while Spantail is
-unreachable is lost. A batch Claude Code re-sends after a temporary error is counted once.
+### Session titles
+
+A session's title is recorded **by default**: one line of up to 200 characters, taken as it is
+from the name the session was given or its plan's title — Spantail infers nothing. A longer or
+multi-line text is not recorded at all, rather than cut. The title is visible wherever the
+session is: while a session is unclassified, only you see it.
+
+To stop recording titles, turn off **Record agent session titles** in **Settings → Preferences**.
+Sessions from then on are recorded without a title; titles already recorded are kept.
+
+### When Spantail was unreachable
+
+Claude Code does not keep activity it failed to send: what it exports over OpenTelemetry while
+Spantail is unreachable — during an outage, an upgrade, or with no network — is lost to that
+path. The plugin therefore **re-reads** each session's local transcript and sends what it finds,
+so the session is completed later:
+
+- Tokens, start and end, the branch, and the title are filled in. A model call that arrived both
+  ways is counted once, so nothing is duplicated.
+- **Agent time is not recovered.** The transcript does not record it, so a session whose metrics
+  were lost keeps only the agent time that did arrive, or none.
+
+A batch Claude Code re-sends after a temporary error is also counted once.
 
 ## Where sessions go
 
@@ -208,8 +237,10 @@ repository's `.claude/settings.local.json`, which git does not track:
 }
 ```
 
-Sessions in that repository then send nothing. This does not work where managed settings or
-environment variables set when Claude Code starts set the same variables — they take precedence.
+Sessions in that repository then send nothing: the plugin's hooks and its transcript re-read
+check the same setting and send nothing for that repository either. This does not work where
+managed settings or environment variables set when Claude Code starts set the same variables —
+they take precedence.
 
 ## Register an agent
 

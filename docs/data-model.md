@@ -130,7 +130,7 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| `user` | Instance | A person's account. Instance flags: `isAdmin`, `canManageTemplates`, `disabled`. Optional `timezone` (IANA, null → UTC) — the per-user lens for local dates and clock display. | Root of most ownership edges |
+| `user` | Instance | A person's account. Instance flags: `isAdmin`, `canManageTemplates`, `disabled`. Optional `timezone` (IANA, null → UTC) — the per-user lens for local dates and clock display. `recordAgentSessionTitles` (default on) — whether ingest records the user's agent session titles. | Root of most ownership edges |
 | `session` | User | Better Auth login session. | belongs to `user` (cascade) |
 | `account` | User | OAuth provider link (google, github) or password credential. | belongs to `user` (cascade) |
 | `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
@@ -249,12 +249,17 @@ The sources within those paths:
 - **Hooks (supplement).** Facts OTel lacks: the bot name, an explicit workspace, the title, the
   branch, and the end. For Codex, a session-start hook also reports the repository URL and
   branch, and turn-boundary hooks report the turn durations its agent time is derived from.
+  Hooks and the re-read send to one agent-neutral endpoint, `POST /api/v2/ingest/agent-sessions`,
+  with a user ingest token; its schema is strict and has no free-form content field. Until bots
+  exist, a claimed bot name is kept as reported on the session (`claimedBotName`).
 - **Re-read (backfill).** Re-reading the agent's local session record — Claude Code's
   transcript, Codex's session files — fills in what did not arrive, as in V1. Neither agent
   keeps a failed export on disk or sends it later (Claude Code only retries a batch a few times
   within the process, on HTTP 429/502/503/504), so whatever is exported while Spantail is
   unreachable is lost to OTel, and the re-read is the **required** backfill, not an optional
-  one. It also supplies Codex's repository facts and turn durations.
+  one. It also supplies Codex's repository facts and turn durations. Claude Code's transcript
+  carries no agent time, so its re-read restores tokens, start and end, branch, and title, but
+  not agent time: a session whose metrics were lost keeps the agent time that did arrive.
 - **GitHub App webhook.** A pull-request review by a bot account is recorded as that bot's
   agent session: which bot reviewed which PR, and when. No quantities can be obtained, so tokens
   and agent time are unknown.
@@ -380,7 +385,11 @@ Sessions **without a user** are never unclassified — there is nobody to show t
 - **No money and no quota usage.** `costUsd` is removed; Spantail core carries no currency (see
   [`open-core.md`](./open-core.md)). Usage as a percentage of a plan's quota is not recorded
   either — token totals per AI provider account are shown instead.
-- **Title**: one line, up to 200 characters, **recorded by default**; the user can turn it off.
+- **Title**: one line, up to 200 characters, **recorded by default**; the user can turn it off
+  with an account preference (`user.recordAgentSessionTitles`), which ingest enforces: while it
+  is off, a reported title is dropped on arrival. Turning it off stops recording new titles and
+  keeps stored ones. A reported title that has a line break or is longer than 200 characters is
+  dropped, never cut, so no part of a multi-line summary is stored.
   It comes from the session name the agent gave itself or the plan title — extracted
   mechanically, with no extra inference. Its visibility is the session's: an unclassified
   session's title is visible only to its user.
@@ -439,6 +448,11 @@ agent time is their sum. A session's tokens and agent time are recomputed from t
 on every export, so a re-sent batch never double-counts; its start only moves earlier and its
 end only later. Codex's export has no per-call id, so for Codex the re-read of its session files is
 **authoritative**: when it arrives, it replaces that session's OTel-derived usage.
+**Hook facts** — from hooks or the re-read, repeated or out of order — merge into the session
+per field: the start only moves earlier and the end only later, and the other facts (title,
+branch, claimed bot name, repository URL) take the last value received; a call that omits a
+fact leaves it unchanged. A stale out-of-order call is corrected by the next hook or re-read,
+which reports the latest state.
 
 **AI provider account facts.** Ingest stores the account facts an agent reports as they arrive —
 for Claude Code the account, organization, and provider attributes (and an undocumented plan
@@ -679,9 +693,8 @@ To be decided when implementing:
   documented as a known Codex limitation, see [Quantities](#quantities-title-and-references)),
   and whether Codex's input token count also includes cache-write tokens.
 
-- The idempotency key of the sources not settled under [OTel GenAI mapping](#otel-genai-mapping)
-  — hook facts and webhook redelivery — so that retries and backfills never duplicate sessions or
-  double-count agent time.
+- The idempotency key of webhook redelivery (hook facts are settled under
+  [OTel GenAI mapping](#otel-genai-mapping)), so that retries never duplicate sessions.
 - Who may edit the repository mapping. Today instance admins and workspace admins edit it and
   members read it (see [`permissions.md`](./permissions.md)).
 - Workspace ingest token details: issued per workspace or per bot, and how a session that claims

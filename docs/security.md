@@ -130,7 +130,8 @@ secret-bearing along that entire path:
 [`data-model.md`](./data-model.md#quantities-title-and-references)). Without one, a session on
 a timeline or in a report is just quantities and a branch name. The trade-off: a title can
 contain confidential details or personal data, and it can reach a shared report or a public
-share link without the user noticing. The user can turn titles off, and a title is visible
+share link without the user noticing. The user can turn titles off (an account preference that ingest enforces, so a title
+reported while it is off is dropped on arrival), and a title is visible
 only to whoever can see its session. The rest of the line holds: conversation text, tool input
 and output, multi-line summaries, and source code are never ingested.
 

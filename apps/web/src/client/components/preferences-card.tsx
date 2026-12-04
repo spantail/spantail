@@ -18,6 +18,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -208,6 +209,41 @@ function TimezonePreference() {
 	);
 }
 
+/**
+ * Whether ingest records agent session titles. Server-side state, because the
+ * server drops the title on ingest when it is off.
+ */
+function AgentSessionTitlesPreference() {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
+	const mutation = useMutation({
+		mutationFn: (recordAgentSessionTitles: boolean) =>
+			api.updateAccountPreferences({ recordAgentSessionTitles }),
+		onSuccess: (updated) => queryClient.setQueryData<Me>(["me"], updated),
+		onError: () => toast.error(t("errors.generic")),
+	});
+
+	return (
+		<div className="flex max-w-md flex-col gap-2">
+			<div className="flex items-center gap-2">
+				<Switch
+					id="record-agent-session-titles"
+					checked={me.data?.user.recordAgentSessionTitles ?? true}
+					disabled={!me.data || mutation.isPending}
+					onCheckedChange={(checked) => mutation.mutate(checked)}
+				/>
+				<Label htmlFor="record-agent-session-titles">
+					{t("settings.preferences.agentSessionTitles")}
+				</Label>
+			</div>
+			<p className="text-muted-foreground text-xs">
+				{t("settings.preferences.agentSessionTitlesHint")}
+			</p>
+		</div>
+	);
+}
+
 // Language names are shown in their own script regardless of the active locale,
 // so they are constants rather than translated strings.
 const LANGUAGES = [
@@ -253,8 +289,8 @@ function SwatchBars({
 	);
 }
 
-// One panel for everything user-scoped — profile picture, language, timezone
-// and theme — per the design mockup. The section header carries the title, so
+// One panel for everything user-scoped — profile picture, language, timezone,
+// agent session titles and theme — per the design mockup. The section header carries the title, so
 // the card has no header of its own.
 export function PreferencesCard() {
 	const { t, i18n } = useTranslation();
@@ -289,6 +325,7 @@ export function PreferencesCard() {
 					</Select>
 				</div>
 				<TimezonePreference />
+				<AgentSessionTitlesPreference />
 				<div className="flex max-w-md flex-col gap-2">
 					<Label>{t("settings.preferences.theme")}</Label>
 					<div className="grid grid-cols-3 gap-3">

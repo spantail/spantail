@@ -850,7 +850,9 @@
 			"themeLight": "Light",
 			"themeDark": "Dark",
 			"timezone": "Timezone",
-			"timezoneHint": "IANA name (e.g. Asia/Tokyo). Your dates and times show in it across the app. Leave empty to use UTC."
+			"timezoneHint": "IANA name (e.g. Asia/Tokyo). Your dates and times show in it across the app. Leave empty to use UTC.",
+			"agentSessionTitles": "Record agent session titles",
+			"agentSessionTitlesHint": "Keep a one-line title (up to 200 characters) on your agent sessions. Turning this off stops recording new titles; titles already recorded are kept."
 		},
 		"users": {
 			"title": "Users",

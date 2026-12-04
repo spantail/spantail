@@ -12,6 +12,7 @@ import { requestContext } from "./middleware/context";
 import { agentEntryRoutes } from "./routes/agent-entries";
 import { agentEventRoutes } from "./routes/agent-events";
 import { agentSessionRoutes } from "./routes/agent-sessions";
+import { agentSessionIngestRoutes } from "./routes/agent-session-ingest";
 import { agentRoutes } from "./routes/agents";
 import { avatarRoutes } from "./routes/avatars";
 import { connectRoutes } from "./routes/connect";
@@ -139,10 +140,12 @@ v2.use("/connect/*", requireAgentIngestEnabled);
 v2.use("/connection/*", requireAgentIngestEnabled);
 v2.use("/otlp/*", requireAgentIngestEnabled);
 v2.route("/agent-sessions", agentSessionRoutes);
+v2.use("/ingest/*", requireAgentIngestEnabled);
 v2.route("/connect", connectRoutes);
 v2.route("/connection", connectionRoutes);
 v2.route("/ingest-tokens", ingestTokenRoutes);
 v2.route("/otlp", otlpRoutes);
+v2.route("/ingest/agent-sessions", agentSessionIngestRoutes);
 app.route("/api/v2", v2);
 
 // Development-only email outbox viewer (404s in production).

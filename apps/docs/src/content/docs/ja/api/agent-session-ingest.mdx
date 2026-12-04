@@ -1,0 +1,100 @@
+---
+title: エージェントセッションの取り込み
+description: OpenTelemetry では届かないセッションの事実を送り、エージェントの手元のセッション記録から読み直したモデル呼び出しで埋め戻します。
+---
+
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+エージェントは活動を OpenTelemetry（`/api/v2/otlp`）で送ります。この API は残りを同じ
+**エージェントセッション**に送ります。
+
+- **フック**が、OpenTelemetry に無い事実を送ります。タイトル、名乗ったボット名、明示した
+  ワークスペースとプロジェクト、ブランチ、リポジトリ、終了。
+- エージェントの手元のセッション記録（Claude Code のトランスクリプト）の**読み直し**が、そこに
+  あるモデル呼び出しを送ります。Spantail に届かない間にエクスポートが失われたセッションも、
+  これで補われます。
+
+認証は**ユーザーの取り込み用トークン**
+（[`Authorization: Bearer spantail_uit_…`](/ja/api/authentication/#ユーザーの取り込み用トークン)）です。
+本文で何を名乗っても、セッションは常にトークンのユーザーのものになります。
+
+## セッションの事実とモデル呼び出しを送る
+
+`POST /api/v2/ingest/agent-sessions` <Badge text="user ingest token" variant="note" />
+
+`agent` と `sessionId` 以外はすべて任意です。フックや読み直しが知っているものを送ります。
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `agent` | `"claude_code"` | エージェント。 |
+| `sessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`）。トークンのユーザーとエージェントと合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
+| `startedAt` | ISO 8601、任意 | セッションの開始時刻。 |
+| `endedAt` | ISO 8601、任意 | セッションの終了時刻。 |
+| `title` | string、任意 | セッションのタイトル。前後の空白を除いて 1 行・200 文字以内で、ユーザーがタイトルを記録する設定のときだけ記録します。それ以外は途中で切らずに捨てます。 |
+| `botName` | string（1〜100）、任意 | セッションを起動したボットの名前。セッションのユーザーをこれで決めることはありません。 |
+| `workspaceId` | string、任意 | 明示した記録先のワークスペース（リポジトリのリンクファイルや起動時の設定）。リポジトリの対応表より優先します。ユーザーが置けない記録先（メンバーでない、アーカイブ済み、ワークスペース外のプロジェクト）なら、セッションは未分類になります。 |
+| `projectId` | string、任意 | 明示した記録先のプロジェクト。`workspaceId` が必要です。 |
+| `branch` | string（1〜200）、任意 | 現在のブランチ。 |
+| `repositoryUrl` | string（2048 以内）、任意 | リポジトリのリモート URL。ホストとパスだけにして保存し、認証情報・クエリ・フラグメントは捨てます。 |
+| `events` | 配列（5000 件以内）、任意 | セッション記録から読み直したモデル呼び出し（下記）。 |
+
+`events` の各要素:
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `requestId` | string（1〜200） | モデル呼び出しのリクエスト ID。Claude Code のトランスクリプトの `requestId` で、OpenTelemetry のエクスポートの `request_id` と同じ値です。 |
+| `timestamp` | ISO 8601 | 呼び出しの時刻。 |
+| `model` | string（1〜200） | モデル。 |
+| `inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheCreationTokens` | 0 以上の整数 | 種類ごとのトークン数（重なりの無い区分）。 |
+| `appVersion` | string（1〜100）、任意 | エージェントのバージョン。 |
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
+  -H "Authorization: Bearer spantail_uit_…" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent": "claude_code",
+    "sessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
+    "branch": "feature/login",
+    "events": [{
+      "requestId": "req_011Chfv3tx5cyc3ykCRVNLav",
+      "timestamp": "2026-12-04T02:42:37.323Z",
+      "model": "claude-opus-5-5",
+      "inputTokens": 2, "outputTokens": 77,
+      "cacheReadTokens": 12325, "cacheCreationTokens": 26020
+    }]
+  }'
+```
+</TabItem>
+<TabItem label="Response (204)">
+本文なし。
+</TabItem>
+</Tabs>
+
+**冪等です。** 同じ事実や呼び出しを、どの順で何度送っても構いません。
+
+- モデル呼び出しは、OpenTelemetry と読み直しのどちらで届いても（両方でも）、セッションと
+  `requestId` ごとに一度だけ数えます。
+- 開始は早くなる方にだけ、終了は遅くなる方にだけ動きます。そのほかの事実は最後に受け取った値に
+  なり、送らなかったフィールドは保存済みの値のままです。
+
+セッションの開始は、リクエストが示す最も早い時刻（`startedAt`、`endedAt`、各呼び出しの
+`timestamp`）、終了は `endedAt` と各呼び出しのうち最も遅い時刻です。時刻は 2020 年以降、
+かつ現在から 10 分先まででなければなりません。
+
+<Aside type="caution">
+本文は**厳格**です。知らないフィールドは `400` で拒否するので、会話の本文、ツールの入力と出力、
+要約、ソースコードは送れません。稼働時間はここでは受け取りません。エージェントの OpenTelemetry
+のエクスポートからだけ取ります。
+</Aside>
+
+| 応答 | 意味 |
+| --- | --- |
+| `204` | 記録しました。 |
+| `400 bad_request` | 本文がスキーマに合わない、または時刻が範囲外です。 |
+| `401 unauthorized` | 有効なユーザーの取り込み用トークンではありません。 |
+| `403 forbidden` | このデプロイでエージェントの記録が止められています。 |
+| `413` | 本文が 8 MB を超えています。 |
+| `429 rate_limited` | このトークンのリクエストが多すぎます。 |

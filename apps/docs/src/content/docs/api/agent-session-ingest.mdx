@@ -1,0 +1,99 @@
+---
+title: Agent session ingest
+description: Send the session facts OpenTelemetry does not carry, and backfill model calls re-read from an agent's local session record.
+---
+
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Agents send their activity over OpenTelemetry (`/api/v2/otlp`). This endpoint carries the rest,
+into the same **agent session**:
+
+- **Hooks** report the facts OpenTelemetry lacks: the title, a claimed bot name, an explicit
+  workspace and project, the branch, the repository, and the end.
+- The **re-read** of the agent's local session record (Claude Code's transcript) sends the model
+  calls in it, so a session whose export was lost while Spantail was unreachable is completed.
+
+It is authenticated by a **user ingest token**
+([`Authorization: Bearer spantail_uit_…`](/api/authentication/#user-ingest-tokens)). The session
+is always the token's user's, whatever the body claims.
+
+## Send session facts and model calls
+
+`POST /api/v2/ingest/agent-sessions` <Badge text="user ingest token" variant="note" />
+
+Every field except `agent` and `sessionId` is optional; send what the hook or the re-read knows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `agent` | `"claude_code"` | The agent. |
+| `sessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`). With the token's user and the agent, it identifies the session the OpenTelemetry export also feeds. |
+| `startedAt` | ISO 8601, optional | When the session started. |
+| `endedAt` | ISO 8601, optional | When the session ended. |
+| `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |
+| `botName` | string (1–100), optional | The name of the bot that started the session. It never decides the session's user. |
+| `workspaceId` | string, optional | The explicit destination's workspace (a repository link file or a launch-time setting). It wins over the repository mapping; one the user cannot be placed in (not a member, archived, or a project outside it) leaves the session unclassified. |
+| `projectId` | string, optional | The explicit destination's project; requires `workspaceId`. |
+| `branch` | string (1–200), optional | The current head branch. |
+| `repositoryUrl` | string (≤ 2048), optional | The repository remote URL. It is stored reduced to host and path; credentials, query, and fragment are dropped. |
+| `events` | array (≤ 5000), optional | Model calls re-read from the session record, below. |
+
+Each item in `events`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `requestId` | string (1–200) | The model call's request id — Claude Code's transcript `requestId`, the same value as `request_id` in its OpenTelemetry export. |
+| `timestamp` | ISO 8601 | When the call was made. |
+| `model` | string (1–200) | The model. |
+| `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheCreationTokens` | integer ≥ 0 | Tokens per kind, in disjoint buckets. |
+| `appVersion` | string (1–100), optional | The agent's version. |
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
+  -H "Authorization: Bearer spantail_uit_…" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent": "claude_code",
+    "sessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
+    "branch": "feature/login",
+    "events": [{
+      "requestId": "req_011Chfv3tx5cyc3ykCRVNLav",
+      "timestamp": "2026-12-04T02:42:37.323Z",
+      "model": "claude-opus-5-5",
+      "inputTokens": 2, "outputTokens": 77,
+      "cacheReadTokens": 12325, "cacheCreationTokens": 26020
+    }]
+  }'
+```
+</TabItem>
+<TabItem label="Response (204)">
+No body.
+</TabItem>
+</Tabs>
+
+**Idempotent.** Send the same facts or calls again, in any order:
+
+- A model call is counted once per session and `requestId`, whether it arrived over
+  OpenTelemetry, the re-read, or both.
+- The start only moves earlier and the end only later. The other facts take the last value
+  received; a field left out leaves the stored value unchanged.
+
+The session's start is the earliest time the request reports (`startedAt`, `endedAt`, or a
+call's `timestamp`) and its end the latest of `endedAt` and the calls. All times must be no
+earlier than 2020 and no later than 10 minutes from now.
+
+<Aside type="caution">
+The body is **strict**: an unknown field is rejected with `400`, so conversation text, tool
+input and output, summaries, and source code cannot be sent. Agent time is not accepted here;
+it comes from the agent's OpenTelemetry export only.
+</Aside>
+
+| Response | Meaning |
+| --- | --- |
+| `204` | Recorded. |
+| `400 bad_request` | The body does not match the schema, or a time is out of range. |
+| `401 unauthorized` | Not a valid user ingest token. |
+| `403 forbidden` | Agent capture is turned off on this deployment. |
+| `413` | The body is larger than 8 MB. |
+| `429 rate_limited` | Too many requests for this token. |
