@@ -1,6 +1,5 @@
 import {
 	type AgentSession,
-	agentSessionSummaryQuerySchema,
 	type ListAgentSessionsQuery,
 	listAgentSessionsQuerySchema,
 	resolveUserTimezone,
@@ -105,7 +104,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		return c.json(rows.map(serializeAgentSession));
 	})
 	.get("/summary", async (c) => {
-		const query = validate(agentSessionSummaryQuerySchema, c.req.query());
+		const query = validate(listAgentSessionsQuerySchema, c.req.query());
 		const filter = await resolveFilter(c, query);
 		return c.json(await getAgentSessionSummary(c.var.db, filter));
 	})

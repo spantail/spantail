@@ -123,7 +123,6 @@ export type ListAgentSessionsQueryData = Omit<
 > & { unclassified?: boolean; limit?: number; offset?: number };
 
 /** The summary takes the list's filters, without paging. */
-export const agentSessionSummaryQuerySchema = listAgentSessionsQuerySchema;
 export type AgentSessionSummaryQueryData = Omit<
 	ListAgentSessionsQueryData,
 	"limit" | "offset"
