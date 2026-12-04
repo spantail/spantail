@@ -4,16 +4,20 @@ import {
 	hashToken,
 	isAatFormat,
 	isPatFormat,
+	isUserIngestTokenFormat,
 	PAT_PREFIX,
 	type TokenScope,
+	UIT_PREFIX,
 } from "@spantail/core";
 import {
 	findAgentTokenByHash,
 	findApiTokenByHash,
+	findUserIngestTokenByHash,
 	getAgentById,
 	getUserById,
 	touchAgentToken,
 	touchApiToken,
+	touchUserIngestToken,
 } from "@spantail/db";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -25,6 +29,7 @@ import type {
 	AgentAuthContext,
 	AppEnv,
 	AuthContext,
+	IngestAuthContext,
 	UserAuthContext,
 } from "../types";
 
@@ -43,7 +48,9 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 			"auth",
 			token.startsWith(AAT_PREFIX)
 				? await resolveAat(c, token)
-				: await resolvePat(c, token),
+				: token.startsWith(UIT_PREFIX)
+					? await resolveUserIngestToken(c, token)
+					: await resolvePat(c, token),
 		);
 		await next();
 		return;
@@ -157,13 +164,44 @@ async function resolveAat(
 }
 
 /**
- * Returns the authenticated user context or throws a structured 401. Agent
- * tokens are rejected here: they may only ingest via requireAgentAuth, never
- * act as a user on session/PAT routes.
+ * Resolves a user ingest token into a write-only context for the token's
+ * user. The user must still be a live, enabled account; a revoked token has
+ * no row and is rejected at once.
+ */
+async function resolveUserIngestToken(
+	c: Context<AppEnv>,
+	token: string,
+): Promise<AuthContext> {
+	if (!isUserIngestTokenFormat(token)) {
+		throw new AppError("unauthorized", "Invalid ingest token");
+	}
+	const row = await findUserIngestTokenByHash(c.var.db, await hashToken(token));
+	if (!row) throw new AppError("unauthorized", "Invalid ingest token");
+	const user = await getUserById(c.var.db, row.userId);
+	if (!user) throw new AppError("unauthorized", "Invalid ingest token");
+	if (user.disabled) {
+		throw new AppError("unauthorized", "This account is disabled");
+	}
+
+	const lastUsed = row.lastUsedAt?.getTime() ?? 0;
+	if (Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
+		c.executionCtx.waitUntil(touchUserIngestToken(c.var.db, row.id));
+	}
+
+	return { via: "ingest", userId: user.id, tokenId: row.id };
+}
+
+/**
+ * Returns the authenticated user context or throws a structured 401. Ingest
+ * credentials are rejected here: they may only ingest (requireAgentAuth,
+ * requireIngestAuth), never act as a user on session/PAT routes.
  */
 export function requireAuth(c: Context<AppEnv>): UserAuthContext {
 	const auth = c.var.auth;
 	if (!auth) throw new AppError("unauthorized", "Authentication required");
+	if (auth.via === "ingest") {
+		throw new AppError("forbidden", "Ingest tokens can only send activity");
+	}
 	if (auth.via === "agent") {
 		throw new AppError(
 			"forbidden",
@@ -196,6 +234,19 @@ export function requireAgentAuth(c: Context<AppEnv>): AgentAuthContext {
 	const auth = c.var.auth;
 	if (auth?.via !== "agent") {
 		throw new AppError("unauthorized", "Agent access token required");
+	}
+	return auth;
+}
+
+/**
+ * Requires a valid user ingest token. A request without one stores nothing:
+ * the activity it carries always belongs to the token's user, never to a
+ * value the client claims.
+ */
+export function requireIngestAuth(c: Context<AppEnv>): IngestAuthContext {
+	const auth = c.var.auth;
+	if (auth?.via !== "ingest") {
+		throw new AppError("unauthorized", "Ingest token required");
 	}
 	return auth;
 }

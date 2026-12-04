@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 
 import type { Database } from "../index";
-import { apiTokens } from "../schema/tokens";
+import { apiTokens, userIngestTokens } from "../schema/tokens";
 
 export type ApiTokenRow = typeof apiTokens.$inferSelect;
 
@@ -63,4 +63,76 @@ export async function touchApiToken(db: Database, id: string): Promise<void> {
 		.update(apiTokens)
 		.set({ lastUsedAt: new Date() })
 		.where(eq(apiTokens.id, id));
+}
+
+export type UserIngestTokenRow = typeof userIngestTokens.$inferSelect;
+
+export async function createUserIngestToken(
+	db: Database,
+	input: { userId: string; machineName: string; tokenHash: string },
+): Promise<UserIngestTokenRow> {
+	const rows = await db
+		.insert(userIngestTokens)
+		.values({ id: crypto.randomUUID(), ...input })
+		.returning();
+	const row = rows[0];
+	if (!row) throw new Error("user ingest token insert returned no row");
+	return row;
+}
+
+export async function listUserIngestTokensForUser(
+	db: Database,
+	userId: string,
+): Promise<UserIngestTokenRow[]> {
+	return db
+		.select()
+		.from(userIngestTokens)
+		.where(eq(userIngestTokens.userId, userId))
+		.orderBy(userIngestTokens.createdAt);
+}
+
+export async function findUserIngestTokenByHash(
+	db: Database,
+	tokenHash: string,
+): Promise<UserIngestTokenRow | undefined> {
+	return db
+		.select()
+		.from(userIngestTokens)
+		.where(eq(userIngestTokens.tokenHash, tokenHash))
+		.get();
+}
+
+export async function deleteUserIngestToken(
+	db: Database,
+	userId: string,
+	id: string,
+): Promise<boolean> {
+	const rows = await db
+		.delete(userIngestTokens)
+		.where(
+			and(eq(userIngestTokens.id, id), eq(userIngestTokens.userId, userId)),
+		)
+		.returning({ id: userIngestTokens.id });
+	return rows.length > 0;
+}
+
+export async function touchUserIngestToken(
+	db: Database,
+	id: string,
+): Promise<void> {
+	await db
+		.update(userIngestTokens)
+		.set({ lastUsedAt: new Date() })
+		.where(eq(userIngestTokens.id, id));
+}
+
+export async function getUserIngestTokenById(
+	db: Database,
+	id: string,
+): Promise<UserIngestTokenRow | undefined> {
+	return db
+		.select()
+		.from(userIngestTokens)
+		.where(eq(userIngestTokens.id, id))
+		.get();
 }
