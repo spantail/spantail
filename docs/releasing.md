@@ -38,6 +38,36 @@ where pull requests for V2 are opened, and released by merging `v2` into `main` 
 [`conventions.md`](./conventions.md#architecture-invariants)) — and migrates V1 agent sessions to
 the V2 model (see [`data-model.md`](./data-model.md#migration-from-v1)).
 
+`main` keeps V1 maintenance only — bug fixes, security fixes and dependency updates — and avoids
+schema changes, whose migration numbers would collide with `v2`'s. Nothing flows from `v2` to `main`
+until the release.
+
+#### Syncing `main` into `v2`
+
+`main` is merged into `v2` periodically, so V1 fixes reach V2 and the release merge stays small.
+The sync is a pull request merged with a **merge commit**, so the history of `main` is kept on `v2`
+and the next sync starts from it. This is the one pull request into `v2` that is not squashed; the
+`protect-v2` ruleset allows both methods for this reason.
+
+1. Open a pull request from `main` into `v2`:
+   ```bash
+   gh pr create --base v2 --head main --title "chore: sync main into v2"
+   ```
+2. If it conflicts, resolve on a branch cut from `v2` and open the pull request from it instead.
+   Sign off the merge commit (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)):
+   ```bash
+   git switch -c sync/main-into-v2 origin/v2
+   git merge --signoff origin/main   # resolve conflicts, then commit
+   git push -u origin sync/main-into-v2
+   gh pr create --base v2 --title "chore: sync main into v2"
+   ```
+   If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top
+   of it with `pnpm db:generate` rather than renumbering files by hand.
+3. Merge with **Create a merge commit**, never squash:
+   ```bash
+   gh pr merge <number> --merge
+   ```
+
 ## Cutting a release
 
 1. Ensure `main` is green (CI passing) and includes everything for this release.
