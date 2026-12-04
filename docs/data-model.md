@@ -242,8 +242,8 @@ The sources within those paths:
   branch, and turn-boundary hooks report the turn durations its agent time is derived from.
 - **Re-read (backfill).** Re-reading the agent's local session record — Claude Code's
   transcript, Codex's session files — fills in what did not arrive, as in V1. Neither agent
-  retries an export that failed (Claude Code re-sends a batch only on HTTP 429/502/503/504,
-  within the same process) nor keeps one on disk, so whatever is exported while Spantail is
+  keeps a failed export on disk or sends it later (Claude Code only retries a batch a few times
+  within the process, on HTTP 429/502/503/504), so whatever is exported while Spantail is
   unreachable is lost to OTel, and the re-read is the **required** backfill, not an optional
   one. It also supplies Codex's repository facts and turn durations.
 - **GitHub App webhook.** A pull-request review by a bot account is recorded as that bot's
@@ -305,14 +305,16 @@ the rules after the list.
    (and optionally a project) — at which point the session becomes that workspace's activity.
 
 Repository facts can arrive after the session does — Codex reports them only through a hook and
-the re-read — so a session stays unclassified until they arrive and its destination is then
-resolved again.
+the re-read — so a session with no explicit destination stays unclassified until they arrive,
+and its destination is then resolved again.
 
 Repositories a user does not want recorded at all can be excluded on the client, and their
 sessions are never sent — **for Claude Code only**: the repository's untracked
 `.claude/settings.local.json` turns its OTel exporters off (unless managed settings or the
-launch environment set them). Codex ignores a repository's OTel settings, so a Codex session
-cannot be excluded per repository; its sessions are sent and resolved like any other.
+launch environment set them), and the hooks and the re-read check the same setting and send
+nothing for that repository either — the exclusion covers every ingest path, not only OTel.
+Codex ignores a repository's OTel settings, so a Codex session cannot be excluded per
+repository; its sessions are sent and resolved like any other.
 
 Sessions **without a user** are never unclassified — there is nobody to show them to:
 

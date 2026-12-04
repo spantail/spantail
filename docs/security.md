@@ -134,9 +134,10 @@ connected machine reaches the server — including ones in private or another or
 repositories. What arrives is the repository URL, the branch name, the working directory, token
 counts, and the title —
 never conversation text or code. Two controls bound this: a repository can be excluded on the
-client, so its sessions are never sent — for Claude Code only; Codex ignores a repository's
-telemetry settings, so its sessions cannot be excluded per repository — and an unclassified
-session is visible only to its user — not even to admins — and appears in no workspace's aggregates or reports until the user
+client, so its sessions are never sent on any path (OTel, hooks, or the re-read) — for Claude
+Code only; Codex ignores a repository's telemetry settings, so its sessions cannot be excluded
+per repository — and an unclassified session is visible only to its user — not even to admins —
+and appears in no workspace's aggregates or reports until the user
 assigns it.
 
 ## 3. Report templates and rendered output are untrusted
