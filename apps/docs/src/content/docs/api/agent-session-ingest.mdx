@@ -33,7 +33,8 @@ Every field except `agent` and `sessionId` is optional; send what the hook or th
 | `botName` | string (1–100), optional | The name of the bot that started the session. It never decides the session's user. |
 | `workspaceId` | string, optional | The explicit destination's workspace (a repository link file or a launch-time setting). It wins over the repository mapping; one the user cannot be placed in (not a member, archived, or a project outside it) leaves the session unclassified. |
 | `projectId` | string, optional | The explicit destination's project; requires `workspaceId`. |
-| `branch` | string (1–200), optional | The current head branch. |
+| `branch` | string (1–200), optional | The current head branch, added to the session's branches. |
+| `refs` | array of string (1–200), ≤ 20, optional | External references, opaque strings such as `github:owner/repo#123`, added to the session's references. |
 | `repositoryUrl` | string (≤ 2048), optional | The repository remote URL. It is stored reduced to host and path; credentials, query, and fragment are dropped. |
 | `events` | array (≤ 5000), optional | Model calls re-read from the session record, below. |
 
@@ -76,8 +77,9 @@ No body.
 
 - A model call is counted once per session and `requestId`, whether it arrived over
   OpenTelemetry, the re-read, or both.
-- The start only moves earlier and the end only later. The other facts take the last value
-  received; a field left out leaves the stored value unchanged.
+- The start only moves earlier and the end only later. The title, bot name, and repository
+  take the last value received. A branch or reference is added to the session's list once, in
+  order of first appearance, up to 20 each. A field left out leaves the stored value unchanged.
 
 The session's start is the earliest time the request reports (`startedAt`, `endedAt`, or a
 call's `timestamp`) and its end the latest of `endedAt` and the calls. All times must be no

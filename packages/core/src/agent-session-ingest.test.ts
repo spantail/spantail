@@ -96,6 +96,7 @@ describe("mapAgentSessionIngest", () => {
 			title: null,
 			claimedBotName: "bot",
 			branch: null,
+			refs: null,
 			explicitDestination: { workspaceId: "w", projectId: null },
 		});
 	});

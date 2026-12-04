@@ -3,6 +3,9 @@ import { z } from "zod";
 import { agentTypeSchema } from "./agent";
 import {
 	type AgentSessionBatch,
+	agentSessionBranchesSchema,
+	agentSessionRefsSchema,
+	MAX_AGENT_SESSION_TITLE_LENGTH,
 	MAX_RECORDS_PER_EXPORT,
 } from "./agent-session";
 import { isTimestampInRange } from "./common";
@@ -16,8 +19,6 @@ import { normalizeRepositoryUrl } from "./github/repo";
  * conversation text, tool input/output, and source code cannot be sent.
  */
 
-/** Longest title kept: one line, up to 200 characters. */
-export const MAX_AGENT_SESSION_TITLE_LENGTH = 200;
 /** Longest title accepted on the wire; a longer one is a malformed request. */
 const MAX_TITLE_INPUT_LENGTH = 2000;
 
@@ -57,8 +58,11 @@ export const agentSessionIngestInputSchema = z
 		// setting). A project must come with its workspace.
 		workspaceId: z.string().min(1).max(100).optional(),
 		projectId: z.string().min(1).max(100).optional(),
-		// The current head branch.
-		branch: z.string().trim().min(1).max(200).optional(),
+		// The current head branch, added to the session's branches.
+		branch: agentSessionBranchesSchema.element.optional(),
+		// External references (opaque strings such as "github:owner/repo#123"),
+		// added to the session's references.
+		refs: agentSessionRefsSchema.optional(),
 		// The repository remote URL, normalized to host and path on the server.
 		repositoryUrl: z.string().min(1).max(2048).optional(),
 		events: z
@@ -90,6 +94,8 @@ export interface AgentSessionFacts {
 	title: string | null;
 	claimedBotName: string | null;
 	branch: string | null;
+	/** Distinct references, in order of first appearance. */
+	refs: string[] | null;
 	/** The explicit destination the client named, for destination resolution. */
 	explicitDestination: { workspaceId: string; projectId: string | null } | null;
 }
@@ -147,6 +153,7 @@ export function mapAgentSessionIngest(
 			title: agentSessionTitle(input.title),
 			claimedBotName: input.botName ?? null,
 			branch: input.branch ?? null,
+			refs: input.refs?.length ? [...new Set(input.refs)] : null,
 			explicitDestination: input.workspaceId
 				? { workspaceId: input.workspaceId, projectId: input.projectId ?? null }
 				: null,

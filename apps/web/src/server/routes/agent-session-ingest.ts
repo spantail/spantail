@@ -33,7 +33,13 @@ export const agentSessionIngestRoutes = new Hono<AppEnv>().post(
 			ingestTokenId: auth.tokenId,
 			batch,
 			explicit: facts.explicitDestination ?? undefined,
-			facts: { claimedBotName: facts.claimedBotName },
+			facts: {
+				// The user's preference decides whether a title is recorded.
+				title: auth.recordAgentSessionTitles ? facts.title : null,
+				claimedBotName: facts.claimedBotName,
+				branch: facts.branch,
+				refs: facts.refs,
+			},
 		});
 		return c.body(null, 204);
 	},

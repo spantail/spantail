@@ -449,9 +449,10 @@ on every export, so a re-sent batch never double-counts; its start only moves ea
 end only later. Codex's export has no per-call id, so for Codex the re-read of its session files is
 **authoritative**: when it arrives, it replaces that session's OTel-derived usage.
 **Hook facts** — from hooks or the re-read, repeated or out of order — merge into the session
-per field: the start only moves earlier and the end only later, and the other facts (title,
-branch, claimed bot name, repository URL) take the last value received; a call that omits a
-fact leaves it unchanged. A stale out-of-order call is corrected by the next hook or re-read,
+per field: the start only moves earlier and the end only later; the title, claimed bot name,
+and repository URL take the last value received; a reported branch or reference is added to the
+session's distinct `branches` or `refs` (in order of first appearance, up to 20 each); a call
+that omits a fact leaves it unchanged. A stale out-of-order call is corrected by the next hook or re-read,
 which reports the latest state.
 
 **AI provider account facts.** Ingest stores the account facts an agent reports as they arrive —

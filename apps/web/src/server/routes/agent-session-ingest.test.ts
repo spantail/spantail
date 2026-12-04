@@ -242,3 +242,71 @@ it("passes an explicit destination from a hook to destination resolution", async
 	});
 	expect(byId("s2")).toMatchObject({ workspaceId: null, projectId: null });
 });
+
+it("records the title, branches, and references, merged per field", async () => {
+	const { token } = await connect("hal");
+	const base = {
+		agent: "claude_code",
+		sessionId: "s1",
+		startedAt: "2026-12-04T01:00:00Z",
+	};
+	const send = async (body: Record<string, unknown>) =>
+		expect((await ingest(token, { ...base, ...body })).status).toBe(204);
+
+	await send({ title: "Fix the login bug", branch: "main", refs: ["a", "b"] });
+	await send({ branch: "feature/x", refs: ["b", "c", "c"] });
+	// Repeated: nothing changes.
+	await send({ branch: "main", refs: ["a"] });
+	// A multi-line or overlong title is dropped and leaves the stored one.
+	await send({ title: "Plan\nStep 1: read the code" });
+	await send({ title: "x".repeat(201) });
+
+	expect((await sessions())[0]).toMatchObject({
+		title: "Fix the login bug",
+		branches: ["main", "feature/x"],
+		refs: ["a", "b", "c"],
+	});
+
+	// A later title replaces it.
+	await send({ title: "Fix the login redirect" });
+	expect((await sessions())[0]?.title).toBe("Fix the login redirect");
+});
+
+it("keeps at most 20 references, in order of first appearance", async () => {
+	const { token } = await connect("ivy");
+	const send = (refs: string[]) =>
+		ingest(token, {
+			agent: "claude_code",
+			sessionId: "s1",
+			startedAt: "2026-12-04T01:00:00Z",
+			refs,
+		});
+	const first = Array.from({ length: 19 }, (_, i) => `r${i}`);
+	expect((await send(first)).status).toBe(204);
+	expect((await send(["r0", "r19", "r20"])).status).toBe(204);
+	expect((await sessions())[0]?.refs).toEqual([...first, "r19"]);
+});
+
+it("records no new title while the user has titles turned off, and keeps stored ones", async () => {
+	const { token, cookie } = await connect("jo");
+	const body = {
+		agent: "claude_code",
+		startedAt: "2026-12-04T01:00:00Z",
+	};
+	await ingest(token, { ...body, sessionId: "s1", title: "Kept" });
+
+	const off = await appFetch("/api/v1/me", {
+		method: "PATCH",
+		headers: { "content-type": "application/json", cookie },
+		body: JSON.stringify({ recordAgentSessionTitles: false }),
+	});
+	expect(off.status).toBe(200);
+
+	await ingest(token, { ...body, sessionId: "s1", title: "Replaced?" });
+	await ingest(token, { ...body, sessionId: "s2", title: "Secret plan" });
+
+	const rows = await sessions();
+	const byId = (id: string) => rows.find((s) => s.externalSessionId === id);
+	expect(byId("s1")?.title).toBe("Kept");
+	expect(byId("s2")?.title).toBeNull();
+});
