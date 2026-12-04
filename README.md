@@ -8,6 +8,14 @@
   <br>
 </p>
 
+> [!IMPORTANT]
+> **Spantail V2 is in development, and V1 is approaching its end of life.**
+> V1 receives bug and security fixes until `v2.0.0` is released, and none after that.
+> If you are adopting Spantail now, please wait for V2: the agent-activity model, the Claude
+> plugin and the API change incompatibly. V2 is an in-place upgrade of this repository —
+> existing instances upgrade and keep their V1 records.
+> Follow progress in the [issues labeled `v2`](https://github.com/spantail/spantail/issues?q=is%3Aissue%20label%3Av2).
+
 > Understand how you and your AI agents actually work.
 
 Spantail is an open-source platform for recording human and AI work with as little overhead as
