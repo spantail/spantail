@@ -1,8 +1,22 @@
 import { todayInTimezone } from "@spantail/core";
+import { SpantailApiError } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -22,7 +36,23 @@ import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { formatInstantDate, formatTimestamp } from "@/lib/format";
 
-/** The user's connected machines (user ingest tokens), each revocable. */
+/**
+ * The user's connected machines (user ingest tokens), each revocable, with the
+ * sessions each one sent. Revoked machines stay listed while they still carry
+ * sessions, so what a lost machine sent can be deleted after revoking it.
+ */
+/**
+ * Whether a session delete was refused because a target session is in an
+ * archived workspace — the API's only 409 for this request.
+ */
+export function isArchivedWorkspaceRefusal(err: unknown): boolean {
+	return (
+		err instanceof SpantailApiError &&
+		err.status === 409 &&
+		err.code === "conflict"
+	);
+}
+
 export function MachinesCard() {
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
@@ -31,12 +61,35 @@ export function MachinesCard() {
 
 	const machines = useQuery({
 		queryKey: ["ingest-tokens"],
-		queryFn: () => api.listIngestTokens(),
+		queryFn: () => api.listIngestTokens({ includeRevoked: true }),
 	});
 	const revoke = useMutation({
 		mutationFn: (id: string) => api.revokeIngestToken(id),
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: ["ingest-tokens"] }),
+	});
+	// The machine whose sessions the open confirmation is about (null: closed).
+	const [pendingDelete, setPendingDelete] = useState<{
+		id: string;
+		machineName: string;
+		sessionCount: number;
+	} | null>(null);
+	const deleteSessions = useMutation({
+		mutationFn: (ingestTokenId: string) =>
+			api.deleteAgentSessions({ ingestTokenId }),
+		onSuccess: ({ count }) => {
+			toast.success(t("settings.machines.deletedToast", { count }));
+			setPendingDelete(null);
+			queryClient.invalidateQueries({ queryKey: ["ingest-tokens"] });
+			queryClient.invalidateQueries({ queryKey: ["agent-sessions"] });
+			queryClient.invalidateQueries({ queryKey: ["agent-session-summary"] });
+		},
+		onError: (err: Error) =>
+			toast.error(
+				isArchivedWorkspaceRefusal(err)
+					? t("settings.machines.deleteSessionsArchived")
+					: err.message,
+			),
 	});
 
 	return (
@@ -59,13 +112,25 @@ export function MachinesCard() {
 								<TableHead>{t("settings.machines.machine")}</TableHead>
 								<TableHead>{t("settings.machines.connected")}</TableHead>
 								<TableHead>{t("settings.machines.lastUsed")}</TableHead>
+								<TableHead className="text-right">
+									{t("settings.machines.sessions")}
+								</TableHead>
 								<TableHead />
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{(machines.data ?? []).map((machine) => (
 								<TableRow key={machine.id}>
-									<TableCell>{machine.machineName}</TableCell>
+									<TableCell>
+										<span className="flex items-center gap-2">
+											{machine.machineName}
+											{machine.revokedAt && (
+												<Badge variant="secondary">
+													{t("settings.machines.revoked")}
+												</Badge>
+											)}
+										</span>
+									</TableCell>
 									<TableCell className="text-muted-foreground">
 										{formatInstantDate(
 											machine.createdAt,
@@ -84,15 +149,30 @@ export function MachinesCard() {
 												)
 											: t("settings.machines.never")}
 									</TableCell>
-									<TableCell className="text-right">
-										<Button
-											variant="ghost"
-											size="sm"
-											disabled={revoke.isPending}
-											onClick={() => revoke.mutate(machine.id)}
-										>
-											{t("settings.machines.revokeAction")}
-										</Button>
+									<TableCell className="text-right tabular-nums">
+										{machine.sessionCount}
+									</TableCell>
+									<TableCell className="text-right whitespace-nowrap">
+										{machine.sessionCount > 0 && (
+											<Button
+												variant="ghost"
+												size="sm"
+												className="text-destructive hover:text-destructive"
+												onClick={() => setPendingDelete(machine)}
+											>
+												{t("settings.machines.deleteSessionsAction")}
+											</Button>
+										)}
+										{!machine.revokedAt && (
+											<Button
+												variant="ghost"
+												size="sm"
+												disabled={revoke.isPending}
+												onClick={() => revoke.mutate(machine.id)}
+											>
+												{t("settings.machines.revokeAction")}
+											</Button>
+										)}
 									</TableCell>
 								</TableRow>
 							))}
@@ -100,6 +180,41 @@ export function MachinesCard() {
 					</Table>
 				)}
 			</CardContent>
+			<AlertDialog
+				open={pendingDelete !== null}
+				onOpenChange={(open) => {
+					if (!open) setPendingDelete(null);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>
+							{t("settings.machines.deleteSessionsTitle", {
+								machine: pendingDelete?.machineName ?? "",
+							})}
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							{t("settings.machines.deleteSessionsDescription", {
+								count: pendingDelete?.sessionCount ?? 0,
+							})}
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>
+							{t("settings.machines.cancel")}
+						</AlertDialogCancel>
+						<AlertDialogAction
+							className={buttonVariants({ variant: "destructive" })}
+							disabled={deleteSessions.isPending}
+							onClick={() => {
+								if (pendingDelete) deleteSessions.mutate(pendingDelete.id);
+							}}
+						>
+							{t("settings.machines.deleteSessionsConfirm")}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</Card>
 	);
 }

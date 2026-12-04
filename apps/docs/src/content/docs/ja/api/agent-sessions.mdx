@@ -1,0 +1,174 @@
+---
+title: エージェントセッション
+description: エージェントセッション（エージェント、タイトル、エージェントの稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
+---
+
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**エージェントセッション**は、エージェント（Claude Code、Codex など）の 1 回の実行です。その中で
+起動したサブエージェントの分も含みます。セッションを書き込むのは取り込みの経路（たとえば接続した
+マシンの [OpenTelemetry の送信](/ja/guides/capturing-agents/)）だけで、ここでは読み出し、
+そのユーザーが自分のセッションを削除します。読み出しには `read` スコープ、削除には `write` スコープ
+（またはサインイン中のセッション）が要ります。
+
+<Aside>
+これらのエンドポイントは `/api/v2` にあります。V1 のエージェント系のエンドポイント
+（[エージェント](/ja/api/agents/)、[エージェントの取り込み](/ja/api/agent-ingest/)）は V1 のモデルを
+読み書きする別のものです。
+</Aside>
+
+## セッションのオブジェクト
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `id` | string | Spantail でのセッションの ID。 |
+| `agent` | string | エージェント。たとえば `claude_code`。 |
+| `externalSessionId` | string | エージェント自身のセッション ID（Claude Code の `session.id`）。 |
+| `userId` | string \| null | セッションのユーザー。ユーザーを持たないセッション（チームのボットのもの）では null。 |
+| `workspaceId` | string \| null | ワークスペース。セッションが**未分類**の間は null。 |
+| `projectId` | string \| null | プロジェクト（あれば）。 |
+| `title` | string \| null | 1 行、200 字まで。不明か、記録していなければ null。 |
+| `repositoryUrl` | string \| null | リポジトリのリモート URL。スキーム、ホスト、パスだけにしたもの（`https://github.com/acme/app`）。資格情報、クエリ、フラグメントは除きます。 |
+| `branches` | string[] \| null | ブランチ名。最初に現れた順。不明なら null。 |
+| `refs` | string[] \| null | プルリクエストや Issue などの、ほかの参照（`github:acme/app#12`）。報告が無ければ null。 |
+| `usage` | object[] \| null | モデルごとのトークン: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`。4 つの種類は重なりません。**null は不明を表します。** |
+| `agentTimeMs` | integer \| null | エージェントの稼働時間（ミリ秒）。エージェントが応答を生成したりツールを実行したりしていた時間です。**null は不明を表します。** |
+| `startedAt` | string | ISO 8601（UTC）。 |
+| `endedAt` | string \| null | ISO 8601（UTC）。最後に届いた活動の時刻か、エージェントが報告した終了の時刻。 |
+
+エージェントが報告していない量は `0` ではなく `null` です。経過時間はフィールドにありません。必要なら
+`endedAt - startedAt` で求めてください。モデル呼び出しごとの生のイベントを読み出すエンドポイントは
+ありません。
+
+## セッションを読める人
+
+- **ワークスペースのセッション**は、プロジェクトに従います。ワークスペースの管理者（とインスタンスの
+  管理者）はワークスペースのすべてのセッションを読めます。メンバーは、所属するプロジェクトの
+  セッションと、自分のセッションを読めます。プロジェクトの無いセッションは、そのユーザーと
+  ワークスペースの管理者に見えます。
+- **未分類のセッション**は、**そのユーザーにだけ**見えます。ワークスペースの管理者にもインスタンスの
+  管理者にも見えません。タイトルも同じです。
+
+読めないセッションには、存在しない場合と同じく `404` を返します。
+
+## セッションを一覧する
+
+`GET /api/v2/agent-sessions`
+
+`workspaceId`、`unclassified=true`、`ingestTokenId` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
+
+| クエリ | 型 | 説明 |
+| --- | --- | --- |
+| `workspaceId` | string | そのワークスペースの、自分が読めるセッション。 |
+| `unclassified` | `true` | 自分の未分類のセッション。`projectId` とは一緒に使えません。 |
+| `ingestTokenId` | string | 自分の接続済みのマシン（[接続済みのマシンの一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースか未分類か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
+| `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
+| `agent` | string、任意 | このエージェントのセッションだけ。たとえば `claude_code`。 |
+| `from`、`to` | `YYYY-MM-DD`、任意 | 自分のタイムゾーンでの日付（両端を含む）。`startedAt` と照らし合わせます。 |
+| `limit` | integer（1〜200）、任意 | 1 ページの件数。既定は 50。 |
+| `offset` | integer、任意 | 読み飛ばす件数。既定は 0。 |
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&from=2026-12-01" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN"
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+[
+  {
+    "id": "0b6f…",
+    "agent": "claude_code",
+    "externalSessionId": "5f1c…",
+    "userId": "u_…",
+    "workspaceId": "ws_…",
+    "projectId": "p_…",
+    "title": "ログイン後のリダイレクトを直す",
+    "repositoryUrl": "https://github.com/acme/app",
+    "branches": ["fix/login"],
+    "refs": ["github:acme/app#12"],
+    "usage": [
+      {
+        "model": "claude-opus-5-5",
+        "inputTokens": 5,
+        "outputTokens": 50,
+        "cacheReadTokens": 100,
+        "cacheCreationTokens": 10
+      }
+    ],
+    "agentTimeMs": 90000,
+    "startedAt": "2026-12-03T10:00:00.000Z",
+    "endedAt": "2026-12-03T10:30:00.000Z"
+  }
+]
+```
+</TabItem>
+</Tabs>
+
+## 合計
+
+`GET /api/v2/agent-sessions/summary`
+
+一覧と同じクエリ（`limit` と `offset` を除く）を受け取り、当てはまるすべてのセッションを合計します。
+不明を 0 として足すことはありません。それぞれの合計は量が分かっているセッションだけを足し、隣の
+`unknown…Count` が除いたセッションの数を示します。量が分かっているセッションが 1 つも無ければ、
+合計は `null` です。
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "sessionCount": 3,
+  "tokens": {
+    "inputTokens": 6,
+    "outputTokens": 60,
+    "cacheReadTokens": 200,
+    "cacheCreationTokens": 20,
+    "totalTokens": 286
+  },
+  "unknownTokensCount": 1,
+  "agentTimeMs": 90000,
+  "unknownAgentTimeCount": 2
+}
+```
+</TabItem>
+</Tabs>
+
+## セッションを取得する
+
+`GET /api/v2/agent-sessions/{id}`
+
+セッションのオブジェクトを 1 つ返します。存在しないか、読めない場合は `404` です。
+
+## セッションを削除する
+
+`POST /api/v2/agent-sessions/delete`
+
+**自分の**セッションを、そのイベントと一緒に削除します。管理者を含め、他の人は削除できません。
+次のどちらかを送ります。
+
+| 本文 | 削除するもの |
+| --- | --- |
+| `{ "ids": ["…"] }`（1〜100） | これらのセッション。全部か無しかで、1 つでも存在しないか自分のものでない ID があれば何も削除せず `404` を返します。 |
+| `{ "ingestTokenId": "…" }` | この接続済みのマシンから届いたすべてのセッション。失効済みでもかまいません。マシンを紛失したり盗まれたりした後に使います。 |
+
+`200` と `{ "count": <削除した数> }` を返します。アーカイブされたワークスペースのセッションは
+読み取り専用なので、1 つでも含まれていれば何も削除せず `409 conflict` を返します。
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl -X POST "https://<your-instance>/api/v2/agent-sessions/delete" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"ingestTokenId":"'"$MACHINE_ID"'"}'
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+{ "count": 12 }
+```
+</TabItem>
+</Tabs>

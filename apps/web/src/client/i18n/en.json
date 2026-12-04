@@ -64,6 +64,7 @@
 		"projectsEmpty": "No active projects yet",
 		"copyProjectId": "Copy project ID",
 		"agents": "Agents",
+		"agentSessions": "Agent sessions",
 		"agentsEmpty": "No agent activity yet",
 		"reports": "Reports",
 		"settings": "Settings",
@@ -159,6 +160,52 @@
 			"deleteCancel": "Cancel",
 			"deletedToast_one": "Deleted {{count}} session",
 			"deletedToast_other": "Deleted {{count}} sessions"
+		}
+	},
+	"agentSessions": {
+		"title": "Agent sessions",
+		"untitled": "Untitled session",
+		"unknown": "Unknown",
+		"empty": "No agent sessions in this range.",
+		"agents": {
+			"claude_code": "Claude Code"
+		},
+		"filter": {
+			"project": "Project",
+			"agent": "Agent",
+			"allProjects": "All projects",
+			"allAgents": "All agents"
+		},
+		"column": {
+			"date": "Date",
+			"title": "Session",
+			"project": "Project",
+			"agentTime": "Agent time",
+			"tokens": "Tokens"
+		},
+		"summary": {
+			"sessions": "Sessions",
+			"agentTime": "Agent time",
+			"tokens": "Tokens",
+			"unknownCount_one": "{{count}} session unknown",
+			"unknownCount_other": "{{count}} sessions unknown"
+		},
+		"detail": {
+			"project": "Project",
+			"unclassified": "Unclassified",
+			"noProject": "No project",
+			"date": "Date",
+			"time": "Time",
+			"elapsed": "Elapsed",
+			"usage": "Usage",
+			"agentTime": "Agent time",
+			"tokens": "Tokens",
+			"input": "Input",
+			"output": "Output",
+			"cacheRead": "Cache read",
+			"cacheWrite": "Cache write",
+			"references": "References",
+			"sessionId": "Session ID"
 		}
 	},
 	"workspace": {
@@ -693,7 +740,18 @@
 			"connected": "Connected",
 			"lastUsed": "Last used",
 			"never": "Never",
-			"revokeAction": "Revoke"
+			"revokeAction": "Revoke",
+			"sessions": "Sessions",
+			"revoked": "Revoked",
+			"deleteSessionsAction": "Delete sessions",
+			"deleteSessionsTitle": "Delete the sessions {{machine}} sent?",
+			"deleteSessionsDescription_one": "This permanently deletes {{count}} agent session this machine sent, in every workspace and unclassified. This cannot be undone.",
+			"deleteSessionsDescription_other": "This permanently deletes {{count}} agent sessions this machine sent, in every workspace and unclassified. This cannot be undone.",
+			"deleteSessionsConfirm": "Delete",
+			"cancel": "Cancel",
+			"deletedToast_one": "Deleted {{count}} session",
+			"deletedToast_other": "Deleted {{count}} sessions",
+			"deleteSessionsArchived": "Some of these sessions are in an archived workspace, so nothing was deleted."
 		},
 		"agents": {
 			"title": "Agents",

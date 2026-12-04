@@ -1,14 +1,23 @@
 import {
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
+	type AgentSessionSummary,
+	type AgentType,
 	repoFullNameFromUrl,
+	shiftDays,
+	zonedDateTimeToUtc,
 } from "@spantail/core";
 import {
 	type AnyColumn,
 	and,
+	desc,
 	eq,
 	getTableColumns,
+	gte,
+	inArray,
 	isNull,
+	lt,
+	type SQL,
 	sql,
 } from "drizzle-orm";
 
@@ -20,6 +29,7 @@ import {
 } from "../schema/agent-sessions";
 import { projects, workspaceMembers, workspaces } from "../schema/domain";
 import { githubRepoMappings } from "../schema/github";
+import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
 // D1 caps bound parameters per statement at 100. Bounding by every column of
 // the table keeps a chunk within the cap whichever fields a row supplies.
@@ -326,4 +336,230 @@ export async function ingestAgentSessionBatch(
 		`);
 	}
 	return session.id;
+}
+
+/**
+ * Which agent sessions a read addresses: one workspace's, filtered by the
+ * caller's access in it, or the caller's own unclassified ones (visible to
+ * nobody else, admins included). See docs/permissions.md.
+ */
+export type AgentSessionReadScope =
+	| { kind: "workspace"; workspaceId: string; access: EntryAccessScope }
+	| { kind: "unclassified"; userId: string }
+	| { kind: "ingestToken"; userId: string; ingestTokenId: string };
+
+export interface AgentSessionFilter {
+	scope: AgentSessionReadScope;
+	projectId?: string;
+	agent?: AgentType;
+	/** Inclusive local dates in `timezone`, matched against `startedAt`. */
+	from?: string;
+	to?: string;
+	timezone: string;
+}
+
+function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
+	// What one of the user's machines sent: only the user's own sessions, in
+	// any workspace or unclassified.
+	if (scope.kind === "ingestToken") {
+		return and(
+			eq(agentSessions.ingestTokenId, scope.ingestTokenId),
+			eq(agentSessions.userId, scope.userId),
+		);
+	}
+	if (scope.kind === "unclassified") {
+		return and(
+			isNull(agentSessions.workspaceId),
+			eq(agentSessions.userId, scope.userId),
+		);
+	}
+	// The access predicate's `self` branch has no workspace of its own, so the
+	// workspace is always pinned too. Like V1 agent activity, a session without
+	// a project is private to its user (and the workspace's admins).
+	return and(
+		eq(agentSessions.workspaceId, scope.workspaceId),
+		entryAccessCondition(
+			{
+				workspaceId: agentSessions.workspaceId,
+				projectId: agentSessions.projectId,
+				self: agentSessions.userId,
+			},
+			scope.access,
+			{ unassignedWorkspaceWide: false },
+		),
+	);
+}
+
+function agentSessionConditions(filter: AgentSessionFilter): SQL[] {
+	const conditions: SQL[] = [];
+	const scope = scopeCondition(filter.scope);
+	if (scope) conditions.push(scope);
+	if (filter.projectId) {
+		conditions.push(eq(agentSessions.projectId, filter.projectId));
+	}
+	if (filter.agent) conditions.push(eq(agentSessions.agent, filter.agent));
+	// A half-open [from 00:00, to+1 00:00) instant range in the viewer's
+	// timezone: a session's calendar day is derived from its start at read time.
+	if (filter.from) {
+		conditions.push(
+			gte(
+				agentSessions.startedAt,
+				new Date(zonedDateTimeToUtc(filter.from, "00:00", filter.timezone)),
+			),
+		);
+	}
+	if (filter.to) {
+		conditions.push(
+			lt(
+				agentSessions.startedAt,
+				new Date(
+					zonedDateTimeToUtc(shiftDays(filter.to, 1), "00:00", filter.timezone),
+				),
+			),
+		);
+	}
+	return conditions;
+}
+
+/** Most recently active first; `id` breaks ties so paging is stable. */
+const lastActivityAt = sql`coalesce(${agentSessions.endedAt}, ${agentSessions.startedAt})`;
+
+export async function listAgentSessions(
+	db: Database,
+	filter: AgentSessionFilter & { limit: number; offset: number },
+): Promise<AgentSessionRow[]> {
+	return db
+		.select()
+		.from(agentSessions)
+		.where(and(...agentSessionConditions(filter)))
+		.orderBy(desc(lastActivityAt), desc(agentSessions.id))
+		.limit(filter.limit)
+		.offset(filter.offset);
+}
+
+/**
+ * Totals over every session matching the filter. Unknown is never added as 0:
+ * a total sums only the sessions whose quantity is known, and is null when
+ * none is.
+ */
+export async function getAgentSessionSummary(
+	db: Database,
+	filter: AgentSessionFilter,
+): Promise<AgentSessionSummary> {
+	const where = and(...agentSessionConditions(filter));
+	const [counts] = await db
+		.select({
+			sessionCount: sql<number>`count(*)`,
+			unknownTokensCount: sql<number>`coalesce(sum(${agentSessions.usage} is null), 0)`,
+			unknownAgentTimeCount: sql<number>`coalesce(sum(${agentSessions.agentTimeMs} is null), 0)`,
+			agentTimeMs: sql<number | null>`sum(${agentSessions.agentTimeMs})`,
+		})
+		.from(agentSessions)
+		.where(where);
+	const sessionCount = Number(counts?.sessionCount ?? 0);
+	const unknownTokensCount = Number(counts?.unknownTokensCount ?? 0);
+	let tokens: AgentSessionSummary["tokens"] = null;
+	if (sessionCount > unknownTokensCount) {
+		const [sums] = await db
+			.select({
+				inputTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.inputTokens')), 0)`,
+				outputTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.outputTokens')), 0)`,
+				cacheReadTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.cacheReadTokens')), 0)`,
+				cacheCreationTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.cacheCreationTokens')), 0)`,
+			})
+			.from(agentSessions)
+			.innerJoin(sql`json_each(${agentSessions.usage}) as u`, sql`true`)
+			.where(where);
+		const inputTokens = Number(sums?.inputTokens ?? 0);
+		const outputTokens = Number(sums?.outputTokens ?? 0);
+		const cacheReadTokens = Number(sums?.cacheReadTokens ?? 0);
+		const cacheCreationTokens = Number(sums?.cacheCreationTokens ?? 0);
+		tokens = {
+			inputTokens,
+			outputTokens,
+			cacheReadTokens,
+			cacheCreationTokens,
+			totalTokens:
+				inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens,
+		};
+	}
+	return {
+		sessionCount,
+		tokens,
+		unknownTokensCount,
+		agentTimeMs:
+			counts?.agentTimeMs == null ? null : Number(counts.agentTimeMs),
+		unknownAgentTimeCount: Number(counts?.unknownAgentTimeCount ?? 0),
+	};
+}
+
+export async function getAgentSessionById(
+	db: Database,
+	id: string,
+): Promise<AgentSessionRow | undefined> {
+	const [row] = await db
+		.select()
+		.from(agentSessions)
+		.where(eq(agentSessions.id, id))
+		.limit(1);
+	return row;
+}
+
+// Ids bound per statement (plus the owner), under D1's 100-parameter cap.
+const SESSION_ID_CHUNK = 90;
+
+/**
+ * The user's own sessions to delete — the given ids, or every session that
+ * arrived through one of their ingest tokens — with each one's workspace, so
+ * the caller can check them before deleting.
+ */
+export async function listOwnAgentSessionsForDelete(
+	db: Database,
+	userId: string,
+	target: { ids: string[] } | { ingestTokenId: string },
+): Promise<Array<{ id: string; workspaceId: string | null }>> {
+	const select = (match: SQL) =>
+		db
+			.select({ id: agentSessions.id, workspaceId: agentSessions.workspaceId })
+			.from(agentSessions)
+			.where(and(eq(agentSessions.userId, userId), match));
+	if (!("ids" in target)) {
+		return select(eq(agentSessions.ingestTokenId, target.ingestTokenId));
+	}
+	// Chunked like the delete, so the ids and the owner stay within D1's cap.
+	const rows: Array<{ id: string; workspaceId: string | null }> = [];
+	for (let i = 0; i < target.ids.length; i += SESSION_ID_CHUNK) {
+		rows.push(
+			...(await select(
+				inArray(agentSessions.id, target.ids.slice(i, i + SESSION_ID_CHUNK)),
+			)),
+		);
+	}
+	return rows;
+}
+
+/**
+ * Deletes the user's own sessions among `ids`; their events and agent-time
+ * samples cascade. Returns how many went away. The owner scope is applied in
+ * SQL too, so a row that changed hands meanwhile is never deleted.
+ */
+export async function deleteOwnAgentSessions(
+	db: Database,
+	userId: string,
+	ids: string[],
+): Promise<number> {
+	let count = 0;
+	for (let i = 0; i < ids.length; i += SESSION_ID_CHUNK) {
+		const rows = await db
+			.delete(agentSessions)
+			.where(
+				and(
+					eq(agentSessions.userId, userId),
+					inArray(agentSessions.id, ids.slice(i, i + SESSION_ID_CHUNK)),
+				),
+			)
+			.returning({ id: agentSessions.id });
+		count += rows.length;
+	}
+	return count;
 }

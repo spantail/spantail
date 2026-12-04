@@ -54,6 +54,7 @@ import { Route as SettingsWorkspaceIntegrationsRouteImport } from './routes/sett
 import { Route as SettingsWorkspaceMembersRouteImport } from './routes/settings/_workspace/members'
 import { Route as SettingsWorkspaceProjectsRouteImport } from './routes/settings/_workspace/projects'
 import { Route as AuthedWWsSlugIndexRouteImport } from './routes/_authed/w.$wsSlug.index'
+import { Route as AuthedWWsSlugSessionsRouteImport } from './routes/_authed/w.$wsSlug.sessions'
 import { Route as AuthedWWsSlugAgentsAgentIdRouteImport } from './routes/_authed/w.$wsSlug.agents.$agentId'
 import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_authed/w.$wsSlug.projects.$projectSlug'
 
@@ -284,6 +285,11 @@ const AuthedWWsSlugIndexRoute = AuthedWWsSlugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedWWsSlugRoute,
 } as any)
+const AuthedWWsSlugSessionsRoute = AuthedWWsSlugSessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => AuthedWWsSlugRoute,
+} as any)
 const AuthedWWsSlugAgentsAgentIdRoute =
   AuthedWWsSlugAgentsAgentIdRouteImport.update({
     id: '/agents/$agentId',
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/settings/projects': typeof SettingsWorkspaceProjectsRoute
   '/messages/$folder/': typeof MessagesFolderIndexRoute
   '/reports/$tab/': typeof ReportsTabIndexRoute
+  '/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
   '/w/$wsSlug/': typeof AuthedWWsSlugIndexRoute
   '/w/$wsSlug/agents/$agentId': typeof AuthedWWsSlugAgentsAgentIdRoute
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/settings/projects': typeof SettingsWorkspaceProjectsRoute
   '/messages/$folder': typeof MessagesFolderIndexRoute
   '/reports/$tab': typeof ReportsTabIndexRoute
+  '/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
   '/w/$wsSlug': typeof AuthedWWsSlugIndexRoute
   '/w/$wsSlug/agents/$agentId': typeof AuthedWWsSlugAgentsAgentIdRoute
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
@@ -431,6 +439,7 @@ export interface FileRoutesById {
   '/settings/_workspace/projects': typeof SettingsWorkspaceProjectsRoute
   '/messages/$folder/': typeof MessagesFolderIndexRoute
   '/reports/$tab/': typeof ReportsTabIndexRoute
+  '/_authed/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
   '/_authed/w/$wsSlug/': typeof AuthedWWsSlugIndexRoute
   '/_authed/w/$wsSlug/agents/$agentId': typeof AuthedWWsSlugAgentsAgentIdRoute
   '/_authed/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
@@ -480,6 +489,7 @@ export interface FileRouteTypes {
     | '/settings/projects'
     | '/messages/$folder/'
     | '/reports/$tab/'
+    | '/w/$wsSlug/sessions'
     | '/w/$wsSlug/'
     | '/w/$wsSlug/agents/$agentId'
     | '/w/$wsSlug/projects/$projectSlug'
@@ -521,6 +531,7 @@ export interface FileRouteTypes {
     | '/settings/projects'
     | '/messages/$folder'
     | '/reports/$tab'
+    | '/w/$wsSlug/sessions'
     | '/w/$wsSlug'
     | '/w/$wsSlug/agents/$agentId'
     | '/w/$wsSlug/projects/$projectSlug'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/settings/_workspace/projects'
     | '/messages/$folder/'
     | '/reports/$tab/'
+    | '/_authed/w/$wsSlug/sessions'
     | '/_authed/w/$wsSlug/'
     | '/_authed/w/$wsSlug/agents/$agentId'
     | '/_authed/w/$wsSlug/projects/$projectSlug'
@@ -905,6 +917,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWsSlugIndexRouteImport
       parentRoute: typeof AuthedWWsSlugRoute
     }
+    '/_authed/w/$wsSlug/sessions': {
+      id: '/_authed/w/$wsSlug/sessions'
+      path: '/sessions'
+      fullPath: '/w/$wsSlug/sessions'
+      preLoaderRoute: typeof AuthedWWsSlugSessionsRouteImport
+      parentRoute: typeof AuthedWWsSlugRoute
+    }
     '/_authed/w/$wsSlug/agents/$agentId': {
       id: '/_authed/w/$wsSlug/agents/$agentId'
       path: '/agents/$agentId'
@@ -923,12 +942,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedWWsSlugRouteChildren {
+  AuthedWWsSlugSessionsRoute: typeof AuthedWWsSlugSessionsRoute
   AuthedWWsSlugIndexRoute: typeof AuthedWWsSlugIndexRoute
   AuthedWWsSlugAgentsAgentIdRoute: typeof AuthedWWsSlugAgentsAgentIdRoute
   AuthedWWsSlugProjectsProjectSlugRoute: typeof AuthedWWsSlugProjectsProjectSlugRoute
 }
 
 const AuthedWWsSlugRouteChildren: AuthedWWsSlugRouteChildren = {
+  AuthedWWsSlugSessionsRoute: AuthedWWsSlugSessionsRoute,
   AuthedWWsSlugIndexRoute: AuthedWWsSlugIndexRoute,
   AuthedWWsSlugAgentsAgentIdRoute: AuthedWWsSlugAgentsAgentIdRoute,
   AuthedWWsSlugProjectsProjectSlugRoute: AuthedWWsSlugProjectsProjectSlugRoute,

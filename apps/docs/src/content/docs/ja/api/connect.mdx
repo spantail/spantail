@@ -93,8 +93,10 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 [Personal Access Token の管理](/ja/api/account/)と同じく、セッション専用です。
 
 - `GET /api/v2/ingest-tokens` — 自分の接続済みのマシン: `id`、`machineName`、`createdAt`、
-  `lastUsedAt`。トークン自体は返しません。インスタンス管理者は `?ownerUserId=<id>` で
-  他のユーザーの一覧を読めます。
+  `lastUsedAt`、`revokedAt`、`sessionCount`（そのマシンが送ったエージェントセッションの数）。
+  トークン自体は返しません。`?includeRevoked=true` を付けると、セッションが残っている失効済みの
+  マシンも並ぶので、紛失したマシンが送ったものを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
+  できます。インスタンス管理者は `?ownerUserId=<id>` で他のユーザーの一覧を読めます。
 - `DELETE /api/v2/ingest-tokens/:id` — 失効させます（`204`）。すぐに使えなくなり、送られたものは
   そのトークンに紐づいたまま残ります。
 

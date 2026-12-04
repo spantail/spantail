@@ -1,0 +1,450 @@
+import { env } from "cloudflare:workers";
+import type { AgentSession, AgentSessionSummary } from "@spantail/core";
+import { createDb, schema } from "@spantail/db";
+import { expect, it } from "vitest";
+
+import {
+	apiGet,
+	apiJson,
+	issueIngestToken,
+	signUpUser,
+} from "../../../test/helpers";
+
+async function userId(cookie: string): Promise<string> {
+	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+		user: { id: string };
+	};
+	return me.user.id;
+}
+
+// The workspace owner (also the instance admin), a project member, and a
+// workspace member outside the project.
+async function setup() {
+	const admin = await signUpUser("Admin", "admin@example.com");
+	const member = await signUpUser("Member", "member@example.com");
+	const carol = await signUpUser("Carol", "carol@example.com");
+	const ws = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/workspaces",
+			{ slug: "acme", name: "Acme" },
+			admin,
+		)
+	).json()) as { id: string };
+	for (const email of ["member@example.com", "carol@example.com"]) {
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/members`,
+			{ email },
+			admin,
+		);
+	}
+	const project = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/projects`,
+			{ slug: "app", name: "App" },
+			admin,
+		)
+	).json()) as { id: string };
+	const ids = {
+		admin: await userId(admin),
+		member: await userId(member),
+		carol: await userId(carol),
+	};
+	await apiJson(
+		"POST",
+		`/api/v1/projects/${project.id}/members`,
+		{ userId: ids.member },
+		admin,
+	);
+	return { admin, member, carol, ws, project, ids };
+}
+
+type SessionInsert = typeof schema.agentSessions.$inferInsert;
+
+async function insertSession(
+	values: Partial<SessionInsert> & Pick<SessionInsert, "id" | "userId">,
+) {
+	await createDb(env.DB)
+		.insert(schema.agentSessions)
+		.values({
+			agent: "claude_code",
+			externalSessionId: values.id,
+			startedAt: new Date("2026-12-03T10:00:00Z"),
+			...values,
+		});
+}
+
+const usage = (input: number, output: number) => [
+	{
+		model: "claude-opus-5-5",
+		inputTokens: input,
+		outputTokens: output,
+		cacheReadTokens: 100,
+		cacheCreationTokens: 10,
+	},
+];
+
+async function list(cookie: string, query: string): Promise<AgentSession[]> {
+	const res = await apiGet(`/api/v2/agent-sessions?${query}`, cookie);
+	expect(res.status).toBe(200);
+	return (await res.json()) as AgentSession[];
+}
+
+async function summary(
+	cookie: string,
+	query: string,
+): Promise<AgentSessionSummary> {
+	const res = await apiGet(`/api/v2/agent-sessions/summary?${query}`, cookie);
+	expect(res.status).toBe(200);
+	return (await res.json()) as AgentSessionSummary;
+}
+
+const ids = (sessions: AgentSession[]) => sessions.map((s) => s.id).sort();
+
+async function seed() {
+	const ctx = await setup();
+	const { ws, project, ids: u } = ctx;
+	// The member's session in the project, with every V2 field known.
+	await insertSession({
+		id: "s-member",
+		userId: u.member,
+		workspaceId: ws.id,
+		projectId: project.id,
+		title: "Fix the login redirect",
+		repositoryUrl: "https://github.com/acme/app",
+		branches: ["fix/login"],
+		refs: ["github:acme/app#12"],
+		usage: usage(5, 50),
+		agentTimeMs: 90_000,
+		startedAt: new Date("2026-12-03T10:00:00Z"),
+		endedAt: new Date("2026-12-03T10:30:00Z"),
+	});
+	// The admin's workspace-level session, quantities unknown.
+	await insertSession({
+		id: "s-admin",
+		userId: u.admin,
+		workspaceId: ws.id,
+		startedAt: new Date("2026-12-01T10:00:00Z"),
+	});
+	// Carol's session in a project she is not a member of.
+	await insertSession({
+		id: "s-carol",
+		userId: u.carol,
+		workspaceId: ws.id,
+		projectId: project.id,
+		usage: usage(1, 10),
+		startedAt: new Date("2026-12-02T10:00:00Z"),
+	});
+	// Unclassified sessions: visible only to their user.
+	await insertSession({
+		id: "u-member",
+		userId: u.member,
+		title: "Private side project",
+	});
+	await insertSession({ id: "u-admin", userId: u.admin });
+	return ctx;
+}
+
+it("lists a workspace's sessions by the caller's access", async () => {
+	const { admin, member, carol, ws } = await seed();
+	// The owner reads every session in the workspace.
+	expect(ids(await list(admin, `workspaceId=${ws.id}`))).toEqual([
+		"s-admin",
+		"s-carol",
+		"s-member",
+	]);
+	// A project member reads the project's sessions; another member's session
+	// without a project stays private.
+	expect(ids(await list(member, `workspaceId=${ws.id}`))).toEqual([
+		"s-carol",
+		"s-member",
+	]);
+	// Outside the project, only one's own.
+	expect(ids(await list(carol, `workspaceId=${ws.id}`))).toEqual(["s-carol"]);
+});
+
+it("returns the V2 fields, most recently active first", async () => {
+	const { admin, ws } = await seed();
+	const sessions = await list(admin, `workspaceId=${ws.id}`);
+	expect(sessions.map((s) => s.id)).toEqual(["s-member", "s-carol", "s-admin"]);
+	expect(sessions[0]).toEqual({
+		id: "s-member",
+		agent: "claude_code",
+		externalSessionId: "s-member",
+		userId: expect.any(String),
+		workspaceId: ws.id,
+		projectId: expect.any(String),
+		title: "Fix the login redirect",
+		repositoryUrl: "https://github.com/acme/app",
+		branches: ["fix/login"],
+		refs: ["github:acme/app#12"],
+		usage: usage(5, 50),
+		agentTimeMs: 90_000,
+		startedAt: "2026-12-03T10:00:00.000Z",
+		endedAt: "2026-12-03T10:30:00.000Z",
+	});
+	// Unknown quantities are null, not 0.
+	const unknown = sessions.find((s) => s.id === "s-admin");
+	expect(unknown?.usage).toBeNull();
+	expect(unknown?.agentTimeMs).toBeNull();
+	// No ingest token or provider account facts leave the server.
+	expect(Object.keys(sessions[0] ?? {})).not.toContain("ingestTokenId");
+	expect(Object.keys(sessions[0] ?? {})).not.toContain("providerAccount");
+});
+
+it("filters by project, agent, and date range", async () => {
+	const { admin, ws, project } = await seed();
+	expect(
+		ids(await list(admin, `workspaceId=${ws.id}&projectId=${project.id}`)),
+	).toEqual(["s-carol", "s-member"]);
+	expect(
+		ids(await list(admin, `workspaceId=${ws.id}&agent=claude_code`)),
+	).toHaveLength(3);
+	expect(
+		ids(
+			await list(admin, `workspaceId=${ws.id}&from=2026-12-02&to=2026-12-02`),
+		),
+	).toEqual(["s-carol"]);
+	expect(
+		ids(await list(admin, `workspaceId=${ws.id}&limit=1&offset=1`)),
+	).toEqual(["s-carol"]);
+});
+
+it("shows unclassified sessions only to their user", async () => {
+	const { admin, member, carol } = await seed();
+	expect(ids(await list(member, "unclassified=true"))).toEqual(["u-member"]);
+	// The instance admin sees only their own, not the member's.
+	expect(ids(await list(admin, "unclassified=true"))).toEqual(["u-admin"]);
+	expect(await list(carol, "unclassified=true")).toEqual([]);
+
+	const own = await apiGet("/api/v2/agent-sessions/u-member", member);
+	expect(own.status).toBe(200);
+	expect(((await own.json()) as AgentSession).title).toBe(
+		"Private side project",
+	);
+	// Not even the instance admin can read it, title included.
+	expect((await apiGet("/api/v2/agent-sessions/u-member", admin)).status).toBe(
+		404,
+	);
+});
+
+it("reads one session under the same access as the list", async () => {
+	const { admin, member, carol, ws } = await seed();
+	expect((await apiGet("/api/v2/agent-sessions/s-admin", admin)).status).toBe(
+		200,
+	);
+	expect((await apiGet("/api/v2/agent-sessions/s-admin", member)).status).toBe(
+		404,
+	);
+	expect((await apiGet("/api/v2/agent-sessions/s-member", member)).status).toBe(
+		200,
+	);
+	expect((await apiGet("/api/v2/agent-sessions/s-member", carol)).status).toBe(
+		404,
+	);
+	expect((await apiGet("/api/v2/agent-sessions/nope", admin)).status).toBe(404);
+	// A user outside the workspace learns nothing either.
+	const dave = await signUpUser("Dave", "dave@example.com");
+	expect((await apiGet("/api/v2/agent-sessions/s-member", dave)).status).toBe(
+		404,
+	);
+	expect(
+		(await apiGet(`/api/v2/agent-sessions?workspaceId=${ws.id}`, dave)).status,
+	).toBe(404);
+});
+
+it("never adds an unknown quantity as 0 in the summary", async () => {
+	const { admin, member, ws } = await seed();
+	expect(await summary(admin, `workspaceId=${ws.id}`)).toEqual({
+		sessionCount: 3,
+		tokens: {
+			inputTokens: 6,
+			outputTokens: 60,
+			cacheReadTokens: 200,
+			cacheCreationTokens: 20,
+			totalTokens: 286,
+		},
+		unknownTokensCount: 1,
+		agentTimeMs: 90_000,
+		unknownAgentTimeCount: 2,
+	});
+	// Every quantity unknown: the totals are unknown, not 0.
+	expect(await summary(admin, "unclassified=true")).toEqual({
+		sessionCount: 1,
+		tokens: null,
+		unknownTokensCount: 1,
+		agentTimeMs: null,
+		unknownAgentTimeCount: 1,
+	});
+	// The summary follows the same access as the list.
+	expect((await summary(member, `workspaceId=${ws.id}`)).sessionCount).toBe(2);
+	expect(await summary(member, `workspaceId=${ws.id}&from=2030-01-01`)).toEqual(
+		{
+			sessionCount: 0,
+			tokens: null,
+			unknownTokensCount: 0,
+			agentTimeMs: null,
+			unknownAgentTimeCount: 0,
+		},
+	);
+});
+
+it("requires exactly one of a workspace or the unclassified scope", async () => {
+	const { admin, ws, project } = await seed();
+	for (const query of [
+		"",
+		`workspaceId=${ws.id}&unclassified=true`,
+		`unclassified=true&projectId=${project.id}`,
+		`workspaceId=${ws.id}&agent=cursor`,
+	]) {
+		expect(
+			(await apiGet(`/api/v2/agent-sessions?${query}`, admin)).status,
+		).toBe(400);
+	}
+});
+
+// One of the member's machines sent two sessions (one in the workspace, one
+// unclassified); another machine sent a third.
+async function seedMachines() {
+	const ctx = await seed();
+	const lost = await issueIngestToken(ctx.member, "lost-mac");
+	const other = await issueIngestToken(ctx.member, "desk-mac");
+	await insertSession({
+		id: "m-ws",
+		userId: ctx.ids.member,
+		ingestTokenId: lost.tokenId,
+		workspaceId: ctx.ws.id,
+		projectId: ctx.project.id,
+	});
+	await insertSession({
+		id: "m-unclassified",
+		userId: ctx.ids.member,
+		ingestTokenId: lost.tokenId,
+	});
+	await insertSession({
+		id: "m-other",
+		userId: ctx.ids.member,
+		ingestTokenId: other.tokenId,
+	});
+	return { ...ctx, lost, other };
+}
+
+const deleteSessions = (cookie: string, body: unknown) =>
+	apiJson("POST", "/api/v2/agent-sessions/delete", body, cookie);
+
+it("lists and counts what one connected machine sent, for its user only", async () => {
+	const { admin, member, lost } = await seedMachines();
+	expect(ids(await list(member, `ingestTokenId=${lost.tokenId}`))).toEqual([
+		"m-unclassified",
+		"m-ws",
+	]);
+	expect(
+		(await summary(member, `ingestTokenId=${lost.tokenId}`)).sessionCount,
+	).toBe(2);
+	// Another user's token is not found, admins included.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/agent-sessions?ingestTokenId=${lost.tokenId}`,
+				admin,
+			)
+		).status,
+	).toBe(404);
+
+	const machines = (await (
+		await apiGet("/api/v2/ingest-tokens", member)
+	).json()) as Array<{ machineName: string; sessionCount: number }>;
+	expect(machines.map((m) => [m.machineName, m.sessionCount])).toEqual([
+		["lost-mac", 2],
+		["desk-mac", 1],
+	]);
+});
+
+it("deletes one machine's sessions, also after its token is revoked", async () => {
+	const { member, lost } = await seedMachines();
+	await apiJson(
+		"DELETE",
+		`/api/v2/ingest-tokens/${lost.tokenId}`,
+		undefined,
+		member,
+	);
+	// A revoked machine is listed only while it still carries sessions.
+	const listed = async () =>
+		(
+			(await (
+				await apiGet("/api/v2/ingest-tokens?includeRevoked=true", member)
+			).json()) as Array<{ machineName: string; revokedAt: string | null }>
+		).map((m) => [m.machineName, m.revokedAt !== null]);
+	expect(await listed()).toEqual([
+		["lost-mac", true],
+		["desk-mac", false],
+	]);
+	expect(
+		(
+			(await (
+				await apiGet("/api/v2/ingest-tokens", member)
+			).json()) as unknown[]
+		).length,
+	).toBe(1);
+
+	const res = await deleteSessions(member, { ingestTokenId: lost.tokenId });
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({ count: 2 });
+	expect(await list(member, `ingestTokenId=${lost.tokenId}`)).toEqual([]);
+	expect(ids(await list(member, "unclassified=true"))).toEqual([
+		"m-other",
+		"u-member",
+	]);
+	expect(await listed()).toEqual([["desk-mac", false]]);
+});
+
+it("deletes only the caller's own sessions, all or nothing", async () => {
+	const { admin, member, other } = await seedMachines();
+	// The workspace owner cannot delete a member's session.
+	expect((await deleteSessions(admin, { ids: ["s-member"] })).status).toBe(404);
+	// One foreign id rejects the whole request.
+	expect(
+		(await deleteSessions(member, { ids: ["s-member", "s-carol"] })).status,
+	).toBe(404);
+	expect((await apiGet("/api/v2/agent-sessions/s-member", member)).status).toBe(
+		200,
+	);
+	// Another user's machine is not found.
+	expect(
+		(await deleteSessions(admin, { ingestTokenId: other.tokenId })).status,
+	).toBe(404);
+	expect((await deleteSessions(member, {})).status).toBe(400);
+
+	const res = await deleteSessions(member, { ids: ["s-member", "u-member"] });
+	expect(await res.json()).toEqual({ count: 2 });
+	expect((await apiGet("/api/v2/agent-sessions/s-member", member)).status).toBe(
+		404,
+	);
+});
+
+it("does not delete sessions in an archived workspace", async () => {
+	const { admin, member, ws } = await seedMachines();
+	await apiJson(
+		"PATCH",
+		`/api/v1/workspaces/${ws.id}`,
+		{ archived: true },
+		admin,
+	);
+	expect((await deleteSessions(member, { ids: ["s-member"] })).status).toBe(
+		409,
+	);
+	expect((await deleteSessions(member, { ids: ["u-member"] })).status).toBe(
+		200,
+	);
+});
+
+it("deletes the largest accepted batch of ids within D1's parameter cap", async () => {
+	const { member, ids: u } = await setup();
+	const batch = Array.from({ length: 100 }, (_, i) => `bulk-${i}`);
+	for (const id of batch) await insertSession({ id, userId: u.member });
+	const res = await deleteSessions(member, { ids: batch });
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({ count: 100 });
+});

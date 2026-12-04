@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
 	AgentExportTooLargeError,
+	agentSessionBranchesSchema,
+	agentSessionTokenTotals,
+	listAgentSessionsQuerySchema,
 	MAX_RECORDS_PER_EXPORT,
 	mapClaudeCodeLogs,
 	mapClaudeCodeMetrics,
@@ -279,5 +282,64 @@ describe("mapClaudeCodeMetrics", () => {
 			NOW,
 		);
 		expect(batches).toEqual([]);
+	});
+});
+
+describe("agentSessionTokenTotals", () => {
+	it("sums every model's kinds, and keeps unknown usage unknown", () => {
+		expect(
+			agentSessionTokenTotals([
+				{
+					model: "a",
+					inputTokens: 1,
+					outputTokens: 2,
+					cacheReadTokens: 3,
+					cacheCreationTokens: 4,
+				},
+				{
+					model: "b",
+					inputTokens: 10,
+					outputTokens: 20,
+					cacheReadTokens: 30,
+					cacheCreationTokens: 40,
+				},
+			]),
+		).toEqual({
+			inputTokens: 11,
+			outputTokens: 22,
+			cacheReadTokens: 33,
+			cacheCreationTokens: 44,
+			totalTokens: 110,
+		});
+		expect(agentSessionTokenTotals(null)).toBeNull();
+	});
+});
+
+describe("listAgentSessionsQuerySchema", () => {
+	it("takes exactly one of a workspace or the unclassified scope", () => {
+		expect(
+			listAgentSessionsQuerySchema.parse({ unclassified: "true" }),
+		).toMatchObject({ unclassified: true, limit: 50, offset: 0 });
+		expect(
+			listAgentSessionsQuerySchema.parse({ workspaceId: "ws" }),
+		).toMatchObject({ workspaceId: "ws" });
+		for (const query of [
+			{},
+			{ unclassified: "false" },
+			{ workspaceId: "ws", unclassified: "true" },
+			{ unclassified: "true", projectId: "p" },
+		]) {
+			expect(listAgentSessionsQuerySchema.safeParse(query).success).toBe(false);
+		}
+	});
+});
+
+describe("agentSessionBranchesSchema", () => {
+	it("bounds the branch list", () => {
+		expect(agentSessionBranchesSchema.safeParse(["main"]).success).toBe(true);
+		expect(agentSessionBranchesSchema.safeParse([""]).success).toBe(false);
+		expect(
+			agentSessionBranchesSchema.safeParse(Array(21).fill("b")).success,
+		).toBe(false);
 	});
 });

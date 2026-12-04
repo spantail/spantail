@@ -53,6 +53,11 @@ was connected and last used. Choose **Revoke** to disconnect one: its token stop
 once. If a machine is lost or stolen, revoke it right away; the sessions it sent stay recorded
 with the machine they came from.
 
+Each machine also shows how many agent sessions it sent. **Delete sessions** permanently deletes
+all of them — in every workspace and unclassified — after you confirm. A revoked machine stays in
+the list while it still has sessions, so you can revoke a lost machine first and clean up what it
+sent afterwards. Only you can delete your sessions.
+
 ## What is captured from Claude Code
 
 Claude Code sends its activity over OpenTelemetry. From it, Spantail records each **agent
@@ -106,6 +111,32 @@ any repository. Unclassified sessions are kept, not rejected:
 - **They count nowhere.** No workspace's totals or reports include them.
 - **They stay until you assign them** a workspace (and, optionally, a project). From then on the
   session is that workspace's activity.
+
+## Read agent sessions
+
+Choose **Agent sessions** in the workspace sidebar to list the workspace's sessions you can see,
+most recently active first. Narrow the list by project, agent, and period. You see every session
+in the projects you belong to and your own; workspace admins see every session in the workspace.
+Unclassified sessions are not listed here.
+
+Above the list, the period's totals show the number of sessions, their agent time, and their
+tokens. A total adds up only the sessions whose value is known and says how many were unknown; if
+no session's value is known, it reads **Unknown**.
+
+Click a session — or select it with <kbd>J</kbd> / <kbd>K</kbd> and press <kbd>O</kbd> — to open
+it in a panel docked at the right edge:
+
+- **The agent and the title.** The title is one line the agent gave the session; a session
+  without one reads *Untitled session*. Its title is visible only to whoever can see the session.
+- **When it ran**: its date, start and end times, and the elapsed time between them.
+- **Agent time**: the time the agent spent generating responses and running tools, not the time
+  it waited for you. It is usually shorter than the elapsed time.
+- **Tokens** per model, split into input, output, cache read, and cache write.
+- **References**: the repository, branches, and pull requests or issues the session reported.
+- **The session ID** the agent itself uses.
+
+A value the agent has not reported reads **Unknown**, never 0. Move between sessions with
+<kbd>↑</kbd> / <kbd>↓</kbd> and press <kbd>Esc</kbd> to close the panel.
 
 ## Configure OpenTelemetry by hand
 

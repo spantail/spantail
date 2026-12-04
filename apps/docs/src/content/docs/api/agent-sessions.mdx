@@ -1,0 +1,172 @@
+---
+title: Agent sessions
+description: List and read agent sessions — agent, title, agent time, tokens, start and end, and references — and their totals.
+---
+
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+An **agent session** is one run of an agent (Claude Code, Codex, …), with the subagents it
+started counted in. Sessions are written only by the ingest paths — a connected machine's
+[OpenTelemetry export](/guides/capturing-agents/), for example — and are read here, and their user deletes their own. Reading needs the `read` scope and deleting the
+`write` scope (or a signed-in session).
+
+<Aside>
+These endpoints are served under `/api/v2`. The V1 agent endpoints
+([Agents](/api/agents/), [Agent ingest](/api/agent-ingest/)) read and write the V1 model and are
+separate.
+</Aside>
+
+## The session object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | Spantail's id for the session. |
+| `agent` | string | The agent, for example `claude_code`. |
+| `externalSessionId` | string | The agent's own session id (Claude Code's `session.id`). |
+| `userId` | string \| null | The session's user; null for a session without a user (a team bot's). |
+| `workspaceId` | string \| null | The workspace; null while the session is **unclassified**. |
+| `projectId` | string \| null | The project, if any. |
+| `title` | string \| null | One line, at most 200 characters. Null when it is unknown or was not recorded. |
+| `repositoryUrl` | string \| null | The repository's remote URL, reduced to its scheme, host, and path (`https://github.com/acme/app`): credentials, query, and fragment are dropped. |
+| `branches` | string[] \| null | Branch names, in order of first appearance; null when unknown. |
+| `refs` | string[] \| null | Other references such as pull requests and issues (`github:acme/app#12`); null when none were reported. |
+| `usage` | object[] \| null | Tokens per model: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`. The four kinds are disjoint. **Null means unknown.** |
+| `agentTimeMs` | integer \| null | Agent time in milliseconds: the time the agent spent generating responses and running tools. **Null means unknown.** |
+| `startedAt` | string | ISO 8601 UTC. |
+| `endedAt` | string \| null | ISO 8601 UTC: the last activity received, or the end the agent reported. |
+
+A quantity the agent has not reported is `null`, never `0`. Elapsed time is not a field: compute
+`endedAt - startedAt` when you need it. Raw per-model-call events have no read endpoint.
+
+## Who can read a session
+
+- **In a workspace**, a session follows its project: workspace admins (and instance admins) read
+  every session in the workspace; a member reads the sessions in projects they belong to, plus
+  their own. A session without a project is visible to its user and the workspace's admins.
+- **Unclassified**, a session is visible **only to its user** — not to workspace or instance
+  admins. Its title is visible only to the user too.
+
+A session the caller cannot read answers `404`, as if it did not exist.
+
+## List sessions
+
+`GET /api/v2/agent-sessions`
+
+Pass **exactly one** of `workspaceId`, `unclassified=true`, or `ingestTokenId`. Sessions come most recently active
+first.
+
+| Query | Type | Description |
+| --- | --- | --- |
+| `workspaceId` | string | The workspace's sessions that you can read. |
+| `unclassified` | `true` | Your own unclassified sessions. Cannot be combined with `projectId`. |
+| `ingestTokenId` | string | Your own sessions that arrived through one of your connected machines (the id from [listing connected machines](/api/connect/)), in any workspace or unclassified, revoked or not. Another user's machine answers `404`. |
+| `projectId` | string, optional | Only this project's sessions. |
+| `agent` | string, optional | Only this agent's sessions, for example `claude_code`. |
+| `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
+| `limit` | integer (1–200), optional | Page size; default 50. |
+| `offset` | integer, optional | Rows to skip; default 0. |
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&from=2026-12-01" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN"
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+[
+  {
+    "id": "0b6f…",
+    "agent": "claude_code",
+    "externalSessionId": "5f1c…",
+    "userId": "u_…",
+    "workspaceId": "ws_…",
+    "projectId": "p_…",
+    "title": "Fix the login redirect",
+    "repositoryUrl": "https://github.com/acme/app",
+    "branches": ["fix/login"],
+    "refs": ["github:acme/app#12"],
+    "usage": [
+      {
+        "model": "claude-opus-5-5",
+        "inputTokens": 5,
+        "outputTokens": 50,
+        "cacheReadTokens": 100,
+        "cacheCreationTokens": 10
+      }
+    ],
+    "agentTimeMs": 90000,
+    "startedAt": "2026-12-03T10:00:00.000Z",
+    "endedAt": "2026-12-03T10:30:00.000Z"
+  }
+]
+```
+</TabItem>
+</Tabs>
+
+## Totals
+
+`GET /api/v2/agent-sessions/summary`
+
+Takes the same query as the list, without `limit` and `offset`, and totals every matching
+session. Unknown is never added as 0: each total sums only the sessions whose quantity is known,
+the `unknown…Count` beside it says how many sessions were left out, and a total is `null` when
+no session's quantity is known.
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "sessionCount": 3,
+  "tokens": {
+    "inputTokens": 6,
+    "outputTokens": 60,
+    "cacheReadTokens": 200,
+    "cacheCreationTokens": 20,
+    "totalTokens": 286
+  },
+  "unknownTokensCount": 1,
+  "agentTimeMs": 90000,
+  "unknownAgentTimeCount": 2
+}
+```
+</TabItem>
+</Tabs>
+
+## Get a session
+
+`GET /api/v2/agent-sessions/{id}`
+
+Returns one session object, or `404` when it does not exist or you cannot read it.
+
+## Delete sessions
+
+`POST /api/v2/agent-sessions/delete`
+
+Deletes **your own** sessions, with their events. Nobody else can delete them, admins included.
+Send one of:
+
+| Body | Deletes |
+| --- | --- |
+| `{ "ids": ["…"] }` (1–100) | These sessions. All or nothing: if any id is missing or not yours, nothing is deleted and the answer is `404`. |
+| `{ "ingestTokenId": "…" }` | Every session that arrived through this connected machine, revoked or not — for example after a machine is lost or stolen. |
+
+Answers `200` with `{ "count": <deleted> }`. A session in an archived workspace is read-only: if
+any is included, nothing is deleted and the answer is `409 conflict`.
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl -X POST "https://<your-instance>/api/v2/agent-sessions/delete" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"ingestTokenId":"'"$MACHINE_ID"'"}'
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+{ "count": 12 }
+```
+</TabItem>
+</Tabs>

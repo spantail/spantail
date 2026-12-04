@@ -13,7 +13,6 @@ import type { AppEnv } from "../types";
 function toMeta({
 	tokenHash: _hash,
 	userId: _user,
-	revokedAt: _revoked,
 	...rest
 }: Awaited<ReturnType<typeof listUserIngestTokensForUser>>[number]) {
 	return rest;
@@ -25,15 +24,28 @@ function toMeta({
  * another user's token metadata via ?ownerUserId.
  */
 export const ingestTokenRoutes = new Hono<AppEnv>()
+	// `includeRevoked=true` adds revoked tokens that still carry sessions, so a
+	// lost machine's sessions can be found and deleted after its revoke.
 	.get("/", async (c) => {
 		const ownerUserId = c.req.query("ownerUserId");
+		const options = {
+			includeRevoked: c.req.query("includeRevoked") === "true",
+		};
 		if (ownerUserId) {
 			requireInstanceAdmin(c);
-			const tokens = await listUserIngestTokensForUser(c.var.db, ownerUserId);
+			const tokens = await listUserIngestTokensForUser(
+				c.var.db,
+				ownerUserId,
+				options,
+			);
 			return c.json(tokens.map(toMeta));
 		}
 		const { user } = requireSession(c);
-		const tokens = await listUserIngestTokensForUser(c.var.db, user.id);
+		const tokens = await listUserIngestTokensForUser(
+			c.var.db,
+			user.id,
+			options,
+		);
 		return c.json(tokens.map(toMeta));
 	})
 	// Revoking stops the token at once; the row stays so what the machine sent

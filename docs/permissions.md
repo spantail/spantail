@@ -11,8 +11,9 @@ For the entities this model governs — what they are and how they relate — se
 > **On the `v2` branch**, the rules for agent activity — ingest tokens, bots, AI provider
 > accounts, unclassified sessions, and sessions without a user — describe the V2 design
 > ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
-> by one. Beyond the rules stated here, V2 keeps the V1 access model for agent activity as a
-> draft; open points are listed under [Open points (V2)](#open-points-v2). Items marked *derived*
+> by one. V2 keeps the V1 access model for agent activity: a session follows its project and
+> workspace permissions, and an unclassified session is visible only to its user. Open points
+> are listed under [Open points (V2)](#open-points-v2). Items marked *derived*
 > follow from agreed rules but are not yet confirmed on their own.
 
 Business logic lives in `packages/core`/`packages/db`; the REST API (`/api/v1`, and
@@ -194,7 +195,10 @@ Notes:
   scope-based guards, so they are reachable over PAT/MCP.
 - **Agent sessions** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
   a workspace/instance admin reads all agent activity in the workspace (`R`/`R*`), a member reads
-  only their projects' activity plus their own. Raw agent **events** (per-model-call telemetry)
+  only their projects' activity plus their own; a session without a project is visible to its
+  user and the workspace's admins. This is the V1 model, kept for V2 sessions
+  (`/api/v2/agent-sessions`). A session the caller cannot read answers 404, as if it did not
+  exist. Raw agent **events** (per-model-call telemetry)
   have **no read route** for any role — only aggregated agent sessions are readable.
 - **Sessions without a user** (a team bot's, from a workspace ingest token or the GitHub App
   webhook) are never unclassified; they follow the workspace and project permissions like any
@@ -261,8 +265,6 @@ Notes:
 
 Settled by the feature that implements each; a draft is a starting point, not a decision.
 
-- **Fine-grained access to agent activity.** Draft: the V1 model — a session follows its project
-  and workspace permissions; unclassified sessions are visible only to their user.
 - **Who may see AI provider accounts.** Draft: only their user.
 - **Who may see, rename, and stop bots.** No draft yet.
 - **Who may edit the repository mapping** now that it also resolves agent sessions. Today
@@ -292,7 +294,11 @@ here so they are not mistaken for divergence:
 - **Agent-entry deletion is owner-only.** No admin override: agent entries are the owner's own
   telemetry, and admins never write user data (see [Self-service](#self-service)). The bulk route
   is all-or-nothing and answers 404 (not 403) for any id that is missing or foreign, so it cannot
-  be used to probe other users' session ids.
+  be used to probe other users' session ids. V2 agent sessions follow the same rule
+  (`POST /api/v2/agent-sessions/delete`), and their user can also delete, in one request, every
+  session one of their connected machines sent — revoked or not, in any workspace or
+  unclassified — and list them first (`?ingestTokenId=`), to clean up after a lost or stolen
+  machine. Another user's ingest token is not found, admins included.
 - **Work-entry → agent-entry links assert provenance, not visibility.** When a work entry is
   created from agent sessions (`agentEntryIds` on `POST /api/v1/work-entries`), every linked entry
   must be the caller's **own** — being able to *read* a colleague's session (admin or project

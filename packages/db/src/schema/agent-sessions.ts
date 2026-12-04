@@ -53,6 +53,14 @@ export const agentSessions = sqliteTable(
 		}),
 		// Reported repository remote, normalized to host and path.
 		repositoryUrl: text("repository_url"),
+		// One line, at most 200 characters (written by the hook ingest). Null:
+		// unknown or not recorded. Visible only where the session is.
+		title: text("title"),
+		// Distinct branch names, in order of first appearance. Null: unknown.
+		branches: text("branches", { mode: "json" }).$type<string[] | null>(),
+		// Distinct opaque external references ("github:owner/repo#123"). Null:
+		// none reported.
+		refs: text("refs", { mode: "json" }).$type<string[] | null>(),
 		providerAccount: text("provider_account", {
 			mode: "json",
 		}).$type<AgentProviderAccountFacts | null>(),

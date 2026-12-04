@@ -29,6 +29,10 @@ export const userIngestTokenSchema = z.object({
 	machineName: machineNameSchema,
 	lastUsedAt: z.string().nullable(),
 	createdAt: z.string(),
+	// Set on a revoked token, listed only with `includeRevoked=true`.
+	revokedAt: z.string().nullable(),
+	// The user's agent sessions this machine's token carried.
+	sessionCount: z.number().int().min(0),
 });
 export type UserIngestToken = z.infer<typeof userIngestTokenSchema>;
 
