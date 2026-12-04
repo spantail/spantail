@@ -1,6 +1,6 @@
 import {
-	deleteUserIngestToken,
 	listUserIngestTokensForUser,
+	revokeUserIngestToken,
 } from "@spantail/db";
 import { Hono } from "hono";
 
@@ -13,6 +13,7 @@ import type { AppEnv } from "../types";
 function toMeta({
 	tokenHash: _hash,
 	userId: _user,
+	revokedAt: _revoked,
 	...rest
 }: Awaited<ReturnType<typeof listUserIngestTokensForUser>>[number]) {
 	return rest;
@@ -35,10 +36,11 @@ export const ingestTokenRoutes = new Hono<AppEnv>()
 		const tokens = await listUserIngestTokensForUser(c.var.db, user.id);
 		return c.json(tokens.map(toMeta));
 	})
-	// Revoking deletes the token, so the machine's next request is rejected.
+	// Revoking stops the token at once; the row stays so what the machine sent
+	// remains attributable to it.
 	.delete("/:id", async (c) => {
 		const { user } = requireSession(c);
-		const deleted = await deleteUserIngestToken(
+		const deleted = await revokeUserIngestToken(
 			c.var.db,
 			user.id,
 			c.req.param("id"),

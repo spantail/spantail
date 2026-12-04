@@ -176,7 +176,9 @@ async function resolveUserIngestToken(
 		throw new AppError("unauthorized", "Invalid ingest token");
 	}
 	const row = await findUserIngestTokenByHash(c.var.db, await hashToken(token));
-	if (!row) throw new AppError("unauthorized", "Invalid ingest token");
+	if (!row || row.revokedAt) {
+		throw new AppError("unauthorized", "Invalid ingest token");
+	}
 	const user = await getUserById(c.var.db, row.userId);
 	if (!user) throw new AppError("unauthorized", "Invalid ingest token");
 	if (user.disabled) {

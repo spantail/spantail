@@ -12,6 +12,7 @@ import { agentEntryRoutes } from "./routes/agent-entries";
 import { agentEventRoutes } from "./routes/agent-events";
 import { agentRoutes } from "./routes/agents";
 import { avatarRoutes } from "./routes/avatars";
+import { connectRoutes } from "./routes/connect";
 import { connectionRoutes } from "./routes/connection";
 import { devMailRoutes } from "./routes/dev-mail";
 import { githubRoutes } from "./routes/github";
@@ -129,6 +130,7 @@ app.route("/api/v1", v1);
 // middleware; each V2 feature mounts its routes here.
 const v2 = new Hono<AppEnv>();
 v2.use(loadAuth);
+v2.route("/connect", connectRoutes);
 v2.route("/connection", connectionRoutes);
 v2.route("/ingest-tokens", ingestTokenRoutes);
 app.route("/api/v2", v2);

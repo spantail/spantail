@@ -16,7 +16,7 @@ export const connectionRoutes = new Hono<AppEnv>()
 			getUserById(c.var.db, auth.userId),
 			getUserIngestTokenById(c.var.db, auth.tokenId),
 		]);
-		// Revoked or deleted between auth and this read: treat as not connected.
+		// Gone between auth and this read: treat as not connected.
 		if (!user || !token) {
 			throw new AppError("unauthorized", "Invalid ingest token");
 		}

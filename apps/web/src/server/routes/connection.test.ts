@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { generateUserIngestToken } from "@spantail/core";
-import { createDb, deleteUserIngestToken, updateUser } from "@spantail/db";
+import { createDb, revokeUserIngestToken, updateUser } from "@spantail/db";
 import { expect, it } from "vitest";
 
 import {
@@ -39,7 +39,7 @@ it("rejects a request without a valid ingest token", async () => {
 
 it("stops accepting a revoked token immediately", async () => {
 	const { token, tokenId, user } = await connect("bob@example.com");
-	await deleteUserIngestToken(createDb(env.DB), user.id, tokenId);
+	await revokeUserIngestToken(createDb(env.DB), user.id, tokenId);
 	expect((await check(token)).status).toBe(401);
 });
 

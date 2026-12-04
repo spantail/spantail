@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import type { Database } from "../index";
 import { apiTokens, userIngestTokens } from "../schema/tokens";
@@ -80,6 +80,7 @@ export async function createUserIngestToken(
 	return row;
 }
 
+/** The user's connected machines: their tokens that are not revoked. */
 export async function listUserIngestTokensForUser(
 	db: Database,
 	userId: string,
@@ -87,7 +88,12 @@ export async function listUserIngestTokensForUser(
 	return db
 		.select()
 		.from(userIngestTokens)
-		.where(eq(userIngestTokens.userId, userId))
+		.where(
+			and(
+				eq(userIngestTokens.userId, userId),
+				isNull(userIngestTokens.revokedAt),
+			),
+		)
 		.orderBy(userIngestTokens.createdAt);
 }
 
@@ -102,15 +108,25 @@ export async function findUserIngestTokenByHash(
 		.get();
 }
 
-export async function deleteUserIngestToken(
+/**
+ * Revokes one of the user's tokens. The row is kept (with its machine name) so
+ * what the machine sent stays attributable to it. Returns false when there is
+ * no such active token.
+ */
+export async function revokeUserIngestToken(
 	db: Database,
 	userId: string,
 	id: string,
 ): Promise<boolean> {
 	const rows = await db
-		.delete(userIngestTokens)
+		.update(userIngestTokens)
+		.set({ revokedAt: new Date() })
 		.where(
-			and(eq(userIngestTokens.id, id), eq(userIngestTokens.userId, userId)),
+			and(
+				eq(userIngestTokens.id, id),
+				eq(userIngestTokens.userId, userId),
+				isNull(userIngestTokens.revokedAt),
+			),
 		)
 		.returning({ id: userIngestTokens.id });
 	return rows.length > 0;
