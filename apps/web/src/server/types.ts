@@ -30,7 +30,9 @@ export type AgentAuthContext = Extract<AuthContext, { via: "agent" }>;
 export type IngestAuthContext = Extract<AuthContext, { via: "ingest" }>;
 
 export type AppEnv = {
-	Bindings: Env;
+	// AGENT_INGEST_ENABLED is an optional operator setting with no default in
+	// wrangler.jsonc, so `wrangler types` does not generate it.
+	Bindings: Env & { AGENT_INGEST_ENABLED?: string };
 	Variables: {
 		db: Database;
 		auth: AuthContext | null;

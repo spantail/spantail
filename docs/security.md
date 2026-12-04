@@ -39,6 +39,10 @@ Standing rules:
 - **Rate-limit and quota the write path.** Ingestion endpoints must not let one token
   exhaust D1 or inflate the operator's storage/cost. Today a per-credential rate limit
   (`INGEST_RATE_LIMITER`) guards every ingest route; there is no storage quota yet.
+  Connecting a machine is open to every user of an instance, so where anyone can sign up (a
+  public demo), the operator turns agent capture off for the whole deployment with
+  `AGENT_INGEST_ENABLED=false`: connecting, the connection check, and every V2 agent ingest
+  route then answer 403 and store nothing.
   The GitHub App webhook is not behind this limiter; whether review ingest needs its own
   bucket is settled by the feature that records reviews.
 - **Validate, don't just format-check.** ISO-8601 shape is not a date-range check;
