@@ -1,5 +1,9 @@
-import type { AgentSessionBatch } from "@spantail/core";
-import { getTableColumns, sql } from "drizzle-orm";
+import {
+	type AgentSessionBatch,
+	type AgentSessionDestinationSource,
+	repoFullNameFromUrl,
+} from "@spantail/core";
+import { and, eq, getTableColumns, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
 import {
@@ -7,6 +11,8 @@ import {
 	agentSessions,
 	agentSessionTimeSamples,
 } from "../schema/agent-sessions";
+import { projects, workspaceMembers, workspaces } from "../schema/domain";
+import { githubRepoMappings } from "../schema/github";
 
 // D1 caps bound parameters per statement at 100. Bounding by every column of
 // the table keeps a chunk within the cap whichever fields a row supplies.
@@ -19,6 +25,107 @@ const SAMPLE_INSERT_CHUNK = Math.floor(
 );
 
 export type AgentSessionRow = typeof agentSessions.$inferSelect;
+
+/** A destination a client reports explicitly (a link file, a launch-time setting). */
+export interface ExplicitAgentSessionDestination {
+	workspaceId: string;
+	projectId?: string | null;
+}
+
+interface AgentSessionDestination {
+	workspaceId: string | null;
+	projectId: string | null;
+	destinationSource: AgentSessionDestinationSource | null;
+}
+
+/**
+ * Whether `userId` may have a session placed in `workspaceId`: a live member
+ * of a workspace that is not archived (an archived workspace rejects every
+ * write, so the session stays unclassified rather than being rejected).
+ */
+async function canPlaceInWorkspace(
+	db: Database,
+	userId: string,
+	workspaceId: string,
+): Promise<boolean> {
+	const row = await db
+		.select({ workspaceId: workspaceMembers.workspaceId })
+		.from(workspaceMembers)
+		.innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+		.where(
+			and(
+				eq(workspaceMembers.workspaceId, workspaceId),
+				eq(workspaceMembers.userId, userId),
+				isNull(workspaces.archivedAt),
+			),
+		)
+		.get();
+	return row !== undefined;
+}
+
+/**
+ * Decides where a user's session goes (docs/data-model.md, Destination): an
+ * explicit destination wins; otherwise the repository mapping decides; either
+ * is bounded by the user's live membership (workspace membership only — not
+ * project access). Returns null when neither applies, i.e. there is nothing to
+ * decide from; a destination with a null workspace means the session is
+ * unclassified although it was decided (an explicit destination the user may
+ * not use, which the mapping does not override).
+ */
+async function resolveAgentSessionDestination(
+	db: Database,
+	input: {
+		userId: string;
+		repositoryUrl: string | null;
+		explicit?: ExplicitAgentSessionDestination;
+	},
+): Promise<AgentSessionDestination | null> {
+	const { userId, repositoryUrl, explicit } = input;
+	if (explicit) {
+		const unclassified = {
+			workspaceId: null,
+			projectId: null,
+			destinationSource: "explicit",
+		} as const;
+		if (!(await canPlaceInWorkspace(db, userId, explicit.workspaceId))) {
+			return unclassified;
+		}
+		const projectId = explicit.projectId ?? null;
+		if (projectId) {
+			const project = await db
+				.select({ id: projects.id })
+				.from(projects)
+				.where(
+					and(
+						eq(projects.id, projectId),
+						eq(projects.workspaceId, explicit.workspaceId),
+					),
+				)
+				.get();
+			if (!project) return unclassified;
+		}
+		return {
+			workspaceId: explicit.workspaceId,
+			projectId,
+			destinationSource: "explicit",
+		};
+	}
+	const fullName = repositoryUrl ? repoFullNameFromUrl(repositoryUrl) : null;
+	if (!fullName) return null;
+	const mapping = await db
+		.select({
+			workspaceId: githubRepoMappings.workspaceId,
+			projectId: githubRepoMappings.projectId,
+		})
+		.from(githubRepoMappings)
+		.where(eq(githubRepoMappings.repoFullName, fullName))
+		.get();
+	if (!mapping) return null;
+	if (!(await canPlaceInWorkspace(db, userId, mapping.workspaceId))) {
+		return null;
+	}
+	return { ...mapping, destinationSource: "mapping" };
+}
 
 /**
  * Records what one export request says about one session of a user, arriving
@@ -33,15 +140,35 @@ export type AgentSessionRow = typeof agentSessions.$inferSelect;
  * - tokens and agent time are then recomputed from the stored rows in one
  *   statement, so concurrent requests converge on the same totals.
  *
- * The session stays unclassified (no workspace) until destination resolution
- * lands.
+ * The destination is resolved (see {@link resolveAgentSessionDestination})
+ * when the session is created and again when its repository URL first
+ * arrives, or whenever the request carries an explicit destination. A session
+ * its user assigned is never moved, and a re-sent or backfilled batch does
+ * not re-resolve a session, so a mapping change applies to future sessions
+ * only.
  */
 export async function ingestAgentSessionBatch(
 	db: Database,
-	input: { userId: string; ingestTokenId: string; batch: AgentSessionBatch },
+	input: {
+		userId: string;
+		ingestTokenId: string;
+		batch: AgentSessionBatch;
+		explicit?: ExplicitAgentSessionDestination;
+	},
 ): Promise<string> {
-	const { userId, ingestTokenId, batch } = input;
-	const [session] = await db
+	const { userId, ingestTokenId, batch, explicit } = input;
+	const existing = await db
+		.select({ repositoryUrl: agentSessions.repositoryUrl })
+		.from(agentSessions)
+		.where(
+			and(
+				eq(agentSessions.userId, userId),
+				eq(agentSessions.agent, batch.agent),
+				eq(agentSessions.externalSessionId, batch.externalSessionId),
+			),
+		)
+		.get();
+	const [upserted] = await db
 		.insert(agentSessions)
 		.values({
 			id: crypto.randomUUID(),
@@ -72,7 +199,22 @@ export async function ingestAgentSessionBatch(
 			id: agentSessions.id,
 			workspaceId: agentSessions.workspaceId,
 		});
-	if (!session) throw new Error("agent session upsert returned no row");
+	if (!upserted) throw new Error("agent session upsert returned no row");
+	const session = { ...upserted };
+
+	const repositoryArrived =
+		batch.repositoryUrl !== null && !existing?.repositoryUrl;
+	if (explicit || repositoryArrived) {
+		const destination = await resolveAgentSessionDestination(db, {
+			userId,
+			repositoryUrl: batch.repositoryUrl,
+			explicit,
+		});
+		if (destination) {
+			const placed = await placeAgentSession(db, session.id, destination);
+			if (placed) session.workspaceId = destination.workspaceId;
+		}
+	}
 
 	for (let i = 0; i < batch.events.length; i += EVENT_INSERT_CHUNK) {
 		await db
@@ -136,4 +278,42 @@ export async function ingestAgentSessionBatch(
 		`);
 	}
 	return session.id;
+}
+
+/**
+ * Moves a session to a resolved destination, with its events' denormalized
+ * workspace, in one batch (a transaction). An explicit destination replaces
+ * anything but a user's assignment; a mapping only places a session nothing
+ * has decided yet.
+ * The guard is in the statement itself, so an assignment made concurrently is
+ * never overwritten. Returns whether the session moved.
+ */
+async function placeAgentSession(
+	db: Database,
+	sessionId: string,
+	destination: AgentSessionDestination,
+): Promise<boolean> {
+	const undecided =
+		destination.destinationSource === "explicit"
+			? or(
+					isNull(agentSessions.destinationSource),
+					ne(agentSessions.destinationSource, "assigned"),
+				)
+			: isNull(agentSessions.destinationSource);
+	const [moved] = await db.batch([
+		db
+			.update(agentSessions)
+			.set({ ...destination, updatedAt: new Date() })
+			.where(and(eq(agentSessions.id, sessionId), undecided))
+			.returning({ id: agentSessions.id }),
+		// Within the same transaction: the events follow whatever workspace the
+		// session ends up in.
+		db
+			.update(agentSessionEvents)
+			.set({
+				workspaceId: sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`,
+			})
+			.where(eq(agentSessionEvents.agentSessionId, sessionId)),
+	]);
+	return moved.length > 0;
 }

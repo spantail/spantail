@@ -70,8 +70,7 @@ session** — one Claude Code session, with the subagents it started counted in 
   plan — recorded as reported. It never decides whose session it is: that is always the user of
   the machine's token.
 
-`/clear` starts a new Claude Code session, and so a new agent session. New sessions arrive
-**unclassified**: only you can see them.
+`/clear` starts a new Claude Code session, and so a new agent session.
 
 **Never stored:** prompts, responses, tool input and output, cost, your email address, and the
 machine's host name — even when Claude Code is configured to export them, they are dropped when
@@ -79,6 +78,34 @@ they arrive.
 
 Claude Code does not keep activity it failed to send: what it exports while Spantail is
 unreachable is lost. A batch Claude Code re-sends after a temporary error is counted once.
+
+## Where sessions go
+
+Spantail decides each session's workspace and project on the server, from what the session
+reports:
+
+1. **A destination named for the session** — for example, a link file in the repository — wins.
+2. **Otherwise the repository decides.** A repository a workspace admin has
+   [mapped to a project](/admin/github-integration/) sends its sessions to that project,
+   for everyone on the team and in every clone or worktree, as long as the remote URL matches.
+3. **Only into your own workspaces.** A session is never placed in a workspace you are not a
+   member of, or in an archived workspace, whatever the mapping says.
+
+A session that none of these places arrives **unclassified**. The decision is made when the
+session starts, and again once if its repository is reported only later. A session you have
+assigned yourself is never moved. A change to the mapping applies to sessions that start
+afterwards; it does not move earlier ones.
+
+### Unclassified sessions
+
+A session is unclassified when its repository is not mapped, when it is mapped to a workspace
+you are not a member of, when a named destination is one you cannot use, or when it ran outside
+any repository. Unclassified sessions are kept, not rejected:
+
+- **Only you can see them** — not workspace admins, not instance admins.
+- **They count nowhere.** No workspace's totals or reports include them.
+- **They stay until you assign them** a workspace (and, optionally, a project). From then on the
+  session is that workspace's activity.
 
 ## Configure OpenTelemetry by hand
 

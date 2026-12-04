@@ -1,0 +1,1 @@
+ALTER TABLE `agent_sessions` ADD `destination_source` text;

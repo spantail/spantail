@@ -42,6 +42,20 @@ export interface AgentProviderAccountFacts {
 	plan?: string;
 }
 
+/**
+ * How a session's destination (workspace and project) was decided
+ * (docs/data-model.md, Destination): reported explicitly by the client, by the
+ * repository mapping, or assigned by its user. Null while unresolved. Ingest
+ * never moves a session its user assigned.
+ */
+export const AGENT_SESSION_DESTINATION_SOURCES = [
+	"explicit",
+	"mapping",
+	"assigned",
+] as const;
+export type AgentSessionDestinationSource =
+	(typeof AGENT_SESSION_DESTINATION_SOURCES)[number];
+
 /** One model call (an agent event). */
 export interface AgentSessionEventInput {
 	/** The model call's id; with the session, the idempotency key. */
