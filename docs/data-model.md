@@ -207,7 +207,7 @@ erDiagram
 |---|---|---|---|
 | Agent | none (a kind) | The AI coding tool itself — Claude Code, Codex. **Not registered and not a record**: an agent belongs to no workspace and no user; each session simply names its agent. The set of kinds is open, not fixed to two. A session recorded from the GitHub App webhook whose agent cannot be told is recorded with the agent **unknown** (*derived*). | named by every agent session |
 | Bot | Workspace | A named worker that takes jobs and runs agents (an Orca bot, a CI job, a vendor-run review bot on GitHub). A separate layer from agents: which agent a bot ran on is recorded per session. A bot's user is **optional**: a **personal bot** is unique per (workspace, user, name), a **team bot** per (workspace, name); the same name in another workspace is another bot. Created automatically when its first activity arrives — nobody registers it; people only rename or stop it afterwards. Personal and team bots are not separate implementations: whether a bot's sessions carry a user is decided by the ingest path (see [Ingest paths and who a session belongs to](#ingest-paths-and-who-a-session-belongs-to)). | `workspaces`; optional `user` |
-| Agent session (`agent_sessions`) | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
+| Agent session (`agent_sessions`) | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**, and how that [destination](#destination-workspace-and-project) was decided; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — workspace- or project-scoped like its session, and user-scoped while the session is unclassified — carrying its model and token usage and, like its session, the user ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | AI provider account | User | The contract an agent runs on — a subscription seat or an API key. Belongs to a **user, not a workspace** (one seat serves work in several workspaces). Users sharing one contract each get their own record; they are never merged. Registered automatically under the user the first time it is seen, recording the provider-reported id, the kind (subscription seat or API key) and the plan name; the user may add a display name later. A session whose account cannot be obtained records it as unknown, and the activity is kept. Used to show token usage per contract; usage against a plan's quota is not recorded. | `user` |
 | Ingest token | User / Workspace | A write-only credential for sending agent activity; it cannot read anything. Two kinds — there is no per-agent token. A **user ingest token** (`user_ingest_tokens`) belongs to a user and is issued for one machine when it [connects](#ingest-paths-and-who-a-session-belongs-to): one per machine, shared by every agent on it, labelled with the machine name the client reports (`machineName`), and without expiry. Its user revokes it; revoking stops it at once but keeps the row (`revokedAt`), so what the machine sent stays attributable to it. A **workspace ingest token** is issued by a workspace admin, belongs to no person, and is meant for bots — not for sessions a person starts (*derived*). | `user` or `workspaces`; a user ingest token is recorded on every agent session and event it carried |
@@ -315,7 +315,11 @@ the rules after the list.
    per-clone or per-person setup, and worktrees without a link file land in the same place as
    long as the remote URL matches.
 3. **The user must be a member.** A session is never placed in a workspace its user is not a
-   member of.
+   live member of. Workspace membership is the whole check — project access is not — and an
+   archived workspace counts as no destination: it rejects every write, and a session with a
+   user is never rejected, so it arrives unclassified instead. An explicit destination that
+   fails the check (or names a project of another workspace) leaves the session unclassified;
+   the mapping is not consulted in its place, since the client chose otherwise.
 4. **Otherwise the session is unclassified.** Sessions are not rejected. A repository missing
    from the mapping, a repository mapped to a workspace the user is not a member of, and a
    session outside any repository all arrive as **unclassified**: visible only to their user,
@@ -325,6 +329,16 @@ the rules after the list.
 Repository facts can arrive after the session does — Codex reports them only through a hook and
 the re-read — so a session with no explicit destination stays unclassified until they arrive,
 and its destination is then resolved again.
+
+When the destination is decided: when the session is created, once more when its repository URL
+first arrives, and whenever an explicit destination is reported (which replaces one the mapping
+decided). Each session records how its destination was decided (`destinationSource`: explicit,
+mapping, or assigned by its user); ingest never moves a session its user assigned. A re-sent or
+backfilled batch does not resolve a session again, so a change to the mapping applies to sessions
+created afterwards only; a user's earlier unclassified sessions stay theirs to assign, and
+someone else's mapping change never exposes them. A session whose workspace is archived after it was placed
+stays as it was: what arrives for it is dropped (accepted, so the exporter does not retry, but
+not stored), since an archived workspace is read-only.
 
 Repositories a user does not want recorded at all can be excluded on the client, and their
 sessions are never sent — **for Claude Code only**: the repository's untracked
@@ -662,14 +676,6 @@ To be decided when implementing:
   documented as a known Codex limitation, see [Quantities](#quantities-title-and-references)),
   and whether Codex's input token count also includes cache-write tokens.
 
-- How far a mapping change re-attributes past sessions. Draft: it applies automatically only to
-  future sessions; the user assigns their past unclassified sessions in bulk, so that someone
-  else's change never exposes a user's unclassified sessions.
-- Whether resolving a destination also checks project access, not only workspace membership
-  (V1 ingest checks project access). Until settled, the agreed rule is workspace membership only.
-- What happens when the resolved destination is an archived workspace. An archived workspace
-  rejects every write (see [`permissions.md`](./permissions.md#principles)), while a session
-  with a user is never rejected.
 - The idempotency key of the sources not settled under [OTel GenAI mapping](#otel-genai-mapping)
   — hook facts and webhook redelivery — so that retries and backfills never duplicate sessions or
   double-count agent time.

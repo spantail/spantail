@@ -1,7 +1,8 @@
-import type {
-	AgentProviderAccountFacts,
-	AgentSessionModelUsage,
-	AgentType,
+import {
+	AGENT_SESSION_DESTINATION_SOURCES,
+	type AgentProviderAccountFacts,
+	type AgentSessionModelUsage,
+	type AgentType,
 } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
@@ -45,6 +46,10 @@ export const agentSessions = sqliteTable(
 		}),
 		projectId: text("project_id").references(() => projects.id, {
 			onDelete: "set null",
+		}),
+		// How the destination was decided; null while unresolved.
+		destinationSource: text("destination_source", {
+			enum: AGENT_SESSION_DESTINATION_SOURCES,
 		}),
 		// Reported repository remote, normalized to host and path.
 		repositoryUrl: text("repository_url"),
