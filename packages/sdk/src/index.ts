@@ -33,6 +33,7 @@ import type {
 	CreateWorkEntryInputData,
 	CreateWorkspaceInput,
 	DeleteAgentEntriesInput,
+	DeleteAgentSessionsInput,
 	EmailEnabled,
 	EmailSettings,
 	FinalizeAgentSessionInput,
@@ -1009,7 +1010,10 @@ export class SpantailClient {
 
 	/** Connected machines; an instance admin passes ownerUserId to read a user's. */
 	listIngestTokens(
-		params: Pick<AdminListParams, "ownerUserId"> = {},
+		params: Pick<AdminListParams, "ownerUserId"> & {
+			/** Also list revoked machines that still carry sessions. */
+			includeRevoked?: boolean;
+		} = {},
 	): Promise<UserIngestToken[]> {
 		return this.request("GET", "/ingest-tokens", {
 			query: params,
@@ -1038,6 +1042,19 @@ export class SpantailClient {
 	): Promise<AgentSessionSummary> {
 		return this.request("GET", "/agent-sessions/summary", {
 			query,
+			version: "v2",
+		});
+	}
+
+	/**
+	 * Deletes the caller's own sessions: the listed ids (all-or-nothing) or
+	 * everything one of their connected machines sent.
+	 */
+	deleteAgentSessions(
+		input: DeleteAgentSessionsInput,
+	): Promise<{ count: number }> {
+		return this.request("POST", "/agent-sessions/delete", {
+			body: input,
 			version: "v2",
 		});
 	}

@@ -79,10 +79,11 @@ export const agentSessionSchema = z.object({
 export type AgentSession = z.infer<typeof agentSessionSchema>;
 
 /**
- * Filters for listing agent sessions: one workspace's sessions (`workspaceId`)
- * or the caller's own unclassified ones (`unclassified=true`) — exactly one.
- * `from`/`to` are inclusive local dates in the viewer's timezone, matched
- * against `startedAt`.
+ * Filters for listing agent sessions. Exactly one scope: one workspace's
+ * sessions (`workspaceId`), the caller's own unclassified ones
+ * (`unclassified=true`), or the caller's own sessions sent through one of their
+ * connected machines (`ingestTokenId`), wherever they went. `from`/`to` are
+ * inclusive local dates in the viewer's timezone, matched against `startedAt`.
  */
 export const listAgentSessionsQuerySchema = z
 	.object({
@@ -91,6 +92,7 @@ export const listAgentSessionsQuerySchema = z
 			.enum(["true", "false"])
 			.transform((v) => v === "true")
 			.optional(),
+		ingestTokenId: z.string().min(1).optional(),
 		projectId: z.string().min(1).optional(),
 		agent: agentTypeSchema.optional(),
 		from: localDateSchema.optional(),
@@ -99,10 +101,14 @@ export const listAgentSessionsQuerySchema = z
 		offset: z.coerce.number().int().min(0).default(0),
 	})
 	.superRefine((q, ctx) => {
-		if (Boolean(q.workspaceId) === Boolean(q.unclassified)) {
+		const scopes = [q.workspaceId, q.unclassified, q.ingestTokenId].filter(
+			Boolean,
+		).length;
+		if (scopes !== 1) {
 			ctx.addIssue({
 				code: "custom",
-				message: "Pass exactly one of workspaceId or unclassified=true",
+				message:
+					"Pass exactly one of workspaceId, unclassified=true, or ingestTokenId",
 				path: ["workspaceId"],
 			});
 		}
@@ -121,6 +127,19 @@ export type ListAgentSessionsQueryData = Omit<
 	z.input<typeof listAgentSessionsQuerySchema>,
 	"unclassified" | "limit" | "offset"
 > & { unclassified?: boolean; limit?: number; offset?: number };
+
+/**
+ * Deletes the caller's own agent sessions: the listed `ids` (all-or-nothing),
+ * or every session that arrived through one of their connected machines
+ * (`ingestTokenId`), revoked or not.
+ */
+export const deleteAgentSessionsInputSchema = z.union([
+	z.object({ ids: z.array(z.string().min(1)).min(1).max(100) }).strict(),
+	z.object({ ingestTokenId: z.string().min(1) }).strict(),
+]);
+export type DeleteAgentSessionsInput = z.infer<
+	typeof deleteAgentSessionsInputSchema
+>;
 
 /** The summary takes the list's filters, without paging. */
 export type AgentSessionSummaryQueryData = Omit<

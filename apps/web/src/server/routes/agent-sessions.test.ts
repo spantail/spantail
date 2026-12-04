@@ -3,7 +3,12 @@ import type { AgentSession, AgentSessionSummary } from "@spantail/core";
 import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
 
-import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
+import {
+	apiGet,
+	apiJson,
+	issueIngestToken,
+	signUpUser,
+} from "../../../test/helpers";
 
 async function userId(cookie: string): Promise<string> {
 	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
@@ -298,4 +303,139 @@ it("requires exactly one of a workspace or the unclassified scope", async () => 
 			(await apiGet(`/api/v2/agent-sessions?${query}`, admin)).status,
 		).toBe(400);
 	}
+});
+
+// One of the member's machines sent two sessions (one in the workspace, one
+// unclassified); another machine sent a third.
+async function seedMachines() {
+	const ctx = await seed();
+	const lost = await issueIngestToken(ctx.member, "lost-mac");
+	const other = await issueIngestToken(ctx.member, "desk-mac");
+	await insertSession({
+		id: "m-ws",
+		userId: ctx.ids.member,
+		ingestTokenId: lost.tokenId,
+		workspaceId: ctx.ws.id,
+		projectId: ctx.project.id,
+	});
+	await insertSession({
+		id: "m-unclassified",
+		userId: ctx.ids.member,
+		ingestTokenId: lost.tokenId,
+	});
+	await insertSession({
+		id: "m-other",
+		userId: ctx.ids.member,
+		ingestTokenId: other.tokenId,
+	});
+	return { ...ctx, lost, other };
+}
+
+const deleteSessions = (cookie: string, body: unknown) =>
+	apiJson("POST", "/api/v2/agent-sessions/delete", body, cookie);
+
+it("lists and counts what one connected machine sent, for its user only", async () => {
+	const { admin, member, lost } = await seedMachines();
+	expect(ids(await list(member, `ingestTokenId=${lost.tokenId}`))).toEqual([
+		"m-unclassified",
+		"m-ws",
+	]);
+	expect(
+		(await summary(member, `ingestTokenId=${lost.tokenId}`)).sessionCount,
+	).toBe(2);
+	// Another user's token is not found, admins included.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/agent-sessions?ingestTokenId=${lost.tokenId}`,
+				admin,
+			)
+		).status,
+	).toBe(404);
+
+	const machines = (await (
+		await apiGet("/api/v2/ingest-tokens", member)
+	).json()) as Array<{ machineName: string; sessionCount: number }>;
+	expect(machines.map((m) => [m.machineName, m.sessionCount])).toEqual([
+		["lost-mac", 2],
+		["desk-mac", 1],
+	]);
+});
+
+it("deletes one machine's sessions, also after its token is revoked", async () => {
+	const { member, lost } = await seedMachines();
+	await apiJson(
+		"DELETE",
+		`/api/v2/ingest-tokens/${lost.tokenId}`,
+		undefined,
+		member,
+	);
+	// A revoked machine is listed only while it still carries sessions.
+	const listed = async () =>
+		(
+			(await (
+				await apiGet("/api/v2/ingest-tokens?includeRevoked=true", member)
+			).json()) as Array<{ machineName: string; revokedAt: string | null }>
+		).map((m) => [m.machineName, m.revokedAt !== null]);
+	expect(await listed()).toEqual([
+		["lost-mac", true],
+		["desk-mac", false],
+	]);
+	expect(
+		(
+			(await (
+				await apiGet("/api/v2/ingest-tokens", member)
+			).json()) as unknown[]
+		).length,
+	).toBe(1);
+
+	const res = await deleteSessions(member, { ingestTokenId: lost.tokenId });
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({ count: 2 });
+	expect(await list(member, `ingestTokenId=${lost.tokenId}`)).toEqual([]);
+	expect(ids(await list(member, "unclassified=true"))).toEqual([
+		"m-other",
+		"u-member",
+	]);
+	expect(await listed()).toEqual([["desk-mac", false]]);
+});
+
+it("deletes only the caller's own sessions, all or nothing", async () => {
+	const { admin, member, other } = await seedMachines();
+	// The workspace owner cannot delete a member's session.
+	expect((await deleteSessions(admin, { ids: ["s-member"] })).status).toBe(404);
+	// One foreign id rejects the whole request.
+	expect(
+		(await deleteSessions(member, { ids: ["s-member", "s-carol"] })).status,
+	).toBe(404);
+	expect((await apiGet("/api/v2/agent-sessions/s-member", member)).status).toBe(
+		200,
+	);
+	// Another user's machine is not found.
+	expect(
+		(await deleteSessions(admin, { ingestTokenId: other.tokenId })).status,
+	).toBe(404);
+	expect((await deleteSessions(member, {})).status).toBe(400);
+
+	const res = await deleteSessions(member, { ids: ["s-member", "u-member"] });
+	expect(await res.json()).toEqual({ count: 2 });
+	expect((await apiGet("/api/v2/agent-sessions/s-member", member)).status).toBe(
+		404,
+	);
+});
+
+it("does not delete sessions in an archived workspace", async () => {
+	const { admin, member, ws } = await seedMachines();
+	await apiJson(
+		"PATCH",
+		`/api/v1/workspaces/${ws.id}`,
+		{ archived: true },
+		admin,
+	);
+	expect((await deleteSessions(member, { ids: ["s-member"] })).status).toBe(
+		409,
+	);
+	expect((await deleteSessions(member, { ids: ["u-member"] })).status).toBe(
+		200,
+	);
 });

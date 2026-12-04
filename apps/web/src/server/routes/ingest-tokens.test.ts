@@ -29,6 +29,8 @@ it("lists the user's own connected machines without secrets", async () => {
 		"id",
 		"lastUsedAt",
 		"machineName",
+		"revokedAt",
+		"sessionCount",
 	]);
 });
 

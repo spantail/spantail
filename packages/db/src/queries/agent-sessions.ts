@@ -14,6 +14,7 @@ import {
 	eq,
 	getTableColumns,
 	gte,
+	inArray,
 	isNull,
 	lt,
 	type SQL,
@@ -344,7 +345,8 @@ export async function ingestAgentSessionBatch(
  */
 export type AgentSessionReadScope =
 	| { kind: "workspace"; workspaceId: string; access: EntryAccessScope }
-	| { kind: "unclassified"; userId: string };
+	| { kind: "unclassified"; userId: string }
+	| { kind: "ingestToken"; userId: string; ingestTokenId: string };
 
 export interface AgentSessionFilter {
 	scope: AgentSessionReadScope;
@@ -357,6 +359,14 @@ export interface AgentSessionFilter {
 }
 
 function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
+	// What one of the user's machines sent: only the user's own sessions, in
+	// any workspace or unclassified.
+	if (scope.kind === "ingestToken") {
+		return and(
+			eq(agentSessions.ingestTokenId, scope.ingestTokenId),
+			eq(agentSessions.userId, scope.userId),
+		);
+	}
 	if (scope.kind === "unclassified") {
 		return and(
 			isNull(agentSessions.workspaceId),
@@ -493,4 +503,56 @@ export async function getAgentSessionById(
 		.where(eq(agentSessions.id, id))
 		.limit(1);
 	return row;
+}
+
+/**
+ * The user's own sessions to delete — the given ids, or every session that
+ * arrived through one of their ingest tokens — with each one's workspace, so
+ * the caller can check them before deleting.
+ */
+export async function listOwnAgentSessionsForDelete(
+	db: Database,
+	userId: string,
+	target: { ids: string[] } | { ingestTokenId: string },
+): Promise<Array<{ id: string; workspaceId: string | null }>> {
+	return db
+		.select({ id: agentSessions.id, workspaceId: agentSessions.workspaceId })
+		.from(agentSessions)
+		.where(
+			and(
+				eq(agentSessions.userId, userId),
+				"ids" in target
+					? inArray(agentSessions.id, target.ids)
+					: eq(agentSessions.ingestTokenId, target.ingestTokenId),
+			),
+		);
+}
+
+// Ids bound per delete statement, under D1's 100-parameter cap.
+const SESSION_DELETE_CHUNK = 90;
+
+/**
+ * Deletes the user's own sessions among `ids`; their events and agent-time
+ * samples cascade. Returns how many went away. The owner scope is applied in
+ * SQL too, so a row that changed hands meanwhile is never deleted.
+ */
+export async function deleteOwnAgentSessions(
+	db: Database,
+	userId: string,
+	ids: string[],
+): Promise<number> {
+	let count = 0;
+	for (let i = 0; i < ids.length; i += SESSION_DELETE_CHUNK) {
+		const rows = await db
+			.delete(agentSessions)
+			.where(
+				and(
+					eq(agentSessions.userId, userId),
+					inArray(agentSessions.id, ids.slice(i, i + SESSION_DELETE_CHUNK)),
+				),
+			)
+			.returning({ id: agentSessions.id });
+		count += rows.length;
+	}
+	return count;
 }

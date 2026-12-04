@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull, or, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
 import { apiTokens, userIngestTokens } from "../schema/tokens";
@@ -80,21 +80,36 @@ export async function createUserIngestToken(
 	return row;
 }
 
-/** The user's connected machines: their tokens that are not revoked. */
+/**
+ * The user's connected machines: their tokens that are not revoked, each with
+ * the number of the user's agent sessions it carried. With `includeRevoked`,
+ * revoked tokens that still carry sessions are listed too, so what a lost
+ * machine sent can be found and cleaned up after its token is revoked.
+ */
 export async function listUserIngestTokensForUser(
 	db: Database,
 	userId: string,
-): Promise<UserIngestTokenRow[]> {
-	return db
-		.select()
+	options: { includeRevoked?: boolean } = {},
+): Promise<Array<UserIngestTokenRow & { sessionCount: number }>> {
+	// Qualified by hand: in a single-table select Drizzle leaves column names
+	// unqualified, which would bind them inside the subquery.
+	const sessionCount = sql<number>`(select count(*) from agent_sessions s where s.ingest_token_id = ${sql.raw('"user_ingest_tokens"."id"')} and s.user_id = ${sql.raw('"user_ingest_tokens"."user_id"')})`;
+	const rows = await db
+		.select({ ...getTableColumns(userIngestTokens), sessionCount })
 		.from(userIngestTokens)
 		.where(
 			and(
 				eq(userIngestTokens.userId, userId),
-				isNull(userIngestTokens.revokedAt),
+				options.includeRevoked
+					? or(isNull(userIngestTokens.revokedAt), sql`${sessionCount} > 0`)
+					: isNull(userIngestTokens.revokedAt),
 			),
 		)
 		.orderBy(userIngestTokens.createdAt);
+	return rows.map((row) => ({
+		...row,
+		sessionCount: Number(row.sessionCount),
+	}));
 }
 
 export async function findUserIngestTokenByHash(
