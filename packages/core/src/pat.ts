@@ -1,5 +1,8 @@
 export const PAT_PREFIX = "spantail_pat_";
-/** Agent access token: a write-only ingest credential bound to one agent. */
+/**
+ * V1 agent access token, retired in v2: recognized only so the server can
+ * answer it with 410 instead of a generic 401.
+ */
 export const AAT_PREFIX = "spantail_aat_";
 /**
  * User ingest token: a write-only credential a machine receives when it
@@ -10,7 +13,6 @@ export const UIT_PREFIX = "spantail_uit_";
 const DEVICE_CODE_PREFIX = "spantail_dc_";
 
 const PAT_PATTERN = tokenPattern(PAT_PREFIX);
-const AAT_PATTERN = tokenPattern(AAT_PREFIX);
 const UIT_PATTERN = tokenPattern(UIT_PREFIX);
 
 /** `<prefix>` + exactly 43 base64url chars (32 random bytes, unpadded). */
@@ -51,14 +53,6 @@ export function generatePat(): string {
 
 export function isPatFormat(value: string): boolean {
 	return PAT_PATTERN.test(value);
-}
-
-export function generateAat(): string {
-	return generateToken(AAT_PREFIX);
-}
-
-export function isAatFormat(value: string): boolean {
-	return AAT_PATTERN.test(value);
 }
 
 export function generateUserIngestToken(): string {

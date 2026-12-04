@@ -30,23 +30,6 @@ export type UpdateEmailSettingsInput = z.infer<
 >;
 
 /**
- * Projection of whether the instance has the AI agent activity feature on.
- * Read by any authenticated client to gate the agents UI; written by an
- * instance admin. Off by default because it can grow data volume.
- */
-export const agentsEnabledSchema = z.object({
-	enabled: z.boolean(),
-});
-export type AgentsEnabled = z.infer<typeof agentsEnabledSchema>;
-
-export const updateAgentsEnabledInputSchema = z.object({
-	agentsEnabled: z.boolean(),
-});
-export type UpdateAgentsEnabledInput = z.infer<
-	typeof updateAgentsEnabledInputSchema
->;
-
-/**
  * Projection of whether realtime updates are on. Read by any client to decide
  * whether to open the realtime WebSocket; written by an instance admin. Off by
  * default while the hibernating hub's Durable Object usage is being measured.

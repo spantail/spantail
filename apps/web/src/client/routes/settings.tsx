@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
 	createFileRoute,
 	Outlet,
@@ -17,7 +16,6 @@ import {
 	SidebarProvider,
 	SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
 import { SettingsWorkspaceProvider } from "@/lib/settings-workspace";
@@ -44,10 +42,6 @@ function SettingsLayout() {
 	useDocumentTitle(
 		labelKey ? `${t(labelKey)} | ${t("nav.settings")}` : t("settings.title"),
 	);
-	const agentsEnabled = useQuery({
-		queryKey: ["agents-enabled"],
-		queryFn: () => api.getAgentsEnabled(),
-	});
 
 	return (
 		<AuthedRoot>
@@ -57,7 +51,6 @@ function SettingsLayout() {
 						<SettingsSidebar
 							isAdmin={me.user.isAdmin}
 							canManageTemplates={me.user.canManageTemplates}
-							agentsEnabled={agentsEnabled.data?.enabled ?? false}
 						/>
 						<SidebarInset className="h-svh overflow-hidden">
 							{/* On mobile the sidebar is a closed Sheet; this bar opens it. */}

@@ -1,12 +1,10 @@
 import {
-	type AgentsEnabled,
 	type AuthProviders,
 	type EmailEnabled,
 	type EmailSettings,
 	normalizeAllowedDomains,
 	type OauthSettings,
 	type RealtimeEnabled,
-	updateAgentsEnabledInputSchema,
 	updateEmailSettingsInputSchema,
 	updateOauthSettingsInputSchema,
 	updateRealtimeEnabledInputSchema,
@@ -15,7 +13,6 @@ import {
 	countUsers,
 	getInstanceSettings,
 	type InstanceSettingsRow,
-	upsertInstanceAgentsEnabled,
 	upsertInstanceOauthSettings,
 	upsertInstanceRealtimeEnabled,
 	upsertInstanceSettings,
@@ -96,23 +93,6 @@ export const instanceRoutes = new Hono<AppEnv>()
 					: input.emailFromName,
 		});
 		return c.json(toEmailSettings(row));
-	})
-	// Whether the AI agent activity feature is on. Read by any caller to gate
-	// the agents UI; reports only the boolean.
-	.get("/agents-enabled", async (c) => {
-		const settings = await getInstanceSettings(c.var.db);
-		return c.json({
-			enabled: settings?.agentsEnabled ?? false,
-		} satisfies AgentsEnabled);
-	})
-	.patch("/agents", async (c) => {
-		requireInstanceAdmin(c);
-		const input = validate(updateAgentsEnabledInputSchema, await c.req.json());
-		const row = await upsertInstanceAgentsEnabled(
-			c.var.db,
-			input.agentsEnabled,
-		);
-		return c.json({ enabled: row.agentsEnabled } satisfies AgentsEnabled);
 	})
 	// Whether realtime updates are on. Read by any caller so the SPA can decide
 	// whether to open the WebSocket; reports only the boolean.

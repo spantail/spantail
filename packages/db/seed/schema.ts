@@ -95,7 +95,6 @@ const instanceConfigSchema = z.object({
 	emailEnabled: z.boolean().default(false),
 	googleOAuthEnabled: z.boolean().default(false),
 	githubOAuthEnabled: z.boolean().default(false),
-	agentsEnabled: z.boolean().default(false),
 	realtimeEnabled: z.boolean().default(false),
 });
 

@@ -39,28 +39,6 @@ export const agents = sqliteTable(
 	(table) => [index("agents_user_idx").on(table.userId)],
 );
 
-/**
- * Agent access token (AAT): a write-only ingest credential bound to one agent.
- * Carries no scopes — its capability is structurally "ingest for this agent".
- * It also carries no workspace: every ingest names its workspace explicitly.
- */
-export const agentTokens = sqliteTable(
-	"agent_tokens",
-	{
-		id: text("id").primaryKey(),
-		agentId: text("agent_id")
-			.notNull()
-			.references(() => agents.id, { onDelete: "cascade" }),
-		name: text("name").notNull(),
-		// SHA-256 hex digest; the plaintext token is shown once and never stored.
-		tokenHash: text("token_hash").notNull().unique(),
-		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
-		expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
-		createdAt: createdAtMs(),
-	},
-	(table) => [index("agent_tokens_agent_idx").on(table.agentId)],
-);
-
 /** One agent work session, attributed to the owning user and a workspace. */
 export const agentEntries = sqliteTable(
 	"agent_entries",

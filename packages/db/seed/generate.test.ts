@@ -348,7 +348,6 @@ describe("generateDataset", () => {
 		const entries = rows("agentEntries");
 		const events = rows("agentEvents");
 		expect(agents.length).toBeGreaterThan(0);
-		expect(rows("agentTokens")).toHaveLength(agents.length);
 		expect(entries.length).toBeGreaterThan(0);
 		expect(events.length).toBeGreaterThan(entries.length);
 		expect(agents.every((a) => a.type === "claude_code")).toBe(true);

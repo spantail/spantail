@@ -3,7 +3,7 @@ import { BotIcon } from "lucide-react";
 
 // Brand mark for the Claude coding agent, sized via `className` (defaults to
 // size-4). Single-color path (currentColor) sourced from simple-icons (CC0).
-export function ClaudeIcon({ className = "size-4" }: { className?: string }) {
+function ClaudeIcon({ className = "size-4" }: { className?: string }) {
 	return (
 		<svg
 			className={className}

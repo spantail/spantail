@@ -7,6 +7,7 @@ export const errorCodeSchema = z.enum([
 	"insufficient_scope",
 	"not_found",
 	"conflict",
+	"gone",
 	"rate_limited",
 	"internal",
 ]);

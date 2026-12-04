@@ -1,6 +1,11 @@
 import { env, exports } from "cloudflare:workers";
 import { generateUserIngestToken, hashToken } from "@spantail/core";
-import { createDb, createUserIngestToken } from "@spantail/db";
+import {
+	createDb,
+	createUserIngestToken,
+	getAgentById,
+	schema,
+} from "@spantail/db";
 
 export const BASE = "https://example.com";
 
@@ -171,4 +176,57 @@ export async function issueIngestToken(cookie: string, machineName = "laptop") {
 		tokenHash: await hashToken(token),
 	});
 	return { token, tokenId: row.id, user: me.user };
+}
+
+/**
+ * Registers a V1 agent for the cookie's user. V1 registration and ingest are
+ * retired, so V1 agent activity — still read until its readers move to V2 —
+ * is written directly, as an upgraded instance holds it.
+ */
+export async function insertV1Agent(cookie: string, name = "CC") {
+	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+		user: { id: string };
+	};
+	const id = crypto.randomUUID();
+	await createDb(env.DB)
+		.insert(schema.agents)
+		.values({ id, userId: me.user.id, type: "claude_code", name });
+	return id;
+}
+
+/** Writes one V1 agent session of a V1 agent (see insertV1Agent). */
+export async function insertV1AgentEntry(
+	agentId: string,
+	input: {
+		workspaceId: string;
+		sessionId: string;
+		projectId?: string;
+		durationMinutes: number;
+		usage?: typeof schema.agentEntries.$inferInsert.usage;
+		context?: typeof schema.agentEntries.$inferInsert.context;
+		description?: string;
+		startedAt?: string;
+		endedAt?: string;
+	},
+) {
+	const db = createDb(env.DB);
+	const agent = await getAgentById(db, agentId);
+	if (!agent) throw new Error(`no agent ${agentId}`);
+	const id = crypto.randomUUID();
+	const startedAt = new Date(input.startedAt ?? input.endedAt ?? Date.now());
+	await db.insert(schema.agentEntries).values({
+		id,
+		workspaceId: input.workspaceId,
+		ownerUserId: agent.userId,
+		projectId: input.projectId ?? null,
+		agentId,
+		sessionId: input.sessionId,
+		durationMinutes: input.durationMinutes,
+		usage: input.usage ?? null,
+		context: input.context ?? null,
+		description: input.description ?? null,
+		startedAt,
+		endedAt: input.endedAt ? new Date(input.endedAt) : null,
+	});
+	return id;
 }

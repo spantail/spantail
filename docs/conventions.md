@@ -70,13 +70,13 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   [`data-model.md`](./data-model.md#domain-agent-activity)), so its API is served as `/api/v2`
   next to `/api/v1`; `/api/v1` is not rewritten. There is one deliberate exception to "never
   removed": the V1 agent endpoints — agent registration, per-agent tokens, and ingest — stop in
-  `v2.0.0` with no compatibility window, because the model they write no longer exists; users
-  update the plugin and connect again. The rest of `/api/v1` stays (derived, not yet
+  `v2.0.0` with no compatibility window, because the model they write no longer exists; they
+  answer `410 gone`, and users update the plugin and connect again. The rest of `/api/v1` stays (derived, not yet
   confirmed). Open points, settled by the features: what `/api/v2` covers (draft: only what V2
   changes — agent activity, ingest, ingest tokens, bots, AI provider accounts — while unchanged
   parts stay on `/api/v1`), and the V1 agent-activity read endpoints such as session lists and
-  aggregates (draft: they stop with the ingest endpoints, since their callers — the web app,
-  CLI, MCP, and plugin — all move to V2). See [`releasing.md`](./releasing.md) for how `v2.0.0`
+  aggregates (draft: they stop once their callers — the web app, CLI, MCP, and plugin — move to
+  V2; until then they read the V1 tables, kept read-only). See [`releasing.md`](./releasing.md) for how `v2.0.0`
   is released.
 - **Single source of truth for types.** Zod schemas in `packages/core` define entities and
   request/response shapes. Validate at the API boundary with them. Never redeclare these types.
@@ -92,7 +92,7 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   its rail replaces the workspace navigation (title + Close back to the workspace) and groups every
   management section — Workspace (general, projects, members), Report (report templates —
   instance-scoped, gated to instance admins and users with the template-author capability),
-  Account (preferences — profile photo, language, theme, timezone — plus authentication, API tokens, agents),
+  Account (preferences — profile photo, language, theme, timezone — plus authentication, API tokens, connected machines),
   and System (instance admin only: user management, features; About is public) — each a
   deep-linkable child route (`/settings/<section>`). The workspace-scoped sections carry a middle
   workspaces pane: the sections edit the workspace selected there (settings-local, defaulting to

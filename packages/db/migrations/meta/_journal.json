@@ -134,6 +134,41 @@
       "when": 1796383676907,
       "tag": "0018_adorable_sue_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796421404614,
+      "tag": "0019_migrate_v1_agent_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796421405548,
+      "tag": "0020_migrate_v1_agent_events_1",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796421406501,
+      "tag": "0021_migrate_v1_agent_events_2",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796421407426,
+      "tag": "0022_migrate_v1_agent_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796421408375,
+      "tag": "0023_retire_v1_agent_tokens",
+      "breakpoints": true
     }
   ]
 }

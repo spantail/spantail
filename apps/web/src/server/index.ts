@@ -4,16 +4,15 @@ import { Hono } from "hono";
 import { createAuth } from "./auth";
 import { errorResponse } from "./lib/errors";
 import { resolveSocialConfig } from "./lib/oauth";
+import { retiredV1Agents } from "./lib/retired";
 import { pickRequestLocale } from "./lib/share-page";
 import { registerMcpRoute } from "./mcp";
 import { requireAgentIngestEnabled } from "./middleware/agent-ingest";
 import { loadAuth } from "./middleware/auth";
 import { requestContext } from "./middleware/context";
 import { agentEntryRoutes } from "./routes/agent-entries";
-import { agentEventRoutes } from "./routes/agent-events";
 import { agentSessionIngestRoutes } from "./routes/agent-session-ingest";
 import { agentSessionRoutes } from "./routes/agent-sessions";
-import { agentRoutes } from "./routes/agents";
 import { avatarRoutes } from "./routes/avatars";
 import { connectRoutes } from "./routes/connect";
 import { connectionRoutes } from "./routes/connection";
@@ -121,9 +120,15 @@ v1.route("/reports", reportRoutes);
 v1.route("/report-contents", reportDiscussionRoutes);
 v1.route("/work-entries", workEntryRoutes);
 v1.route("/search", searchRoutes);
-v1.route("/agents", agentRoutes);
+// V1 agent registration, agent access tokens and ingest are retired; the V1
+// sessions stay readable until their readers move to /api/v2.
+v1.all("/agents", retiredV1Agents);
+v1.all("/agents/*", retiredV1Agents);
+v1.all("/agent-events", retiredV1Agents);
+v1.all("/agent-events/*", retiredV1Agents);
+v1.post("/agent-entries", retiredV1Agents);
+v1.post("/agent-entries/delete", retiredV1Agents);
 v1.route("/agent-entries", agentEntryRoutes);
-v1.route("/agent-events", agentEventRoutes);
 v1.route("/tokens", tokenRoutes);
 
 app.route("/api/v1", v1);

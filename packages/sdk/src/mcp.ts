@@ -330,22 +330,6 @@ export function registerSpantailTools(
 	);
 
 	server.registerTool(
-		"list_agents",
-		{
-			title: "List agents",
-			description:
-				"List the token owner's AI agents under a workspace (id, type, name) — " +
-				"those with activity there plus the ones registered to it. Call this " +
-				"before filtering agent activity by agentId. Agent activity exists only " +
-				"on instances with the agents feature enabled.",
-			inputSchema: {
-				workspaceId: z.string().describe("Workspace id from list_workspaces"),
-			},
-		},
-		({ workspaceId }) => run(() => client.listWorkspaceAgents(workspaceId)),
-	);
-
-	server.registerTool(
 		"get_agent_stats",
 		{
 			title: "Get agent activity stats",
@@ -359,7 +343,9 @@ export function registerSpantailTools(
 				agentId: z
 					.string()
 					.optional()
-					.describe("Filter to a single agent (from list_agents)"),
+					.describe(
+						"Filter to a single agent (an agentId from list_agent_entries)",
+					),
 				from: localDateSchema.describe("Start date YYYY-MM-DD (inclusive)"),
 				to: localDateSchema.describe("End date YYYY-MM-DD (inclusive)"),
 			},
@@ -382,7 +368,9 @@ export function registerSpantailTools(
 				agentId: z
 					.string()
 					.optional()
-					.describe("Filter to a single agent (from list_agents)"),
+					.describe(
+						"Filter to a single agent (an agentId from list_agent_entries)",
+					),
 				from: localDateSchema
 					.optional()
 					.describe("Start date YYYY-MM-DD (inclusive)"),

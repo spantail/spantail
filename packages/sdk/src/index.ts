@@ -9,8 +9,6 @@ import type {
 	AgentSession,
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
-	AgentsEnabled,
-	AgentWithToken,
 	ApiToken,
 	AuthProviders,
 	AuthUser,
@@ -18,7 +16,6 @@ import type {
 	ConnectPollResult,
 	ConnectRequest,
 	ConnectStart,
-	CreateAgentInput,
 	CreatedUser,
 	CreateGithubMappingInput,
 	CreateInvitationInputData,
@@ -32,19 +29,15 @@ import type {
 	CreateWorkEntriesBatchResult,
 	CreateWorkEntryInputData,
 	CreateWorkspaceInput,
-	DeleteAgentEntriesInput,
 	DeleteAgentSessionsInput,
 	EmailEnabled,
 	EmailSettings,
-	FinalizeAgentSessionInput,
 	GithubAppStatus,
 	GithubIdentityStatus,
 	GithubInstallationRepo,
 	GithubManifestInitInput,
 	GithubMapping,
 	GithubUnmappedRepo,
-	IngestAgentEntryInputData,
-	IngestAgentEventsInputData,
 	IngestConnection,
 	InstanceVersion,
 	Invitation,
@@ -84,8 +77,6 @@ import type {
 	StartConnectInput,
 	UnreadCount,
 	UpdateAccountPreferencesInput,
-	UpdateAgentInput,
-	UpdateAgentsEnabledInput,
 	UpdateEmailSettingsInput,
 	UpdateOauthSettingsInput,
 	UpdateProjectInput,
@@ -546,59 +537,7 @@ export class SpantailClient {
 		return this.request("DELETE", `/work-entries/${id}`);
 	}
 
-	// --- AI agents: registry, access tokens, and work entries ---
-
-	/** Own agents; an instance admin passes ownerUserId (R) to read a user's. */
-	listAgents(
-		params: Pick<AdminListParams, "ownerUserId"> = {},
-	): Promise<AgentWithToken[]> {
-		return this.request("GET", "/agents", { query: params });
-	}
-
-	/** Registers an agent and issues its access token; `secret` is shown once. */
-	createAgent(
-		input: CreateAgentInput,
-	): Promise<AgentWithToken & { secret: string }> {
-		return this.request("POST", "/agents", { body: input });
-	}
-
-	/** Toggles an agent's disabled state (its token is rejected while disabled). */
-	updateAgent(id: string, input: UpdateAgentInput): Promise<Agent> {
-		return this.request("PATCH", `/agents/${id}`, { body: input });
-	}
-
-	/** Soft-deletes (archives) an agent; its entries are preserved. */
-	deleteAgent(id: string): Promise<void> {
-		return this.request("DELETE", `/agents/${id}`);
-	}
-
-	/** Regenerates the agent's token secret in place; returns it once. */
-	rotateAgentToken(id: string): Promise<{ secret: string }> {
-		return this.request("POST", `/agents/${id}/token/rotate`);
-	}
-
-	/** Ingests one agent session (agent access token auth). Idempotent. */
-	ingestAgentEntry(input: IngestAgentEntryInputData): Promise<AgentEntry> {
-		return this.request("POST", "/agent-entries", { body: input });
-	}
-
-	/**
-	 * Ingests one session's raw events (agent access token auth) and returns the
-	 * recomputed session entry. Idempotent on (agent, sourceId): re-posting the
-	 * cumulative event list is safe.
-	 */
-	ingestAgentEvents(input: IngestAgentEventsInputData): Promise<AgentEntry> {
-		return this.request("POST", "/agent-events", { body: input });
-	}
-
-	/**
-	 * Finalizes an events-fed session (agent access token auth) with closing
-	 * facts — wall-clock end, description, extra context. 404 when the session
-	 * has no entry yet.
-	 */
-	finalizeAgentSession(input: FinalizeAgentSessionInput): Promise<AgentEntry> {
-		return this.request("POST", "/agent-events/finalize", { body: input });
-	}
+	// --- V1 agent sessions (read-only since the V2 migration) ---
 
 	listAgentEntries(query: ListAgentEntriesQueryData): Promise<AgentEntry[]> {
 		return this.request("GET", "/agent-entries", { query });
@@ -608,30 +547,13 @@ export class SpantailClient {
 		return this.request("GET", "/agent-entries/stats", { query });
 	}
 
-	/** Bulk-deletes the caller's own agent entries. All-or-nothing. */
-	deleteAgentEntries(input: DeleteAgentEntriesInput): Promise<{
-		count: number;
-	}> {
-		return this.request("POST", "/agent-entries/delete", { body: input });
-	}
-
-	/** Agents with activity in a workspace (for the sidebar's Agents group). */
+	/** The caller's V1 agents with sessions in a workspace (names them). */
 	listWorkspaceAgents(
 		workspaceId: string,
 	): Promise<Pick<Agent, "id" | "type" | "name">[]> {
 		return this.request("GET", "/agent-entries/agents", {
 			query: { workspaceId },
 		});
-	}
-
-	/** Whether the instance has the agents feature enabled (gates the UI). */
-	getAgentsEnabled(): Promise<AgentsEnabled> {
-		return this.request("GET", "/instance/agents-enabled");
-	}
-
-	/** Instance admin: turn the agents feature on or off. */
-	updateAgentsEnabled(input: UpdateAgentsEnabledInput): Promise<AgentsEnabled> {
-		return this.request("PATCH", "/instance/agents", { body: input });
 	}
 
 	/** Whether the instance has realtime updates enabled (gates the WebSocket). */

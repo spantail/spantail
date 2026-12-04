@@ -145,6 +145,49 @@ are avoided), so the standard flow is **back up → migrate → deploy**.
 
 6. **Verify.** Smoke-test the main screens and exercise whatever the release changed.
 
+### Upgrading to `v2.0.0`
+
+`v2.0.0` carries V1 agent sessions over to the V2 model and retires registered agents and their
+Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). The flow above
+applies, with these additions.
+
+- **What the migrations do.** `0019`–`0022` copy every V1 session and its model calls into the V2
+  tables and add up each session's tokens; `0023` drops the agent-token table and the instance's
+  agents switch. The V1 session tables stay, read-only, so the copy can be checked against them.
+- **How long it takes.** The copy is split into many statements, each bounded by an id range, so
+  no single statement nears D1's 30-second query limit. On a test database of 20,000 V1 sessions
+  and 930,000 model calls (about 790 MB) the whole upgrade took about 25 seconds, with no
+  statement over about a second; a few hundred sessions take a few seconds.
+- **Very large instances: dry-run first.** If your instance has hundreds of thousands of V1 model
+  calls or more, rehearse the migration on a scratch copy of the database before upgrading:
+
+  ```bash
+  cd apps/web
+  pnpm exec wrangler d1 export spantail-db --remote --output=backup.sql
+  pnpm exec wrangler d1 create spantail-dry-run
+  pnpm exec wrangler d1 execute spantail-dry-run --remote --file=backup.sql
+  for f in ../../packages/db/migrations/00{19,20,21,22,23}_*.sql; do
+    pnpm exec wrangler d1 execute spantail-dry-run --remote --file="$f" || break
+  done
+  cd ../.. && pnpm db:check-v1-migration --remote --database spantail-dry-run
+  pnpm --filter web exec wrangler d1 delete spantail-dry-run
+  ```
+
+  A statement that fails with a timeout there would fail the same way on the real database; stop
+  and report it instead of upgrading.
+- **Check the result.** After migrating, `pnpm db:check-v1-migration --remote` compares the V1
+  sessions with their V2 copies — counts per user, workspace, and project, start times, tokens per
+  kind, model calls, work-entry links — and exits non-zero when a figure that must match does not.
+  Run it before migrating to see what to expect.
+- **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
+  deployed, the old one fails on the dropped agent-token table and agents switch. Workers Builds
+  runs both steps in one build; by hand, deploy right after migrating.
+- **Tell your users to reconnect.** The V1 Claude Code plugin stops sending the moment the
+  instance is upgraded. Each user updates the plugin and connects each machine again (see
+  [Upgrading from V1](https://docs.spantail.com/guides/capturing-agents/#upgrading-from-v1)).
+- **Rolling back** to `v1.x` restores the database (below), so activity captured by V2 since the
+  upgrade is lost.
+
 ### Rollback
 
 A schema migration does not roll back automatically. To revert:

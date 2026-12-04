@@ -13,6 +13,8 @@ import {
 	apiGet,
 	apiJson,
 	appFetch,
+	insertV1Agent,
+	insertV1AgentEntry,
 	signUpAdmin,
 	signUpUser,
 } from "../../../test/helpers";
@@ -1154,42 +1156,19 @@ it("rejects unassigning a live entry from its project", async () => {
 
 async function setupWithAgentIngest() {
 	const base = await setup();
-	// The agents feature is off by default; the bootstrap admin enables it.
-	await apiJson(
-		"PATCH",
-		"/api/v1/instance/agents",
-		{ agentsEnabled: true },
-		base.admin,
-	);
 	return {
 		...base,
-		// Registers an agent for `cookie`'s user and returns an ingest closure.
+		// Registers a V1 agent for `cookie`'s user and returns a closure writing
+		// its sessions.
 		agentFor: async (cookie: string) => {
-			const created = (await (
-				await apiJson(
-					"POST",
-					"/api/v1/agents",
-					{ type: "claude_code", name: "CC" },
-					cookie,
-				)
-			).json()) as { secret: string };
-			return async (sessionId: string, body?: object): Promise<string> => {
-				const res = await appFetch("/api/v1/agent-entries", {
-					method: "POST",
-					headers: {
-						authorization: `Bearer ${created.secret}`,
-						"content-type": "application/json",
-					},
-					body: JSON.stringify({
-						workspaceId: base.ws.id,
-						sessionId,
-						durationMinutes: 10,
-						...body,
-					}),
+			const agentId = await insertV1Agent(cookie);
+			return (sessionId: string, body?: object): Promise<string> =>
+				insertV1AgentEntry(agentId, {
+					workspaceId: base.ws.id,
+					sessionId,
+					durationMinutes: 10,
+					...body,
 				});
-				expect(res.status).toBe(200);
-				return ((await res.json()) as { id: string }).id;
-			};
 		},
 	};
 }
@@ -1385,13 +1364,9 @@ it("cascades link rows when either side is deleted", async () => {
 
 	// Deleting the agent entries drops the links; the work entry survives.
 	const second = await create();
-	const deleted = await apiJson(
-		"POST",
-		"/api/v1/agent-entries/delete",
-		{ workspaceId: ws.id, ids: [a, b] },
-		admin,
-	);
-	expect(deleted.status).toBe(200);
+	await env.DB.prepare("DELETE FROM agent_entries WHERE id IN (?, ?)")
+		.bind(a, b)
+		.run();
 	expect(await linkRowsFor(second.id)).toHaveLength(0);
 	const entryRes = await apiGet(`/api/v1/work-entries/${second.id}`, admin);
 	expect(entryRes.status).toBe(200);
@@ -1616,21 +1591,6 @@ it("404s for an unknown or unreadable entry", async () => {
 		(await apiGet(`/api/v1/work-entries/${entryId}/agent-entries`, member))
 			.status,
 	).toBe(404);
-});
-
-it("403s when the agents feature is disabled", async () => {
-	const { admin, ws, project } = await setupWithAgentIngest();
-	const entryId = await createLinkedEntry(admin, ws.id, project.id, []);
-	await apiJson(
-		"PATCH",
-		"/api/v1/instance/agents",
-		{ agentsEnabled: false },
-		admin,
-	);
-	expect(
-		(await apiGet(`/api/v1/work-entries/${entryId}/agent-entries`, admin))
-			.status,
-	).toBe(403);
 });
 
 it("never surfaces a linked session from another workspace", async () => {

@@ -2,7 +2,6 @@ import {
 	AAT_PREFIX,
 	hashPat,
 	hashToken,
-	isAatFormat,
 	isPatFormat,
 	isUserIngestTokenFormat,
 	PAT_PREFIX,
@@ -10,12 +9,9 @@ import {
 	UIT_PREFIX,
 } from "@spantail/core";
 import {
-	findAgentTokenByHash,
 	findApiTokenByHash,
 	findUserIngestTokenByHash,
-	getAgentById,
 	getUserById,
-	touchAgentToken,
 	touchApiToken,
 	touchUserIngestToken,
 } from "@spantail/db";
@@ -25,8 +21,8 @@ import { createMiddleware } from "hono/factory";
 import { createAuth } from "../auth";
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";
+import { retiredV1Agents } from "../lib/retired";
 import type {
-	AgentAuthContext,
 	AppEnv,
 	AuthContext,
 	IngestAuthContext,
@@ -44,13 +40,13 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 	const header = c.req.header("authorization");
 	if (header?.startsWith("Bearer ")) {
 		const token = header.slice("Bearer ".length);
+		// The V1 plugin's agent access token: tell it why, not just 401.
+		if (token.startsWith(AAT_PREFIX)) retiredV1Agents();
 		c.set(
 			"auth",
-			token.startsWith(AAT_PREFIX)
-				? await resolveAat(c, token)
-				: token.startsWith(UIT_PREFIX)
-					? await resolveUserIngestToken(c, token)
-					: await resolvePat(c, token),
+			token.startsWith(UIT_PREFIX)
+				? await resolveUserIngestToken(c, token)
+				: await resolvePat(c, token),
 		);
 		await next();
 		return;
@@ -129,51 +125,6 @@ async function resolvePat(
 }
 
 /**
- * Resolves an agent access token (AAT) into a delegated, write-only context.
- * The agent acts for its owner, so the owner must still be a live, enabled
- * account; per-workspace membership is re-checked at ingest time.
- */
-async function resolveAat(
-	c: Context<AppEnv>,
-	token: string,
-): Promise<AuthContext> {
-	if (!isAatFormat(token)) {
-		throw new AppError("unauthorized", "Invalid agent access token");
-	}
-	const row = await findAgentTokenByHash(c.var.db, await hashToken(token));
-	if (!row) throw new AppError("unauthorized", "Invalid agent access token");
-	if (row.expiresAt && row.expiresAt.getTime() < Date.now()) {
-		throw new AppError("unauthorized", "Agent access token has expired");
-	}
-	const agent = await getAgentById(c.var.db, row.agentId);
-	// An archived agent's tokens are dead (the agent can't be un-archived).
-	if (!agent || agent.archivedAt) {
-		throw new AppError("unauthorized", "Invalid agent access token");
-	}
-	// A disabled agent is paused: its token is rejected until it is re-enabled.
-	if (agent.disabledAt) {
-		throw new AppError("unauthorized", "This agent is disabled");
-	}
-	const owner = await getUserById(c.var.db, agent.userId);
-	if (!owner) throw new AppError("unauthorized", "Invalid agent access token");
-	if (owner.disabled) {
-		throw new AppError("unauthorized", "This account is disabled");
-	}
-
-	const lastUsed = row.lastUsedAt?.getTime() ?? 0;
-	if (Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
-		c.executionCtx.waitUntil(touchAgentToken(c.var.db, row.id));
-	}
-
-	return {
-		via: "agent",
-		agentId: agent.id,
-		ownerUserId: owner.id,
-		tokenId: row.id,
-	};
-}
-
-/**
  * Resolves a user ingest token into a write-only context for the token's
  * user. The user must still be a live, enabled account; a revoked token has
  * no row and is rejected at once.
@@ -210,20 +161,13 @@ async function resolveUserIngestToken(
 
 /**
  * Returns the authenticated user context or throws a structured 401. Ingest
- * credentials are rejected here: they may only ingest (requireAgentAuth,
- * requireIngestAuth), never act as a user on session/PAT routes.
+ * credentials are rejected here: they may only ingest (requireIngestAuth), never act as a user on session/PAT routes.
  */
 export function requireAuth(c: Context<AppEnv>): UserAuthContext {
 	const auth = c.var.auth;
 	if (!auth) throw new AppError("unauthorized", "Authentication required");
 	if (auth.via === "ingest") {
 		throw new AppError("forbidden", "Ingest tokens can only send activity");
-	}
-	if (auth.via === "agent") {
-		throw new AppError(
-			"forbidden",
-			"Agent tokens can only ingest agent entries",
-		);
 	}
 	return auth;
 }
@@ -242,15 +186,6 @@ export function requireScope(
 			"insufficient_scope",
 			`This operation requires the "${scope}" scope`,
 		);
-	}
-	return auth;
-}
-
-/** Requires a valid agent access token (the ingest-only credential). */
-export function requireAgentAuth(c: Context<AppEnv>): AgentAuthContext {
-	const auth = c.var.auth;
-	if (auth?.via !== "agent") {
-		throw new AppError("unauthorized", "Agent access token required");
 	}
 	return auth;
 }
