@@ -3,7 +3,14 @@ import {
 	type AgentSessionDestinationSource,
 	repoFullNameFromUrl,
 } from "@spantail/core";
-import { and, eq, getTableColumns, isNull, ne, or, sql } from "drizzle-orm";
+import {
+	type AnyColumn,
+	and,
+	eq,
+	getTableColumns,
+	isNull,
+	sql,
+} from "drizzle-orm";
 
 import type { Database } from "../index";
 import {
@@ -168,7 +175,27 @@ export async function ingestAgentSessionBatch(
 			),
 		)
 		.get();
-	const [upserted] = await db
+	// Resolve before writing, then record the destination in the same
+	// statement that records the repository URL: a failed attempt leaves
+	// nothing behind, so its retry resolves again.
+	const destination =
+		explicit || (batch.repositoryUrl !== null && !existing?.repositoryUrl)
+			? await resolveAgentSessionDestination(db, {
+					userId,
+					repositoryUrl: batch.repositoryUrl,
+					explicit,
+				})
+			: null;
+	// The guard is re-checked against the stored row: an explicit destination
+	// replaces anything but a user's assignment; a mapping only places a
+	// session nothing has decided yet whose repository URL is new.
+	const movable =
+		destination?.destinationSource === "explicit"
+			? sql`coalesce(${agentSessions.destinationSource}, '') <> 'assigned'`
+			: sql`${agentSessions.destinationSource} is null and ${agentSessions.repositoryUrl} is null`;
+	const ifMovable = <T>(value: T, column: AnyColumn) =>
+		sql`case when ${movable} then ${value} else ${column} end`;
+	const [session] = await db
 		.insert(agentSessions)
 		.values({
 			id: crypto.randomUUID(),
@@ -180,6 +207,7 @@ export async function ingestAgentSessionBatch(
 			providerAccount: batch.providerAccount,
 			startedAt: batch.startedAt,
 			endedAt: batch.endedAt,
+			...destination,
 		})
 		.onConflictDoUpdate({
 			target: [
@@ -192,28 +220,31 @@ export async function ingestAgentSessionBatch(
 				endedAt: sql`max(coalesce(${agentSessions.endedAt}, excluded.ended_at), coalesce(excluded.ended_at, ${agentSessions.endedAt}))`,
 				repositoryUrl: sql`coalesce(excluded.repository_url, ${agentSessions.repositoryUrl})`,
 				providerAccount: sql`coalesce(excluded.provider_account, ${agentSessions.providerAccount})`,
+				...(destination && {
+					workspaceId: ifMovable(
+						destination.workspaceId,
+						agentSessions.workspaceId,
+					),
+					projectId: ifMovable(destination.projectId, agentSessions.projectId),
+					destinationSource: ifMovable(
+						destination.destinationSource,
+						agentSessions.destinationSource,
+					),
+				}),
 				updatedAt: new Date(),
 			},
 		})
-		.returning({
-			id: agentSessions.id,
-			workspaceId: agentSessions.workspaceId,
-		});
-	if (!upserted) throw new Error("agent session upsert returned no row");
-	const session = { ...upserted };
-
-	const repositoryArrived =
-		batch.repositoryUrl !== null && !existing?.repositoryUrl;
-	if (explicit || repositoryArrived) {
-		const destination = await resolveAgentSessionDestination(db, {
-			userId,
-			repositoryUrl: batch.repositoryUrl,
-			explicit,
-		});
-		if (destination) {
-			const placed = await placeAgentSession(db, session.id, destination);
-			if (placed) session.workspaceId = destination.workspaceId;
-		}
+		.returning({ id: agentSessions.id });
+	if (!session) throw new Error("agent session upsert returned no row");
+	// Events carry the session's workspace, read from the stored row in each
+	// statement rather than from a snapshot, so they converge however
+	// concurrent requests interleave.
+	const sessionWorkspace = sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${session.id})`;
+	if (destination) {
+		await db
+			.update(agentSessionEvents)
+			.set({ workspaceId: sessionWorkspace })
+			.where(eq(agentSessionEvents.agentSessionId, session.id));
 	}
 
 	for (let i = 0; i < batch.events.length; i += EVENT_INSERT_CHUNK) {
@@ -223,7 +254,7 @@ export async function ingestAgentSessionBatch(
 				batch.events.slice(i, i + EVENT_INSERT_CHUNK).map((e) => ({
 					id: crypto.randomUUID(),
 					agentSessionId: session.id,
-					workspaceId: session.workspaceId,
+					workspaceId: sessionWorkspace,
 					ingestTokenId,
 					...e,
 				})),
@@ -278,42 +309,4 @@ export async function ingestAgentSessionBatch(
 		`);
 	}
 	return session.id;
-}
-
-/**
- * Moves a session to a resolved destination, with its events' denormalized
- * workspace, in one batch (a transaction). An explicit destination replaces
- * anything but a user's assignment; a mapping only places a session nothing
- * has decided yet.
- * The guard is in the statement itself, so an assignment made concurrently is
- * never overwritten. Returns whether the session moved.
- */
-async function placeAgentSession(
-	db: Database,
-	sessionId: string,
-	destination: AgentSessionDestination,
-): Promise<boolean> {
-	const undecided =
-		destination.destinationSource === "explicit"
-			? or(
-					isNull(agentSessions.destinationSource),
-					ne(agentSessions.destinationSource, "assigned"),
-				)
-			: isNull(agentSessions.destinationSource);
-	const [moved] = await db.batch([
-		db
-			.update(agentSessions)
-			.set({ ...destination, updatedAt: new Date() })
-			.where(and(eq(agentSessions.id, sessionId), undecided))
-			.returning({ id: agentSessions.id }),
-		// Within the same transaction: the events follow whatever workspace the
-		// session ends up in.
-		db
-			.update(agentSessionEvents)
-			.set({
-				workspaceId: sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`,
-			})
-			.where(eq(agentSessionEvents.agentSessionId, sessionId)),
-	]);
-	return moved.length > 0;
 }
