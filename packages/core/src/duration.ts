@@ -40,6 +40,21 @@ export function formatDuration(minutes: number): string {
 	return `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
+/**
+ * Formats agent time (milliseconds) like `formatDuration`, with seconds below
+ * an hour since a session's agent time is often seconds: `2h 05m`, `3m 07s`,
+ * `45s`. Rounds to the nearest second.
+ */
+export function formatAgentTime(ms: number): string {
+	const totalSeconds = Math.round(ms / 1000);
+	if (totalSeconds >= 3600)
+		return formatDuration(Math.round(totalSeconds / 60));
+	const m = Math.floor(totalSeconds / 60);
+	const s = totalSeconds % 60;
+	if (m === 0) return `${s}s`;
+	return `${m}m ${String(s).padStart(2, "0")}s`;
+}
+
 /** Formats integer minutes as decimal hours, e.g. `65.9h` — for compact dials. */
 export function formatHours(minutes: number): string {
 	return `${(minutes / 60).toFixed(1)}h`;

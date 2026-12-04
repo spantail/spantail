@@ -157,6 +157,32 @@
 			"deletedToast_other": "{{count}}件のセッションを削除しました"
 		}
 	},
+	"agentSessions": {
+		"title": "エージェントセッション",
+		"untitled": "タイトルなし",
+		"unknown": "不明",
+		"empty": "この期間のエージェントセッションはありません。",
+		"agents": {
+			"claude_code": "Claude Code"
+		},
+		"detail": {
+			"project": "プロジェクト",
+			"unclassified": "未分類",
+			"noProject": "プロジェクトなし",
+			"date": "日付",
+			"time": "時刻",
+			"elapsed": "経過時間",
+			"usage": "使用量",
+			"agentTime": "稼働時間",
+			"tokens": "トークン",
+			"input": "入力",
+			"output": "出力",
+			"cacheRead": "キャッシュ読み込み",
+			"cacheWrite": "キャッシュ書き込み",
+			"references": "参照",
+			"sessionId": "セッション ID"
+		}
+	},
 	"workspace": {
 		"label": "ワークスペース",
 		"none": "ワークスペースなし",

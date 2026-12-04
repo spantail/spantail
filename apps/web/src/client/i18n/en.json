@@ -161,6 +161,32 @@
 			"deletedToast_other": "Deleted {{count}} sessions"
 		}
 	},
+	"agentSessions": {
+		"title": "Agent sessions",
+		"untitled": "Untitled session",
+		"unknown": "Unknown",
+		"empty": "No agent sessions in this range.",
+		"agents": {
+			"claude_code": "Claude Code"
+		},
+		"detail": {
+			"project": "Project",
+			"unclassified": "Unclassified",
+			"noProject": "No project",
+			"date": "Date",
+			"time": "Time",
+			"elapsed": "Elapsed",
+			"usage": "Usage",
+			"agentTime": "Agent time",
+			"tokens": "Tokens",
+			"input": "Input",
+			"output": "Output",
+			"cacheRead": "Cache read",
+			"cacheWrite": "Cache write",
+			"references": "References",
+			"sessionId": "Session ID"
+		}
+	},
 	"workspace": {
 		"label": "Workspaces",
 		"none": "No workspace",

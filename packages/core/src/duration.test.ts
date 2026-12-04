@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { formatDuration, parseDuration } from "./duration";
+import { formatAgentTime, formatDuration, parseDuration } from "./duration";
 
 it("parses bare minutes", () => {
 	expect(parseDuration("90")).toBe(90);
@@ -49,4 +49,12 @@ it("formats durations", () => {
 	expect(formatDuration(90)).toBe("1h 30m");
 	expect(formatDuration(125)).toBe("2h 05m");
 	expect(formatDuration(0)).toBe("0m");
+});
+
+it("formats agent time with seconds below an hour", () => {
+	expect(formatAgentTime(0)).toBe("0s");
+	expect(formatAgentTime(45_400)).toBe("45s");
+	expect(formatAgentTime(187_000)).toBe("3m 07s");
+	expect(formatAgentTime(3_600_000)).toBe("1h");
+	expect(formatAgentTime(7_500_000)).toBe("2h 05m");
 });
