@@ -152,7 +152,7 @@ async function resolveAgentSessionDestination(
  * arrives, or whenever the request carries an explicit destination. A session
  * its user assigned is never moved, and a re-sent or backfilled batch does
  * not re-resolve a session, so a mapping change applies to future sessions
- * only.
+ * only. Nothing is recorded for a session whose workspace is archived.
  */
 export async function ingestAgentSessionBatch(
 	db: Database,
@@ -165,8 +165,13 @@ export async function ingestAgentSessionBatch(
 ): Promise<string> {
 	const { userId, ingestTokenId, batch, explicit } = input;
 	const existing = await db
-		.select({ repositoryUrl: agentSessions.repositoryUrl })
+		.select({
+			id: agentSessions.id,
+			repositoryUrl: agentSessions.repositoryUrl,
+			workspaceArchivedAt: workspaces.archivedAt,
+		})
 		.from(agentSessions)
+		.leftJoin(workspaces, eq(workspaces.id, agentSessions.workspaceId))
 		.where(
 			and(
 				eq(agentSessions.userId, userId),
@@ -175,6 +180,10 @@ export async function ingestAgentSessionBatch(
 			),
 		)
 		.get();
+	// An archived workspace is read-only: a session in one stays as it was,
+	// and what arrives for it is dropped — not rejected, so the exporter does
+	// not retry it.
+	if (existing?.workspaceArchivedAt) return existing.id;
 	// Resolve before writing, then record the destination in the same
 	// statement that records the repository URL: a failed attempt leaves
 	// nothing behind, so its retry resolves again.

@@ -94,7 +94,7 @@ reports:
 A session that none of these places arrives **unclassified**. The decision is made when the
 session starts, and again once if its repository is reported only later. A session you have
 assigned yourself is never moved. A change to the mapping applies to sessions that start
-afterwards; it does not move earlier ones.
+afterwards; it does not move earlier ones. If a workspace is archived, its sessions stay as they were and further activity for them is not recorded.
 
 ### Unclassified sessions
 

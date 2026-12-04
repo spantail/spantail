@@ -336,7 +336,9 @@ decided). Each session records how its destination was decided (`destinationSour
 mapping, or assigned by its user); ingest never moves a session its user assigned. A re-sent or
 backfilled batch does not resolve a session again, so a change to the mapping applies to sessions
 created afterwards only; a user's earlier unclassified sessions stay theirs to assign, and
-someone else's mapping change never exposes them.
+someone else's mapping change never exposes them. A session whose workspace is archived after it was placed
+stays as it was: what arrives for it is dropped (accepted, so the exporter does not retry, but
+not stored), since an archived workspace is read-only.
 
 Repositories a user does not want recorded at all can be excluded on the client, and their
 sessions are never sent — **for Claude Code only**: the repository's untracked

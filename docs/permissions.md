@@ -211,6 +211,8 @@ Notes:
   The check is workspace membership only: a session may land in a project its user is not a
   member of, where it follows that project's permissions — its user still reads it as their own.
   A mapping change never moves another user's unclassified sessions into a workspace.
+  Activity that arrives for a session already in a workspace that has since been archived is
+  dropped, not stored: the session stays as it was.
 - **Share links are creator-owned.** A share references an immutable content version and is
   managed (listed, revoked) only by whoever minted it — the report owner from the report screen,
   or a delivery recipient from a received message. The two mint paths never see each other's

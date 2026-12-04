@@ -332,3 +332,31 @@ it("never moves a session its user assigned", async () => {
 	const row = await session(id);
 	expect(row).toMatchObject({ ...side, destinationSource: "assigned" });
 });
+
+it("records nothing more for a session whose workspace is archived", async () => {
+	const ada = await connect("ada");
+	const acme = await workspace("acme", [ada.userId]);
+	await mapRepo("acme/app", acme);
+	const id = await ingestAgentSessionBatch(db(), {
+		...ada,
+		batch: batch("s1", "https://github.com/acme/app"),
+	});
+	await env.DB.prepare("update workspaces set archived_at = ? where id = ?")
+		.bind(Date.now(), acme.workspaceId)
+		.run();
+
+	const later = {
+		...batch("s1", null, "req_2"),
+		endedAt: new Date("2026-12-04T03:00:00Z"),
+	};
+	expect(await ingestAgentSessionBatch(db(), { ...ada, batch: later })).toBe(
+		id,
+	);
+	const row = (await db().select().from(schema.agentSessions).all())[0];
+	expect(row?.endedAt).toEqual(new Date("2026-12-04T02:41:00Z"));
+	expect(await session(id)).toEqual({
+		...acme,
+		destinationSource: "mapping",
+		eventWorkspaceIds: [acme.workspaceId],
+	});
+});
