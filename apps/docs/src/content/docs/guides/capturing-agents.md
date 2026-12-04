@@ -128,6 +128,9 @@ service:
       exporters: [otlphttp/spantail]
 ```
 
+Forward metrics as Claude Code exports them, with **delta** temporality: agent time in metrics
+converted to cumulative is ignored.
+
 The token, not anything in the telemetry, decides whose sessions they are. Send one person's
 activity with that person's token: a collector that serves several people needs a separate
 route to Spantail for each of them.

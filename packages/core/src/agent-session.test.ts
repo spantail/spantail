@@ -204,10 +204,12 @@ describe("mapClaudeCodeMetrics", () => {
 			metrics([
 				{
 					name: "claude_code.session.count",
+					temporality: "delta",
 					points: [point("2026-12-04T02:39:00Z", "2026-12-04T02:45:00Z", 1)],
 				},
 				{
 					name: "claude_code.active_time.total",
+					temporality: "delta",
 					points: [
 						point("2026-12-04T02:40:00Z", "2026-12-04T02:45:00Z", 2.1444, {
 							type: "cli",
@@ -219,6 +221,7 @@ describe("mapClaudeCodeMetrics", () => {
 				},
 				{
 					name: "claude_code.token.usage",
+					temporality: "delta",
 					points: [point("2026-12-04T02:40:00Z", "2026-12-04T02:45:00Z", 999)],
 				},
 			]),
@@ -239,11 +242,30 @@ describe("mapClaudeCodeMetrics", () => {
 		});
 	});
 
+	it("does not add up cumulative agent time", () => {
+		const batches = mapClaudeCodeMetrics(
+			metrics([
+				{
+					name: "claude_code.active_time.total",
+					temporality: "cumulative",
+					points: [
+						point("2026-12-04T02:40:00Z", "2026-12-04T02:45:00Z", 10, {
+							type: "cli",
+						}),
+					],
+				},
+			]),
+			NOW,
+		);
+		expect(batches).toEqual([]);
+	});
+
 	it("drops implausible agent time", () => {
 		const batches = mapClaudeCodeMetrics(
 			metrics([
 				{
 					name: "claude_code.active_time.total",
+					temporality: "delta",
 					points: [
 						point("2026-12-04T02:40:00Z", "2026-12-04T02:45:00Z", -1, {
 							type: "cli",

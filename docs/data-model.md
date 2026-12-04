@@ -415,7 +415,8 @@ so a new session, as in V1.
 **Idempotency.** A Claude Code model call is keyed by (user, `session.id`, `request_id`); its OTel
 event and its transcript re-read carry the same request id, so they merge instead of
 duplicating. Claude Code's agent-time metric is a delta with no id, but a re-sent batch repeats
-each data point with the same interval, so each `type=cli` data point is kept once per (user,
+each data point with the same interval, so each `type=cli` data point — delta temporality only;
+a collector's cumulative conversion is ignored rather than double-counted — is kept once per (user,
 `session.id`, interval start, interval end) in `agent_session_time_samples`, and the session's
 agent time is their sum. A session's tokens and agent time are recomputed from these stored rows
 on every export, so a re-sent batch never double-counts; its start only moves earlier and its

@@ -43,7 +43,24 @@ export interface OtlpNumberDataPoint {
 
 export interface OtlpMetric {
 	name: string;
+	/**
+	 * A sum's aggregation temporality; null for a gauge or when unspecified.
+	 * A delta point covers only its interval, a cumulative one everything since
+	 * its start, so the two cannot be added the same way.
+	 */
+	temporality: OtlpTemporality | null;
 	points: OtlpNumberDataPoint[];
+}
+
+export type OtlpTemporality = "delta" | "cumulative";
+
+// AggregationTemporality: 1 DELTA, 2 CUMULATIVE.
+function temporality(value: unknown): OtlpTemporality | null {
+	if (value === 1 || value === "AGGREGATION_TEMPORALITY_DELTA") return "delta";
+	if (value === 2 || value === "AGGREGATION_TEMPORALITY_CUMULATIVE") {
+		return "cumulative";
+	}
+	return null;
 }
 
 export interface OtlpResourceMetrics {
@@ -172,6 +189,9 @@ export function decodeOtlpMetricsJson(body: Uint8Array): OtlpResourceMetrics[] {
 				.filter((m) => typeof m.name === "string")
 				.map((m) => ({
 					name: m.name as string,
+					temporality: isObject(m.sum)
+						? temporality(m.sum.aggregationTemporality)
+						: null,
 					points: [...jsonPoints(m.sum), ...jsonPoints(m.gauge)],
 				})),
 		}));
@@ -352,17 +372,29 @@ function protoPoints(buf: Uint8Array): OtlpNumberDataPoint[] {
 	return points;
 }
 
+// Sum: 2 aggregation_temporality.
+function protoTemporality(buf: Uint8Array): OtlpTemporality | null {
+	let value: OtlpTemporality | null = null;
+	for (const f of fields(buf)) {
+		if (f.no === 2 && f.wire === WIRE_VARINT)
+			value = temporality(Number(f.value));
+	}
+	return value;
+}
+
 // Metric: 1 name, 5 gauge, 7 sum.
 function protoMetric(buf: Uint8Array): OtlpMetric | null {
 	let name: string | null = null;
+	let sumTemporality: OtlpTemporality | null = null;
 	const points: OtlpNumberDataPoint[] = [];
 	for (const f of fields(buf)) {
 		if (f.no === 1 && f.wire === WIRE_LEN) name = utf8(f.value);
 		else if ((f.no === 5 || f.no === 7) && f.wire === WIRE_LEN) {
 			points.push(...protoPoints(f.value));
+			if (f.no === 7) sumTemporality = protoTemporality(f.value);
 		}
 	}
-	return name === null ? null : { name, points };
+	return name === null ? null : { name, temporality: sumTemporality, points };
 }
 
 // ExportMetricsServiceRequest: 1 resource_metrics. ResourceMetrics:

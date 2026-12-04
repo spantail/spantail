@@ -92,6 +92,7 @@ describe("protobuf", () => {
 		expect(rm?.metrics).toEqual([
 			{
 				name: "claude_code.active_time.total",
+				temporality: "delta",
 				points: [
 					{
 						startTimeUnixNano: "1796352286176000000",
@@ -161,6 +162,7 @@ describe("JSON", () => {
 									{
 										name: "m",
 										sum: {
+											aggregationTemporality: 2,
 											dataPoints: [
 												{
 													startTimeUnixNano: "1",
@@ -177,6 +179,7 @@ describe("JSON", () => {
 				],
 			}),
 		);
+		expect(rm?.metrics[0]?.temporality).toBe("cumulative");
 		expect(rm?.metrics[0]?.points[0]?.value).toBe(3);
 	});
 

@@ -301,7 +301,8 @@ export function mapClaudeCodeLogs(
 /**
  * Maps Claude Code's metrics: agent time from `claude_code.active_time.total`
  * with `type=cli` (`type=user` is a person's keyboard time and is not
- * counted), and the session start from `claude_code.session.count`. Token
+ * counted; delta temporality only, as Claude Code exports it), and the
+ * session start from `claude_code.session.count`. Token
  * metrics are not used: tokens come from `claude_code.api_request`, which
  * carries an id to deduplicate on.
  */
@@ -328,7 +329,15 @@ export function mapClaudeCodeMetrics(
 					sessions.touch(sessionId, point.attributes, new Date(startMs), null);
 					continue;
 				}
-				if (point.attributes.get("type") !== "cli") continue;
+				// Agent time adds up delta points only. A collector that converted the
+				// sum to cumulative repeats earlier time in every point, so those are
+				// dropped rather than double-counted.
+				if (
+					metric.temporality !== "delta" ||
+					point.attributes.get("type") !== "cli"
+				) {
+					continue;
+				}
 				const durationMs = Math.round(point.value * 1000);
 				if (
 					!Number.isFinite(durationMs) ||
