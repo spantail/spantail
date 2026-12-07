@@ -76,6 +76,15 @@ Answers `200` with `{ "user": { "id", "name" }, "machineName" }` for a valid ing
 and `401` otherwise — revoked, unknown, or the account is disabled. A client uses it to tell the
 user that the machine is not signed in.
 
+## Sign out
+
+`DELETE /api/v2/connection` <Badge text="ingest token" variant="note" />
+
+Revokes the ingest token that sends it (`204`), as revoking it from the
+[signed-in devices](#signed-in-devices) does: it stops working at once, and what it sent stays
+attributed to it. This is the only revoke an ingest token can do; it reaches no other token.
+`spantail signout` calls it.
+
 ## Approve a request
 
 These are called by the approval page and are **session-only**: an API or ingest token cannot

@@ -238,8 +238,9 @@ Notes:
   plaintext is returned once). The client signing in holds no credential; the user approves its
   code at `/connect` while signed in, and the token goes to the approving user. Approving,
   denying, issuing, listing, and revoking signed-in devices are session-only — a PAT or an ingest
-  token cannot do them — as for API tokens. An expired environment token is rejected like a
-  revoked one. An instance admin may read another user's signed-in-device metadata
+  token cannot do them — as for API tokens, with one exception: signing out, an ingest token
+  revokes itself (`DELETE /api/v2/connection`), and no other token. An expired environment token
+  is rejected like a revoked one. An instance admin may read another user's signed-in-device metadata
   (`?ownerUserId`); nobody else can see or revoke them. A client signing in again can only
   replace a token of the user who approves the new one.
 - **GitHub-originated writes act as the linked user, never as the App.** A `@spantail`
