@@ -1754,7 +1754,10 @@ it("links a session captured by V2 and reads it back over /api/v2", async () => 
 	}>;
 	// Most recently active first, like the workspace's session list.
 	expect(rows.map((r) => r.id)).toEqual([later, earlier]);
-	expect(rows[0]).toMatchObject({ product: "codex", title: "Session v2-later" });
+	expect(rows[0]).toMatchObject({
+		product: "codex",
+		title: "Session v2-later",
+	});
 });
 
 it("links the caller's V2 session by its external id", async () => {
