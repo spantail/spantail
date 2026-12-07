@@ -107,15 +107,15 @@ to a point in time.
 
 #### Upgrading from V1 to V2
 
-The upgrade to `v2.0.0` carries your V1 AI agent sessions over and retires registered agents and
-their agent access tokens.
+The upgrade to `v2.0.0` carries your V1 AI agent sessions (shown in the app as agent activity) over and retires registered agents and
+their agent access tokens. Work entries and reports are never lost in the upgrade.
 
 - **Back up first**, as above.
 - **If your instance is very large** — hundreds of thousands of V1 model calls or more — rehearse
   the upgrade on a copy of the database first. The steps are in the
   [upgrade runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
-- **After the upgrade, tell your users to reconnect.** The V1 Claude Code plugin stops sending at
-  once; each user updates the plugin and connects each machine again (see
+- **After the upgrade, tell your users to sign in again.** The V1 Claude Code plugin stops sending
+  at once; each user updates the plugin and signs in on each machine (see
   [Upgrading from V1](/guides/capturing-agents/#upgrading-from-v1)).
 
 ## Deploy manually with Wrangler

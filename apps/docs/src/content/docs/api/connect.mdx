@@ -1,24 +1,25 @@
 ---
-title: Connecting a machine
-description: Connect a machine with device authorization, check its user ingest token, and list or revoke connected machines.
+title: Signing in on a machine
+description: Sign in on a machine with device authorization, check its ingest token, and list or revoke signed-in devices.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-A machine connects once and receives a write-only **user ingest token**, which every agent on it
-uses to send activity as the user who approved the connection. Connecting is a
-device-authorization flow, so it works on a headless or remote machine:
+Signing in on a machine once gives it a write-only **ingest token**, which every agent on it
+uses to send activity as the user who approved the sign-in. Signing in is a
+device-authorization flow, so it works on a headless or remote machine. The endpoints keep the
+`connect` name:
 
-1. The client [starts a connect request](#start-connecting) with the machine's name and shows
+1. The client [starts a sign-in request](#start-signing-in) with the machine's name and shows
    the returned user code and approval page.
 2. The user opens the page, signs in, checks the code, and approves (or denies).
 3. Meanwhile the client [polls](#poll-for-the-token) every `interval` seconds and receives the
    token once the request is approved.
 
 The token is sent as `Authorization: Bearer spantail_uit_…` on ingest requests. See
-[User ingest tokens](/api/authentication/#user-ingest-tokens).
+[Ingest tokens](/api/authentication/#ingest-tokens).
 
-## Start connecting
+## Start signing in
 
 `POST /api/v2/connect` <Badge text="public" variant="tip" />
 
@@ -26,8 +27,8 @@ Needs no credential. Rate-limited per client address.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `machineName` | string (1–100) | The machine's name, shown on the approval page and the connected-machines list. |
-| `currentToken` | string, optional | The machine's current user ingest token, when it is reconnecting. It is revoked when the new token is issued, if it belongs to the approving user. |
+| `machineName` | string (1–100) | The machine's name, shown on the approval page and the signed-in devices list. |
+| `currentToken` | string, optional | The machine's current ingest token, when it is signing in again. It is revoked when the new token is issued, if it belongs to the approving user. |
 
 <Tabs>
 <TabItem label="curl">
@@ -67,13 +68,13 @@ Send `{ "deviceCode": "…" }` no more often than every `interval` seconds.
 | `403 forbidden` | The user denied the request. |
 | `404 not_found` | Unknown or expired request, or the token was already handed out. Start again. |
 
-## Check the connection
+## Check the sign-in
 
-`GET /api/v2/connection` <Badge text="user ingest token" variant="note" />
+`GET /api/v2/connection` <Badge text="ingest token" variant="note" />
 
-Answers `200` with `{ "user": { "id", "name" }, "machineName" }` for a valid user ingest token,
+Answers `200` with `{ "user": { "id", "name" }, "machineName" }` for a valid ingest token,
 and `401` otherwise — revoked, unknown, or the account is disabled. A client uses it to tell the
-user that the machine is not connected.
+user that the machine is not signed in.
 
 ## Approve a request
 
@@ -86,19 +87,19 @@ approve a machine. The user code is accepted as typed (case and the dash do not 
 
 Each answers `404` when the request is unknown, expired, or already decided.
 
-## Connected machines
+## Signed-in devices
 
 Session-only, like [Personal Access Token management](/api/account/).
 
-- `GET /api/v2/ingest-tokens` — your connected machines: `id`, `machineName`, `createdAt`,
+- `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `machineName`, `createdAt`,
   `lastUsedAt`, `revokedAt`, and `sessionCount` (the AI agent sessions it sent). The token itself is
-  never returned. `?includeRevoked=true` also lists revoked machines that still carry sessions, so
+  never returned. `?includeRevoked=true` also lists revoked devices that still carry sessions, so
   you can [find and delete](/api/agent-sessions/#delete-sessions) what a lost machine sent. An
   instance admin may pass `?ownerUserId=<id>` to read another user's.
 - `DELETE /api/v2/ingest-tokens/:id` — revoke one (`204`). It stops working at once; what it
   sent stays attributed to it.
 
 <Aside type="note">
-A token does not expire. Revoke one you no longer use, and revoke a lost or stolen machine's
+A token does not expire. Revoke one you no longer use, and revoke a lost or stolen device's
 token right away.
 </Aside>

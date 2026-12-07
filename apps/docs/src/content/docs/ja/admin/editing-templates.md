@@ -55,9 +55,9 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | `workspaces` | array | 対象のワークスペース: `{ id, slug, name }`。 |
 | `projects` | array | 対象のプロジェクト: `{ id, slug, name, workspace_id }`。 |
 | `users` | array | 対象のユーザー: `{ id, name }`。 |
-| `agents` | array | セッションが現れる登録済みエージェント: `{ id, name, type }`。 |
+| `agents` | array | セッションが現れる登録済みエージェント: `{ id, name, type }`。これと以下のエージェントのフィールドは V1 の形で、レポートのエンジンが V2 の AI エージェントセッションに移るときに変わります（#324）。 |
 | `entries` | array | 作業記録 — [エントリオブジェクト](#エントリオブジェクト)を参照。 |
-| `agent_entries` | array | AI エージェントセッション — [AI エージェントセッションオブジェクト](#AI エージェントセッションオブジェクト)を参照。 |
+| `agent_entries` | array | AI エージェントセッション（画面ではエージェント活動） — [AI エージェントセッションオブジェクト](#ai-エージェントセッションオブジェクト)を参照。 |
 | `groups` | object | 事前グループ化した作業記録 — [グループ](#グループ)を参照。 |
 | `agent_groups` | object | 事前グループ化した AI エージェントセッション — [グループ](#グループ)を参照。 |
 | `totals` | object | 集計値 — [合計](#合計)を参照。 |
@@ -120,7 +120,7 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | `total_minutes` | number | グループの作業分数の合計。 |
 
 エージェントグループは `total_tokens` と `session_count` を加え、`entries` は
-[AI エージェントセッション](#AI エージェントセッションオブジェクト)です。
+[AI エージェントセッション](#ai-エージェントセッションオブジェクト)です。
 
 ### 合計
 

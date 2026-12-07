@@ -55,7 +55,7 @@ full. Every resource belongs to exactly one scope:
 - **Workspace** — owned by a workspace (settings, members, projects, unassigned work entries).
 - **Project** — owned by a project within a workspace (project-assigned work/agent entries).
 - **User** — owned by a single user, managed self-service (reports, inbox, API tokens, ingest
-  tokens, agents and AI provider accounts, bots, AI agent sessions in Other, account).
+  tokens, agents and AI provider accounts, bots, AI agent sessions (shown in the app as agent activity) in Other, account).
 - **Report** — attached to a report's immutable content versions (shares, comments, reactions);
   each resource references the exact version it was created against.
 

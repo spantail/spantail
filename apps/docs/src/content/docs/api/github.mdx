@@ -21,7 +21,7 @@ are redirects and a webhook endpoint driven by GitHub and the SPA, not called di
 
 Logs a work entry against a GitHub issue for a client that only knows its git remotes. The
 server normalizes the remotes, resolves the repo→project mapping, parses the duration/date in the
-caller's timezone, enriches with the issue title and labels, and links recent AI agent sessions that
+caller's timezone, enriches with the issue title and labels, and links recent AI agent sessions (shown in the app as agent activity) that
 point at the issue. Rate-limited on the ingest path. The SDK exposes it as `logWorkFromGithub`, and
 the MCP server as the `log_work_github` tool.
 

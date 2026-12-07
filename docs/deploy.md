@@ -147,7 +147,7 @@ are avoided), so the standard flow is **back up → migrate → deploy**.
 
 ### Upgrading to `v2.0.0`
 
-`v2.0.0` carries V1 AI agent sessions over to the V2 model and retires registered agents and their
+`v2.0.0` carries V1 AI agent sessions (shown in the app as agent activity) over to the V2 model and retires registered agents and their
 Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). Work entries and
 reports are never lost in the upgrade; back up first all the same. The flow above applies, with
 these additions.

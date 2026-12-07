@@ -57,7 +57,7 @@ These are the variables in scope in a template body.
 | `workspaces` | array | Workspaces in scope: `{ id, slug, name }`. |
 | `projects` | array | Projects in scope: `{ id, slug, name, workspace_id }`. |
 | `users` | array | Users in scope: `{ id, name }`. |
-| `agents` | array | Registered agents whose sessions appear: `{ id, name, type }`. |
+| `agents` | array | Registered agents whose sessions appear: `{ id, name, type }`. This and the agent fields below are V1's shape; they change when the report engine moves to V2 AI agent sessions (#324). |
 | `entries` | array | The work entries — see [the entry object](#the-entry-object). |
 | `agent_entries` | array | The AI agent sessions — see [the agent-session object](#the-agent-session-object). |
 | `groups` | object | Work entries pre-grouped — see [Groups](#groups). |

@@ -1,6 +1,6 @@
 ---
 title: 認証
-description: セッション cookie、Personal Access Token、ユーザーの取り込み用トークン、および /api/auth エンドポイント。
+description: セッション cookie、Personal Access Token、取り込み用トークン、および /api/auth エンドポイント。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,7 +12,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- | --- |
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
 | Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、[CLI](/ja/guides/tools/cli/)、[MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
-| ユーザーの取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [接続](/ja/api/connect/)したマシンのエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
+| 取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンのエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
 
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
 下の [認証エンドポイント](#認証エンドポイント) を参照してください。
@@ -67,13 +67,13 @@ PAT は接頭辞 `spantail_pat_` に続く 43 文字の URL セーフな base64�
 
 V1 のエージェントごとの取り込み用資格情報だった Agent Access Token（`spantail_aat_…`）は、
 [登録エージェント](/ja/api/agents/)とともに Spantail v2 で廃止されました。これを提示したリクエストは
-`410 gone` を返します。マシンは代わりにユーザーの取り込み用トークンで送信します。
+`410 gone` を返します。マシンは代わりに取り込み用トークンで送信します。
 
-## ユーザーの取り込み用トークン
+## 取り込み用トークン
 
-ユーザーの取り込み用トークンは、マシンを[接続](/ja/api/connect/)したときにそのマシンが受け取る、
+取り込み用トークンは、マシンで[サインイン](/ja/api/connect/)したときにそのマシンが受け取る、
 書き込み専用の資格情報です。リテラルのプレフィックス `spantail_uit_` に URL-safe base64 の 43 文字が
-続きます。接続を承認したユーザーに属し、スコープはありません。ペイロードが何を名乗っても、送った
+続きます。サインインを承認したユーザーに属し、スコープはありません。ペイロードが何を名乗っても、送った
 ものはそのユーザーのものになります。有効期限はなく、ユーザーが失効させます。何かを読む・管理する
 エンドポイントではすべて拒否されます（`403 forbidden`）。
 
@@ -83,7 +83,7 @@ V1 のエージェントごとの取り込み用資格情報だった Agent Acce
 
 - セッションは無視され、すべての認証ルートが匿名の呼び出し元として `401` を返します。
 - Personal Access Token は `401`（"This account is disabled"）で拒否されます。
-- ユーザーの取り込み用トークンは `401` で拒否されます。
+- 取り込み用トークンは `401` で拒否されます。
 
 アカウントを再度有効化すると、セッションとトークンは復活します。
 

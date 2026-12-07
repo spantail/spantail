@@ -6,7 +6,7 @@ description: Send the session facts OpenTelemetry does not carry, and backfill m
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 Agents send their activity over OpenTelemetry (`/api/v2/otlp`). This endpoint carries the rest,
-into the same **AI agent session**:
+into the same **AI agent session** (shown in the app as agent activity):
 
 - **Hooks** report the facts OpenTelemetry lacks: the title, a claimed bot name, an explicit
   workspace and project, the branch, the repository, and the end.
@@ -15,13 +15,13 @@ into the same **AI agent session**:
   unreachable is completed. For Codex it also sends the completed turns its agent time is the
   sum of.
 
-It is authenticated by a **user ingest token**
-([`Authorization: Bearer spantail_uit_…`](/api/authentication/#user-ingest-tokens)). The session
+It is authenticated by a **ingest token**
+([`Authorization: Bearer spantail_uit_…`](/api/authentication/#ingest-tokens)). The session
 is always the token's user's, whatever the body claims.
 
 ## Send session facts and model calls
 
-`POST /api/v2/ingest/agent-sessions` <Badge text="user ingest token" variant="note" />
+`POST /api/v2/ingest/agent-sessions` <Badge text="ingest token" variant="note" />
 
 Every field except `agent` and `sessionId` is optional; send what the hook or the re-read knows.
 
@@ -33,7 +33,7 @@ Every field except `agent` and `sessionId` is optional; send what the hook or th
 | `endedAt` | ISO 8601, optional | When the session ended. |
 | `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |
 | `botName` | string (1–100), optional | The name of the bot that started the session. It never decides the session's user. |
-| `workspaceId` | string, optional | The explicit destination's workspace (a repository link file or a launch-time setting). It wins over the repository mapping; one the user cannot be placed in (not a member, archived, or a project outside it) leaves the session unclassified. |
+| `workspaceId` | string, optional | The explicit destination's workspace (a repository link file or a launch-time setting). It wins over the repository mapping; one the user cannot be placed in (not a member, archived, or a project outside it) sends the session to Other. |
 | `projectId` | string, optional | The explicit destination's project; requires `workspaceId`. |
 | `branch` | string (1–200), optional | The current head branch, added to the session's branches. |
 | `refs` | array of string (1–200), ≤ 20, optional | External references, opaque strings such as `github:owner/repo#123`, added to the session's references. |
@@ -110,7 +110,7 @@ comes from its OpenTelemetry export only. Codex's comes from `turns`.
 | --- | --- |
 | `204` | Recorded. |
 | `400 bad_request` | The body does not match the schema, or a time is out of range. |
-| `401 unauthorized` | Not a valid user ingest token. |
+| `401 unauthorized` | Not a valid ingest token. |
 | `403 forbidden` | Agent capture is turned off on this deployment. |
 | `413` | The body is larger than 8 MB. |
 | `429 rate_limited` | Too many requests for this token. |

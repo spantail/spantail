@@ -10,7 +10,7 @@ coding agent such as [Claude Code](/guides/tools/claude-plugin/). The agent adap
 shape your export happens to be, so no fixed format is required on either side.
 
 Only **work entries** move in bulk this way; **agent activity** is never imported — it starts
-flowing the moment you connect an agent.
+flowing the moment you sign in on a machine.
 
 ## Export from your current tool
 

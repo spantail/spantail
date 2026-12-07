@@ -22,7 +22,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 git リモートしか知らないクライアントのために、GitHub の Issue に対して作業を記録します。
 サーバーがリモートを正規化し、リポジトリ→プロジェクトの対応付けを解決し、呼び出し元のタイムゾーンで
-時間/日付を解析し、Issue のタイトルとラベルで補完し、その Issue を指す最近の AI エージェントセッションを
+時間/日付を解析し、Issue のタイトルとラベルで補完し、その Issue を指す最近の AI エージェントセッション（画面ではエージェント活動）を
 紐づけます。ingest 経路のレート制限があります。SDK では `logWorkFromGithub`、MCP サーバーでは
 `log_work_github` ツールとして公開されています。
 
