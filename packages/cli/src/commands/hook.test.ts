@@ -191,7 +191,7 @@ it("claims the bot named by SPANTAIL_BOT_NAME on every request of the session", 
 	}
 });
 
-it("claims no bot when SPANTAIL_BOT_NAME is empty, and drops labels the server would refuse", async () => {
+it("claims no bot when SPANTAIL_BOT_NAME is empty, and drops optional facts the server would refuse", async () => {
 	const codex = hookContext({ session_id: "cx-2", cwd: repo() });
 	codex.ctx.env.CODEX_HOME = codex.ctx.homeDir;
 	codex.ctx.env.SPANTAIL_BOT_NAME = "  ";
@@ -203,6 +203,30 @@ it("claims no bot when SPANTAIL_BOT_NAME is empty, and drops labels the server w
 	const body = codex.calls[0]?.body as Record<string, unknown>;
 	expect(body).not.toHaveProperty("botName");
 	expect(body).not.toHaveProperty("title");
+
+	const transcript = path.join(
+		mkdtempSync(path.join(os.tmpdir(), "spantail-transcript-")),
+		"t.jsonl",
+	);
+	writeFileSync(
+		transcript,
+		`${JSON.stringify({
+			type: "assistant",
+			timestamp: "2026-06-21T10:00:00.000Z",
+			gitBranch: "b".repeat(201),
+			requestId: "req_1",
+			message: { model: "claude-opus-4-8", usage: { input_tokens: 1 } },
+		})}\n`,
+	);
+	const claude = hookContext({
+		session_id: "sess-2",
+		transcript_path: transcript,
+		cwd: repo(),
+	});
+	expect(await runCli(["hook", "claude-code", "--sync"], claude.ctx)).toBe(0);
+	const claudeBody = claude.calls[0]?.body as Record<string, unknown>;
+	expect(claudeBody).not.toHaveProperty("branch");
+	expect(claudeBody.events).toHaveLength(1);
 
 	const named = hookContext({ session_id: "cx-3", cwd: repo() });
 	named.ctx.env.SPANTAIL_BOT_NAME = "b".repeat(101);

@@ -187,10 +187,18 @@ async function send(
 	// A bot names itself through the environment it runs the agent in.
 	const botName = ctx.env.SPANTAIL_BOT_NAME?.trim();
 	if (botName) body.botName = botName;
-	// The server rejects a whole request over one bad field; an optional label
+	// The server rejects a whole request over one bad field; an optional fact
 	// it would refuse is dropped instead, so it never costs the session its calls.
 	const { shape } = agentSessionIngestInputSchema;
-	for (const field of ["title", "botName"] as const) {
+	const optionalFacts = [
+		"title",
+		"botName",
+		"branch",
+		"refs",
+		"repositoryUrl",
+		"account",
+	] as const;
+	for (const field of optionalFacts) {
 		if (
 			body[field] !== undefined &&
 			!shape[field].safeParse(body[field]).success
