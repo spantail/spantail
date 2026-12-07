@@ -4,6 +4,7 @@ import {
 	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
 	type ListAgentSessionsQuery,
+	linkLookupQuerySchema,
 	listAgentSessionsQuerySchema,
 	resolveUserTimezone,
 } from "@spantail/core";
@@ -16,6 +17,7 @@ import {
 	getUserIngestTokenById,
 	getWorkspaceById,
 	isProjectMember,
+	listAgentSessionLinks,
 	listAgentSessions,
 	listAgentSessionTokenFacts,
 	listAiAgentSummaries,
@@ -220,6 +222,19 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			rows.map((row) => row.id),
 		);
 		return c.json({ count });
+	})
+	// The linked work entries of a page of sessions, both sides filtered by the
+	// caller's access in the workspace. Registered before "/:id".
+	.get("/links", async (c) => {
+		const { user } = requireScope(c, "read");
+		const query = validate(linkLookupQuerySchema, c.req.query());
+		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
+		const links = await listAgentSessionLinks(c.var.db, {
+			workspaceId: query.workspaceId,
+			access: resolveEntryAccess(query.workspaceId, membership, user.id),
+			ids: query.ids,
+		});
+		return c.json(links);
 	})
 	// A session the caller cannot read answers 404, never 403, so session ids
 	// are not confirmed to exist.

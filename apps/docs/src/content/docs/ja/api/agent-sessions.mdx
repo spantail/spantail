@@ -195,6 +195,34 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 作業記録を読める必要があり、返るのは、そのワークスペースで自分が読めるセッションだけです。
 紐付けを通じて、読めないセッションが見えることはありません。読めない作業記録には `404` を返します。
 
+## 一覧のページ分の紐付けを取得する
+
+`GET /api/v2/work-entries/links` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/links` <Badge text="scope: read" variant="note" />
+
+一覧の行に紐付けを添えるために、1 ページ分の紐付けを 1 回で読みます。`workspaceId` と `ids`
+（カンマ区切り、50 件まで）が必須です。そのワークスペースで読めない ID は結果に含まれず、読めない紐付け先も含まれません。
+紐付けを通じて、読めないものが見えることはありません。
+
+作業記録では、行ごとに、記録したときの GitHub の Issue またはプルリクエスト（なければ `null`）と、
+紐づくセッションを最近活動したものからセッションのオブジェクトで返します。
+
+```json
+[
+  {
+    "workEntryId": "we_01",
+    "githubRef": { "fullName": "acme/site", "number": 42 },
+    "agentSessions": [{ "id": "as_01", "...": "..." }]
+  }
+]
+```
+
+セッションでは、行ごとに、紐づく作業記録を[作業記録オブジェクト](/ja/api/work-entries/#作業記録オブジェクト)で返します。
+
+```json
+[{ "agentSessionId": "as_01", "workEntries": [{ "id": "we_01", "...": "..." }] }]
+```
+
 ## セッションを削除する
 
 `POST /api/v2/agent-sessions/delete`

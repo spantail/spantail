@@ -1898,3 +1898,93 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 	).json()) as { totalMinutes: number; entryCount: number };
 	expect(stats).toMatchObject({ totalMinutes: 20, entryCount: 1 });
 });
+
+it("reads a page of entries' GitHub issue and linked sessions, and sessions' entries", async () => {
+	const { admin, member, memberId, ws, project } = await setup();
+	const db = createDb(env.DB as D1Database);
+	await db.insert(schema.aiAgents).values({
+		id: "a-1",
+		userId: memberId,
+		product: "claude_code",
+		accountKey: "seat:1",
+	});
+	await db.insert(schema.agentSessions).values({
+		id: "s-1",
+		userId: memberId,
+		product: "claude_code",
+		agentId: "a-1",
+		externalSessionId: "s-1",
+		workspaceId: ws.id,
+		projectId: project.id,
+		refs: ["github:acme/app#12"],
+		startedAt: new Date("2026-06-01T10:00:00Z"),
+	});
+	const linked = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
+	const plain = await createLinkedEntry(member, ws.id, project.id, []);
+	await db.insert(schema.workEntryGithubRefs).values({
+		workEntryId: plain,
+		repoFullName: "acme/app",
+		issueNumber: 7,
+	});
+	// An entry the member cannot read: the admin's, in a project the member
+	// is not in.
+	const other = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/projects`,
+			{ slug: "other", name: "Other" },
+			admin,
+		)
+	).json()) as { id: string };
+	const hidden = await createLinkedEntry(admin, ws.id, other.id, []);
+
+	const entryLinks = (await (
+		await apiGet(
+			`/api/v2/work-entries/links?workspaceId=${ws.id}&ids=${linked},${plain},${hidden}`,
+			member,
+		)
+	).json()) as Array<{
+		workEntryId: string;
+		githubRef: { fullName: string; number: number } | null;
+		agentSessions: Array<{ id: string; agent: { id: string } | null }>;
+	}>;
+	expect(
+		entryLinks.map((l) => [
+			l.workEntryId,
+			l.githubRef,
+			l.agentSessions.map((s) => [s.id, s.agent?.id]),
+		]),
+	).toEqual(
+		expect.arrayContaining([
+			[linked, null, [["s-1", "a-1"]]],
+			[plain, { fullName: "acme/app", number: 7 }, []],
+		]),
+	);
+	expect(entryLinks).toHaveLength(2);
+
+	const sessionLinks = (await (
+		await apiGet(
+			`/api/v2/agent-sessions/links?workspaceId=${ws.id}&ids=s-1,nope`,
+			member,
+		)
+	).json()) as Array<{
+		agentSessionId: string;
+		workEntries: Array<{ id: string; durationMinutes: number }>;
+	}>;
+	expect(sessionLinks).toEqual([
+		{
+			agentSessionId: "s-1",
+			workEntries: [
+				expect.objectContaining({ id: linked, durationMinutes: 20 }),
+			],
+		},
+	]);
+	expect(
+		(
+			await apiGet(
+				`/api/v2/agent-sessions/links?workspaceId=${ws.id}&ids=`,
+				member,
+			)
+		).status,
+	).toBe(400);
+});

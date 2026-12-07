@@ -502,7 +502,8 @@ export interface AgentSessionFilter {
 	timezone: string;
 }
 
-function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
+/** The sessions a read scope may see (see AgentSessionReadScope). */
+export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
 	// What one of the user's machines sent: only the user's own sessions, in
 	// any workspace or unclassified.
 	if (scope.kind === "ingestToken") {
