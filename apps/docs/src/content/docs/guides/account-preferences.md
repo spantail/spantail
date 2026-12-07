@@ -58,8 +58,7 @@ registered automatically from the AI provider account your activity reports.
   order they were registered ("Claude Code 2").
 - **API-key use**, Bedrock and Vertex included, is one agent per product — "Claude Code - API".
 - Your **unknown agent** for a product — "Claude Code - Unknown" — takes activity whose
-  account is not known — including the sessions carried over from V1. A session moves to its real
-  agent once its account becomes known.
+  account is not known. A session moves to its real agent once its account becomes known.
 
 Choose **Rename** to give an agent your own name; clear it to go back to the name built from the product. These built names are in English in every
 language. Each
