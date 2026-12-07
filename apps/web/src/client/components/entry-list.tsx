@@ -2,10 +2,10 @@ import type { Project, WorkEntry, WorkspaceMember } from "@spantail/core";
 import { formatDuration } from "@spantail/core";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-
 import { EntryActions } from "@/components/entry-actions";
 import { useEntryDialog } from "@/components/entry-dialog";
 import { PersonAvatar } from "@/components/person-avatar";
+import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import {
 	Table,
@@ -39,10 +39,17 @@ export function EntryList({
 	const { t, i18n } = useTranslation();
 	const today = useToday();
 	const { openView } = useEntryDialog();
-	const projectName = (id: string | null) =>
-		id
-			? (projects.find((p) => p.id === id)?.name ?? id)
-			: t("projects.unassigned");
+	const projectCell = (id: string | null) => {
+		if (!id) return t("projects.unassigned");
+		const project = projects.find((p) => p.id === id);
+		if (!project) return id;
+		return (
+			<span className="flex items-center gap-2">
+				<ProjectIcon project={project} />
+				{project.name}
+			</span>
+		);
+	};
 	const memberById = useMemo(
 		() => new Map(members.map((m) => [m.userId, m])),
 		[members],
@@ -102,7 +109,7 @@ export function EntryList({
 							</TableCell>
 							{showProject && (
 								<TableCell className="py-3 whitespace-nowrap">
-									{projectName(entry.projectId)}
+									{projectCell(entry.projectId)}
 								</TableCell>
 							)}
 							<TableCell className="py-3 whitespace-nowrap">

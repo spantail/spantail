@@ -177,6 +177,7 @@ function AgentSessionsPage() {
 						</SelectItem>
 						{(projects.data ?? []).map((project) => (
 							<SelectItem key={project.id} value={project.id}>
+								<ProjectIcon project={project} />
 								{project.name}
 							</SelectItem>
 						))}

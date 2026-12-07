@@ -308,7 +308,7 @@ export function ReportList({
 		}
 	}
 	const projectOptions = [...projectById.entries()]
-		.map(([id, { name }]) => ({ id, name }))
+		.map(([id, project]) => ({ id, ...project }))
 		.sort((a, b) => a.name.localeCompare(b.name));
 
 	// A row shows a project chip only when the report is scoped to a single,
@@ -466,6 +466,7 @@ export function ReportList({
 												</SelectItem>
 												{projectOptions.map((project) => (
 													<SelectItem key={project.id} value={project.id}>
+														<ProjectIcon project={project} />
 														{project.name}
 													</SelectItem>
 												))}

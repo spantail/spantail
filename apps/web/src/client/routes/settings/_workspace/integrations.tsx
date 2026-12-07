@@ -227,6 +227,7 @@ function RepoMappingsCard({
 								<SelectContent>
 									{activeProjects.map((project) => (
 										<SelectItem key={project.id} value={project.id}>
+											<ProjectIcon project={project} />
 											{project.name}
 										</SelectItem>
 									))}
@@ -332,6 +333,7 @@ function UnmappedReposCard({ workspaceId }: { workspaceId: string }) {
 										<SelectContent>
 											{activeProjects.map((project) => (
 												<SelectItem key={project.id} value={project.id}>
+													<ProjectIcon project={project} />
 													{project.name}
 												</SelectItem>
 											))}

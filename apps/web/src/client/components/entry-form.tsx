@@ -11,8 +11,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
 import { MarkdownEditor } from "@/components/markdown-editor";
+import { ProjectIcon } from "@/components/project-icon";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -333,6 +333,7 @@ export function EntryForm({
 						)}
 						{activeProjects.map((project) => (
 							<SelectItem key={project.id} value={project.id}>
+								<ProjectIcon project={project} />
 								{project.name}
 							</SelectItem>
 						))}

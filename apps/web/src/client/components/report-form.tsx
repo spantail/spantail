@@ -19,10 +19,10 @@ import {
 import { FileTextIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
 import { DateRangePicker } from "@/components/date-range-picker";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { MarkdownView } from "@/components/markdown-view";
+import { ProjectIcon } from "@/components/project-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -457,6 +457,7 @@ export function ReportForm({
 													toggle(projectIds, setProjectIds, project.id)
 												}
 											/>
+											<ProjectIcon project={project} />
 											{project.name}
 										</label>
 									))}
