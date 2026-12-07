@@ -4,7 +4,7 @@ description: What Spantail records, and where to find the page that covers the p
 ---
 
 Spantail is a work observability platform. It records what people do as **work
-entries**, captures AI-agent activity as **agent sessions**, and turns both into
+entries**, captures AI-agent activity as **agent activity**, and turns both into
 **reports** you can send, share, and discuss. It is self-hosted — one
 deployment, on your own Cloudflare account, serving one organization.
 
@@ -15,21 +15,29 @@ projects, members, and instance settings lives in the
 
 ## The vocabulary
 
-These are the words Spantail uses, in the app and throughout this documentation.
+These are the words Spantail uses, in the app and throughout this documentation. Each term is the
+word the app shows; where developer and admin documentation uses a more precise term, it follows
+in parentheses.
 
 | Term | What it is |
 |---|---|
+| **Instance** | One deployment of Spantail, running on your own Cloudflare account and serving one organization. |
+| **User** | A person who uses Spantail. A user signs in with a Spantail account and can belong to several workspaces. |
 | **Workspace** | An organizational unit (a team, department, or client). You can belong to several. |
-| **Project** | A subdivision of a workspace. Work entries can be assigned to a project or left workspace-wide. |
-| **Work entry** | A record of human work: a date, duration, description, optional note, and tags. You **log work** to create one. |
-| **Agent** | An AI coding tool, such as Claude Code or Codex, whose activity Spantail captures. Agents are not registered: you **connect** a machine, and the agents on it send their activity as yours. |
-| **Connect** | Signing in to Spantail once on a machine, so that the agents on it send their activity. Connecting creates no agent record. |
-| **Agent session** | One run of an agent, captured automatically and shown on the timeline alongside human work. It belongs to a workspace (or is unclassified) and has a user, a bot, or both. **Agent activity** is the collective term. |
-| **Agent time** | How long an agent session's agent spent generating responses and running tools — not the time it waited for a person. It is shown as unknown, never as 0, when the agent has not reported it. Elapsed time (start to end) is a different number. |
-| **Bot** | A named worker that takes jobs and runs agents — for example an Orca bot, a CI job, or a code-review bot on GitHub. A bot belongs to a workspace and is created automatically the first time it reports. A bot that acts for one user is a personal bot; one that acts for no particular user is a team bot. |
-| **AI provider account** | The subscription seat or API key an agent runs on. It belongs to you, is recorded on an agent session whenever the agent reports it, and is added automatically the first time it is seen. |
-| **Ingest token** | A write-only credential that sends agent activity to Spantail. A **user ingest token** is yours and is created when you connect a machine. A **workspace ingest token** is issued by a workspace admin for bots and belongs to no person. |
-| **Unclassified** | The state of an agent session whose workspace could not be determined. Only you can see an unclassified session, and it stays until you assign it to a workspace (and, optionally, a project). |
+| **Project** | A subdivision of a workspace, told apart by its icon. Work entries and agent activity can be placed in a project or left workspace-wide. |
+| **Work entry** | A record of human work: a date, duration, title, note, and tags, plus any number of GitHub issues and pull requests (separate from tags). Work entries and agent activity link many-to-many. You **log work** to create one. |
+| **Agent** (AI provider account) | What you have work done through, on an AI provider account. It belongs to you and is used across workspaces. Agent activity is filtered and totalled per agent, and tokens are never added up across agents. An agent's name and product are visible to everyone who can see its activity. |
+| **AI provider account** | The contract an agent runs on — a subscription seat or an API key. It is recognized from the activity that arrives and registered automatically; there is nothing to add. Each seat becomes its own agent, while API-key use (including Bedrock and Vertex) is gathered into one agent per provider. The account's details (id, plan) are visible only to you. The app never calls it an "account"; it is an **agent** there. |
+| **Product** (AI agent product) | The AI coding tool, such as Claude Code or Codex. It is an attribute of agent activity, shown by the product's name. |
+| **Default agent** | The one agent per user and provider that takes activity whose account is not known (for example, activity carried over from V1). |
+| **Agent activity** (AI agent session) | One run of an agent, captured automatically and shown on the timeline alongside work entries. It goes to the workspace (and project) that an explicit choice or a repository rule names, or to **Other**. |
+| **Agent time** | How long an agent spent generating responses and running tools in its activity — not the time it waited for a person. It is shown as unknown, never as 0, when the agent has not reported it. Elapsed time (start to end) is a different number. |
+| **Bot** | The collective term for agents that act autonomously and proactively — for example an Orca bot. A bot's activity is part of your agent activity: the bot belongs to you, not to a workspace, and can work across workspaces. Its activity goes where any other activity would. |
+| **Other** | Agent activity that belongs to no workspace — ordinary activity that no explicit choice or repository rule places. It is not a state to fix. Only you can see it. |
+| **Usage** | The page that shows your agent activity per workspace (Other included), per agent, and per bot. It is per user and spans workspaces. |
+| **Sign-in** (signing in on each machine) | Signing in to Spantail once on each machine, which gives it an **ingest token**. One sign-in captures that machine's Claude Code and Codex activity as yours. |
+| **Signed-in devices** | The list of machines you have signed in on, used to revoke their ingest tokens; a device's name is only a label. What a revoked device sent can be found and deleted. |
+| **Ingest token** | A write-only credential that sends agent activity to Spantail. It is issued when you sign in on a machine and belongs to you. |
 | **Report** | A snapshot built from a template, filters, and a date range — readable, shareable, and discussable. |
 | **Starter templates** | The seeded catalog every instance begins with: **Daily report**, **Weekly report**, and **Monthly report**. Daily report is the initial default. |
 | **Share link** | A read-only link to a report, for people outside Spantail. Creating one is **sharing** the report. |
