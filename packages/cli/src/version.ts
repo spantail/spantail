@@ -10,4 +10,6 @@ export const VERSION: string = pkg.version;
  * rejects request fields it does not know. Raise this whenever the CLI starts
  * relying on an endpoint or field that a newer server introduced.
  */
-export const MIN_SERVER_VERSION = "v1.3.0";
+// v2.0.0 is the first server that serves /api/v2 (sign-in, ingest), which
+// \`spantail signin\` and the hooks rely on.
+export const MIN_SERVER_VERSION = "v2.0.0";

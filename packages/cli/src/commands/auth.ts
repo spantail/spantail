@@ -52,7 +52,7 @@ function maskToken(token: string): string {
 		: "…";
 }
 
-function normalizeServerUrl(input: string): string {
+export function normalizeServerUrl(input: string): string {
 	const trimmed = input.trim().replace(/\/+$/, "");
 	let url: URL;
 	try {

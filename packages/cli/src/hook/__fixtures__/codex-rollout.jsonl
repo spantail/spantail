@@ -1,0 +1,8 @@
+{"timestamp":"2026-12-07T14:14:09.295Z","type":"session_meta","payload":{"id":"cx-1","session_id":"cx-1","timestamp":"2026-12-07T14:14:09.295Z","cwd":"/home/ana/site","cli_version":"0.174.0","creator_account_id":"acct-9","base_instructions":{"text":"<redacted>"},"git":{"repository_url":"git@github.com:acme/site.git","branch":"feature/codex"}}}
+{"timestamp":"2026-12-07T14:14:09.396Z","type":"event_msg","payload":{"type":"task_started","turn_id":"t1","started_at":1796652849}}
+{"timestamp":"2026-12-07T14:14:10.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<redacted>"}]}}
+{"timestamp":"2026-12-07T14:14:12.757Z","type":"token_usage_record","payload":{"session_id":"cx-1","turn_id":"t1","response_id":"resp_1","model":"gpt-6.2-sol","usage":{"input_tokens":21638,"cached_input_tokens":13696,"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0,"total_tokens":21643}}}
+{"timestamp":"2026-12-07T14:14:12.757Z","type":"event_msg","payload":{"type":"token_count","rate_limits":{"plan_type":"pro"}}}
+{"timestamp":"2026-12-07T14:14:12.760Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","started_at":1796652849,"completed_at":1796652852,"duration_ms":3407,"last_agent_message":"<redacted>"}}
+{"timestamp":"2026-12-07T14:15:00.000Z","type":"event_msg","payload":{"type":"task_started","turn_id":"t2","started_at":1796652900}}
+{"timestamp":"2026-12-07T14:15:02.000Z","type":"token_usage_record","payload":{"session_id":"cx-1","turn_id":"t2","response_id":"resp_2","model":"gpt-6.2-sol","usage":{"input_tokens":100,"cached_input_tokens":150,"cache_write_input_tokens":0,"output_tokens":7}}}

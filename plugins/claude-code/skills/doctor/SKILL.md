@@ -1,35 +1,38 @@
 ---
 name: doctor
-description: Diagnose the Spantail plugin's configuration for this repository.
-  Use when sessions are missing from Spantail, land in the wrong workspace or
-  project, or the user wants to check where telemetry is going.
+description: Diagnose why this machine's Claude Code sessions are not reaching
+  Spantail, or land in the wrong workspace or project.
 disable-model-invocation: true
 allowed-tools: [Bash]
 ---
 
-Report how the Spantail plugin's configuration resolves in this repository
-and what to fix.
+Report whether this machine sends its agent activity to Spantail, and what
+to fix.
 
-1. Run the bundled doctor script:
-
-   ```bash
-   "${CLAUDE_PLUGIN_ROOT}/hooks/spantail-doctor.sh"
-   ```
-
-   It prints each config key with its resolved value and source layer
-   (credentials are masked), warnings about ignored keys in `.spantail/`
-   files, and a verdict on telemetry, attribution, and MCP availability.
-2. Relay the report and turn any problem into the concrete next step:
-   - `telemetry: DISABLED` — the plugin's user config is incomplete;
-     re-run the install dialog (reinstall the plugin) or wire
-     `SPANTAIL_API_URL` / `SPANTAIL_AGENT_TOKEN` manually.
-   - `attribution: NOT LINKED` — run `/spantail:link` to link this
-     repository to a workspace and project; until then sessions carry no
-     workspace and the server rejects them (unless a user-global
-     `SPANTAIL_WORKSPACE_ID` or pre-v0.3.0 plugin config supplies one).
-   - `warning: … ignored` — the repo file sets keys the hooks refuse to
-     read; move `apiUrl`/tokens back to the plugin config.
-   - `mcp: apiToken unset` — only relevant if the user wants the Spantail
-     skills/agents; telemetry works without it.
-3. Never echo token values; the script already masks them — keep it that
-   way in your summary.
+1. Check that the Spantail CLI is installed: `command -v spantail`. If it is
+   missing, nothing is sent — the plugin's hooks and the agents' telemetry
+   both run it. Tell the user to install it (`npm install --global spantail`)
+   and run `spantail signin` in a terminal; stop here.
+2. Run `spantail status`. It prints the machine's sign-in (instance, user,
+   machine name) and, for Claude Code and Codex, whether their settings send
+   to Spantail. Never print the token; the command does not show it.
+3. Turn each problem into the next step:
+   - `Sign-in: not signed in` — run `spantail signin` in a terminal (it shows
+     a code to approve in the browser). A revoked sign-in needs the same.
+   - `Claude Code: not set up` — run `spantail signin` again.
+   - `Claude Code: sends elsewhere` — OpenTelemetry already goes to another
+     destination; the user's organization can send a copy to Spantail from
+     its collector, or the user re-runs `spantail signin` and confirms
+     replacing settings that only they added.
+   - Settings were written but nothing arrives — restart Claude Code: the
+     settings apply to sessions started afterwards.
+4. If sessions arrive but land in Other or the wrong place, check this
+   repository's link (`.spantail/config.local.json`, else
+   `.spantail/config.json`, at the repository root) and the
+   `SPANTAIL_WORKSPACE_ID` / `SPANTAIL_PROJECT_ID` environment variables,
+   which win over the link. Without either, the repository's mapping in
+   Spantail decides; `/spantail:link` names a destination for this
+   repository.
+5. If this repository's `.claude/settings.local.json` sets
+   `OTEL_LOGS_EXPORTER` or `OTEL_METRICS_EXPORTER` to `none`, the repository
+   is excluded on purpose: nothing from it is sent.

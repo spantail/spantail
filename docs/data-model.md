@@ -266,9 +266,17 @@ Each product's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's v
 server**; clients stay thin, and supporting another product means adding a server-side mapping.
 Conversation content that reaches the OTLP endpoint is never stored.
 
-**Signing in on a machine.** One sign-in per machine writes the OTLP destination and credentials
-into each agent's **user** settings — Claude Code's `~/.claude/settings.json` and Codex's
-`config.toml`; both agents ignore a repository's own OTel settings.
+**Signing in on a machine.** One sign-in per machine (`spantail signin`, the CLI) writes the
+OTLP destination and credentials into each agent's **user** settings — Claude Code's
+`~/.claude/settings.json` (the OTel `env` and `otelHeadersHelper`), and Codex's `config.toml`
+(`otel.exporter` and `otel.headers_helper`, which Codex runs from 0.174.0) and `hooks.json`
+(SessionStart and Stop); both agents ignore a repository's own OTel settings. The CLI does the
+work for both agents; Claude Code's plugin adds only its hooks (Stop and SessionEnd), skills, and
+MCP server. Every hook runs `spantail hook <product>`, which re-reads the session's local record
+and sends its facts in the background, and does nothing on a machine that is not signed in.
+Codex runs a new hook only after its user trusts it (`/hooks` in Codex). `spantail signout`
+revokes the machine's token (`DELETE /api/v2/connection`, the one revoke an ingest token can
+do: its own) and removes what signing in wrote.
 
 - **Sign-in.** Signing in is a device-authorization flow, so it also works on a headless or
   remote machine. The client starts a sign-in request with the machine's name and shows a
@@ -288,7 +296,10 @@ into each agent's **user** settings — Claude Code's `~/.claude/settings.json` 
   (which override user settings) or in user settings — it stops and points to fanning out to
   Spantail from the existing collector instead. Only a configuration that exists solely in user
   settings may be overwritten, and only after the user explicitly confirms. Organizations that
-  already collect OTel fan out from their collector to Spantail.
+  already collect OTel fan out from their collector to Spantail. Before a token is
+  issued, the CLI checks Claude Code's managed settings, the environment it runs in, and the
+  user settings' `OTEL_*` exporter, endpoint, and header variables and `otelHeadersHelper`; and
+  Codex's managed configuration and an `[otel]` table in its user `config.toml`.
 - **Taking effect.** Settings apply to sessions started afterwards. A running session, and an
   agent's long-running process (a desktop app or IDE extension), must be restarted.
 
@@ -349,8 +360,9 @@ not stored), since an archived workspace is read-only.
 Repositories a user does not want recorded at all can be excluded on the client, and their
 sessions are never sent — **for Claude Code only**: the repository's untracked
 `.claude/settings.local.json` turns its OTel exporters off (unless managed settings or the
-launch environment set them), and the hooks and the re-read check the same setting and send
-nothing for that repository either — the exclusion covers every ingest path, not only OTel.
+launch environment set them), and the hooks and the re-read check the same setting — either
+`OTEL_LOGS_EXPORTER` or `OTEL_METRICS_EXPORTER` set to `none` — and send nothing for that
+repository either — the exclusion covers every ingest path, not only OTel.
 Codex ignores a repository's OTel settings, so a Codex session cannot be excluded per
 repository; its sessions are sent and resolved like any other.
 

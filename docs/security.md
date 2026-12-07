@@ -90,14 +90,14 @@ static header with the token in plain text is written only where no CLI is
 available (CI, for example) — there, keep the settings file out of anything shared. See
 [`data-model.md`](./data-model.md#ingest-paths-and-who-a-session-belongs-to).
 
-The same stance applies on the client: the Claude Code plugin reads per-repository
+The same stance applies on the client: the hooks (`spantail hook`) read per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
 input. Such a link file is an explicit destination that overrides the server's repository
-mapping, so it may only supply `workspaceId` and `projectId` — never `apiUrl` or tokens,
-which would let a committed config redirect telemetry (ingest token included) to an
-attacker's server. The hooks enforce the allowlist in
-`plugins/claude-code/hooks/lib/config.sh`, and the server still validates the ids
-against the token owner's memberships.
+mapping, so it may only supply `workspaceId` and `projectId` — never a server address or
+tokens, which would let a committed config redirect activity (ingest token included) to an
+attacker's server. The server address and the token come only from the CLI's own sign-in.
+The hooks enforce the allowlist in `packages/cli/src/hook/local-facts.ts`, and the server
+still validates the ids against the token owner's memberships.
 
 ## 2. Captured agent activity may contain sensitive content
 

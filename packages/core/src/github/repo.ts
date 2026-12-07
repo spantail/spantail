@@ -1,7 +1,7 @@
 /**
  * Git remote URL normalization, shared by the server (UC2 remote matching)
- * and mirroring the semantics of the Claude Code hook's `normalize_repo_url`
- * (plugins/claude-code/hooks/transcript-to-events.jq): scp-like ssh forms
+ * and agent-activity ingest, which receives remotes as the hooks read them
+ * from git: scp-like ssh forms
  * become https, URL userinfo is stripped (an https remote can embed
  * credentials which must never be stored), and a trailing `.git` is dropped.
  * Anything that doesn't come out as http(s) — e.g. a local-path remote — is
