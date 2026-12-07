@@ -29,6 +29,7 @@ import { Route as ReportsTabRouteImport } from './routes/reports/$tab'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsWorkspaceRouteImport } from './routes/settings/_workspace'
+import { Route as SettingsAgentsRouteImport } from './routes/settings/agents'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
 import { Route as SettingsAuthenticationRouteImport } from './routes/settings/authentication'
 import { Route as SettingsEmailRouteImport } from './routes/settings/email'
@@ -151,6 +152,11 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
 } as any)
 const SettingsWorkspaceRoute = SettingsWorkspaceRouteImport.update({
   id: '/_workspace',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAgentsRoute = SettingsAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
@@ -300,6 +306,7 @@ export interface FileRoutesByFullPath {
   '/messages/$folder': typeof MessagesFolderRouteWithChildren
   '/reports/$tab': typeof ReportsTabRouteWithChildren
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/settings/agents': typeof SettingsAgentsRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
   '/settings/email': typeof SettingsEmailRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/settings': typeof SettingsIndexRoute
+  '/settings/agents': typeof SettingsAgentsRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
   '/settings/email': typeof SettingsEmailRoute
@@ -386,6 +394,7 @@ export interface FileRoutesById {
   '/reports/$tab': typeof ReportsTabRouteWithChildren
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/settings/_workspace': typeof SettingsWorkspaceRouteWithChildren
+  '/settings/agents': typeof SettingsAgentsRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
   '/settings/email': typeof SettingsEmailRoute
@@ -434,6 +443,7 @@ export interface FileRouteTypes {
     | '/messages/$folder'
     | '/reports/$tab'
     | '/reset-password/$token'
+    | '/settings/agents'
     | '/settings/appearance'
     | '/settings/authentication'
     | '/settings/email'
@@ -474,6 +484,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/reset-password/$token'
     | '/settings'
+    | '/settings/agents'
     | '/settings/appearance'
     | '/settings/authentication'
     | '/settings/email'
@@ -519,6 +530,7 @@ export interface FileRouteTypes {
     | '/reports/$tab'
     | '/reset-password/$token'
     | '/settings/_workspace'
+    | '/settings/agents'
     | '/settings/appearance'
     | '/settings/authentication'
     | '/settings/email'
@@ -703,6 +715,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsWorkspaceRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/agents': {
+      id: '/settings/agents'
+      path: '/agents'
+      fullPath: '/settings/agents'
+      preLoaderRoute: typeof SettingsAgentsRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/appearance': {
@@ -992,6 +1011,7 @@ const SettingsWorkspaceRouteWithChildren =
 
 interface SettingsRouteChildren {
   SettingsWorkspaceRoute: typeof SettingsWorkspaceRouteWithChildren
+  SettingsAgentsRoute: typeof SettingsAgentsRoute
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsAuthenticationRoute: typeof SettingsAuthenticationRoute
   SettingsEmailRoute: typeof SettingsEmailRoute
@@ -1010,6 +1030,7 @@ interface SettingsRouteChildren {
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsWorkspaceRoute: SettingsWorkspaceRouteWithChildren,
+  SettingsAgentsRoute: SettingsAgentsRoute,
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsAuthenticationRoute: SettingsAuthenticationRoute,
   SettingsEmailRoute: SettingsEmailRoute,

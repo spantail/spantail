@@ -25,7 +25,7 @@ describe("agentSessionTitle", () => {
 });
 
 describe("agentSessionIngestInputSchema", () => {
-	const base = { agent: "claude_code", sessionId: "s1" };
+	const base = { product: "claude_code", sessionId: "s1" };
 
 	it("rejects unknown fields, so no content can be sent", () => {
 		expect(
@@ -63,7 +63,7 @@ describe("mapAgentSessionIngest", () => {
 	it("spans the session over every reported time", () => {
 		const { batch } = mapAgentSessionIngest(
 			agentSessionIngestInputSchema.parse({
-				agent: "claude_code",
+				product: "claude_code",
 				sessionId: "s1",
 				startedAt: "2026-12-04T01:00:00Z",
 				events: [
@@ -81,7 +81,7 @@ describe("mapAgentSessionIngest", () => {
 	it("starts a session that reports no time at now, with no end", () => {
 		const { batch, facts } = mapAgentSessionIngest(
 			agentSessionIngestInputSchema.parse({
-				agent: "claude_code",
+				product: "claude_code",
 				sessionId: "s1",
 				botName: " bot ",
 				workspaceId: "w",
@@ -113,15 +113,15 @@ describe("Codex turns", () => {
 	it("accepts turns for Codex only, each ending after it starts", () => {
 		const parse = (input: unknown) =>
 			agentSessionIngestInputSchema.safeParse(input).success;
-		expect(parse({ agent: "codex", sessionId: "c1", turns: [turn] })).toBe(
+		expect(parse({ product: "codex", sessionId: "c1", turns: [turn] })).toBe(
 			true,
 		);
 		expect(
-			parse({ agent: "claude_code", sessionId: "s1", turns: [turn] }),
+			parse({ product: "claude_code", sessionId: "s1", turns: [turn] }),
 		).toBe(false);
 		expect(
 			parse({
-				agent: "codex",
+				product: "codex",
 				sessionId: "c1",
 				turns: [{ ...turn, endedAt: "2026-12-04T02:46:00Z" }],
 			}),
@@ -131,7 +131,7 @@ describe("Codex turns", () => {
 	it("reserves the OTel-derived request id prefix", () => {
 		expect(
 			agentSessionIngestInputSchema.safeParse({
-				agent: "codex",
+				product: "codex",
 				sessionId: "c1",
 				events: [
 					{
@@ -151,7 +151,7 @@ describe("Codex turns", () => {
 	it("maps turns to agent-time samples keyed by their bounds", () => {
 		const { batch } = mapAgentSessionIngest(
 			agentSessionIngestInputSchema.parse({
-				agent: "codex",
+				product: "codex",
 				sessionId: "c1",
 				turns: [turn],
 			}),

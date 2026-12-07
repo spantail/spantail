@@ -55,11 +55,11 @@ the GitHub App picks up the results of environments that cannot hold a token is 
 ### Signed-in devices
 
 Your **signed-in devices** — the machines you have signed in on and the ingest tokens you have
-placed in an environment — are listed in Settings, under Account, so you can revoke them. Choose
-**Revoke** to stop a device's token at once; a device's name is only a label. If a machine is lost
-or stolen, revoke it right away. What a revoked device sent can still be found and deleted —
-in every workspace and in Other — and only you can delete it. The details of the list are
-decided when the account settings are developed (#321).
+placed in an environment — are listed under **Settings → Signed-in devices**, so you can revoke
+them. Choose **Revoke** to stop a device's token at once; a device's name is only a label. If a
+machine is lost or stolen, revoke it right away. What a revoked device sent can still be found and
+deleted — in every workspace and in Other — with **Delete sessions**, and only you can delete it.
+Environment tokens join the list when they are introduced (#317).
 
 ## What is captured from Claude Code
 

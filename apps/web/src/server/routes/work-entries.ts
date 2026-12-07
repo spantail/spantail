@@ -49,7 +49,7 @@ import { ingestBodyLimit } from "../middleware/body-limit";
 import { ingestRateLimit } from "../middleware/rate-limit";
 import { publishToWorkspace } from "../realtime/publish";
 import type { AppEnv } from "../types";
-import { serializeAgentSession } from "./agent-sessions";
+import { serializeAgentSessions } from "./agent-sessions";
 
 async function requireProjectInWorkspace(
 	c: Context<AppEnv>,
@@ -450,6 +450,6 @@ export const workEntryV2Routes = new Hono<AppEnv>().get(
 			access: resolveEntryAccess(entry.workspaceId, membership, user.id),
 			limit: MAX_LINKED_AGENT_ENTRIES,
 		});
-		return c.json(rows.map(serializeAgentSession));
+		return c.json(await serializeAgentSessions(c, rows));
 	},
 );

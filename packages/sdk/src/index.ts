@@ -9,6 +9,7 @@ import type {
 	AgentSession,
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
+	AiAgent,
 	ApiToken,
 	AuthProviders,
 	AuthUser,
@@ -76,6 +77,7 @@ import type {
 	StartConnectInput,
 	UnreadCount,
 	UpdateAccountPreferencesInput,
+	UpdateAiAgentInput,
 	UpdateEmailSettingsInput,
 	UpdateOauthSettingsInput,
 	UpdateProjectInput,
@@ -969,6 +971,19 @@ export class SpantailClient {
 		input: DeleteAgentSessionsInput,
 	): Promise<{ count: number }> {
 		return this.request("POST", "/agent-sessions/delete", {
+			body: input,
+			version: "v2",
+		});
+	}
+
+	/** The caller's own agents, with their accounts' details. */
+	listAiAgents(): Promise<AiAgent[]> {
+		return this.request("GET", "/agents", { version: "v2" });
+	}
+
+	/** Renames one of the caller's agents; null restores its default name. */
+	updateAiAgent(id: string, input: UpdateAiAgentInput): Promise<void> {
+		return this.request("PATCH", `/agents/${encodeURIComponent(id)}`, {
 			body: input,
 			version: "v2",
 		});

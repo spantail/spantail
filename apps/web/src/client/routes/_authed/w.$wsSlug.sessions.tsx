@@ -1,8 +1,8 @@
 import {
 	type AgentSession,
-	type AgentSessionAgent,
+	type AgentSessionProduct,
 	type AgentSessionSummary,
-	agentSessionAgents,
+	agentSessionProducts,
 	agentSessionTokenTotals,
 	formatAgentTime,
 	resolveDateRange,
@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AgentSessionDetail } from "@/components/agent-session-detail";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import {
 	type DashboardPeriod,
 	PeriodSelector,
@@ -71,12 +72,12 @@ function AgentSessionsPage() {
 
 	const [period, setPeriod] = useState<DashboardPeriod>("last_30_days");
 	const [projectId, setProjectId] = useState<string>(ALL);
-	const [agent, setAgent] = useState<string>(ALL);
+	const [product, setProduct] = useState<string>(ALL);
 	const range = resolveDateRange(period, timezone);
 	const filter = {
 		workspaceId: workspaceId as string,
 		projectId: projectId === ALL ? undefined : projectId,
-		agent: agent === ALL ? undefined : (agent as AgentSessionAgent),
+		product: product === ALL ? undefined : (product as AgentSessionProduct),
 		from: range.from,
 		to: range.to,
 	};
@@ -180,18 +181,18 @@ function AgentSessionsPage() {
 						))}
 					</SelectContent>
 				</Select>
-				<Select value={agent} onValueChange={rescope(setAgent)}>
+				<Select value={product} onValueChange={rescope(setProduct)}>
 					<SelectTrigger
 						className="w-48"
-						aria-label={t("agentSessions.filter.agent")}
+						aria-label={t("agentSessions.filter.product")}
 					>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value={ALL}>
-							{t("agentSessions.filter.allAgents")}
+							{t("agentSessions.filter.allProducts")}
 						</SelectItem>
-						{agentSessionAgents.map((type) => (
+						{agentSessionProducts.map((type) => (
 							<SelectItem key={type} value={type}>
 								{t(`agentSessions.agents.${type}`)}
 							</SelectItem>
@@ -271,7 +272,7 @@ function AgentSessionsPage() {
 												className="flex items-center gap-2 text-left before:absolute before:inset-0 before:content-['']"
 											>
 												<AgentTypeIcon
-													type={session.agent}
+													type={session.product}
 													className="text-muted-foreground size-3.5 shrink-0"
 												/>
 												{session.title ? (
@@ -284,6 +285,12 @@ function AgentSessionsPage() {
 													</span>
 												)}
 											</button>
+											{session.agent && (
+												<AiAgentLabel
+													agent={session.agent}
+													className="text-muted-foreground mt-0.5 text-xs"
+												/>
+											)}
 										</TableCell>
 										<TableCell className="whitespace-nowrap">
 											<span className="flex items-center gap-1.5">

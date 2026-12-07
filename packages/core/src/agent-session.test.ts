@@ -92,7 +92,7 @@ describe("mapClaudeCodeLogs", () => {
 		);
 		expect(rest).toEqual([]);
 		expect(batch).toEqual({
-			agent: "claude_code",
+			product: "claude_code",
 			externalSessionId: "s1",
 			startedAt: new Date("2026-12-04T02:40:00Z"),
 			endedAt: new Date("2026-12-04T02:42:00Z"),
@@ -402,7 +402,7 @@ describe("mapCodexLogs", () => {
 			NOW,
 		);
 		expect(batch).toEqual({
-			agent: "codex",
+			product: "codex",
 			externalSessionId: "c1",
 			startedAt: new Date("2026-12-04T02:46:58.750Z"),
 			endedAt: new Date("2026-12-04T02:47:06.336Z"),

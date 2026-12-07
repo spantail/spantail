@@ -151,7 +151,7 @@ it("records a Claude Code session as the token's user, unclassified", async () =
 	expect(session).toMatchObject({
 		userId: user.id,
 		ingestTokenId: tokenId,
-		agent: "claude_code",
+		product: "claude_code",
 		externalSessionId: "s1",
 		workspaceId: null,
 		projectId: null,

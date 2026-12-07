@@ -98,6 +98,13 @@
 			"resize": "ドラッグでサイズ変更"
 		}
 	},
+	"aiAgents": {
+		"defaultName": "{{product}} - {{kind}}",
+		"kind": {
+			"seat": "サブスクリプション",
+			"api_key": "API キー"
+		}
+	},
 	"agentSessions": {
 		"title": "エージェントセッション",
 		"untitled": "タイトルなし",
@@ -109,9 +116,9 @@
 		},
 		"filter": {
 			"project": "プロジェクト",
-			"agent": "エージェント",
 			"allProjects": "すべてのプロジェクト",
-			"allAgents": "すべてのエージェント"
+			"product": "製品",
+			"allProducts": "すべての製品"
 		},
 		"column": {
 			"date": "日付",
@@ -586,7 +593,8 @@
 			"integrations": "連携",
 			"templates": "レポートテンプレート",
 			"tokens": "API トークン",
-			"machines": "接続済みのマシン",
+			"aiAgents": "エージェント",
+			"machines": "サインイン中の端末",
 			"preferences": "環境設定",
 			"authentication": "認証",
 			"systemUsers": "ユーザー",
@@ -678,12 +686,31 @@
 			"copied": "クリップボードにコピーしました。",
 			"doneAction": "完了"
 		},
+		"aiAgents": {
+			"title": "エージェント",
+			"description": "エージェントは、活動が報告する AI プロバイダーアカウントから自動で登録されます。サブスクリプションのシートは製品ごとに別のエージェントになり、API キーでの利用は製品ごとに 1 つのエージェントにまとまります。エージェントの名前と製品は、その活動を見られる人に見えます。アカウントの詳細は自分だけに見えます。",
+			"empty": "エージェントはまだありません。サインインした端末から活動が初めて届くと登録されます。",
+			"agent": "エージェント",
+			"account": "アカウント",
+			"registered": "登録日",
+			"kind": {
+				"seat": "サブスクリプション",
+				"api_key": "API キー",
+				"default": "既定のエージェント(アカウント不明)"
+			},
+			"renameAction": "名前を変更",
+			"renameTitle": "エージェントの名前を変更",
+			"renameDescription": "名前は、このエージェントの活動を見られる人全員に見えます。空にすると既定の名前に戻ります。",
+			"name": "名前",
+			"cancel": "キャンセル",
+			"save": "保存"
+		},
 		"machines": {
-			"title": "接続済みのマシン",
-			"description": "エージェントの活動が自分の活動として届くマシンです。マシンごとに書き込み専用の取り込み用トークンがあり、失効させるとすぐに止まります。",
-			"empty": "接続済みのマシンはありません。マシンのターミナルから、Spantail CLI か Claude プラグインで接続します。",
-			"machine": "マシン",
-			"connected": "接続日",
+			"title": "サインイン中の端末",
+			"description": "サインインした端末です。端末のエージェントの活動が自分の活動として届きます。端末ごとに書き込み専用の取り込み用トークンがあり、失効させるとすぐに止まります。",
+			"empty": "サインインした端末はありません。端末のターミナルから、Spantail CLI か Claude プラグインでサインインします。",
+			"machine": "端末",
+			"connected": "サインイン日",
 			"lastUsed": "最終使用",
 			"never": "未使用",
 			"revokeAction": "失効",

@@ -19,6 +19,7 @@ import type { ComponentType, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import { ProjectMarker } from "@/components/project-marker";
 import { GitHubIcon } from "@/components/provider-icons";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -55,10 +56,18 @@ export function AgentSessionDetail({
 			{/* The title is the docked panel's heading; the body names the agent. */}
 			<div className="flex items-center gap-2.5">
 				<span className="bg-brand/12 text-brand flex size-8 shrink-0 items-center justify-center rounded-lg">
-					<AgentTypeIcon type={session.agent} className="size-4" />
+					<AgentTypeIcon type={session.product} className="size-4" />
 				</span>
-				<span className="text-sm font-medium">
-					{t(`agentSessions.agents.${session.agent}`)}
+				<span className="flex min-w-0 flex-col">
+					<span className="text-sm font-medium">
+						{t(`agentSessions.agents.${session.product}`)}
+					</span>
+					{session.agent && (
+						<AiAgentLabel
+							agent={session.agent}
+							className="text-muted-foreground text-xs"
+						/>
+					)}
 				</span>
 			</div>
 

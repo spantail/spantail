@@ -1,5 +1,6 @@
 import {
 	type AgentSession,
+	type AiAgentSummary,
 	deleteAgentSessionsInputSchema,
 	type ListAgentSessionsQuery,
 	listAgentSessionsQuerySchema,
@@ -15,6 +16,7 @@ import {
 	getWorkspaceById,
 	isProjectMember,
 	listAgentSessions,
+	listAiAgentSummaries,
 	listOwnAgentSessionsForDelete,
 } from "@spantail/db";
 import type { Context } from "hono";
@@ -31,14 +33,34 @@ import { requireScope } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
 /**
- * Projects a session row onto the public AgentSession shape. The ingest
- * token, the provider account facts, and the bookkeeping timestamps stay on
- * the server.
+ * Projects session rows onto the public AgentSession shape, each with its
+ * agent's name and product. The ingest token, the provider account facts, and
+ * the bookkeeping timestamps stay on the server.
  */
-export function serializeAgentSession(row: AgentSessionRow): AgentSession {
+export async function serializeAgentSessions(
+	c: Context<AppEnv>,
+	rows: AgentSessionRow[],
+): Promise<AgentSession[]> {
+	const agents = await listAiAgentSummaries(
+		c.var.db,
+		rows.flatMap((row) => (row.agentId ? [row.agentId] : [])),
+	);
+	return rows.map((row) =>
+		serializeAgentSession(
+			row,
+			(row.agentId && agents.get(row.agentId)) || null,
+		),
+	);
+}
+
+function serializeAgentSession(
+	row: AgentSessionRow,
+	agent: AiAgentSummary | null,
+): AgentSession {
 	return {
 		id: row.id,
-		agent: row.agent,
+		product: row.product,
+		agent,
 		externalSessionId: row.externalSessionId,
 		userId: row.userId,
 		workspaceId: row.workspaceId,
@@ -78,7 +100,7 @@ async function resolveFilter(
 ): Promise<AgentSessionFilter> {
 	const { user } = requireScope(c, "read");
 	const timezone = resolveUserTimezone(user.timezone);
-	const { projectId, agent, from, to } = query;
+	const { projectId, product, agentId, from, to } = query;
 	if (query.workspaceId) {
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		return {
@@ -88,7 +110,8 @@ async function resolveFilter(
 				access: resolveEntryAccess(query.workspaceId, membership, user.id),
 			},
 			projectId,
-			agent,
+			product,
+			agentId,
 			from,
 			to,
 			timezone,
@@ -103,7 +126,8 @@ async function resolveFilter(
 				ingestTokenId: query.ingestTokenId,
 			},
 			projectId,
-			agent,
+			product,
+			agentId,
 			from,
 			to,
 			timezone,
@@ -111,7 +135,8 @@ async function resolveFilter(
 	}
 	return {
 		scope: { kind: "unclassified", userId: user.id },
-		agent,
+		product,
+		agentId,
 		from,
 		to,
 		timezone,
@@ -135,7 +160,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			limit: query.limit,
 			offset: query.offset,
 		});
-		return c.json(rows.map(serializeAgentSession));
+		return c.json(await serializeAgentSessions(c, rows));
 	})
 	.get("/summary", async (c) => {
 		const query = validate(listAgentSessionsQuerySchema, c.req.query());
@@ -187,7 +212,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		if (!row) throw notFound;
 		if (row.workspaceId === null) {
 			if (row.userId !== user.id) throw notFound;
-			return c.json(serializeAgentSession(row));
+			return c.json((await serializeAgentSessions(c, [row]))[0]);
 		}
 		let membership: Awaited<
 			ReturnType<typeof requireWorkspaceAccess>
@@ -203,5 +228,5 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			(row.projectId !== null &&
 				(await isProjectMember(c.var.db, row.projectId, user.id)));
 		if (!readable) throw notFound;
-		return c.json(serializeAgentSession(row));
+		return c.json((await serializeAgentSessions(c, [row]))[0]);
 	});

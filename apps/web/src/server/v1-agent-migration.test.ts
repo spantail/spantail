@@ -170,7 +170,7 @@ it("carries a V1 session over with its quantities, times, place and references",
 	expect(await session("e1")).toMatchObject({
 		user_id: "u1",
 		ingest_token_id: null,
-		agent: "claude_code",
+		product: "claude_code",
 		external_session_id: "s1",
 		workspace_id: "w1",
 		project_id: "p1",

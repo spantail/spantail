@@ -202,7 +202,10 @@ Notes:
   environment (details in #317). Whether the GitHub App picks up the results of environments that
   cannot hold a token is decided in #320.
 - **An agent's name and product are visible to everyone who can see its activity**; the details
-  of its AI provider account (provider id, plan) are visible only to its user.
+  of its AI provider account (account id, plan, organization) are visible only to its user
+  (`GET /api/v2/agents`). Only its user renames an agent (`PATCH /api/v2/agents/:id`; another
+  user's agent answers 404, admins included); its color is derived from its id, so nobody sets
+  it.
 - **Activity in Other is visible only to its user** — not to workspace admins or instance
   admins, and it counts in no workspace's aggregates or reports. Its title is visible only to the
   user too. Whether a single session can be assigned to a workspace by hand is decided with the
@@ -262,7 +265,6 @@ Notes:
 Decided as each feature is developed, by the issue named:
 
 - **Who may see, rename, and stop bots** (#317).
-- **Agent settings** — who may rename an agent, and its color (#321).
 - **Who may edit the repository mapping** now that it also resolves AI agent sessions, and who
   owns a rule set from Other (the Agent activity page). Today instance admins and workspace
   admins edit it and members read it (the matrix above).

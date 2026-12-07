@@ -1,9 +1,10 @@
 ---
 title: Account & preferences
-description: API tokens, language, theme, and timezone.
+description: API tokens, agents, signed-in devices, language, theme, and timezone.
 ---
 
-Your personal settings — profile, preferences, sign-in methods, and API tokens —
+Your personal settings — profile, preferences, sign-in methods, API tokens, agents, and
+signed-in devices —
 live in the **Settings hub**. Open it with the **Settings** cog at the bottom of
 the sidebar. The hub has a left sub-nav grouping every section; this page covers
 the **Account** ones.
@@ -46,3 +47,29 @@ create a **personal API token** under **Settings → API tokens**.
 
 ![The API tokens page: a newly created token shown once, above the list of
 existing tokens.](../../../assets/account/03-tokens.png)
+
+## Agents
+
+Your **agents** are listed under **Settings → Agents**. There is nothing to add: an agent is
+registered automatically from the AI provider account your activity reports.
+
+- Each **subscription seat** is its own agent per product — "Claude Code - Subscription",
+  "Codex - Subscription". When you have several seats of one product, they are numbered in the
+  order they were registered.
+- **API-key use**, Bedrock and Vertex included, is one agent per product — "Claude Code - API key".
+- Your **default agent** for a product, named after the product alone, takes activity whose
+  account is not known — including the sessions carried over from V1. A session moves to its real
+  agent once its account becomes known.
+
+Choose **Rename** to give an agent your own name; clear it to go back to the default name. Each
+agent has a color picked from its id, the same everywhere. Everyone who can see an agent's
+activity sees its name and product. The account details — kind, plan, and account id — are shown
+on this page, to you only. The plan is the one the agent's latest session reported, so it may
+change; a seat that changes plan stays the same agent.
+
+## Signed-in devices
+
+The machines you have signed in on are listed under **Settings → Signed-in devices**, with when
+each was signed in and last used and how many sessions it sent. **Revoke** stops a device's token
+at once; **Delete sessions** deletes everything it sent, revoked or not. See
+[Signed-in devices](/guides/capturing-agents/#signed-in-devices) for when to use them.

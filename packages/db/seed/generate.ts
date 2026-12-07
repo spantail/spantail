@@ -927,6 +927,25 @@ export async function generateDataset(
 	// The same sessions on the V2 shape, with the same ids, as migration 0020
 	// carries V1 sessions over: work-entry links point at agent_sessions.
 	const agentSessionRows: Row[] = [];
+	// Each owner's Claude Code default agent (V2), which migration 0026 gives
+	// the sessions carried over from V1: they report no account.
+	const aiAgentRows: Row[] = [];
+	const defaultAgentIds = new Map<string, string>();
+	const defaultAgentId = (userId: string, createdAt: Date) => {
+		let id = defaultAgentIds.get(userId);
+		if (!id) {
+			id = randomUUID();
+			defaultAgentIds.set(userId, id);
+			aiAgentRows.push({
+				id,
+				userId,
+				product: "claude_code",
+				accountKey: "default",
+				createdAt,
+			});
+		}
+		return id;
+	};
 
 	const projectsByWs = new Map<string, ResolvedProject[]>();
 	for (const p of projByKey.values()) pushTo(projectsByWs, p.workspace.key, p);
@@ -1085,7 +1104,8 @@ export async function generateDataset(
 				agentSessionRows.push({
 					id: agentEntryId,
 					userId: user.id,
-					agent: "claude_code",
+					product: "claude_code",
+					agentId: defaultAgentId(user.id, new Date(minTs)),
 					externalSessionId: sessionId,
 					workspaceId: ws.id,
 					projectId: project?.id ?? null,
@@ -1149,6 +1169,7 @@ export async function generateDataset(
 		{ table: "agents", rows: agentRows },
 		{ table: "agentEntries", rows: agentEntryRows },
 		{ table: "agentEvents", rows: agentEventRows },
+		{ table: "aiAgents", rows: aiAgentRows },
 		{ table: "agentSessions", rows: agentSessionRows },
 		// After both parents (workEntries, agentSessions): the join's FKs are
 		// enforced at insert time.

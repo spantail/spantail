@@ -1,8 +1,8 @@
 import {
 	AGENT_SESSION_DESTINATION_SOURCES,
 	type AgentProviderAccountFacts,
-	type AgentSessionAgent,
 	type AgentSessionModelUsage,
+	type AgentSessionProduct,
 } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
@@ -17,6 +17,37 @@ import {
 import { user } from "./auth";
 import { createdAtMs, projects, workEntries, workspaces } from "./domain";
 import { userIngestTokens } from "./tokens";
+
+/**
+ * V2 agent: what a user has work done through, registered automatically from
+ * the AI provider account a session reports — one per (user, product,
+ * account). `accountKey` is `seat:<account id>`, `api_key`, or `default`
+ * (`aiAgentAccountKey` in core); the plan is never part of it, and is kept per
+ * session instead. Only the name its user gives it is stored: the default
+ * name is built for display. The table is not named `agents` because V1's
+ * registered agents keep that name until they are dropped (#346).
+ */
+export const aiAgents = sqliteTable(
+	"ai_agents",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		product: text("product").$type<AgentSessionProduct>().notNull(),
+		accountKey: text("account_key").notNull(),
+		// The name its user gave it; null: its default name.
+		name: text("name"),
+		createdAt: createdAtMs(),
+	},
+	(table) => [
+		uniqueIndex("ai_agents_account_uq").on(
+			table.userId,
+			table.product,
+			table.accountKey,
+		),
+	],
+);
 
 /**
  * V2 agent session: one run of an agent (Claude Code, Codex, ...), subagents
@@ -37,7 +68,13 @@ export const agentSessions = sqliteTable(
 		ingestTokenId: text("ingest_token_id").references(
 			() => userIngestTokens.id,
 		),
-		agent: text("agent").$type<AgentSessionAgent>().notNull(),
+		// The AI coding tool the session ran in (the column was `agent` until
+		// the agents below were introduced).
+		product: text("product").$type<AgentSessionProduct>().notNull(),
+		// The agent the session ran as. Null only for a session without a
+		// user; ingest always sets it. No ON DELETE action: an agent is removed
+		// only with its user, whose sessions go with it.
+		agentId: text("agent_id").references(() => aiAgents.id),
 		// The agent's own session id (Claude Code's `session.id`, Codex's
 		// `conversation.id`).
 		externalSessionId: text("external_session_id").notNull(),
@@ -88,7 +125,7 @@ export const agentSessions = sqliteTable(
 		// users never mixes.
 		uniqueIndex("agent_sessions_external_uq").on(
 			table.userId,
-			table.agent,
+			table.product,
 			table.externalSessionId,
 		),
 		index("agent_sessions_user_idx").on(table.userId, table.startedAt),
@@ -97,6 +134,7 @@ export const agentSessions = sqliteTable(
 			table.startedAt,
 		),
 		index("agent_sessions_ingest_token_idx").on(table.ingestTokenId),
+		index("agent_sessions_agent_idx").on(table.agentId, table.startedAt),
 	],
 );
 
@@ -121,7 +159,7 @@ export const agentSessionEvents = sqliteTable(
 		),
 		// The model call's id (Claude Code's `request_id`, Codex's re-read
 		// `response_id`, or `otel:<time>` for a provisional OTel-derived Codex
-		// call); with the session — itself per (user, agent, session id) — the
+		// call); with the session — itself per (user, product, session id) — the
 		// idempotency key.
 		requestId: text("request_id").notNull(),
 		timestamp: integer("timestamp", { mode: "timestamp_ms" }).notNull(),
