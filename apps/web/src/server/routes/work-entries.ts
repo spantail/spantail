@@ -15,15 +15,16 @@ import {
 	createWorkEntriesBatch,
 	createWorkEntry,
 	deleteWorkEntry,
-	getAgentEntriesByIds,
 	getProjectById,
 	getWorkEntryById,
 	getWorkEntryOwnersByIds,
 	getWorkEntryStats,
 	isProjectMember,
-	listAgentEntriesBySession,
 	listAgentEntriesForWorkEntry,
+	listAgentSessionsForWorkEntry,
 	listMembers,
+	listOwnAgentSessionsByExternalId,
+	listOwnAgentSessionsByIds,
 	listWorkEntries,
 	listWorkEntryTags,
 	type MembershipRow,
@@ -48,6 +49,7 @@ import { ingestBodyLimit } from "../middleware/body-limit";
 import { ingestRateLimit } from "../middleware/rate-limit";
 import { publishToWorkspace } from "../realtime/publish";
 import type { AppEnv } from "../types";
+import { serializeAgentSession } from "./agent-sessions";
 
 async function requireProjectInWorkspace(
 	c: Context<AppEnv>,
@@ -133,25 +135,20 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		await requireProjectInWorkspace(c, input.projectId, input.workspaceId);
 		await requireProjectAccess(c, input.projectId, membership, user.id);
 
-		// Linked agent entries must be the caller's own, in the same workspace.
+		// Linked agent sessions must be the caller's own, in the same workspace.
 		// Reading a colleague's session (admins and project members can) is not
 		// enough: a link asserts "my work came from this session", so linking
 		// foreign sessions would misattribute their work. One uniform message —
 		// missing and foreign ids are indistinguishable, so the endpoint cannot
 		// be used to probe other users' session ids.
-		const agentEntryIds = [...new Set(input.agentEntryIds ?? [])];
-		if (agentEntryIds.length > 0) {
-			const rows = await getAgentEntriesByIds(c.var.db, agentEntryIds);
-			const byId = new Map(rows.map((row) => [row.id, row]));
-			const linkable = agentEntryIds.every((id) => {
-				const row = byId.get(id);
-				return (
-					row !== undefined &&
-					row.workspaceId === input.workspaceId &&
-					row.ownerUserId === user.id
-				);
+		const agentSessionIds = [...new Set(input.agentEntryIds ?? [])];
+		if (agentSessionIds.length > 0) {
+			const own = await listOwnAgentSessionsByIds(c.var.db, {
+				userId: user.id,
+				workspaceId: input.workspaceId,
+				ids: agentSessionIds,
 			});
-			if (!linkable) {
+			if (own.length !== agentSessionIds.length) {
 				throw new AppError(
 					"bad_request",
 					"agentEntryIds contains an unknown or inaccessible agent entry",
@@ -159,20 +156,20 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			}
 		}
 		// The caller's current session, by contrast, links best-effort: an id
-		// with no matching entry (not ingested yet, or recorded under another
+		// with no matching session (not ingested yet, or recorded under another
 		// workspace) is not an error — the query's owner + workspace scope is
 		// the same ACL the explicit-id path enforces above. Explicit ids come
 		// first so the cap cannot evict what the caller asked for by name.
 		if (input.sessionId) {
-			const own = await listAgentEntriesBySession(c.var.db, {
+			const own = await listOwnAgentSessionsByExternalId(c.var.db, {
+				userId: user.id,
 				workspaceId: input.workspaceId,
-				ownerUserId: user.id,
-				sessionId: input.sessionId,
+				externalSessionId: input.sessionId,
 			});
 			for (const row of own) {
-				if (!agentEntryIds.includes(row.id)) agentEntryIds.push(row.id);
+				if (!agentSessionIds.includes(row.id)) agentSessionIds.push(row.id);
 			}
-			agentEntryIds.splice(MAX_LINKED_AGENT_ENTRIES);
+			agentSessionIds.splice(MAX_LINKED_AGENT_ENTRIES);
 		}
 
 		const entry = await createWorkEntry(
@@ -192,7 +189,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 				tags: input.tags,
 				source: resolveSource(c),
 			},
-			agentEntryIds,
+			agentSessionIds,
 		);
 		publishToWorkspace(c, {
 			type: "work-entry",
@@ -432,3 +429,27 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		});
 		return c.body(null, 204);
 	});
+
+/**
+ * V2 reads of a work entry (`/api/v2/work-entries`). The agent sessions it is
+ * linked to: read access to the entry is required, then the linked sessions
+ * are filtered by the workspace's session access, so a link never widens
+ * visibility.
+ */
+export const workEntryV2Routes = new Hono<AppEnv>().get(
+	"/:id/agent-sessions",
+	async (c) => {
+		const { user } = requireScope(c, "read");
+		const { entry, membership } = await requireEntryAccess(
+			c,
+			c.req.param("id"),
+		);
+		const rows = await listAgentSessionsForWorkEntry(c.var.db, {
+			workEntryId: entry.id,
+			workspaceId: entry.workspaceId,
+			access: resolveEntryAccess(entry.workspaceId, membership, user.id),
+			limit: MAX_LINKED_AGENT_ENTRIES,
+		});
+		return c.json(rows.map(serializeAgentSession));
+	},
+);

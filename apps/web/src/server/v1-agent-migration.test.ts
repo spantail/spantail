@@ -4,11 +4,13 @@ import { normalizeRepositoryUrl } from "@spantail/core";
 import { createDb, deleteOwnAgentSessions } from "@spantail/db";
 import { beforeEach, expect, it } from "vitest";
 
-// Migrations 0019-0022 carry V1 agent sessions and their model calls over to
+// Migrations 0020-0023 carry V1 agent sessions and their model calls over to
 // agent_sessions and agent_session_events (docs/data-model.md, Migration from
-// V1). Each test starts from a database migrated up to V1's last migration,
-// writes V1 rows, then applies the rest.
-const FIRST_V2_MIGRATION = "0019_migrate_v1_agent_sessions.sql";
+// V1), and 0025 repoints work-entry links to agent_sessions. Each test starts
+// from a database migrated up to just before the V1 carry-over, writes V1
+// rows, then applies the rest.
+const FIRST_V2_MIGRATION = "0020_migrate_v1_agent_sessions.sql";
+const LINKS_TO_V2_MIGRATION = "0025_link_work_entries_to_agent_sessions.sql";
 
 beforeEach(async () => {
 	await reset();
@@ -400,7 +402,7 @@ it("keeps the V1 rows, work-entry links, and retires agent tokens and the switch
 	expect(await count("SELECT count(*) AS n FROM agents")).toBe(3);
 	expect(
 		await count(
-			"SELECT count(*) AS n FROM work_entry_agent_entries l JOIN agent_sessions s ON s.id = l.agent_entry_id",
+			"SELECT count(*) AS n FROM work_entry_agent_entries l JOIN agent_sessions s ON s.id = l.agent_session_id",
 		),
 	).toBe(1);
 	expect(
@@ -433,4 +435,58 @@ it("deletes a carried-over session's V1 row and calls with it", async () => {
 	expect(await ids("SELECT id FROM agent_entries")).toEqual(["e2"]);
 	expect(await ids("SELECT id FROM agent_events")).toEqual(["2"]);
 	expect(await ids("SELECT id FROM agent_sessions")).toEqual(["e2"]);
+});
+
+it("repoints work-entry links to agent_sessions and keeps every work entry", async () => {
+	await v1World();
+	await entry({ id: "e1", session: "s1" });
+	await entry({ id: "e2", session: "s2" });
+	await run(
+		"INSERT INTO work_entries (id, workspace_id, user_id, entry_date, duration_minutes, description) VALUES ('we1', 'w1', 'u1', '2026-06-01', 30, 'Work'), ('we2', 'w1', 'u1', '2026-06-01', 15, 'More')",
+	);
+	await run(
+		"INSERT INTO work_entry_agent_entries (work_entry_id, agent_entry_id, created_at) VALUES ('we1', 'e1', ?), ('we1', 'e2', ?), ('we2', 'e2', ?)",
+		T0,
+		T0,
+		T0,
+	);
+	// Carry the V1 sessions over, then lose one V2 session before the links
+	// move: a link to it has nothing to point at and is not copied.
+	await applyD1Migrations(
+		env.DB,
+		env.TEST_MIGRATIONS.filter((m) => m.name < LINKS_TO_V2_MIGRATION),
+	);
+	await run("DELETE FROM agent_sessions WHERE id = 'e2'");
+	await migrate();
+
+	const links = (
+		await env.DB.prepare(
+			"SELECT work_entry_id, agent_session_id FROM work_entry_agent_entries ORDER BY work_entry_id",
+		).all<{ work_entry_id: string; agent_session_id: string }>()
+	).results;
+	expect(links).toEqual([{ work_entry_id: "we1", agent_session_id: "e1" }]);
+	const workEntries = (
+		await env.DB.prepare("SELECT id FROM work_entries ORDER BY id").all<{
+			id: string;
+		}>()
+	).results.map((r) => r.id);
+	expect(workEntries).toEqual(["we1", "we2"]);
+
+	// The link now follows the V2 session: deleting it drops the link and
+	// leaves the work entry.
+	await run("DELETE FROM agent_sessions WHERE id = 'e1'");
+	expect(
+		(
+			await env.DB.prepare(
+				"SELECT count(*) AS n FROM work_entry_agent_entries",
+			).first<{ n: number }>()
+		)?.n,
+	).toBe(0);
+	expect(
+		(
+			await env.DB.prepare("SELECT count(*) AS n FROM work_entries").first<{
+				n: number;
+			}>()
+		)?.n,
+	).toBe(2);
 });

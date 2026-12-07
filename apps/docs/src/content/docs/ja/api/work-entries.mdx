@@ -102,7 +102,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
 | `endedAt` | string | いいえ | ISO 8601 終了時刻。 |
 | `note` | string | いいえ | 長文ノート（10000 文字以下）。 |
 | `tags` | string[] | いいえ | 最大 20 件のタグ。既定は `[]`。 |
-| `agentEntryIds` | string[] | いいえ | このエントリに紐づける AI エージェントセッション（このエントリの記録元）。単一作成のみで、一括作成では使えません。 |
+| `agentEntryIds` | string[] | いいえ | このエントリに紐づける [AI エージェントセッション](/ja/api/agent-sessions/)の ID。それぞれ、エントリのワークスペースにある自分のセッションである必要があります。単一作成のみで、一括作成では使えません。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -238,8 +238,10 @@ curl -X POST "https://<your-instance>/api/v1/work-entries/batch" \
 
 `GET /api/v1/work-entries/:id/agent-entries` <Badge text="scope: read" variant="note" />
 
-このエントリに紐づく[AI エージェントセッション](/ja/api/agent-ingest/)（このエントリの記録元）を
-返します。読み取りアクセスはエントリ本体と同じです。
+このエントリに紐づく [V1 の AI エージェントセッション](/ja/api/agent-ingest/)を返します。返すのは V1 から
+引き継いだセッションだけです。紐づくすべてのセッションは
+[作業記録に紐づくセッションを取得する](/ja/api/agent-sessions/#作業記録に紐づくセッションを取得する)（`/api/v2`）で
+取得します。読み取りアクセスはエントリ本体と同じです。
 
 ```bash
 curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \

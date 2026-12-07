@@ -192,7 +192,7 @@ const FIGURES: [string, string, string | null, boolean][] = [
 		"work-entry links to a session",
 		"(SELECT count(*) FROM work_entry_agent_entries)",
 		`(SELECT count(*) FROM work_entry_agent_entries l
-			WHERE l.agent_entry_id IN (SELECT id FROM agent_sessions))`,
+			WHERE l.agent_session_id IN (SELECT id FROM agent_sessions))`,
 		true,
 	],
 ];

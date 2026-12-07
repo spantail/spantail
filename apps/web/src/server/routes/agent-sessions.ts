@@ -35,7 +35,7 @@ import type { AppEnv } from "../types";
  * token, the provider account facts, and the bookkeeping timestamps stay on
  * the server.
  */
-function serializeAgentSession(row: AgentSessionRow): AgentSession {
+export function serializeAgentSession(row: AgentSessionRow): AgentSession {
 	return {
 		id: row.id,
 		agent: row.agent,

@@ -1,11 +1,11 @@
 import {
-	type AgentEntry,
-	type AgentType,
+	type AgentSession,
+	agentSessionTokenTotals,
+	formatAgentTime,
 	formatDuration,
 	type ProjectSymbol,
 	parseGithubRef,
 	repoUrlFromFullName,
-	summarizeAgentSessions,
 	type WorkEntry,
 } from "@spantail/core";
 import {
@@ -55,14 +55,8 @@ interface EntryDetailProps {
 	timeRange: string | null;
 	/** Author's display name; null when the viewer owns the entry. */
 	authorName: string | null;
-	/** Agent sessions this entry was logged from, filtered to what the viewer may read. */
-	agentSessions: AgentEntry[];
-	/**
-	 * The agent behind the sessions, when they all belong to one (resolved by the
-	 * caller): its display name and type (for the icon). Null when unknown/mixed.
-	 */
-	agentName: string | null;
-	agentType: AgentType | null;
+	/** Agent sessions this entry is linked to, filtered to what the viewer may read. */
+	agentSessions: AgentSession[];
 }
 
 /**
@@ -80,23 +74,45 @@ export function EntryDetail({
 	timeRange,
 	authorName,
 	agentSessions,
-	agentName,
-	agentType,
 }: EntryDetailProps) {
 	const { t } = useTranslation();
 	const SourceIcon = SOURCE_ICONS[entry.source];
 	const sourceLabel = t(`entries.sources.${entry.source}`);
 
-	const summary = useMemo(
-		() => summarizeAgentSessions(agentSessions),
-		[agentSessions],
-	);
-	// The distinct model(s) the sessions ran on, from usage or session context.
+	// Totals over the linked sessions. Unknown is never added as 0: agent time
+	// sums only the sessions that reported it, and is unknown when none did.
+	const summary = useMemo(() => {
+		let agentTimeMs: number | null = null;
+		let totalTokens = 0;
+		let totalInputTokens = 0;
+		let totalOutputTokens = 0;
+		for (const session of agentSessions) {
+			if (session.agentTimeMs !== null) {
+				agentTimeMs = (agentTimeMs ?? 0) + session.agentTimeMs;
+			}
+			const tokens = agentSessionTokenTotals(session.usage);
+			totalTokens += tokens?.totalTokens ?? 0;
+			totalInputTokens += tokens?.inputTokens ?? 0;
+			totalOutputTokens += tokens?.outputTokens ?? 0;
+		}
+		return {
+			sessionCount: agentSessions.length,
+			agentTimeMs,
+			totalTokens,
+			totalInputTokens,
+			totalOutputTokens,
+		};
+	}, [agentSessions]);
+	// The product behind the sessions, when they all ran on one.
+	const product = useMemo(() => {
+		const products = [...new Set(agentSessions.map((s) => s.agent))];
+		return products.length === 1 ? (products[0] ?? null) : null;
+	}, [agentSessions]);
+	// The distinct model(s) the sessions ran on.
 	const model = useMemo(() => {
 		const models = new Set<string>();
 		for (const session of agentSessions) {
-			if (session.usage?.model) models.add(session.usage.model);
-			for (const m of session.context?.models ?? []) models.add(m);
+			for (const usage of session.usage ?? []) models.add(usage.model);
 		}
 		const list = [...models];
 		if (list.length === 0) return null;
@@ -118,7 +134,7 @@ export function EntryDetail({
 		const seen = new Set<string>();
 		const out: { fullName: string; number: number }[] = [];
 		for (const session of agentSessions) {
-			for (const ref of session.context?.refs ?? []) {
+			for (const ref of session.refs ?? []) {
 				const parsed = parseGithubRef(ref);
 				if (!parsed) continue;
 				const key = `${parsed.fullName.toLowerCase()}#${parsed.number}`;
@@ -201,15 +217,17 @@ export function EntryDetail({
 						{/* identity: agent + model (agent activity has no logging route) */}
 						<div className="flex items-center gap-2.5">
 							<span className="bg-brand/12 text-brand flex size-8 shrink-0 items-center justify-center rounded-lg">
-								{agentType ? (
-									<AgentTypeIcon type={agentType} className="size-4" />
+								{product ? (
+									<AgentTypeIcon type={product} className="size-4" />
 								) : (
 									<BotIcon className="size-4" />
 								)}
 							</span>
 							<div className="min-w-0 flex-1">
 								<p className="truncate text-sm font-semibold">
-									{agentName ?? t("entries.agentSessions.agentFallback")}
+									{product
+										? t(`agentSessions.agents.${product}`)
+										: t("entries.agentSessions.agentFallback")}
 								</p>
 								{model && (
 									<p className="text-muted-foreground truncate font-mono text-[11px]">
@@ -226,8 +244,12 @@ export function EntryDetail({
 								value={formatCompactNumber(summary.sessionCount)}
 							/>
 							<AgentStat
-								label={t("entries.agentSessions.active")}
-								value={formatDuration(summary.totalMinutes)}
+								label={t("agentSessions.summary.agentTime")}
+								value={
+									summary.agentTimeMs === null
+										? t("agentSessions.unknown")
+										: formatAgentTime(summary.agentTimeMs)
+								}
 							/>
 							<AgentStat
 								label={t("entries.agentSessions.tokens")}
@@ -274,14 +296,17 @@ export function EntryDetail({
 										{i + 1}
 									</span>
 									<span className="min-w-0 flex-1 truncate text-[13px]">
-										{session.description?.trim() ||
+										{session.title?.trim() ||
 											t("entries.agentSessions.untitled")}
 									</span>
 									<span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
-										{formatDuration(
-											session.activeDurationMinutes ?? session.durationMinutes,
-										)}{" "}
-										· {formatCompactNumber(session.usage?.totalTokens ?? 0)}
+										{session.agentTimeMs === null
+											? t("agentSessions.unknown")
+											: formatAgentTime(session.agentTimeMs)}{" "}
+										·{" "}
+										{formatCompactNumber(
+											agentSessionTokenTotals(session.usage)?.totalTokens ?? 0,
+										)}
 									</span>
 								</div>
 							))}

@@ -170,7 +170,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 						: `${title} (#${input.issueNumber})`,
 				note: githubLogWorkNote(
 					issueUrl,
-					linkedEntries.map((linked) => linked.description),
+					linkedEntries.map((linked) => linked.title),
 				),
 				tags,
 				source: resolveSource(c),

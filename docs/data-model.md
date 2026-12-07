@@ -211,7 +211,7 @@ erDiagram
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | Ingest token (`user_ingest_tokens`) | User | A write-only credential for sending agent activity; it cannot read anything. There is one kind, issued when the user [signs in on a machine](#ingest-paths-and-who-a-session-belongs-to) — or, for an environment where nobody can sign in, issued by the user and placed there (#317): one per machine, shared by every agent on it, labelled with the name the client reports (`machineName`), and without expiry. The user's **signed-in devices** list these tokens so they can be revoked; revoking stops one at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. | `user`; recorded on every AI agent session and event it carried |
 | Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. The ingest token is minted when the client polls the approved request, so its plaintext is never stored; the request is consumed at that point. | approving `user`; optional ingest token it replaces |
-| `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions. **It still references V1's `agent_entries`**, so sessions captured by V2 cannot be linked yet; it must be repointed to `agent_sessions` before the V1 tables are dropped (#346). Whether links can be changed after a work entry is created is decided in #323. | joins `work_entries` and AI agent sessions |
+| `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions (`agentSessionId`; migration `0025` repointed it from V1's `agent_entries`). A link is the user's own: only their own sessions in the entry's workspace can be linked, and reading the links never shows a session the viewer could not read otherwise. Whether links can be changed after a work entry is created is decided in #323. | joins `work_entries` and `agent_sessions` (cascade on both sides) |
 
 ### Ingest paths and who a session belongs to
 
@@ -517,10 +517,12 @@ V2 carries V1 AI agent sessions over (migrations `0019`–`0023`; the upgrade st
 - Registered agents and per-agent tokens (Agent Access Tokens) are removed: `agent_tokens` and
   `instance_settings.agents_enabled` are dropped, and a request presenting an Agent Access Token
   answers `410 gone`.
+- The links between work entries and sessions (`work_entry_agent_entries`) are repointed to
+  `agent_sessions` by `0025`, which rebuilds only the link table: work entries and sessions are
+  never touched. A link to a session that no longer exists is not copied.
 - The V1 tables (`agents`, `agent_entries`, `agent_events`) stay, read-only, until the V1 readers
-  move to V2; nothing writes them any more. Two readers must move first: the link between work
-  entries and sessions (`work_entry_agent_entries`) and the report engine. Dropping the V1 tables
-  (#346) comes last.
+  move to V2; nothing writes them any more. The report engine must move first. Dropping the V1
+  tables (#346) comes last.
 - The V1 plugin and the V1 agent endpoints stop in `v2.0.0` (see
   [`conventions.md`](./conventions.md#architecture-invariants)).
 

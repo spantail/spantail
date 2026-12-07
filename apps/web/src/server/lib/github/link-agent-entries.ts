@@ -6,8 +6,8 @@ import {
 } from "@spantail/core";
 import {
 	type Database,
-	listAgentEntriesByRepo,
-	listAgentEntriesBySession,
+	listOwnAgentSessionsByExternalId,
+	listOwnAgentSessionsByRepo,
 } from "@spantail/db";
 
 import { GithubApiError, listPullsByHead } from "./api";
@@ -27,7 +27,7 @@ const CLOSES_ISSUE = (issueNumber: number) =>
 /** A linkable session and the material the note builder reuses. */
 export interface LinkableAgentEntry {
 	id: string;
-	description: string | null;
+	title: string | null;
 }
 
 /**
@@ -38,7 +38,7 @@ export interface LinkableAgentEntry {
  *  S. The session the caller is logging from right now (`sessionId`) —
  *     independent of repo and branch, since a live session gets its refs
  *     only at SessionEnd.
- *  A. `context.refs` carries `github:{repo}#{N}` (from pr-link sidecars).
+ *  A. The session's `refs` carry `github:{repo}#{N}`.
  *  B. A branch name follows an issue-number convention.
  *  C. A branch resolves to a PR that is #N or declares it closes #N —
  *     App-token gated, capped, and best-effort (API failures skip C).
@@ -61,61 +61,58 @@ export async function resolveLinkableAgentEntries(opts: {
 }): Promise<LinkableAgentEntry[]> {
 	const now = opts.now ?? new Date();
 	const repoUrl = repoUrlFromFullName(opts.repoFullName);
-	const candidates = await listAgentEntriesByRepo(opts.db, {
+	const candidates = await listOwnAgentSessionsByRepo(opts.db, {
 		workspaceId: opts.workspaceId,
-		ownerUserId: opts.userId,
-		repoUrl,
+		userId: opts.userId,
+		repositoryUrl: repoUrl,
 		since: new Date(now.getTime() - CANDIDATE_WINDOW_DAYS * 86_400_000),
 	});
 
 	const linked: LinkableAgentEntry[] = [];
 	const linkedIds = new Set<string>();
-	const link = (entry: { id: string; description: string | null }) => {
-		if (linkedIds.has(entry.id)) return;
-		linkedIds.add(entry.id);
-		linked.push({ id: entry.id, description: entry.description });
+	const link = (session: { id: string; title: string | null }) => {
+		if (linkedIds.has(session.id)) return;
+		linkedIds.add(session.id);
+		linked.push({ id: session.id, title: session.title });
 	};
 	const unresolvedBranches = new Map<
 		string,
-		Array<{ id: string; description: string | null }>
+		Array<{ id: string; title: string | null }>
 	>();
 
-	// Signal S: the query scopes to the caller's own entries in the workspace,
-	// which is exactly the linking ACL.
+	// Signal S: the query scopes to the caller's own sessions in the
+	// workspace, which is exactly the linking ACL.
 	if (opts.sessionId) {
-		const own = await listAgentEntriesBySession(opts.db, {
+		const own = await listOwnAgentSessionsByExternalId(opts.db, {
 			workspaceId: opts.workspaceId,
-			ownerUserId: opts.userId,
-			sessionId: opts.sessionId,
+			userId: opts.userId,
+			externalSessionId: opts.sessionId,
 		});
-		for (const entry of own) link(entry);
+		for (const session of own) link(session);
 	}
 
-	for (const entry of candidates) {
-		if (linkedIds.has(entry.id)) continue;
-		const context = entry.context;
-		// The LIKE in the query is only a prefilter; require the repo URL in the
-		// repositories facet specifically.
+	// The query matched the repository; refs and branches decide the issue.
+	for (const session of candidates) {
+		if (linkedIds.has(session.id)) continue;
 		if (
-			!context?.repositories?.some(
-				(url) => url.toLowerCase() === repoUrl.toLowerCase(),
+			refsMatchIssue(
+				session.refs ?? undefined,
+				opts.repoFullName,
+				opts.issueNumber,
 			)
 		) {
+			link(session);
 			continue;
 		}
-		if (refsMatchIssue(context.refs, opts.repoFullName, opts.issueNumber)) {
-			link(entry);
-			continue;
-		}
-		const branches = context.branches ?? [];
+		const branches = session.branches ?? [];
 		if (branches.some((b) => branchMatchesIssue(b, opts.issueNumber))) {
-			link(entry);
+			link(session);
 			continue;
 		}
 		for (const branch of branches) {
-			const entries = unresolvedBranches.get(branch);
-			if (entries) entries.push(entry);
-			else unresolvedBranches.set(branch, [entry]);
+			const sessions = unresolvedBranches.get(branch);
+			if (sessions) sessions.push(session);
+			else unresolvedBranches.set(branch, [session]);
 		}
 	}
 

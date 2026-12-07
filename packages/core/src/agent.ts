@@ -137,44 +137,6 @@ export const agentEntrySchema = z.object({
 export type AgentEntry = z.infer<typeof agentEntrySchema>;
 
 /**
- * Aggregates the sessions linked to a single work entry for the entry-detail
- * summary. The input/output buckets sum only the sessions that expose them (an
- * agent that doesn't expose them contributes 0), so like `agentEntryStats` their
- * sum can be less than `totalTokens`.
- */
-export function summarizeAgentSessions(
-	entries: Array<
-		Pick<AgentEntry, "durationMinutes" | "activeDurationMinutes" | "usage">
-	>,
-): {
-	sessionCount: number;
-	totalMinutes: number;
-	totalTokens: number;
-	totalInputTokens: number;
-	totalOutputTokens: number;
-} {
-	let totalMinutes = 0;
-	let totalTokens = 0;
-	let totalInputTokens = 0;
-	let totalOutputTokens = 0;
-	for (const entry of entries) {
-		// Active (idle-excluded) time, like every session-time surface; sessions
-		// without events fall back to the wall-clock span.
-		totalMinutes += entry.activeDurationMinutes ?? entry.durationMinutes;
-		totalTokens += entry.usage?.totalTokens ?? 0;
-		totalInputTokens += entry.usage?.inputTokens ?? 0;
-		totalOutputTokens += entry.usage?.outputTokens ?? 0;
-	}
-	return {
-		sessionCount: entries.length,
-		totalMinutes,
-		totalTokens,
-		totalInputTokens,
-		totalOutputTokens,
-	};
-}
-
-/**
  * Idle cutoff for a session's active duration: a gap between consecutive
  * events at or under this counts in full, a longer one counts as zero
  * (WakaTime-style). Single source of truth for the SQL rollup, the finalize

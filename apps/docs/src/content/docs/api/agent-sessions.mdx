@@ -139,6 +139,14 @@ no session's quantity is known.
 
 Returns one session object, or `404` when it does not exist or you cannot read it.
 
+## Get a work entry's linked sessions
+
+`GET /api/v2/work-entries/{id}/agent-sessions` <Badge text="scope: read" variant="note" />
+
+Returns the sessions a work entry is linked to, most recently active first, as session objects.
+You need read access to the work entry, and only the linked sessions you could read in its
+workspace are returned — a link never shows you more. A work entry you cannot read answers `404`.
+
 ## Delete sessions
 
 `POST /api/v2/agent-sessions/delete`

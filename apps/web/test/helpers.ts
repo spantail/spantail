@@ -194,7 +194,12 @@ export async function insertV1Agent(cookie: string, name = "CC") {
 	return id;
 }
 
-/** Writes one V1 agent session of a V1 agent (see insertV1Agent). */
+/**
+ * Writes one V1 agent session of a V1 agent (see insertV1Agent), with the V2
+ * agent session migration 0020 carries it over as: the same id, so work-entry
+ * links (which reference agent_sessions) can name it. The title is the V1
+ * description here, so readers that show titles have one to show.
+ */
 export async function insertV1AgentEntry(
 	agentId: string,
 	input: {
@@ -225,6 +230,28 @@ export async function insertV1AgentEntry(
 		usage: input.usage ?? null,
 		context: input.context ?? null,
 		description: input.description ?? null,
+		startedAt,
+		endedAt: input.endedAt ? new Date(input.endedAt) : null,
+	});
+	// One user's V1 session id under two agents keeps its id on the first; the
+	// others are told apart by their V1 id, as in migration 0020.
+	const taken = await env.DB.prepare(
+		"SELECT id FROM agent_sessions WHERE user_id = ? AND external_session_id = ? LIMIT 1",
+	)
+		.bind(agent.userId, input.sessionId)
+		.first();
+	await db.insert(schema.agentSessions).values({
+		id,
+		userId: agent.userId,
+		agent: "claude_code",
+		externalSessionId: taken ? `${input.sessionId}~v1:${id}` : input.sessionId,
+		workspaceId: input.workspaceId,
+		projectId: input.projectId ?? null,
+		destinationSource: "explicit",
+		repositoryUrl: input.context?.repositories?.[0] ?? null,
+		title: input.description ?? null,
+		branches: input.context?.branches ?? null,
+		refs: input.context?.refs ?? null,
 		startedAt,
 		endedAt: input.endedAt ? new Date(input.endedAt) : null,
 	});

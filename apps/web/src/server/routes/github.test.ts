@@ -580,70 +580,46 @@ it("rejects linked users outside the mapped workspace with a reply", async () =>
 	void ctx;
 });
 
-it("links agent entries whose context matches the issue", async () => {
+it("links agent sessions whose facts match the issue", async () => {
 	const ctx = await seedIntegration();
 	// A registered agent with two sessions: one on the issue branch, one not.
-	const agentId = crypto.randomUUID();
-	await db().insert(schema.agents).values({
-		id: agentId,
-		userId: ctx.memberId,
-		type: "claude_code",
-		name: "cc",
-	});
 	const mkEntry = (id: string, branches: string[]) =>
-		db()
-			.insert(schema.agentEntries)
-			.values({
-				id,
-				workspaceId: ctx.ws.id,
-				ownerUserId: ctx.memberId,
-				projectId: ctx.project.id,
-				agentId,
-				sessionId: id,
-				durationMinutes: 30,
-				usage: null,
-				context: {
-					repositories: ["https://github.com/acme/spantail"],
-					branches,
-				},
-				rollupEventCount: null,
-				startedAt: RECENT,
-				endedAt: null,
-			});
+		db().insert(schema.agentSessions).values({
+			id,
+			userId: ctx.memberId,
+			agent: "claude_code",
+			externalSessionId: id,
+			workspaceId: ctx.ws.id,
+			projectId: ctx.project.id,
+			destinationSource: "explicit",
+			repositoryUrl: "https://github.com/acme/spantail",
+			branches,
+			startedAt: RECENT,
+			endedAt: null,
+		});
 	await mkEntry("session-on-issue", ["5-fix-auth"]);
 	await mkEntry("session-elsewhere", ["main"]);
 
 	await runPipeline(commentPayload());
 	const links = await db().select().from(schema.workEntryAgentEntries).all();
-	expect(links.map((l) => l.agentEntryId)).toEqual(["session-on-issue"]);
+	expect(links.map((l) => l.agentSessionId)).toEqual(["session-on-issue"]);
 });
 
 it("appends linked session titles to the entry note", async () => {
 	const ctx = await seedIntegration();
-	const agentId = crypto.randomUUID();
-	await db().insert(schema.agents).values({
-		id: agentId,
-		userId: ctx.memberId,
-		type: "claude_code",
-		name: "cc",
-	});
 	await db()
-		.insert(schema.agentEntries)
+		.insert(schema.agentSessions)
 		.values({
 			id: "titled-session",
+			userId: ctx.memberId,
+			agent: "claude_code",
+			externalSessionId: "titled-session",
 			workspaceId: ctx.ws.id,
-			ownerUserId: ctx.memberId,
 			projectId: ctx.project.id,
-			agentId,
-			sessionId: "titled-session",
-			durationMinutes: 30,
-			usage: null,
-			context: {
-				repositories: ["https://github.com/acme/spantail"],
-				branches: ["5-fix-auth"],
-			},
-			rollupEventCount: null,
-			description: "Fix the auth bug",
+			destinationSource: "explicit",
+			repositoryUrl: "https://github.com/acme/spantail",
+			branches: ["5-fix-auth"],
+			title: "Fix the auth bug",
 			startedAt: RECENT,
 			endedAt: null,
 		});

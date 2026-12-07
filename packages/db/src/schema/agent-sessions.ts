@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
-import { createdAtMs, projects, workspaces } from "./domain";
+import { createdAtMs, projects, workEntries, workspaces } from "./domain";
 import { userIngestTokens } from "./tokens";
 
 /**
@@ -170,5 +170,31 @@ export const agentSessionTimeSamples = sqliteTable(
 				table.timeUnixNano,
 			],
 		}),
+	],
+);
+
+/**
+ * Work entries and agent sessions link many-to-many: which sessions a human
+ * work entry was logged from. Rows cascade away with either side. A session
+ * migrated from V1 kept its V1 id, so its links carried over unchanged.
+ */
+export const workEntryAgentEntries = sqliteTable(
+	"work_entry_agent_entries",
+	{
+		workEntryId: text("work_entry_id")
+			.notNull()
+			.references(() => workEntries.id, { onDelete: "cascade" }),
+		agentSessionId: text("agent_session_id")
+			.notNull()
+			.references(() => agentSessions.id, { onDelete: "cascade" }),
+		createdAt: createdAtMs(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.workEntryId, table.agentSessionId] }),
+		// The composite PK only covers workEntryId-first lookups; the session
+		// side (cascade checks, per-session lookups) needs its own index.
+		index("work_entry_agent_entries_agent_session_idx").on(
+			table.agentSessionId,
+		),
 	],
 );

@@ -141,6 +141,14 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 セッションのオブジェクトを 1 つ返します。存在しないか、読めない場合は `404` です。
 
+## 作業記録に紐づくセッションを取得する
+
+`GET /api/v2/work-entries/{id}/agent-sessions` <Badge text="scope: read" variant="note" />
+
+作業記録に紐づくセッションを、最近活動したものから、セッションのオブジェクトの一覧で返します。
+作業記録を読める必要があり、返るのは、そのワークスペースで自分が読めるセッションだけです。
+紐付けを通じて、読めないセッションが見えることはありません。読めない作業記録には `404` を返します。
+
 ## セッションを削除する
 
 `POST /api/v2/agent-sessions/delete`
