@@ -112,6 +112,7 @@ export default defineConfig({
 									{ slug: "guides/projects-timeline" },
 									{ slug: "guides/reports" },
 									{ slug: "guides/capturing-agents" },
+									{ slug: "guides/capturing-ci" },
 								],
 							},
 							{

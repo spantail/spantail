@@ -1,6 +1,6 @@
 ---
 title: マシンでのサインイン
-description: デバイス認可でマシンにサインインし、取り込み用トークンを確かめ、サインイン中の端末を一覧・失効させます。
+description: デバイス認可でマシンにサインインし、取り込み用トークンを確かめ、環境用トークンを発行し、サインイン中の端末を一覧・失効させます。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -93,8 +93,11 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 
 [Personal Access Token の管理](/ja/api/account/)と同じく、セッション専用です。
 
-- `GET /api/v2/ingest-tokens` — 自分のサインイン中の端末: `id`、`machineName`、`createdAt`、
-  `lastUsedAt`、`revokedAt`、`sessionCount`（そのマシンが送った AI エージェントセッションの数）。
+- `GET /api/v2/ingest-tokens` — 自分のサインイン中の端末: `id`、`kind`（サインインしたマシンは
+  `machine`、[環境用トークン](#環境用トークンを発行する)は `environment`）、`machineName`（マシンの
+  名前か環境用トークンのラベル）、`createdAt`、`lastUsedAt`、`revokedAt`、`expiresAt`（null は
+  無期限）、`sessionCount`（そのトークンが送った AI エージェントセッションの数）。期限切れの
+  環境用トークンも、失効させるまで並びます。
   トークン自体は返しません。`?includeRevoked=true` を付けると、セッションが残っている失効済みの
   端末も並ぶので、紛失したマシンが送ったものを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
   できます。インスタンス管理者は `?ownerUserId=<id>` で他のユーザーの一覧を読めます。
@@ -102,6 +105,22 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
   そのトークンに紐づいたまま残ります。
 
 <Aside type="note">
-トークンに有効期限はありません。使わなくなったものは失効させ、紛失・盗難にあったマシンのトークンは
-すぐに失効させてください。
+サインインしたマシンのトークンに有効期限はありません。使わなくなったものは失効させ、紛失・盗難に
+あったマシンのトークンはすぐに失効させてください。
 </Aside>
+
+## 環境用トークンを発行する
+
+`POST /api/v2/ingest-tokens` <Badge text="session only" variant="default" />
+
+CI など、サインインできない環境に置く取り込み用トークンを発行します（
+[CI でエージェント活動を記録する](/ja/guides/capturing-ci/)を参照）。サインインしたマシンの
+トークンと同じ書き込み専用の種類で、サインイン中の端末の一覧に並びます。セッション専用です。
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `name` | string（1〜100） | ラベル。サインイン中の端末の一覧に表示されます。 |
+| `expiresInDays` | `30` \| `90` \| `365` \| null、任意 | 有効期間（日）。`null` は無期限。既定は `90`。 |
+
+`201` で、上の一覧と同じトークンのメタデータに `token`（平文）を加えて返します。平文が返るのは
+このときだけです。期限切れのトークンは、失効したものと同じく `401` で拒否されます。

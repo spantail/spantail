@@ -1,6 +1,6 @@
 ---
 title: Signing in on a machine
-description: Sign in on a machine with device authorization, check its ingest token, and list or revoke signed-in devices.
+description: Sign in on a machine with device authorization, check its ingest token, issue environment tokens, and list or revoke signed-in devices.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -91,8 +91,11 @@ Each answers `404` when the request is unknown, expired, or already decided.
 
 Session-only, like [Personal Access Token management](/api/account/).
 
-- `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `machineName`, `createdAt`,
-  `lastUsedAt`, `revokedAt`, and `sessionCount` (the AI agent sessions it sent). The token itself is
+- `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `kind` (`machine` for a signed-in
+  machine, `environment` for an [environment token](#issue-an-environment-token)), `machineName`
+  (the machine's name or the environment token's label), `createdAt`, `lastUsedAt`, `revokedAt`,
+  `expiresAt` (null: it does not expire), and `sessionCount` (the AI agent sessions it sent).
+  Expired environment tokens stay listed until revoked. The token itself is
   never returned. `?includeRevoked=true` also lists revoked devices that still carry sessions, so
   you can [find and delete](/api/agent-sessions/#delete-sessions) what a lost machine sent. An
   instance admin may pass `?ownerUserId=<id>` to read another user's.
@@ -100,6 +103,22 @@ Session-only, like [Personal Access Token management](/api/account/).
   sent stays attributed to it.
 
 <Aside type="note">
-A token does not expire. Revoke one you no longer use, and revoke a lost or stolen device's
-token right away.
+A signed-in machine's token does not expire. Revoke one you no longer use, and revoke a lost or
+stolen device's token right away.
 </Aside>
+
+## Issue an environment token
+
+`POST /api/v2/ingest-tokens` <Badge text="session only" variant="default" />
+
+Issues an ingest token to place in an environment where nobody can sign in, such as CI (see
+[Capturing agent activity in CI](/guides/capturing-ci/)). It is the same write-only kind as a
+signed-in machine's and is listed with the signed-in devices. Session-only.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | string (1–100) | A label, shown in the signed-in devices list. |
+| `expiresInDays` | `30` \| `90` \| `365` \| null, optional | When it expires; `null` for never. Defaults to `90`. |
+
+Answers `201` with the token's metadata, as listed above, plus `token`: the plaintext, returned
+this once and never again. An expired token is rejected with `401`, like a revoked one.

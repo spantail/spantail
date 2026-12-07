@@ -32,11 +32,12 @@ in parentheses.
 | **Unknown agent** | The one agent per user and product that takes activity whose account is not known (for example, activity that arrives only through hooks, without OpenTelemetry). It is named "<product> - Unknown", such as "Claude Code - Unknown". |
 | **Agent activity** (AI agent session) | One run of an agent, captured automatically and shown on the timeline alongside work entries. The page of the same name shows your agent activity per workspace (Other included), per agent, and per bot; it is per user and spans workspaces. It goes to the workspace (and project) that an explicit choice or a repository rule names, or to **Other**. |
 | **Agent time** | How long an agent spent generating responses and running tools in its activity — not the time it waited for a person. It is shown as unknown, never as 0, when the agent has not reported it. Elapsed time (start to end) is a different number. |
-| **Bot** | The collective term for agents that act autonomously and proactively — for example an Orca bot. A bot's activity is part of your agent activity: the bot belongs to you, not to a workspace, and can work across workspaces. Its activity goes where any other activity would. |
+| **Bot** | The collective term for agents that act autonomously and proactively — for example an Orca bot. A bot's activity is part of your agent activity: the bot belongs to you, not to a workspace, and can work across workspaces. It is known by the name it gives itself when it reports its activity, and that activity shows with the bot's name wherever it goes — where any other activity would. |
 | **Other** | Agent activity that belongs to no workspace — ordinary activity that no explicit choice or repository rule places. It is not a state to fix. Only you can see it. |
 | **Sign-in** | Signing in to Spantail once on each machine, which gives it an **ingest token**. One sign-in captures that machine's Claude Code and Codex activity as yours. |
 | **Signed-in devices** | The list of the machines you have signed in on and the ingest tokens you have placed in an environment, where you revoke them; a device's name is only a label. What a revoked device sent can be found and deleted. |
-| **Ingest token** | A write-only credential that sends agent activity to Spantail. It is issued when you sign in on a machine and belongs to you. For an environment where nobody can sign in, you issue one yourself and place it there (details in #317). |
+| **Environment token** | An ingest token you issue under **Settings → Signed-in devices** and place in an environment where nobody can sign in, such as CI. It has a label and, unless you choose none, an expiry, and is listed and revoked with your signed-in devices. Activity it sends is yours. |
+| **Ingest token** | A write-only credential that sends agent activity to Spantail. It is issued when you sign in on a machine and belongs to you. For an environment where nobody can sign in, you issue an **environment token** yourself and place it there. |
 | **Report** | A snapshot built from a template, filters, and a date range — readable, shareable, and discussable. |
 | **Starter templates** | The seeded catalog every instance begins with: **Daily report**, **Weekly report**, and **Monthly report**. Daily report is the initial default. |
 | **Share link** | A read-only link to a report, for people outside Spantail. Creating one is **sharing** the report. |
@@ -65,6 +66,8 @@ happens.
 - [Reports & messages](/guides/reports/) — create, send, share, and discuss reports.
 - [Capturing agent activity](/guides/capturing-agents/) — sign in on each machine
   and capture your agent activity.
+- [Capturing agent activity in CI](/guides/capturing-ci/) — send Claude Code's
+  activity from GitHub Actions with an environment token.
 
 **Your account** — settings that are yours alone:
 

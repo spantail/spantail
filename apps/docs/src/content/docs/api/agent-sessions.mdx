@@ -21,9 +21,10 @@ through [V1 AI agent sessions](/api/agent-ingest/).
 | --- | --- | --- |
 | `id` | string | Spantail's id for the session. |
 | `product` | string | The AI coding tool the session ran in: `claude_code` or `codex`. |
-| `agent` | object \| null | The [agent](/api/agents/) the session ran as — `{ id, product, kind, name, ordinal }` — as everyone who can read the session sees it; nothing about its account. `kind` is `seat`, `api_key`, or `unknown`; `name` is the name its user gave it, or `null` when there is none, and the app then builds one from the product, the kind, and `ordinal` (the seat's place among its user's seats of the product, when there are several). Null only for a session without a user. |
+| `agent` | object \| null | The [agent](/api/agents/) the session ran as — `{ id, product, kind, name, ordinal }` — as everyone who can read the session sees it; nothing about its account. `kind` is `seat`, `api_key`, or `unknown`; `name` is the name its user gave it, or `null` when there is none, and the app then builds one from the product, the kind, and `ordinal` (the seat's place among its user's seats of the product, when there are several). Ingest always sets it. |
+| `botName` | string \| null | The [bot](/guides/capturing-agents/#bots) that ran the session, by the name it claimed (`botName` on [ingest](/api/agent-session-ingest/)); null when its user ran it directly or no bot name arrived. Visible to everyone who can read the session. |
 | `externalSessionId` | string | The agent's own session id (Claude Code's `session.id`). |
-| `userId` | string \| null | The session's user. V2 captures no activity without a user. |
+| `userId` | string \| null | The session's user. Every session has one: V2 captures no activity without a user. |
 | `workspaceId` | string \| null | The workspace; null while the session is in **Other**. |
 | `projectId` | string \| null | The project, if any. |
 | `title` | string \| null | One line, at most 200 characters. Null when it is unknown or was not recorded. |
