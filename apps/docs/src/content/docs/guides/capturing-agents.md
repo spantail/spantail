@@ -34,9 +34,9 @@ Code's `~/.claude/settings.json` and Codex's `config.toml`.
 
 - **The token stays out of those files.** By default the agent asks the Spantail CLI for the
   authorization header each time it needs one, so the token is never written into a settings
-  file, which is often synced or published with dotfiles. Only where no CLI is available (CI,
-  for example) is the token written into the settings as a static header — keep such a file
-  out of anything shared.
+  file, which is often synced or published with dotfiles. Only where no CLI is available is the
+  token written into the settings as a static header — keep such a file out of anything shared.
+  In CI, use an [environment token](#where-you-cannot-sign-in) from a secret instead.
 - **Settings apply to new sessions.** Restart running sessions, and restart long-running agent
   apps (a desktop app or an IDE extension), for them to start sending.
 - **If OpenTelemetry is already configured,** signing in does not overwrite it. An agent sends
@@ -48,18 +48,32 @@ Code's `~/.claude/settings.json` and Codex's `config.toml`.
 ### Where you cannot sign in
 
 A shared server is treated like your own machine: whoever signs in on it, the activity is theirs.
-Activity not tied to a user is not captured. An environment where nobody can sign in is captured
-with an ingest token the user issues and places in that environment (details in #317). Whether
-the GitHub App picks up the results of environments that cannot hold a token is decided in #320.
+Activity not tied to a user is not captured.
+
+An environment where nobody can sign in — CI, for example — is captured with an **environment
+token**: an ingest token you issue yourself and place there. It is the same write-only kind as a
+signed-in machine's: the activity it sends is yours, its [agent](/guides/#the-vocabulary) is
+decided by the AI provider account the agent reports, and it goes where any other activity
+would (see [Where sessions go](#where-sessions-go)).
+
+1. Under **Settings → Signed-in devices**, choose **Add environment token**.
+2. Give it a label that tells you where it is placed, such as `GitHub Actions: my-repo`, and
+   choose when it expires: after 30, 90 (the default), or 365 days, or never. An expired token
+   stops working, as if revoked.
+3. Copy the token, which is shown only once, and store it as a secret in the environment.
+
+[Capturing agent activity in CI](/guides/capturing-ci/) shows how to send Claude Code's activity
+from GitHub Actions with it. Whether the GitHub App picks up the results of environments that
+cannot hold a token is decided in #320.
 
 ### Signed-in devices
 
-Your **signed-in devices** — the machines you have signed in on and the ingest tokens you have
-placed in an environment — are listed under **Settings → Signed-in devices**, so you can revoke
-them. Choose **Revoke** to stop a device's token at once; a device's name is only a label. If a
-machine is lost or stolen, revoke it right away. What a revoked device sent can still be found and
-deleted — in every workspace and in Other — with **Delete sessions**, and only you can delete it.
-Environment tokens join the list when they are introduced (#317).
+Your **signed-in devices** — the machines you have signed in on and the environment tokens you
+have issued, marked **Environment** — are listed under **Settings → Signed-in devices** with their
+expiry, so you can revoke them. Choose **Revoke** to stop a device's token at once; a device's name
+is only a label. If a machine is lost or stolen, or an environment token may have leaked, revoke it
+right away. What a device sent — revoked, expired, or not — can be found and deleted, in every
+workspace and in Other, with **Delete sessions**, and only you can delete it.
 
 ## What is captured from Claude Code
 
@@ -85,7 +99,7 @@ hooks add:
 - **The title**: the session's name, or the title of its plan — see [Session titles](#session-titles).
 - **The branch** the session worked on.
 - **The end**, when the session closes.
-- **A bot name**, when the session was started by a bot that names itself.
+- **A bot name**, when the session was started by a bot that names itself (see [Bots](#bots)).
 
 `/clear` starts a new Claude Code session, and so a new session in Spantail.
 
@@ -192,6 +206,24 @@ ran outside any repository. It is ordinary activity, not a state to fix:
 Where activity goes is meant to follow repository rules, not hand assignment. How a rule is set
 from Other, and whether a single session can be assigned, are decided when the Agent activity
 page is developed.
+
+## Bots
+
+A **bot** — an agent that acts on its own, such as an Orca bot — is yours: its activity is part of
+your agent activity, sent with your ingest token, and it belongs to no workspace. A bot is known by
+the name it gives itself when it reports its session: the `botName` field of the
+[session ingest API](/api/agent-session-ingest/), the endpoint the plugin's hooks also use.
+Sessions it ran show the bot's name next to the agent, to everyone who can see them.
+
+- **Where its activity goes** follows the same rules as any other session. A bot that runs outside
+  any repository, or wants a particular place, names its destination in the same report
+  (`workspaceId`, and optionally `projectId`); otherwise the repository decides, or the session
+  goes to Other.
+- **A bot's name arrives only with the hooks.** Activity that reaches Spantail only over
+  OpenTelemetry — such as [CI](/guides/capturing-ci/) — cannot name a bot, and shows as yours
+  without one.
+- **To stop a bot**, revoke the token it sends with. Bots cannot be renamed; a bot that reports
+  another name shows under that name.
 
 ## Where agent activity appears
 

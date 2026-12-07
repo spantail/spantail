@@ -32,7 +32,7 @@ Every field except `product` and `sessionId` is optional; send what the hook or 
 | `startedAt` | ISO 8601, optional | When the session started. |
 | `endedAt` | ISO 8601, optional | When the session ended. |
 | `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |
-| `botName` | string (1–100), optional | The name of the bot that started the session. It never decides the session's user. |
+| `botName` | string (1–100), optional | The name of the [bot](/guides/capturing-agents/#bots) that started the session; the session then shows as that bot's, to everyone who can read it. It never decides the session's user. |
 | `workspaceId` | string, optional | The explicit destination's workspace (a repository link file or a launch-time setting). It wins over the repository mapping; one the user cannot be placed in (not a member, archived, or a project outside it) sends the session to Other. |
 | `projectId` | string, optional | The explicit destination's project; requires `workspaceId`. |
 | `branch` | string (1–200), optional | The current head branch, added to the session's branches. |

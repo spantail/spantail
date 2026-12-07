@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AgentSessionDetail } from "@/components/agent-session-detail";
 import { AiAgentLabel } from "@/components/ai-agent-label";
+import { BotLabel } from "@/components/bot-label";
 import {
 	type DashboardPeriod,
 	PeriodSelector,
@@ -285,11 +286,15 @@ function AgentSessionsPage() {
 													</span>
 												)}
 											</button>
-											{session.agent && (
-												<AiAgentLabel
-													agent={session.agent}
-													className="text-muted-foreground mt-0.5 text-xs"
-												/>
+											{(session.agent || session.botName) && (
+												<span className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-3 text-xs">
+													{session.agent && (
+														<AiAgentLabel agent={session.agent} />
+													)}
+													{session.botName && (
+														<BotLabel name={session.botName} />
+													)}
+												</span>
 											)}
 										</TableCell>
 										<TableCell className="whitespace-nowrap">

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-
+import { EnvironmentTokenDialog } from "@/components/environment-token-dialog";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -37,11 +38,6 @@ import { api } from "@/lib/api";
 import { formatInstantDate, formatTimestamp } from "@/lib/format";
 
 /**
- * The user's connected machines (user ingest tokens), each revocable, with the
- * sessions each one sent. Revoked machines stay listed while they still carry
- * sessions, so what a lost machine sent can be deleted after revoking it.
- */
-/**
  * Whether a session delete was refused because a target session is in an
  * archived workspace — the API's only 409 for this request.
  */
@@ -53,6 +49,17 @@ export function isArchivedWorkspaceRefusal(err: unknown): boolean {
 	);
 }
 
+/** Whether a token's expiry has passed; such a token is rejected like a revoked one. */
+function isExpired(expiresAt: string | null, now = Date.now()): boolean {
+	return expiresAt !== null && Date.parse(expiresAt) <= now;
+}
+
+/**
+ * The user's signed-in devices (user ingest tokens) — signed-in machines and
+ * the environment tokens the user issued — each revocable, with the sessions
+ * each one sent. Revoked ones stay listed while they still carry sessions, so
+ * what a lost machine sent can be deleted after revoking it.
+ */
 export function MachinesCard() {
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
@@ -99,6 +106,9 @@ export function MachinesCard() {
 					{t("settings.machines.title")}
 				</CardTitle>
 				<CardDescription>{t("settings.machines.description")}</CardDescription>
+				<CardAction>
+					<EnvironmentTokenDialog />
+				</CardAction>
 			</CardHeader>
 			<CardContent>
 				{machines.data?.length === 0 ? (
@@ -112,6 +122,7 @@ export function MachinesCard() {
 								<TableHead>{t("settings.machines.machine")}</TableHead>
 								<TableHead>{t("settings.machines.connected")}</TableHead>
 								<TableHead>{t("settings.machines.lastUsed")}</TableHead>
+								<TableHead>{t("settings.machines.expires")}</TableHead>
 								<TableHead className="text-right">
 									{t("settings.machines.sessions")}
 								</TableHead>
@@ -124,6 +135,11 @@ export function MachinesCard() {
 									<TableCell>
 										<span className="flex items-center gap-2">
 											{machine.machineName}
+											{machine.kind === "environment" && (
+												<Badge variant="outline">
+													{t("settings.machines.environmentBadge")}
+												</Badge>
+											)}
 											{machine.revokedAt && (
 												<Badge variant="secondary">
 													{t("settings.machines.revoked")}
@@ -148,6 +164,23 @@ export function MachinesCard() {
 													{ now: today },
 												)
 											: t("settings.machines.never")}
+									</TableCell>
+									<TableCell className="text-muted-foreground">
+										<span className="flex items-center gap-2">
+											{machine.expiresAt
+												? formatInstantDate(
+														machine.expiresAt,
+														i18n.language,
+														timezone,
+														{ now: today },
+													)
+												: t("settings.machines.noExpiry")}
+											{!machine.revokedAt && isExpired(machine.expiresAt) && (
+												<Badge variant="secondary">
+													{t("settings.machines.expired")}
+												</Badge>
+											)}
+										</span>
 									</TableCell>
 									<TableCell className="text-right tabular-nums">
 										{machine.sessionCount}

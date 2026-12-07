@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel } from "@/components/ai-agent-label";
+import { BotLabel } from "@/components/bot-label";
 import { ProjectMarker } from "@/components/project-marker";
 import { GitHubIcon } from "@/components/provider-icons";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -65,6 +66,12 @@ export function AgentSessionDetail({
 					{session.agent && (
 						<AiAgentLabel
 							agent={session.agent}
+							className="text-muted-foreground text-xs"
+						/>
+					)}
+					{session.botName && (
+						<BotLabel
+							name={session.botName}
 							className="text-muted-foreground text-xs"
 						/>
 					)}

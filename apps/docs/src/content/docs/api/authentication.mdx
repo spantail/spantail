@@ -12,7 +12,7 @@ There are three ways to authenticate, and the right one depends on who is callin
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | Personal Access Token | `spantail_pat_…` as a Bearer token | Scripts, the [CLI](/guides/tools/cli/), the [MCP server](/guides/tools/mcp/) | `read` / `write` / `admin` |
-| Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/), ingest only (`/api/v2`) | None (ingest-only) |
+| Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
 
 The sign-in, sign-up, and password-reset endpoints themselves live under `/api/auth` — see
 [Auth endpoints](#auth-endpoints) below.
@@ -74,11 +74,13 @@ answers `410 gone`; a machine sends with an ingest token instead.
 ## Ingest tokens
 
 An ingest token is the write-only credential a machine receives when you
-[sign in on it](/api/connect/). It is the literal prefix `spantail_uit_` followed by 43 URL-safe
-base64 characters, belongs to the user who approved the sign-in, and carries no scopes:
-everything it sends belongs to that user, whatever the payload claims. It does not expire; its
-user revokes it. It is rejected on every endpoint that reads or manages anything (`403
-forbidden`).
+[sign in on it](/api/connect/), or that you [issue for an environment](/api/connect/#issue-an-environment-token)
+where nobody can sign in, such as CI. It is the literal prefix `spantail_uit_` followed by 43
+URL-safe base64 characters, belongs to the user who approved the sign-in or issued it, and
+carries no scopes: everything it sends belongs to that user, whatever the payload claims. A
+machine's token does not expire; an environment token expires when its user chose, and is then
+rejected with `401`, like a revoked one. It is rejected on every endpoint that reads or manages
+anything (`403 forbidden`).
 
 ## Disabled accounts
 

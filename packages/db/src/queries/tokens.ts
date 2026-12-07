@@ -69,7 +69,13 @@ export type UserIngestTokenRow = typeof userIngestTokens.$inferSelect;
 
 export async function createUserIngestToken(
 	db: Database,
-	input: { userId: string; machineName: string; tokenHash: string },
+	input: {
+		userId: string;
+		machineName: string;
+		tokenHash: string;
+		kind?: UserIngestTokenRow["kind"];
+		expiresAt?: Date | null;
+	},
 ): Promise<UserIngestTokenRow> {
 	const rows = await db
 		.insert(userIngestTokens)
@@ -81,8 +87,9 @@ export async function createUserIngestToken(
 }
 
 /**
- * The user's connected machines: their tokens that are not revoked, each with
- * the number of the user's agent sessions it carried. With `includeRevoked`,
+ * The user's signed-in devices: their tokens that are not revoked — signed-in
+ * machines and environment tokens, expired ones included — each with the
+ * number of the user's agent sessions it carried. With `includeRevoked`,
  * revoked tokens that still carry sessions are listed too, so what a lost
  * machine sent can be found and cleaned up after its token is revoked.
  */
