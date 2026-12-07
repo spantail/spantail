@@ -23,14 +23,14 @@ function useLinks<T>(
 	key: string,
 	workspaceId: string | null | undefined,
 	ids: string[],
-	fetch: (query: { workspaceId: string; ids: string[] }) => Promise<T[]>,
+	read: (query: { workspaceId: string; ids: string[] }) => Promise<T[]>,
 	idOf: (row: T) => string,
 ): Map<string, T> {
 	return useQueries({
 		queries: workspaceId
 			? chunk(ids).map((page) => ({
 					queryKey: [key, workspaceId, page],
-					queryFn: () => fetch({ workspaceId, ids: page }),
+					queryFn: () => read({ workspaceId, ids: page }),
 				}))
 			: [],
 		combine: (results) =>
