@@ -10,6 +10,7 @@ import {
 	entriesView,
 } from "./commands/entries";
 import { entriesImport } from "./commands/entries-import";
+import { hookCommand, otelHeadersCommand } from "./commands/hook";
 import {
 	inboxCounts,
 	inboxFlag,
@@ -47,6 +48,11 @@ import {
 	reportUnshare,
 } from "./commands/report-share";
 import { searchCommand } from "./commands/search";
+import {
+	signinCommand,
+	signoutCommand,
+	statusCommand,
+} from "./commands/signin";
 import { workspacesList } from "./commands/workspaces";
 import type { CliContext } from "./context";
 import { CliError, isParseArgsError, UsageError } from "./errors";
@@ -58,6 +64,11 @@ const commands: Record<
 	string,
 	CommandHandler | Record<string, CommandHandler>
 > = {
+	signin: signinCommand,
+	signout: signoutCommand,
+	status: statusCommand,
+	hook: hookCommand,
+	"otel-headers": otelHeadersCommand,
 	auth: { login: authLogin, status: authStatus, logout: authLogout },
 	workspaces: { list: workspacesList },
 	projects: { list: projectsList },
@@ -102,12 +113,18 @@ const commands: Record<
 	mcp: mcpCommand,
 };
 
-const USAGE = `spantail ${VERSION} — work logging for the command line
+const USAGE = `spantail ${VERSION} — work logging and agent capture for the command line
 
 Usage: spantail <command> [options]
 
 Commands:
-  auth login        Save credentials for a Spantail instance
+  signin            Sign this machine in, so its Claude Code and Codex
+                    activity is captured as yours
+  signout           Sign this machine out and remove its agent settings
+  status            Show this machine's sign-in and agent settings
+  hook              Run by agent hooks: send a session's facts (internal)
+  otel-headers      Run by agents: print the OpenTelemetry auth header (internal)
+  auth login        Save an API token for the commands below
   auth status       Show the active connection and signed-in user
   auth logout       Remove saved credentials
   workspaces list   List the workspaces you belong to

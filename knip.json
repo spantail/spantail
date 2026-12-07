@@ -1,6 +1,7 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"ignoreDependencies": ["cloudflare"],
+	"ignoreBinaries": ["codex"],
 	"ignore": [
 		"**/env.d.ts",
 		"**/worker-configuration.d.ts",

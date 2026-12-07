@@ -1,35 +1,24 @@
 {
 	"name": "spantail",
-	"version": "0.6.0",
-	"description": "Spantail integration: per-turn agent telemetry hooks, work-logging and reporting skills, and analysis agents.",
-	"author": { "name": "Spantail" },
+	"version": "1.0.0",
+	"description": "Spantail integration for Claude Code: hooks that complete each session the Spantail CLI captures, work-logging and reporting skills, and analysis agents.",
+	"author": {
+		"name": "Spantail"
+	},
 	"homepage": "https://spantail.com",
 	"userConfig": {
 		"apiUrl": {
 			"type": "string",
 			"title": "Spantail instance URL",
-			"description": "Base URL of your Spantail instance, e.g. https://spantail.example.com",
-			"required": true
-		},
-		"agentToken": {
-			"type": "string",
-			"title": "Agent access token",
-			"description": "Write-only ingest credential from Settings > Agents (spantail_aat_...)",
-			"sensitive": true,
+			"description": "Base URL of your Spantail instance, e.g. https://spantail.example.com. Used by the bundled MCP server that the skills and agents call.",
 			"required": true
 		},
 		"apiToken": {
 			"type": "string",
 			"title": "Personal API token",
-			"description": "Optional; personal API token (spantail_pat_...) for the bundled MCP server the skills and agents use. Acts as you (read/write per your permissions), separate from the agent access token above. Leave blank if you only use the telemetry hooks.",
+			"description": "Personal API token (spantail_pat_...) for the bundled MCP server the skills and agents use; it acts as you. Capturing agent activity does not use it: sign the machine in with `spantail signin` instead.",
 			"sensitive": true,
 			"required": false
-		},
-		"sendSessionSummary": {
-			"type": "boolean",
-			"title": "Send session title as summary",
-			"description": "ON: when a session ends, its plan file's title — or, without a plan, the session title Claude Code generated (exists only on compacted/resumed sessions) — is sent to Spantail as the entry description (extracted mechanically, no inference; stored verbatim, may appear in reports and share links; /spantail:summary off skips one session). OFF (default): nothing is sent unless you run /spantail:summary on in a session.",
-			"default": false
 		}
 	}
 }

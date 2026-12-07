@@ -1,7 +1,8 @@
 # spantail
 
 Command-line client for [Spantail](https://github.com/spantail/spantail), the
-open-source work logging and reporting platform. It talks to the REST API of
+open-source work observability platform. It signs a machine in so its Claude
+Code and Codex sessions are captured, and it talks to the REST API of
 a running Spantail instance — self-hosted on Cloudflare Workers — so you need
 one (or its URL) before the CLI is useful.
 
@@ -12,9 +13,33 @@ npm install -g spantail
 ```
 
 Requires Node.js 24 or later. To run it once without installing, use
-`npx spantail` in place of `spantail`.
+`npx spantail` in place of `spantail` — but install it before `spantail signin`:
+the agents run the installed command.
 
-## Quick start
+## Capture your agents
+
+Sign each machine in once:
+
+```bash
+spantail signin
+```
+
+It shows a code to approve in the browser, then writes the OpenTelemetry
+settings into Claude Code's `~/.claude/settings.json` and Codex's
+`config.toml` (plus Codex hooks in `hooks.json`; trust them once with `/hooks`
+in Codex — Codex 0.174.0 or later). The agents ask this CLI for the
+authorization header (`spantail otel-headers`), so the token is never written
+into their settings. `spantail status` shows the sign-in; `spantail signout`
+revokes it and removes what `signin` wrote. The token is kept in
+`~/.config/spantail/signin.json` (mode 0600), apart from the API token below.
+
+The hooks — the Claude Code plugin's, and the Codex hooks `signin` adds — run
+`spantail hook <claude-code|codex>`, which re-reads the session's local record
+and sends its title, branch, repository, account, end, and model calls in the
+background. It never fails the agent and does nothing on a machine that is not
+signed in.
+
+## Quick start (work logging)
 
 1. In the Spantail web UI, create an API token under **Account → API tokens**
    (open the user menu in the top-right corner; read and write scopes
@@ -40,6 +65,9 @@ spantail report view <report-id> > weekly.md
 
 | Command | Description |
 |---|---|
+| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name`, `--replace-otel`, `--no-claude-code`, `--no-codex`) |
+| `spantail status` | Show the machine's sign-in and each agent's settings |
+| `spantail signout` | Revoke the machine's sign-in and remove what `signin` wrote |
 | `spantail auth login` | Validate and save credentials (`--server`, `--token` for non-interactive use) |
 | `spantail auth status` | Show the active connection and signed-in user |
 | `spantail auth logout` | Remove saved credentials (the token itself stays valid) |
@@ -77,6 +105,7 @@ Environment variables override the config file per field:
 | `SPANTAIL_API_URL` | Instance base URL |
 | `SPANTAIL_API_TOKEN` | API token |
 | `SPANTAIL_CONFIG_DIR` | Alternative config directory |
+| `SPANTAIL_BOT_NAME` | Read by the hooks: the bot running the agent, sent with each report of its session |
 
 Commands that need a workspace use `--workspace <slug>`, falling back to the
 default chosen at login.

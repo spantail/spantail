@@ -14,4 +14,12 @@ export interface CliContext {
 	configDir: string;
 	/** Custom fetch handed to the API client (tests inject a stub). */
 	fetch?: typeof fetch;
+	/** The user's home directory (default: the OS's); tests point it elsewhere. */
+	homeDir?: string;
+	/** Agent settings an administrator manages (default: the platform's paths). */
+	managedSettings?: { claudeCode: string[]; codex: string[] };
+	/** Reads all of stdin (default: the process's); a hook's payload arrives there. */
+	readStdin?: () => Promise<string>;
+	/** Waits between sign-in polls (tests skip the wait). */
+	sleep?: (ms: number) => Promise<void>;
 }

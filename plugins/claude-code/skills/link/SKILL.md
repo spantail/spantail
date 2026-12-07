@@ -7,7 +7,7 @@ description: Link this repository to a Spantail workspace and project so its
 
 Write this repository's Spantail attribution — which workspace and project
 its agent sessions are recorded against — into a repo-level config file that
-the plugin's telemetry hooks read.
+the Spantail hooks read.
 
 Be fast: no MCP calls, no repository exploration, no extra verification.
 The whole flow is read the existing config (if any) → ask → write →
@@ -60,6 +60,7 @@ other key there (`apiUrl` and tokens never resolve from a repo file).
    `.git/info/exclude` — do not edit either file yourself. For the shared
    file: remind the user to commit it.
 5. Confirm the result: file written, the ids, and that precedence is env
-   `SPANTAIL_*` > the local file (which replaces the shared file entirely
-   while it exists) > the shared file > the user-global plugin config.
-   Suggest `/spantail:doctor` to verify the effective resolution.
+   `SPANTAIL_WORKSPACE_ID` / `SPANTAIL_PROJECT_ID` > the local file (which
+   replaces the shared file entirely while it exists) > the shared file;
+   without any of them, the repository's mapping in Spantail decides.
+   Suggest `/spantail:doctor` if sessions do not arrive.

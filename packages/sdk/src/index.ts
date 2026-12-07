@@ -7,6 +7,7 @@ import type {
 	AgentEntryStats,
 	AgentEntryStatsQuery,
 	AgentSession,
+	AgentSessionIngestInput,
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
 	AiAgent,
@@ -925,6 +926,22 @@ export class SpantailClient {
 	/** Checks this client's user ingest token (401 when not connected). */
 	getIngestConnection(): Promise<IngestConnection> {
 		return this.request("GET", "/connection", { version: "v2" });
+	}
+
+	/** Signs this machine out by revoking the client's own user ingest token. */
+	revokeIngestConnection(): Promise<void> {
+		return this.request("DELETE", "/connection", { version: "v2" });
+	}
+
+	/**
+	 * Sends what a hook or the re-read of the agent's local session record
+	 * knows about one AI agent session (user ingest token).
+	 */
+	ingestAgentSession(input: AgentSessionIngestInput): Promise<void> {
+		return this.request("POST", "/ingest/agent-sessions", {
+			body: input,
+			version: "v2",
+		});
 	}
 
 	/** Connected machines; an instance admin passes ownerUserId to read a user's. */

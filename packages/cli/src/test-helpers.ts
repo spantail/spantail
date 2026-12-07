@@ -48,8 +48,9 @@ export function scriptedPrompter(
 
 export interface FakeRoute {
 	method?: string;
-	/** Path under /api/v1, e.g. "/me". */
+	/** Path under /api/v1 (or /api/v2 with `version`), e.g. "/me". */
 	path: string;
+	version?: "v1" | "v2";
 	status?: number;
 	body: unknown;
 	/** Consume this route after one match, so sequential calls can differ. */
@@ -80,7 +81,7 @@ export function fakeApi(routes: FakeRoute[]) {
 		const route = routes.find(
 			(candidate) =>
 				(candidate.method ?? "GET") === method &&
-				url.pathname === `/api/v1${candidate.path}` &&
+				url.pathname === `/api/${candidate.version ?? "v1"}${candidate.path}` &&
 				!consumed.has(candidate),
 		);
 		if (route?.once) consumed.add(route);
@@ -95,6 +96,7 @@ export function fakeApi(routes: FakeRoute[]) {
 				{ status: 404 },
 			);
 		}
+		if (route.status === 204) return new Response(null, { status: 204 });
 		return new Response(JSON.stringify(route.body), {
 			status: route.status ?? 200,
 		});

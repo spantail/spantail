@@ -1,5 +1,9 @@
 import type { IngestConnection } from "@spantail/core";
-import { getUserById, getUserIngestTokenById } from "@spantail/db";
+import {
+	getUserById,
+	getUserIngestTokenById,
+	revokeUserIngestToken,
+} from "@spantail/db";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
@@ -25,4 +29,12 @@ export const connectionRoutes = new Hono<AppEnv>()
 			machineName: token.machineName,
 		};
 		return c.json(body);
+	})
+	// Signing out: a machine revokes its own token. The only revoke an ingest
+	// token can do — it reaches no other token, and the row stays, so what the
+	// machine sent remains attributable to it.
+	.delete("/", async (c) => {
+		const auth = requireIngestAuth(c);
+		await revokeUserIngestToken(c.var.db, auth.userId, auth.tokenId);
+		return c.body(null, 204);
 	});

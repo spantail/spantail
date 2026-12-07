@@ -1,75 +1,54 @@
 ---
 title: Setup Claude Plugin
-description: Install the Spantail plugin, record your Claude Code sessions, and turn them into work entries and reports.
+description: Sign your machine in, capture your Claude Code sessions, and log work and build reports from Claude Code.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
 Spantail records human work as **work entries** and AI-agent activity as
-**agent activity**. This walkthrough covers the second half: the Spantail plugin for
-Claude Code captures every session you run, and you turn those sessions into
-work entries and reports — from the web app, and from inside Claude Code itself.
+**agent activity**. This walkthrough covers the second half: you sign your
+machine in once, Claude Code's sessions are captured as yours, and the Spantail
+plugin lets you log work and build reports from inside Claude Code.
 
 Pick up where [Quick start](/getting-started/) left off. When you finish, your
-own Claude Code sessions appear on the timeline next to your work, and you can
-log work and build a report without leaving your editor.
+own Claude Code sessions appear next to your work, and you can log work and
+build a report without leaving your editor.
 
 ## Before you start
 
 - You have your own instance, with a workspace and a project — the end state of
   [Quick start](/getting-started/).
-- **Claude Code v2.1.143 or later**, which is when plugin settings arrived.
-- `bash`, `jq`, and `curl` on your `PATH`. The plugin's hooks are shell scripts;
-  they never fail a turn or block a session from ending, and they skip silently
-  when a dependency is missing. `git` is optional — with it, a session also
-  carries the branch and repository it ran against.
+- **Claude Code v2.1.143 or later.**
+- **Node.js 24 or later**, for the Spantail CLI. `git` is optional — with it, a
+  session also carries the branch and repository it ran in.
 
 ## Capture and use a session
 
 <Steps>
 
-1. **Turn on AI agents.**
+1. **Install the CLI and sign the machine in.**
 
-   Agent capture is **off by default** and only an instance administrator can
-   enable it. Open **Settings → Features** and turn on **Enable agent activity
-   logging**.
+   ```bash
+   npm install --global spantail
+   spantail signin
+   ```
 
-   ![The Features settings page with the AI agents card and its enable
-   toggle.](../../../assets/claude-code/01-features-agents.png)
+   Enter your instance URL (`https://spantail.<your-subdomain>.workers.dev`).
+   The CLI shows a short code and a page to open. Open the page in a browser,
+   sign in if asked, check that it shows the same code, and choose
+   **Approve**. Approve only a code you started yourself.
 
-   :::caution
-   Turning this on can grow your data volume substantially — each session,
-   and each per-turn event behind it, is stored. Leave it off unless you want
-   this telemetry.
-   :::
+   The CLI then writes Claude Code's OpenTelemetry settings into your user
+   settings (`~/.claude/settings.json`). Claude Code asks the CLI for the
+   authorization header each time, so your token is never written into the
+   settings file. If OpenTelemetry is already configured on the machine,
+   signing in stops and explains what to do instead — see
+   [Capturing agent activity](/guides/capturing-agents/#where-the-settings-go).
 
-   See [System settings](/admin/system-settings/) for the other instance-wide
-   switches.
+   Run `spantail status` to check: it shows your instance, your name, the
+   machine's name, and whether Claude Code sends to Spantail.
 
-2. **Register an agent and collect two tokens.**
-
-   Open **Settings → Agents** (under Account) and click **New agent**. Give it a
-   name, pick the type **Claude Code**, and optionally an expiry. No workspace
-   or project is chosen here — where a session lands is decided per repository
-   by the `/spantail:link` skill in step 3.
-
-   Saving shows the **agent access token** (`spantail_aat_…`) once. Copy it
-   now — it is never shown again.
-
-   ![The dialog shown after creating an agent: the one-time access
-   token.](../../../assets/claude-code/02-agent-token.png)
-
-   That was the first of the two tokens. It is **write-only and ingest-only**:
-   it can send agent activity and nothing else. The plugin's skills act *as
-   you*, so they need a second credential.
-
-   The second token is a **personal API token** (`spantail_pat_…`): issue one
-   under **Settings → API tokens**. Create it now if you plan to do step 5.
-
-   The full model — what an agent is, which token does what — is in
-   [Capturing agent activity](/guides/capturing-agents/).
-
-3. **Install the plugin and record a session.**
+2. **Install the plugin.**
 
    In Claude Code:
 
@@ -79,129 +58,70 @@ log work and build a report without leaving your editor.
    ```
 
    When the install asks for a scope, pick **user**: one install covers every
-   repository you work in. The plugin's configuration is stored per user
-   anyway — Claude Code shares it across all your repositories whatever scope
-   you pick — and it carries your personal tokens, so it never belongs in a
-   committed file. Which workspace and project a repository's sessions land
-   in is *not* part of this config; you set that per repository in the next
-   step.
+   repository you work in. Enabling the plugin asks for your **instance URL**
+   and a **personal API token** (`spantail_pat_…`) — issue one under
+   **Settings → API tokens**. The token is for the plugin's skills (step 4);
+   capturing does not use it.
 
-   Enabling the plugin prompts for its **Plugin options**:
+   The plugin's hooks complete each session from Claude Code's local
+   transcript: its title, branch, pull requests, and end, and any activity
+   that did not arrive while Spantail was unreachable. See
+   [Claude Plugin](/guides/tools/claude-plugin/).
 
-   - **Spantail instance URL** — the instance URL from the quickstart
-     (`https://spantail.<your-subdomain>.workers.dev`).
-   - **Agent access token** — the `spantail_aat_…` token from step 2.
-   - **Personal API token** — the `spantail_pat_…` token from step 2; the
-     skills need it. Leave blank to use only the telemetry hooks.
-   - **Send plan title as session summary** — when **ON**, a session that used
-     plan mode sends its plan file's title to Spantail as the entry
-     description when it ends.
+3. **Run a session and find it in Spantail.**
 
-   Next, in the repository you are working in, link its sessions to the
-   workspace and project from the quickstart:
+   Restart Claude Code — settings apply to sessions started afterwards — and
+   work for a few minutes in a repository. Back in Spantail, the session
+   appears as agent activity, with its tokens, agent time, and branch.
 
-   ```
-   /spantail:link
-   ```
+   Where it appears depends on its repository. A repository mapped to a
+   project (see [GitHub integration](/admin/github-integration/)) sends its
+   sessions to that project. Otherwise the session goes to **Other**, which
+   only you can see. To send one repository's sessions somewhere yourself,
+   run `/spantail:link` in it. See
+   [Where sessions go](/guides/capturing-agents/#where-sessions-go).
 
-   The skill asks for the workspace and project ids (copy them with the copy
-   buttons in the sidebar: workspace switcher and project list) and writes
-   them to `.spantail/config.local.json` — personal; keep it out of git (the
-   skill reminds you if it is not ignored yet). Repeat this in every
-   repository you want attributed; an
-   unlinked repository has nowhere to land, so its sessions are rejected
-   rather than silently misattributed. `/spantail:doctor` shows the effective
-   configuration and flags an unlinked repository.
+4. **Log work and build a report from Claude Code.**
 
-   The plugin registers three hooks, two of which send anything. On every
-   **Stop** — the end of a turn — it posts that turn's token usage, timestamp,
-   and model name, tagged with your git branch, repository URL, working
-   directory, Claude Code version, and the provider request id. On
-   **SessionEnd** it re-posts idempotently and then finalizes the session with
-   its wall-clock end and the pull requests it touched. **SessionStart** sends
-   nothing: it only exports the session id so `/spantail:summary` can target the
-   session you are in.
+   A session records what your agent did; a work entry records what *you*
+   did. The plugin's skills act **as you** over Spantail's MCP connection,
+   with the personal API token from step 2.
 
-   :::note
-   The hooks send **compact telemetry only**. Conversation bodies, thinking, and
-   tool input and output never leave your machine. The one exception is opt-in:
-   `sendSessionSummary` (or `/spantail:summary on` for a single session) sends
-   the title of the session's plan file as the entry's description.
-   :::
+   `/spantail:log-work` with no arguments proposes an entry from the session
+   you are in — it summarizes the work, estimates the time, and asks you to
+   confirm before logging. Give it free text (`/spantail:log-work fixed auth
+   bug, 2h, project core`) to dictate the entry instead.
 
-   Now use Claude Code normally for a few minutes and end the session. Back in
-   Spantail, open your agent from the workspace sidebar: its activity page lists
-   the session, and opening a row shows its duration, token usage, and the
-   branches and repositories it touched.
-
-   The full settings reference, the environment-variable overrides, and how to
-   run the hooks without the plugin are in
-   [Claude Plugin](/guides/tools/claude-plugin/) — and the wire format in the
-   [ingest API](/api/agent-ingest/).
-
-4. **Turn sessions into a work entry.**
-
-   A session records what your agent did; a work entry records what *you* did.
-   On the agent's activity page, tick one or more of your own sessions and click
-   **Log work from selection** (or press <kbd>C</kbd>).
-
-   ![The agent activity page with two sessions selected and the "Log work from
-   selection" button.](../../../assets/claude-code/03-select-sessions.png)
-
-   The entry dialog opens pre-filled from the selection: the duration is their
-   sum, the date is the day that carries most of it, the description comes from
-   the session (several sessions become a bulleted note instead), and the
-   project is the one they share. Every field stays editable, and a banner
-   reminds you what the entry is being built from.
-
-   ![The Log work dialog pre-filled from the selected sessions, with the banner
-   naming them.](../../../assets/claude-code/04-entry-from-sessions.png)
-
-   You can only link **your own** sessions, they must share one project, and up
-   to 50 at a time. Save, and the entry joins your timeline — linked to the
-   sessions it came from.
-
-5. **Log work and build a report from Claude Code.**
-
-   The plugin also ships skills. Unlike the hooks, they act **as you** over
-   Spantail's MCP connection, which is why they need the personal API token from
-   step 2.
-
-   `/spantail:log-work` with no arguments proposes an entry from the session you
-   are in — it summarizes the work, estimates the time, and asks you to confirm
-   before logging. Give it free text (`/spantail:log-work fixed auth bug, 2h,
-   project core`) to dictate the entry instead.
-
-   `/spantail:log-work #123 2h yesterday` logs against a GitHub issue. The server
-   resolves the project from its repository mapping, fills in the issue title and
-   labels, and links the matching agent activity — see
+   `/spantail:log-work #123 2h yesterday` logs against a GitHub issue. The
+   server resolves the project from its repository mapping and fills in the
+   issue title and labels — see
    [GitHub integration](/admin/github-integration/) to set the mapping up.
 
-   `/spantail:create-report` composes a report. It always renders a preview and
-   shows it to you before saving anything.
+   `/spantail:create-report` composes a report. It always renders a preview
+   and shows it to you before saving anything.
 
    Two read-only agents come along too: `spantail-work-analyst` for
-   retrospectives over your work entries, and `spantail-agent-activity-analyst`
-   for the session telemetry the hooks collected.
+   retrospectives over your work entries, and
+   `spantail-agent-activity-analyst` for your agent activity.
 
 </Steps>
 
 ## What you built
 
-Your Claude Code sessions now flow into Spantail on their own, and both of the
-ways to act on them are wired up: the web app, where you select sessions and
-turn them into a work entry, and Claude Code itself, where a skill logs work or
-builds a report as you.
+Your machine is signed in, so your Claude Code sessions flow into Spantail on
+their own, and the plugin lets you log work or build a report as you from
+inside Claude Code. The same sign-in also covers Codex on this machine — see
+[Capturing agent activity](/guides/capturing-agents/#what-is-captured-from-codex).
 
 ## Where to go next
 
-- [Setup GitHub Integration](/getting-started/github/) — the last hands-on: comment
-  `@spantail 2h` on an issue and let the entry find your sessions.
-- [Capturing agent activity](/guides/capturing-agents/) — agents, tokens, and
-  the activity page in full.
-- [Claude Plugin](/guides/tools/claude-plugin/) — every setting, what each hook
-  sends, and running the hooks without the plugin.
+- [Setup GitHub Integration](/getting-started/github/) — the last hands-on:
+  comment `@spantail 2h` on an issue to log work from GitHub.
+- [Capturing agent activity](/guides/capturing-agents/) — signing in, what is
+  captured, and where sessions go, in full.
+- [Claude Plugin](/guides/tools/claude-plugin/) — what the hooks send, and the
+  skills.
+- [CLI](/guides/tools/cli/) — `spantail signin`, `status`, and `signout`.
 - [MCP](/guides/tools/mcp/) — connect other AI clients to the same tools.
-- [Reports & messages](/guides/reports/) — share and discuss what you report.
 - [GitHub integration](/admin/github-integration/) — map repositories to
-  projects so `#123` resolves.
+  projects so their sessions and `#123` find the right project.

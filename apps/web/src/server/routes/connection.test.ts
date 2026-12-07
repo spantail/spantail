@@ -61,3 +61,25 @@ it("rejects a session cookie on the check endpoint", async () => {
 	const cookie = await signUpUser("eve", "eve@example.com");
 	expect((await apiGet("/api/v2/connection", cookie)).status).toBe(401);
 });
+
+it("signs a machine out by revoking its own token", async () => {
+	const { token } = await connect("fay@example.com", "fay-mac");
+	const other = await issueIngestToken(
+		await signUpUser("gus", "gus@example.com"),
+		"gus-mac",
+	);
+	const res = await appFetch("/api/v2/connection", {
+		method: "DELETE",
+		headers: { authorization: `Bearer ${token}` },
+	});
+	expect(res.status).toBe(204);
+	expect((await check(token)).status).toBe(401);
+	expect((await check(other.token)).status).toBe(200);
+	// Only an ingest token signs out: a session cannot revoke this way.
+	const cookie = await signUpUser("hal", "hal@example.com");
+	const viaSession = await appFetch("/api/v2/connection", {
+		method: "DELETE",
+		headers: { cookie },
+	});
+	expect(viaSession.status).toBe(401);
+});

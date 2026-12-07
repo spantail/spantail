@@ -1,0 +1,384 @@
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { parse as parseToml } from "smol-toml";
+import { expect, it } from "vitest";
+
+import { runCli } from "../cli";
+import { loadSignin, saveSignin } from "../signin-credentials";
+import {
+	createTestContext,
+	type FakeRoute,
+	fakeApi,
+	type TestContextOptions,
+} from "../test-helpers";
+
+const SERVER = "https://spantail.example.com";
+
+// biome-ignore lint/suspicious/noExplicitAny: parsed TOML is walked freely in assertions.
+type TomlTable = Record<string, any>;
+
+function copySignin(from: string, to: string) {
+	const signin = loadSignin(from);
+	if (!signin) throw new Error("not signed in");
+	saveSignin(to, signin);
+}
+
+/** A machine with Claude Code and Codex installed and `spantail` on PATH. */
+function machine(options: { claude?: boolean; codex?: boolean } = {}) {
+	const home = mkdtempSync(path.join(os.tmpdir(), "spantail-home-"));
+	if (options.claude !== false) mkdirSync(path.join(home, ".claude"));
+	if (options.codex !== false) mkdirSync(path.join(home, ".codex"));
+	const bin = path.join(home, "bin");
+	mkdirSync(bin);
+	writeFileSync(path.join(bin, "spantail"), "#!/bin/sh\n");
+	chmodSync(path.join(bin, "spantail"), 0o755);
+	const read = (file: string) => readFileSync(path.join(home, file), "utf8");
+	return {
+		home,
+		spantail: path.join(bin, "spantail"),
+		env: { PATH: bin },
+		read,
+		json: (file: string) => JSON.parse(read(file)),
+	};
+}
+
+const approved: FakeRoute[] = [
+	{
+		method: "POST",
+		version: "v2",
+		path: "/connect",
+		status: 201,
+		body: {
+			deviceCode: "spantail_dc_x",
+			userCode: "BCDF-GHJK",
+			verificationUri: `${SERVER}/connect`,
+			verificationUriComplete: `${SERVER}/connect?code=BCDF-GHJK`,
+			expiresIn: 600,
+			interval: 5,
+		},
+	},
+	{
+		method: "POST",
+		version: "v2",
+		path: "/connect/token",
+		once: true,
+		body: { status: "pending" },
+	},
+	{
+		method: "POST",
+		version: "v2",
+		path: "/connect/token",
+		body: {
+			status: "connected",
+			token: "spantail_uit_new",
+			machineName: "ana-laptop",
+			user: { id: "u1", name: "Ana" },
+		},
+	},
+];
+
+function context(
+	m: ReturnType<typeof machine>,
+	routes: FakeRoute[],
+	options: TestContextOptions = {},
+) {
+	const api = fakeApi(routes);
+	const test = createTestContext({
+		...options,
+		env: { ...m.env, ...options.env },
+		fetch: api.fetch,
+	});
+	test.ctx.homeDir = m.home;
+	test.ctx.managedSettings = { claudeCode: [], codex: [] };
+	test.ctx.sleep = async () => {};
+	return { ...test, calls: api.calls };
+}
+
+it("signs in and leaves Claude Code and Codex ready to send", async () => {
+	const m = machine();
+	writeFileSync(
+		path.join(m.home, ".codex", "config.toml"),
+		'model = "gpt-6.2"\n\n[features]\njs_repl = false\n',
+	);
+	writeFileSync(
+		path.join(m.home, ".codex", "hooks.json"),
+		JSON.stringify({
+			hooks: { Stop: [{ hooks: [{ type: "command", command: "other" }] }] },
+		}),
+	);
+	const { ctx, stdout, calls, configDir } = context(m, approved);
+
+	const code = await runCli(
+		["signin", "--server", `${SERVER}/`, "--name", "ana-laptop"],
+		ctx,
+	);
+	expect(code).toBe(0);
+	expect(stdout.text()).toContain("BCDF-GHJK");
+	expect(stdout.text()).toContain(
+		"Signed in to https://spantail.example.com as Ana",
+	);
+	expect(calls[0]?.body).toEqual({ machineName: "ana-laptop" });
+
+	// The token stays with the CLI, at mode 0600.
+	expect(loadSignin(configDir)).toEqual({
+		baseUrl: SERVER,
+		token: "spantail_uit_new",
+		machineName: "ana-laptop",
+	});
+	expect(statSync(path.join(configDir, "signin.json")).mode & 0o777).toBe(
+		0o600,
+	);
+
+	const claude = m.json(".claude/settings.json");
+	expect(claude.otelHeadersHelper).toBe(
+		`${m.spantail} otel-headers --server ${SERVER}`,
+	);
+	expect(claude.env).toMatchObject({
+		CLAUDE_CODE_ENABLE_TELEMETRY: "1",
+		OTEL_LOGS_EXPORTER: "otlp",
+		OTEL_METRICS_EXPORTER: "otlp",
+		OTEL_EXPORTER_OTLP_ENDPOINT: `${SERVER}/api/v2/otlp`,
+	});
+	expect(m.read(".claude/settings.json")).not.toContain("spantail_uit_new");
+
+	const codexText = m.read(".codex/config.toml");
+	expect(codexText).not.toContain("spantail_uit_new");
+	const codex = parseToml(codexText) as TomlTable;
+	expect(codex.model).toBe("gpt-6.2");
+	expect(codex.features).toEqual({ js_repl: false });
+	expect(codex.otel).toEqual({
+		headers_helper: `${m.spantail} otel-headers --server ${SERVER}`,
+		exporter: {
+			"otlp-http": {
+				endpoint: `${SERVER}/api/v2/otlp/v1/logs`,
+				protocol: "json",
+			},
+		},
+	});
+	const hooks = m.json(".codex/hooks.json").hooks;
+	expect(hooks.Stop).toHaveLength(2);
+	expect(hooks.Stop[1].hooks[0].command).toBe(`${m.spantail} hook codex`);
+	expect(hooks.SessionStart[0].hooks[0].command).toBe(
+		`${m.spantail} hook codex`,
+	);
+});
+
+it("presents the current token when signing in again, and rewrites its own settings", async () => {
+	const m = machine({ codex: false });
+	const first = context(m, approved);
+	await runCli(
+		["signin", "--server", SERVER, "--name", "ana-laptop"],
+		first.ctx,
+	);
+
+	const again = context(m, approved);
+	copySignin(first.configDir, again.configDir);
+	expect(await runCli(["signin", "--name", "ana-laptop"], again.ctx)).toBe(0);
+	expect(again.calls[0]?.body).toEqual({
+		machineName: "ana-laptop",
+		currentToken: "spantail_uit_new",
+	});
+	expect(again.stdout.text()).not.toContain("Codex: wrote");
+});
+
+it("stops before signing in when the environment configures OpenTelemetry", async () => {
+	const m = machine();
+	const { ctx, stderr, calls } = context(m, approved, {
+		env: { OTEL_EXPORTER_OTLP_ENDPOINT: "https://collector.example.com" },
+	});
+	expect(await runCli(["signin", "--server", SERVER], ctx)).toBe(1);
+	expect(stderr.text()).toContain("OTEL_EXPORTER_OTLP_ENDPOINT");
+	expect(stderr.text()).toContain("collector");
+	expect(calls).toHaveLength(0);
+	expect(existsSync(path.join(m.home, ".claude", "settings.json"))).toBe(false);
+});
+
+it("stops when managed settings configure OpenTelemetry", async () => {
+	const m = machine();
+	const managed = path.join(m.home, "managed.toml");
+	writeFileSync(managed, '[otel]\nenvironment = "prod"\n');
+	const { ctx, stderr, calls } = context(m, approved);
+	ctx.managedSettings = { claudeCode: [], codex: [managed] };
+	expect(await runCli(["signin", "--server", SERVER], ctx)).toBe(1);
+	expect(stderr.text()).toContain("administrator");
+	expect(stderr.text()).toContain("--no-codex");
+	expect(calls).toHaveLength(0);
+});
+
+it("replaces the user's own OpenTelemetry settings only once confirmed", async () => {
+	const m = machine();
+	writeFileSync(
+		path.join(m.home, ".claude", "settings.json"),
+		JSON.stringify({
+			model: "opus",
+			env: { OTEL_LOGS_EXPORTER: "console", OTHER: "1" },
+		}),
+	);
+	writeFileSync(
+		path.join(m.home, ".codex", "config.toml"),
+		'model = "x"\n\n[otel]\nenvironment = "dev"\nexporter = "none"\n\n[features]\njs_repl = false\n',
+	);
+
+	const refused = context(m, approved, { answers: ["n"] });
+	expect(await runCli(["signin", "--server", SERVER], refused.ctx)).toBe(1);
+	expect(refused.calls).toHaveLength(0);
+
+	const nonInteractive = context(m, approved, { interactive: false });
+	expect(await runCli(["signin", "--server", SERVER], nonInteractive.ctx)).toBe(
+		1,
+	);
+	expect(nonInteractive.stderr.text()).toContain("--replace-otel");
+
+	const confirmed = context(m, approved, { answers: ["y", "y"] });
+	expect(await runCli(["signin", "--server", SERVER], confirmed.ctx)).toBe(0);
+	const claude = m.json(".claude/settings.json");
+	expect(claude.model).toBe("opus");
+	expect(claude.env.OTHER).toBe("1");
+	expect(claude.env.OTEL_LOGS_EXPORTER).toBe("otlp");
+	const codex = parseToml(m.read(".codex/config.toml")) as TomlTable;
+	expect(codex.otel.environment).toBeUndefined();
+	expect(codex.features).toEqual({ js_repl: false });
+	expect(codex.model).toBe("x");
+});
+
+it("signs out: revokes the token and removes only what signing in wrote", async () => {
+	const m = machine();
+	writeFileSync(
+		path.join(m.home, ".claude", "settings.json"),
+		JSON.stringify({ model: "opus", env: { OTHER: "1" } }),
+	);
+	writeFileSync(path.join(m.home, ".codex", "config.toml"), 'model = "x"\n');
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+
+	const out = context(m, [
+		{
+			method: "DELETE",
+			version: "v2",
+			path: "/connection",
+			status: 204,
+			body: null,
+		},
+	]);
+	copySignin(signedIn.configDir, out.configDir);
+	expect(await runCli(["signout"], out.ctx)).toBe(0);
+	expect(out.calls[0]?.method).toBe("DELETE");
+	expect(out.calls[0]?.headers.authorization).toBe("Bearer spantail_uit_new");
+	expect(loadSignin(out.configDir)).toBeNull();
+	expect(m.json(".claude/settings.json")).toEqual({
+		model: "opus",
+		env: { OTHER: "1" },
+	});
+	expect(m.read(".codex/config.toml")).toBe('model = "x"\n');
+	expect(m.json(".codex/hooks.json").hooks).toEqual({});
+});
+
+it("keeps the user's own Codex hook commands that share a group with ours", async () => {
+	const m = machine();
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+	// The user adds their own command to the group signing in wrote.
+	const file = path.join(m.home, ".codex", "hooks.json");
+	const config = m.json(".codex/hooks.json");
+	const ours = config.hooks.Stop.at(-1);
+	ours.hooks.push({ type: "command", command: "notify-me" });
+	writeFileSync(file, JSON.stringify(config));
+
+	// Signing in again replaces our command and keeps theirs.
+	const again = context(m, approved);
+	copySignin(signedIn.configDir, again.configDir);
+	await runCli(["signin"], again.ctx);
+	const commands = (event: string) =>
+		m
+			.json(".codex/hooks.json")
+			.hooks[event].flatMap((g: { hooks: { command: string }[] }) =>
+				g.hooks.map((h) => h.command),
+			);
+	expect(commands("Stop")).toContain("notify-me");
+	expect(
+		commands("Stop").filter((c: string) => c.endsWith(" hook codex")),
+	).toHaveLength(1);
+
+	// Signing out removes only our command.
+	const out = context(m, [
+		{
+			method: "DELETE",
+			version: "v2",
+			path: "/connection",
+			status: 204,
+			body: null,
+		},
+	]);
+	copySignin(again.configDir, out.configDir);
+	expect(await runCli(["signout"], out.ctx)).toBe(0);
+	expect(commands("Stop")).toContain("notify-me");
+	expect(m.json(".codex/hooks.json").hooks.SessionStart).toBeUndefined();
+});
+
+it("reports the sign-in and each agent's settings", async () => {
+	const m = machine({ codex: false });
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+
+	const status = context(m, [
+		{
+			version: "v2",
+			path: "/connection",
+			body: { user: { id: "u1", name: "Ana" }, machineName: "ana-laptop" },
+		},
+	]);
+	copySignin(signedIn.configDir, status.configDir);
+	expect(await runCli(["status"], status.ctx)).toBe(0);
+	expect(status.stdout.text()).toContain(`Sign-in: ${SERVER} as Ana`);
+	expect(status.stdout.text()).toContain("Claude Code: sends to Spantail");
+	expect(status.stdout.text()).toContain("Codex: not installed");
+
+	const revoked = context(m, [
+		{
+			version: "v2",
+			path: "/connection",
+			status: 401,
+			body: {
+				error: { code: "unauthorized", message: "Invalid ingest token" },
+			},
+		},
+	]);
+	copySignin(signedIn.configDir, revoked.configDir);
+	expect(await runCli(["status"], revoked.ctx)).toBe(1);
+	expect(revoked.stdout.text()).toContain("not signed in");
+});
+
+it("prints the header only for the server the machine is signed in to", async () => {
+	const m = machine();
+	const { ctx, stdout, configDir } = context(m, []);
+	const helper = ["otel-headers", "--server", SERVER];
+	expect(await runCli(helper, ctx)).toBe(1);
+	saveSignin(configDir, {
+		baseUrl: SERVER,
+		token: "spantail_uit_abc",
+		machineName: "m",
+	});
+	// A helper left behind for another server gets nothing.
+	expect(
+		await runCli(
+			["otel-headers", "--server", "https://other.example.com"],
+			ctx,
+		),
+	).toBe(1);
+	expect(await runCli(["otel-headers"], ctx)).toBe(1);
+	expect(stdout.text()).toBe("");
+	expect(await runCli(helper, ctx)).toBe(0);
+	expect(JSON.parse(stdout.text())).toEqual({
+		Authorization: "Bearer spantail_uit_abc",
+	});
+});

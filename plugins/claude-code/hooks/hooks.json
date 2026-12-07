@@ -1,21 +1,12 @@
 {
 	"hooks": {
-		"SessionStart": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/spantail-session-start.sh"
-					}
-				]
-			}
-		],
 		"Stop": [
 			{
 				"hooks": [
 					{
 						"type": "command",
-						"command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/spantail-agent-stop.sh"
+						"command": "command -v spantail >/dev/null 2>&1 && spantail hook claude-code; exit 0",
+						"async": true
 					}
 				]
 			}
@@ -25,7 +16,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/spantail-session-end.sh"
+						"command": "command -v spantail >/dev/null 2>&1 && spantail hook claude-code; exit 0"
 					}
 				]
 			}

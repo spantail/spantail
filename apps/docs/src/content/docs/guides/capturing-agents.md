@@ -15,22 +15,38 @@ gives the machine its own write-only **ingest token**. Every agent on the machin
 and Codex — then sends its activity as yours with that token; there is no per-agent setup. A
 machine you have not signed in on sends nothing, and Spantail's tools tell you so.
 
-1. Start signing in on the machine with the Spantail CLI or the
-   [Claude Plugin](/guides/tools/claude-plugin/). It shows a short code such as `BCDF-GHJK`
-   and the address of the approval page (`https://<your-instance>/connect`). This also works on
-   a remote or headless machine: open the address on any device with a browser.
+1. Install the [Spantail CLI](/guides/tools/cli/) and run `spantail signin` on the machine:
+
+   ```bash
+   npm install --global spantail
+   spantail signin
+   ```
+
+   It shows a short code such as `BCDF-GHJK` and the address of the approval page
+   (`https://<your-instance>/connect`). This also works on a remote or headless machine: open
+   the address on any device with a browser.
 2. Sign in if asked. The page shows the machine's name and the code.
 3. Check that the code matches the one in your terminal, then choose **Approve**. Approve only
    a code you started yourself — approving someone else's code lets their machine send activity
    as yours.
 
 The terminal then finishes signing in by itself. Signing in on the same machine again replaces
-its earlier token.
+its earlier token. `spantail status` shows whether the machine is signed in, as whom, and whether
+each agent sends to Spantail.
 
 ### Where the settings go
 
-Signing in writes the OpenTelemetry destination into each agent's **user** settings — Claude
-Code's `~/.claude/settings.json` and Codex's `config.toml`.
+Signing in writes the OpenTelemetry destination into each agent's **user** settings, for each
+agent installed on the machine:
+
+- **Claude Code**: `~/.claude/settings.json` — the OpenTelemetry variables in `env`, and
+  `otelHeadersHelper`. The [Claude Plugin](/guides/tools/claude-plugin/) adds the hooks.
+- **Codex**: `config.toml` (in `~/.codex`, or `$CODEX_HOME`) — an `otel.exporter` and
+  `otel.headers_helper`, which needs **Codex 0.174.0 or later** — and the hooks in `hooks.json`
+  next to it. Codex runs a new hook only after you trust it: run `/hooks` in Codex once and trust
+  Spantail's hooks.
+
+Leave an agent out with `--no-claude-code` or `--no-codex`.
 
 - **The token stays out of those files.** By default the agent asks the Spantail CLI for the
   authorization header each time it needs one, so the token is never written into a settings
@@ -43,7 +59,14 @@ Code's `~/.claude/settings.json` and Codex's `config.toml`.
   each kind of telemetry to one destination, so when your organization already collects it —
   through managed settings or environment variables set at launch — signing in stops and points
   you to sending a copy to Spantail from your existing collector instead. A configuration that
-  exists only in your own user settings is replaced only after you confirm it.
+  exists only in your own user settings is replaced only after you confirm it (or pass
+  `--replace-otel`). Signing in checks this before it asks you to approve anything.
+
+### Sign out
+
+`spantail signout` signs the machine out: it revokes the machine's token and removes what signing
+in wrote into the agents' settings, leaving the rest of those files as they were. What the machine
+already sent is kept.
 
 ### Where you cannot sign in
 
@@ -155,6 +178,10 @@ signing in sets up for Codex, and a re-read of Codex's own session files, add:
 - **The title**: the conversation's name in Codex, when it has one (see
   [Session titles](#session-titles)).
 - **The end**, when the session closes.
+- **A bot name**, when the session was started by a bot that names itself. For Claude Code and
+  Codex alike, a bot names itself by setting `SPANTAIL_BOT_NAME` in the environment it runs the
+  agent in; the hooks send the name with every report of the session. Unset or empty, no bot is
+  claimed.
 
 The re-read is what Spantail trusts for Codex's tokens: Codex's telemetry gives no model call an
 id, so the token counts it sends are provisional, and when the re-read of a session arrives its
@@ -349,4 +376,5 @@ token split, and pull requests.](../../../assets/capturing-agents/02-entry-activ
 To keep capturing, on **every machine** that used an agent access token:
 
 1. Update the [Claude Plugin](/guides/tools/claude-plugin/) to its V2 release.
-2. [Sign in on the machine](#sign-in-on-a-machine).
+2. Install the [Spantail CLI](/guides/tools/cli/) and
+   [sign in on the machine](#sign-in-on-a-machine) with `spantail signin`.
