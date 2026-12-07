@@ -32,6 +32,9 @@ function applyRealtimeEvent(qc: QueryClient, ev: RealtimeEvent): void {
 				qc.invalidateQueries({
 					queryKey: ["work-entry-agent-entries", ev.workspaceId],
 				});
+				// Home's per-agent token stats are keyed by a filter object, not by
+				// workspace first, so refresh them by their prefix.
+				qc.invalidateQueries({ queryKey: ["agent-token-stats"] });
 			}
 			return;
 		case "project":

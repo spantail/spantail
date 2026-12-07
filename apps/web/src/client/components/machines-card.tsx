@@ -90,6 +90,7 @@ export function MachinesCard() {
 			queryClient.invalidateQueries({ queryKey: ["ingest-tokens"] });
 			queryClient.invalidateQueries({ queryKey: ["agent-sessions"] });
 			queryClient.invalidateQueries({ queryKey: ["agent-session-summary"] });
+			queryClient.invalidateQueries({ queryKey: ["agent-token-stats"] });
 		},
 		onError: (err: Error) =>
 			toast.error(
