@@ -66,6 +66,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
 | `agentId` | string、任意 | この[エージェント](/ja/api/agents/)のセッションだけ。 |
+| `userId` | string、任意 | このユーザーのセッションだけ（たとえば自分の分）。 |
 | `from`、`to` | `YYYY-MM-DD`、任意 | 自分のタイムゾーンでの日付（両端を含む）。`startedAt` と照らし合わせます。 |
 | `limit` | integer（1〜200）、任意 | 1 ページの件数。既定は 50。 |
 | `offset` | integer、任意 | 読み飛ばす件数。既定は 0。 |
@@ -140,6 +141,41 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
   "unknownTokensCount": 1,
   "agentTimeMs": 90000,
   "unknownAgentTimeCount": 2
+}
+```
+</TabItem>
+</Tabs>
+
+## エージェントごとのトークン
+
+`GET /api/v2/agent-sessions/tokens`
+
+一覧と同じクエリ（`limit` と `offset` を除く）を受け取り、当てはまるセッションのトークンをエージェントごとに
+返します。エージェントをまたいで合算せず、セッション数も含みません。エージェントごとの `tokens` は使用量が
+分かっているセッションだけを足し、1 つも分かっていなければ `null` です。使用量が不明で除いたセッションが
+あると `partlyUnknown` が `true` になります。`byDate`（日付の昇順。セッションは自分のタイムゾーンでの
+`startedAt` の日に入ります）と `byProject`（プロジェクトの無いセッションは `projectId` が `null`）には
+分かっている使用量だけが入ります。エージェントはトークン（入力 + 出力）の多い順です。
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "agents": [
+    {
+      "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
+      "tokens": {
+        "inputTokens": 6,
+        "outputTokens": 52,
+        "cacheReadTokens": 200,
+        "cacheCreationTokens": 20,
+        "totalTokens": 278
+      },
+      "partlyUnknown": false,
+      "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
+      "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
+    }
+  ]
 }
 ```
 </TabItem>

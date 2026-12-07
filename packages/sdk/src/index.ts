@@ -10,6 +10,7 @@ import type {
 	AgentSessionIngestInput,
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
+	AgentTokenStats,
 	AiAgent,
 	ApiToken,
 	AuthProviders,
@@ -1000,6 +1001,19 @@ export class SpantailClient {
 		query: AgentSessionSummaryQueryData,
 	): Promise<AgentSessionSummary> {
 		return this.request("GET", "/agent-sessions/summary", {
+			query,
+			version: "v2",
+		});
+	}
+
+	/**
+	 * Tokens per agent — in total, per day, and per project — for the same
+	 * filters as listAgentSessions; never added up across agents.
+	 */
+	getAgentTokenStats(
+		query: AgentSessionSummaryQueryData,
+	): Promise<AgentTokenStats> {
+		return this.request("GET", "/agent-sessions/tokens", {
 			query,
 			version: "v2",
 		});

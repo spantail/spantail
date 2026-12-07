@@ -265,8 +265,9 @@ workspaces — per workspace (Other included), per agent, and per bot. Activity 
 and tokens are not added up across agents. A value the agent has not reported reads
 **Unknown**, never 0.
 
-What each screen shows is decided as it is developed for V2: Home (#322), the project pages
-(#316), and the Agent activity page.
+Home shows your own activity in the current workspace — see
+[Projects & timeline](/guides/projects-timeline/#home). What the project pages (#316) and the
+Agent activity page show is decided as they are developed for V2.
 
 ## Configure OpenTelemetry by hand
 

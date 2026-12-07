@@ -55,7 +55,33 @@
 		"googleHint": "{{email}} の Google アカウントを使うと、パスワードなしで承諾できます。"
 	},
 	"home": {
-		"subtitle": "{{date}} · あなたの時間をひと目で。"
+		"summary": {
+			"title": "サマリー",
+			"workTime": "作業時間",
+			"tokens": "トークン",
+			"entries_other": "{{count}} 件",
+			"days_other": "{{count}} 日",
+			"partlyUnknown": "トークンが不明な活動は含まれていません。"
+		},
+		"noAgentActivity": "この期間のエージェントの活動はありません。",
+		"daily": {
+			"title": "日別",
+			"weekly": "{{period}}・週ごと"
+		},
+		"byProject": {
+			"quantity": "表示する値"
+		},
+		"filter": {
+			"project": "プロジェクト",
+			"agent": "エージェント",
+			"all": "すべて"
+		},
+		"timeline": {
+			"entries": "作業記録",
+			"agents": "エージェント",
+			"noMatch": "条件に合うものはありません。",
+			"captureGuide": "エージェントの活動を取り込む方法"
+		}
 	},
 	"nav": {
 		"home": "ホーム",
@@ -179,8 +205,7 @@
 		"avgLabel": "平均 {{value}}",
 		"byProject": "プロジェクト別",
 		"byUser": "メンバー別",
-		"noData": "この期間の記録はまだありません。",
-		"viewAll": "すべて表示"
+		"noData": "この期間の記録はまだありません。"
 	},
 	"timeline": {
 		"title": "タイムライン",
@@ -215,14 +240,7 @@
 		"note": "メモ",
 		"noNote": "この記録にメモはありません。",
 		"agentSessions": {
-			"title": "エージェントアクティビティ",
-			"agentFallback": "エージェント",
-			"sessions": "セッション数",
-			"active": "アクティブ",
-			"time": "セッション時間",
-			"tokens": "トークン",
-			"input": "入力",
-			"output": "出力",
+			"title": "エージェントの活動",
 			"untitled": "無題のセッション",
 			"refs": "プルリクエスト"
 		},

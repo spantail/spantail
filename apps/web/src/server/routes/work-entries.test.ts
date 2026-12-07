@@ -1842,3 +1842,59 @@ it("rejects linking another user's V2 session", async () => {
 	);
 	expect(res.status).toBe(400);
 });
+
+it("narrows the list and stats to entries linked to one agent's sessions", async () => {
+	const { member, memberId, ws, project } = await setup();
+	const db = createDb(env.DB as D1Database);
+	await db.insert(schema.aiAgents).values([
+		{
+			id: "a-1",
+			userId: memberId,
+			product: "claude_code",
+			accountKey: "seat:1",
+		},
+		{ id: "a-2", userId: memberId, product: "codex", accountKey: "api_key" },
+	]);
+	for (const [id, agentId] of [
+		["s-1", "a-1"],
+		["s-2", "a-2"],
+	] as const) {
+		await db.insert(schema.agentSessions).values({
+			id,
+			userId: memberId,
+			product: agentId === "a-1" ? "claude_code" : "codex",
+			agentId,
+			externalSessionId: id,
+			workspaceId: ws.id,
+			projectId: project.id,
+			startedAt: new Date("2026-06-01T10:00:00Z"),
+		});
+	}
+	const first = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
+	const both = await createLinkedEntry(member, ws.id, project.id, [
+		"s-1",
+		"s-2",
+	]);
+	await createLinkedEntry(member, ws.id, project.id, []);
+
+	const listIds = async (agentId: string) =>
+		(
+			(await (
+				await apiGet(
+					`/api/v1/work-entries?workspaceId=${ws.id}&agentId=${agentId}`,
+					member,
+				)
+			).json()) as Array<{ id: string }>
+		)
+			.map((e) => e.id)
+			.sort();
+	expect(await listIds("a-1")).toEqual([first, both].sort());
+	expect(await listIds("a-2")).toEqual([both]);
+	const stats = (await (
+		await apiGet(
+			`/api/v1/work-entries/stats?workspaceId=${ws.id}&agentId=a-2`,
+			member,
+		)
+	).json()) as { totalMinutes: number; entryCount: number };
+	expect(stats).toMatchObject({ totalMinutes: 20, entryCount: 1 });
+});

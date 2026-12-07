@@ -10,24 +10,36 @@ structure.
 ## Switch workspaces
 
 You can belong to several workspaces. Use the **workspace switcher** at the top
-of the sidebar to change the active one — the navigation and the dashboard all
+of the sidebar to change the active one — the navigation and Home all
 update to that workspace.
 
 ![The workspace switcher open at the top of the sidebar, listing the workspaces
 you belong to.](../../../assets/projects-timeline/01-switcher.png)
 
-## The dashboard timeline
+## Home
 
-The workspace dashboard shows a timeline of your recent work entries, newest
-first, with summary stats for the selected period.
+**Home** shows your own work in the current workspace: your work entries and your agent
+activity. Nobody else's entries appear here, and activity in **Other** — which belongs to no
+workspace — is not shown or counted (see it on the **Agent activity** page).
 
-- **Period selector** — switch the range the dashboard summarizes (for example
-  this week or this month).
-- **Stats** — totals for the selected period, and a breakdown by project.
+- **Period** — the range Home covers: the last 30 days by default, this or last week, this or
+  last month, or any range you pick.
+- **Summary** — your work time for the period, with the number of entries and of days you
+  logged, and the tokens of each of your agents (input and output). Tokens are shown per agent and
+  never added up across agents; an agent whose usage was not reported reads **Unknown**, never 0.
+- **Daily** — work time per day, or switch to **Tokens** for one bar per agent (grouped by week
+  over longer periods).
+- **By project** — your work time per project, or pick an agent to see its tokens per project.
+- **Timeline** — your work entries grouped by day, or switch to **Agents** for one column per
+  agent with its sessions. Open an entry or a session to see its details in the side panel.
+- **Filter** — narrow the timeline by project and by agent. Filtering by an agent keeps only the
+  work entries linked to that agent's activity.
+- **Daily report** — the button beside each day in the timeline starts a daily report for that
+  day.
 
-To filter entries by project, member, or tag, open a project page (below).
+A session that runs past midnight counts on the day it started, in your timezone.
 
-![The dashboard stats and period selector above the
+![Home: the summary, the daily and per-project charts, and the
 timeline.](../../../assets/projects-timeline/02-dashboard-stats.png)
 
 ## Project pages

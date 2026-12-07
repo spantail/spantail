@@ -187,6 +187,8 @@ export const listWorkEntriesQuerySchema = z.object({
 	projectId: z.string().optional(),
 	userId: z.string().optional(),
 	tag: tagSchema.optional(),
+	// Only entries linked to a session of this agent (docs/data-model.md).
+	agentId: z.string().min(1).optional(),
 	from: localDateSchema.optional(),
 	to: localDateSchema.optional(),
 	limit: z.coerce.number().int().min(1).max(200).default(50),

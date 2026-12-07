@@ -95,6 +95,8 @@ beforeEach(() => {
 					return json(mePayload);
 				case "/api/v1/work-entries/stats":
 					return json(zeroStats);
+				case "/api/v2/agent-sessions/tokens":
+					return json({ agents: [] });
 				case "/api/v1/workspaces/ws1/projects":
 					return json([{ ...projectPayload, id: "p1", workspaceId: "ws1" }]);
 				default:
@@ -179,7 +181,7 @@ it("redirects the removed entries route to home", async () => {
 	const router = await renderApp("/entries");
 
 	// `/entries` → `/` → the active workspace dashboard.
-	expect(await screen.findByText("Daily focus")).toBeDefined();
+	expect(await screen.findByText("Daily")).toBeDefined();
 	expect(router.state.location.pathname).toBe("/w/acme");
 });
 
@@ -187,7 +189,7 @@ it("redirects the bare home route to the active workspace dashboard", async () =
 	getSession.mockResolvedValue({ data: sessionPayload });
 	const router = await renderApp("/");
 
-	expect(await screen.findByText("Daily focus")).toBeDefined();
+	expect(await screen.findByText("Daily")).toBeDefined();
 	expect(router.state.location.pathname).toBe("/w/acme");
 });
 
@@ -250,7 +252,7 @@ it("redirects an unknown workspace slug to the active workspace", async () => {
 	getSession.mockResolvedValue({ data: sessionPayload });
 	const router = await renderApp("/w/ghost");
 
-	expect(await screen.findByText("Daily focus")).toBeDefined();
+	expect(await screen.findByText("Daily")).toBeDefined();
 	expect(router.state.location.pathname).toBe("/w/acme");
 });
 
@@ -258,7 +260,7 @@ it("renders the home dashboard and the empty timeline call to action", async () 
 	getSession.mockResolvedValue({ data: sessionPayload });
 	await renderApp("/");
 
-	expect(await screen.findByText("Daily focus")).toBeDefined();
+	expect(await screen.findByText("Daily")).toBeDefined();
 	expect(await screen.findByText("By project")).toBeDefined();
 	expect(
 		await screen.findByRole("button", { name: "Log your first entry" }),
@@ -296,6 +298,8 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 					return json(twoWorkspaceMe);
 				case "/api/v1/work-entries/stats":
 					return json(zeroStats);
+				case "/api/v2/agent-sessions/tokens":
+					return json({ agents: [] });
 				default:
 					return json([]);
 			}
@@ -303,7 +307,7 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 	);
 
 	const router = await renderApp("/w/beta");
-	await screen.findByText("Daily focus");
+	await screen.findByText("Daily");
 	expect(router.state.location.pathname).toBe("/w/beta");
 
 	// Going back to the home hub must forward to Beta, not the stale first

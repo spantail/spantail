@@ -28,7 +28,7 @@ export function aiAgentName(t: Translate, agent: AiAgentSummary): string {
  * An agent's color, picked from its id with the hue hash templates use, so it
  * is the same on every screen and for every viewer, and nothing is stored.
  */
-function aiAgentColor(id: string): string {
+export function aiAgentColor(id: string): string {
 	return projectColor(hueFromString(id));
 }
 

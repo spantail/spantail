@@ -64,6 +64,7 @@ first.
 | `projectId` | string, optional | Only this project's sessions. |
 | `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
 | `agentId` | string, optional | Only the sessions of this [agent](/api/agents/). |
+| `userId` | string, optional | Only this user's sessions (for example your own). |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
 | `limit` | integer (1–200), optional | Page size; default 50. |
 | `offset` | integer, optional | Rows to skip; default 0. |
@@ -138,6 +139,42 @@ no session's quantity is known.
   "unknownTokensCount": 1,
   "agentTimeMs": 90000,
   "unknownAgentTimeCount": 2
+}
+```
+</TabItem>
+</Tabs>
+
+## Tokens per agent
+
+`GET /api/v2/agent-sessions/tokens`
+
+Takes the same query as the list, without `limit` and `offset`, and returns the tokens of every
+matching session per agent — never added up across agents, and without session counts. For each
+agent, `tokens` sums the sessions whose usage is known and is `null` when none is;
+`partlyUnknown` is `true` when some sessions were left out because their usage is unknown.
+`byDate` (ascending; a session counts on the day of its `startedAt` in your timezone) and
+`byProject` (`projectId` is `null` for sessions without a project) hold only known usage.
+Agents come most tokens (input + output) first.
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "agents": [
+    {
+      "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
+      "tokens": {
+        "inputTokens": 6,
+        "outputTokens": 52,
+        "cacheReadTokens": 200,
+        "cacheCreationTokens": 20,
+        "totalTokens": 278
+      },
+      "partlyUnknown": false,
+      "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
+      "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
+    }
+  ]
 }
 ```
 </TabItem>

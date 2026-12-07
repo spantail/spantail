@@ -3,6 +3,7 @@ import {
 	agentSessionTokenTotals,
 	formatAgentTime,
 	formatDuration,
+	headlineTokens,
 	type Project,
 	parseGithubRef,
 	repoUrlFromFullName,
@@ -137,7 +138,9 @@ export function AgentSessionDetail({
 						/>
 						<Stat
 							label={t("agentSessions.detail.tokens")}
-							value={totals ? formatCompactNumber(totals.totalTokens) : unknown}
+							value={
+								totals ? formatCompactNumber(headlineTokens(totals)) : unknown
+							}
 						/>
 					</div>
 					{session.usage?.map((u) => (

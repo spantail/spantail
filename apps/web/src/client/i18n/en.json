@@ -55,7 +55,35 @@
 		"googleHint": "Use the Google account for {{email}} to accept without a password."
 	},
 	"home": {
-		"subtitle": "{{date}} · your time at a glance."
+		"summary": {
+			"title": "Summary",
+			"workTime": "Work time",
+			"tokens": "Tokens",
+			"entries_one": "{{count}} entry",
+			"entries_other": "{{count}} entries",
+			"days_one": "{{count}} day",
+			"days_other": "{{count}} days",
+			"partlyUnknown": "Tokens of some activity are unknown and not included."
+		},
+		"noAgentActivity": "No agent activity in this period.",
+		"daily": {
+			"title": "Daily",
+			"weekly": "{{period}} · weekly"
+		},
+		"byProject": {
+			"quantity": "Value shown"
+		},
+		"filter": {
+			"project": "Project",
+			"agent": "Agent",
+			"all": "All"
+		},
+		"timeline": {
+			"entries": "Work entries",
+			"agents": "Agents",
+			"noMatch": "Nothing matches these filters.",
+			"captureGuide": "How to capture agent activity"
+		}
 	},
 	"nav": {
 		"home": "Home",
@@ -179,8 +207,7 @@
 		"avgLabel": "avg {{value}}",
 		"byProject": "By project",
 		"byUser": "By member",
-		"noData": "No activity in this period.",
-		"viewAll": "View all"
+		"noData": "No activity in this period."
 	},
 	"timeline": {
 		"title": "Timeline",
@@ -217,13 +244,6 @@
 		"noNote": "No note for this entry.",
 		"agentSessions": {
 			"title": "Agent activity",
-			"agentFallback": "Agent",
-			"sessions": "Sessions",
-			"active": "Active",
-			"time": "Session time",
-			"tokens": "Tokens",
-			"input": "Input",
-			"output": "Output",
 			"untitled": "Untitled session",
 			"refs": "Pull requests"
 		},

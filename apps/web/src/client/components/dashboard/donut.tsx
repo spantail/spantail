@@ -1,5 +1,5 @@
 import { formatDuration, formatHours, type Project } from "@spantail/core";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProjectIcon } from "@/components/project-icon";
@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 export interface DonutItem {
 	key: string;
 	label: string;
-	minutes: number;
+	/** The item's quantity (minutes by default; see `formatValue`). */
+	value: number;
 	/** Project/member hue; null falls back to a neutral grey slice. */
 	hue: number | null;
 	/** The project, when the slice is one; the legend then shows its icon
@@ -25,6 +26,12 @@ interface DonutProps {
 	/** Descending by minutes; rendered as ring segments + a legend. */
 	items: DonutItem[];
 	total: number;
+	/** Formats a quantity for the ring center; defaults to decimal hours. */
+	formatValue?: (value: number) => string;
+	/** Formats the header total; defaults to a duration. */
+	formatTotal?: (value: number) => string;
+	/** Header control (e.g. a quantity picker); replaces the header total. */
+	action?: ReactNode;
 	className?: string;
 }
 
@@ -46,6 +53,9 @@ export function Donut({
 	periodLabel,
 	items,
 	total,
+	formatValue = formatHours,
+	formatTotal = formatDuration,
+	action,
 	className,
 }: DonutProps) {
 	const { t } = useTranslation();
@@ -54,7 +64,7 @@ export function Donut({
 	const circumference = 2 * Math.PI * radius;
 
 	const hovered = hover != null ? items[hover] : null;
-	const centerMinutes = hovered ? hovered.minutes : total;
+	const centerValue = hovered ? hovered.value : total;
 	const centerLabel = hovered ? hovered.label : periodLabel;
 
 	let offset = 0;
@@ -62,10 +72,17 @@ export function Donut({
 	return (
 		<Card className={cn("[--card-spacing:--spacing(5)]", className)}>
 			<CardHeader className="flex items-center justify-between pb-2">
-				<CardTitle className="text-sm font-semibold">{title}</CardTitle>
-				<span className="text-muted-foreground text-xs tabular-nums">
-					{formatDuration(total)} · {periodLabel}
-				</span>
+				<div className="flex items-baseline gap-2">
+					<CardTitle className="text-sm font-semibold">{title}</CardTitle>
+					{action && (
+						<span className="text-muted-foreground text-xs">{periodLabel}</span>
+					)}
+				</div>
+				{action ?? (
+					<span className="text-muted-foreground text-xs tabular-nums">
+						{formatTotal(total)} · {periodLabel}
+					</span>
+				)}
 			</CardHeader>
 			<CardContent>
 				{items.length === 0 || total === 0 ? (
@@ -100,7 +117,7 @@ export function Donut({
 									strokeWidth={STROKE}
 								/>
 								{items.map((item, i) => {
-									const fraction = item.minutes / total;
+									const fraction = item.value / total;
 									const dash = fraction * circumference;
 									const circle = (
 										// biome-ignore lint/a11y/noStaticElementInteractions: decorative slice highlight; the legend carries the data
@@ -126,7 +143,7 @@ export function Donut({
 							</svg>
 							<div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
 								<span className="font-heading text-2xl font-semibold tabular-nums">
-									{formatHours(centerMinutes)}
+									{formatValue(centerValue)}
 								</span>
 								<span className="text-muted-foreground truncate px-3 text-xs">
 									{centerLabel}
@@ -156,7 +173,7 @@ export function Donut({
 										{item.label}
 									</span>
 									<span className="text-muted-foreground tabular-nums">
-										{Math.round((item.minutes / total) * 100)}%
+										{Math.round((item.value / total) * 100)}%
 									</span>
 								</li>
 							))}

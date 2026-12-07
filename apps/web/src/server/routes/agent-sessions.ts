@@ -1,6 +1,7 @@
 import {
 	type AgentSession,
 	type AiAgentSummary,
+	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
 	type ListAgentSessionsQuery,
 	listAgentSessionsQuerySchema,
@@ -16,6 +17,7 @@ import {
 	getWorkspaceById,
 	isProjectMember,
 	listAgentSessions,
+	listAgentSessionTokenFacts,
 	listAiAgentSummaries,
 	listOwnAgentSessionsForDelete,
 } from "@spantail/db";
@@ -101,7 +103,7 @@ async function resolveFilter(
 ): Promise<AgentSessionFilter> {
 	const { user } = requireScope(c, "read");
 	const timezone = resolveUserTimezone(user.timezone);
-	const { projectId, product, agentId, from, to } = query;
+	const { projectId, product, agentId, userId, from, to } = query;
 	if (query.workspaceId) {
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		return {
@@ -113,6 +115,7 @@ async function resolveFilter(
 			projectId,
 			product,
 			agentId,
+			userId,
 			from,
 			to,
 			timezone,
@@ -129,6 +132,7 @@ async function resolveFilter(
 			projectId,
 			product,
 			agentId,
+			userId,
 			from,
 			to,
 			timezone,
@@ -138,6 +142,7 @@ async function resolveFilter(
 		scope: { kind: "unclassified", userId: user.id },
 		product,
 		agentId,
+		userId,
 		from,
 		to,
 		timezone,
@@ -167,6 +172,18 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		const query = validate(listAgentSessionsQuerySchema, c.req.query());
 		const filter = await resolveFilter(c, query);
 		return c.json(await getAgentSessionSummary(c.var.db, filter));
+	})
+	// Tokens per agent (in total, per day, per project) for the same filters,
+	// never added up across agents.
+	.get("/tokens", async (c) => {
+		const query = validate(listAgentSessionsQuerySchema, c.req.query());
+		const filter = await resolveFilter(c, query);
+		const sessions = await listAgentSessionTokenFacts(c.var.db, filter);
+		const agents = await listAiAgentSummaries(
+			c.var.db,
+			sessions.map((s) => s.agentId),
+		);
+		return c.json(buildAgentTokenStats(sessions, filter.timezone, agents));
 	})
 	// Deletes the caller's own sessions: the listed ids, or everything one of
 	// their connected machines sent (revoked or not). Owner-only — admins never

@@ -46,6 +46,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `projectId` | string | いいえ | 単一プロジェクトに絞り込み。 |
 | `userId` | string | いいえ | 単一の作成者に絞り込み。 |
 | `tag` | string | いいえ | このタグを持つエントリに絞り込み。 |
+| `agentId` | string | いいえ | この[エージェント](/ja/api/agents/)のセッションに紐付いたエントリに絞り込み。 |
 | `from` | string | いいえ | 開始日（含む）`YYYY-MM-DD`。 |
 | `to` | string | いいえ | 終了日（含む）`YYYY-MM-DD`。 |
 | `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。 |
@@ -278,7 +279,7 @@ curl -X PATCH "https://<your-instance>/api/v1/work-entries/we_01J8" \
 
 `GET /api/v1/work-entries/stats` <Badge text="scope: read" variant="note" />
 
-一覧と同じフィルタ集合（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`from`、`to`）で
+一覧と同じフィルタ集合（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`agentId`、`from`、`to`）で
 集計した合計を返します。ページングはありません。
 
 ```json
