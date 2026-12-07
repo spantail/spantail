@@ -53,6 +53,23 @@ never stores a project id.
 
 One repository maps to one project across the whole instance.
 
+### Mappings also place agent activity
+
+A mapping decides where **agent activity** in the repository goes, not only work logged from
+GitHub. It is set once per repository for the whole team: every member's sessions in that
+repository land in the mapped project, in every clone and worktree, with no setup on their side.
+
+- **Bounded by workspace membership.** A mapping places only the activity of the workspace's
+  members. Someone who is not a member keeps their activity in **Other**, which only they can
+  see — a mapping never moves anyone's activity into a workspace they do not belong to.
+- **A link file wins.** A destination named in the repository's link file, or at launch, takes
+  precedence over the mapping.
+- **Changes apply going forward.** Adding, changing, or removing a mapping applies to sessions
+  that start afterwards; earlier sessions stay where they are.
+
+Instance admins and workspace admins edit mappings; members can read them. See
+[Where sessions go](/guides/capturing-agents/#where-sessions-go) for the full rules.
+
 ## 4. Connect your GitHub account (every member)
 
 **Settings → Account → Authentication → GitHub for work logging.** Commenting

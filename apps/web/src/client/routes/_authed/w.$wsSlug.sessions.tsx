@@ -24,7 +24,7 @@ import {
 } from "@/components/dashboard/period-selector";
 import { DockedPanel } from "@/components/docked-panel";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import {
 	Select,
 	SelectContent,
@@ -176,7 +176,12 @@ function AgentSessionsPage() {
 							{t("agentSessions.filter.allProjects")}
 						</SelectItem>
 						{(projects.data ?? []).map((project) => (
-							<SelectItem key={project.id} value={project.id}>
+							<SelectItem
+								key={project.id}
+								value={project.id}
+								textValue={project.name}
+							>
+								<ProjectIcon project={project} />
 								{project.name}
 							</SelectItem>
 						))}
@@ -299,13 +304,7 @@ function AgentSessionsPage() {
 										</TableCell>
 										<TableCell className="whitespace-nowrap">
 											<span className="flex items-center gap-1.5">
-												{project && (
-													<ProjectMarker
-														hue={project.hue}
-														symbol={project.symbol}
-														size={12}
-													/>
-												)}
+												{project && <ProjectIcon project={project} />}
 												{project?.name ?? t("agentSessions.detail.noProject")}
 											</span>
 										</TableCell>

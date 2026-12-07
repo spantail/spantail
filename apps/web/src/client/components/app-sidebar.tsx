@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import {
 	Collapsible,
 	CollapsibleContent,
@@ -198,11 +198,7 @@ function ProjectsGroup() {
 														projectSlug: project.slug,
 													}}
 												>
-													<ProjectMarker
-														hue={project.hue}
-														symbol={project.symbol}
-														size={12}
-													/>
+													<ProjectIcon project={project} />
 													<span>{project.name}</span>
 												</Link>
 											</SidebarMenuButton>

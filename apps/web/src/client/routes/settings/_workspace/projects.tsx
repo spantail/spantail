@@ -1,10 +1,9 @@
 import {
-	DEFAULT_PROJECT_SYMBOL,
-	PROJECT_SYMBOLS,
+	ICON_IMAGE_MAX_BYTES,
+	ICON_IMAGE_MIME_TYPES,
+	isIconImageMimeType,
 	type Project,
 	type ProjectMemberAvatar,
-	type ProjectSymbol,
-	pickNextSymbol,
 	type WorkspaceMember,
 } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { PersonAvatar } from "@/components/person-avatar";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -72,6 +71,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
+import { projectColor } from "@/lib/hue";
 import { invalidateWorkEntryData } from "@/lib/query";
 import { useSettingsWorkspace } from "@/lib/settings-workspace";
 import { cn } from "@/lib/utils";
@@ -109,44 +109,9 @@ function ColorPicker({
 							selected &&
 								"ring-foreground ring-offset-background ring-2 ring-offset-2",
 						)}
-						style={{ background: `oklch(0.62 0.17 ${option})` }}
+						style={{ background: projectColor(option) }}
 					>
 						{selected && <CheckIcon className="size-3.5 text-white" />}
-					</button>
-				);
-			})}
-		</div>
-	);
-}
-
-function SymbolPicker({
-	hue,
-	value,
-	onChange,
-}: {
-	hue: number;
-	value: ProjectSymbol;
-	onChange: (symbol: ProjectSymbol) => void;
-}) {
-	const { t } = useTranslation();
-	return (
-		<div className="flex flex-wrap gap-2">
-			{PROJECT_SYMBOLS.map((option) => {
-				const selected = value === option;
-				return (
-					<button
-						key={option}
-						type="button"
-						aria-label={`${t("settings.projects.symbol")} ${option}`}
-						aria-pressed={selected}
-						onClick={() => onChange(option)}
-						className={cn(
-							"border-border flex size-7 items-center justify-center rounded-full border transition-transform hover:scale-110",
-							selected &&
-								"ring-foreground ring-offset-background border-transparent ring-2 ring-offset-2",
-						)}
-					>
-						<ProjectMarker hue={hue} symbol={option} size={16} />
 					</button>
 				);
 			})}
@@ -267,13 +232,6 @@ function ProjectsCard({ canManage }: { canManage: boolean }) {
 		enabled: Boolean(workspaceId),
 	});
 
-	// The least-used symbol among existing projects, so a new project defaults to
-	// a shape that isn't already crowded.
-	const suggestedSymbol = useMemo(
-		() => pickNextSymbol((projects.data ?? []).map((p) => p.symbol)),
-		[projects.data],
-	);
-
 	// Workspace members feed the form dialog's member chips.
 	const workspaceMembers = useQuery({
 		queryKey: ["members", workspaceId],
@@ -369,7 +327,7 @@ function ProjectsCard({ canManage }: { canManage: boolean }) {
 							>
 								<TableCell>
 									<span className="flex items-center gap-2">
-										<ProjectMarker hue={project.hue} symbol={project.symbol} />
+										<ProjectIcon project={project} />
 										{project.name}
 									</span>
 								</TableCell>
@@ -456,7 +414,6 @@ function ProjectsCard({ canManage }: { canManage: boolean }) {
 					project={editing}
 					workspaceId={workspaceId}
 					workspaceMembers={workspaceMembers.data ?? []}
-					suggestedSymbol={suggestedSymbol}
 					onOpenChange={(open) => {
 						if (!open) closeForm();
 					}}
@@ -490,23 +447,37 @@ function ProjectsCard({ canManage }: { canManage: boolean }) {
 	);
 }
 
+/** A blob URL previewing a picked file, revoked when the file changes. */
+function useObjectUrl(file: File | null): string | null {
+	const [url, setUrl] = useState<string | null>(null);
+	useEffect(() => {
+		if (!file) {
+			setUrl(null);
+			return;
+		}
+		const next = URL.createObjectURL(file);
+		setUrl(next);
+		return () => URL.revokeObjectURL(next);
+	}, [file]);
+	return url;
+}
+
 /**
- * One dialog for create and edit — name/slug, color, symbol, members and
+ * One dialog for create and edit — name/slug, color, icon, members and
  * description, per the design mockup. On edit, the member chips are seeded
- * from the project's current members and diffed on save.
+ * from the project's current members and diffed on save. A picked icon image
+ * is held until save, then uploaded once the project exists.
  */
 function ProjectFormDialog({
 	project,
 	workspaceId,
 	workspaceMembers,
-	suggestedSymbol,
 	onOpenChange,
 	onSaved,
 }: {
 	project: Project | null;
 	workspaceId: string;
 	workspaceMembers: WorkspaceMember[];
-	suggestedSymbol: ProjectSymbol;
 	onOpenChange: (open: boolean) => void;
 	onSaved: (mode: "create" | "edit") => void;
 }) {
@@ -516,9 +487,14 @@ function ProjectFormDialog({
 	const [slug, setSlug] = useState(project?.slug ?? "");
 	const [description, setDescription] = useState(project?.description ?? "");
 	const [hue, setHue] = useState<number>(project?.hue ?? DEFAULT_PROJECT_HUE);
-	const [symbol, setSymbol] = useState<ProjectSymbol>(
-		project?.symbol ?? (isEdit ? DEFAULT_PROJECT_SYMBOL : suggestedSymbol),
-	);
+	// Icon edits are staged: a picked file to upload, or the current image to
+	// remove. Neither touches the server before save.
+	const [iconFile, setIconFile] = useState<File | null>(null);
+	const [removeIcon, setRemoveIcon] = useState(false);
+	const iconInputRef = useRef<HTMLInputElement>(null);
+	const iconPreviewUrl = useObjectUrl(iconFile);
+	const shownIconUrl =
+		iconPreviewUrl ?? (removeIcon ? null : (project?.iconUrl ?? null));
 	const [memberIds, setMemberIds] = useState<string[]>([]);
 	const [error, setError] = useState<string | null>(null);
 
@@ -548,13 +524,21 @@ function ProjectFormDialog({
 	const mutation = useMutation({
 		mutationFn: async () => {
 			if (!project) {
-				await api.createProject(workspaceId, {
+				const created = await api.createProject(workspaceId, {
 					slug: slug.trim(),
 					name: name.trim(),
 					hue,
-					symbol,
 					memberUserIds: memberIds,
 				});
+				// The project exists now: an icon upload failure must not turn the
+				// save into a failure, or a retry would hit a slug conflict.
+				if (iconFile) {
+					try {
+						await api.uploadProjectIcon(created.id, iconFile);
+					} catch {
+						toast.error(t("settings.projects.toast.iconFailed"));
+					}
+				}
 				return;
 			}
 			await api.updateProject(project.id, {
@@ -562,8 +546,11 @@ function ProjectFormDialog({
 				slug: slug.trim(),
 				description: description.trim() || null,
 				hue,
-				symbol,
 			});
+			if (iconFile) await api.uploadProjectIcon(project.id, iconFile);
+			else if (removeIcon && project.iconUrl) {
+				await api.removeProjectIcon(project.id);
+			}
 			const original = new Set(
 				(currentMembers.data ?? []).map((m) => m.userId),
 			);
@@ -580,6 +567,23 @@ function ProjectFormDialog({
 		onSuccess: () => onSaved(isEdit ? "edit" : "create"),
 		onError: (err: Error) => setError(err.message),
 	});
+
+	function onIconFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+		const file = event.target.files?.[0];
+		event.target.value = "";
+		if (!file) return;
+		if (!isIconImageMimeType(file.type)) {
+			setError(t("settings.projects.iconErrorType"));
+			return;
+		}
+		if (file.size > ICON_IMAGE_MAX_BYTES) {
+			setError(t("settings.projects.iconErrorSize"));
+			return;
+		}
+		setError(null);
+		setIconFile(file);
+		setRemoveIcon(false);
+	}
 
 	const valid = name.trim().length > 0 && slug.trim().length > 0;
 	// Block saving an edit until the current members are known — otherwise the
@@ -631,13 +635,57 @@ function ProjectFormDialog({
 					<div className="flex flex-col gap-2 sm:col-span-2">
 						<Label>{t("settings.projects.color")}</Label>
 						<ColorPicker value={hue} onChange={setHue} />
+						<p className="text-muted-foreground text-xs">
+							{t("settings.projects.colorHint")}
+						</p>
 					</div>
 					<div className="flex flex-col gap-2 sm:col-span-2">
-						<Label>{t("settings.projects.symbol")}</Label>
-						<SymbolPicker hue={hue} value={symbol} onChange={setSymbol} />
-						<p className="text-muted-foreground text-xs">
-							{t("settings.projects.symbolHint")}
-						</p>
+						<Label>{t("settings.projects.icon")}</Label>
+						<div className="flex items-center gap-3">
+							<ProjectIcon
+								project={{
+									name: name.trim() || "?",
+									hue,
+									iconUrl: shownIconUrl,
+								}}
+								size={40}
+							/>
+							<div className="flex flex-col items-start gap-1.5">
+								<input
+									ref={iconInputRef}
+									type="file"
+									accept={ICON_IMAGE_MIME_TYPES.join(",")}
+									className="hidden"
+									onChange={onIconFileChange}
+								/>
+								<div className="flex gap-2">
+									<Button
+										type="button"
+										variant="outline"
+										className="px-3 text-xs"
+										onClick={() => iconInputRef.current?.click()}
+									>
+										{t("settings.projects.iconUpload")}
+									</Button>
+									{shownIconUrl && (
+										<Button
+											type="button"
+											variant="ghost"
+											className="px-3 text-xs"
+											onClick={() => {
+												setIconFile(null);
+												setRemoveIcon(true);
+											}}
+										>
+											{t("settings.projects.iconRemove")}
+										</Button>
+									)}
+								</div>
+								<p className="text-muted-foreground text-xs">
+									{t("settings.projects.iconHint")}
+								</p>
+							</div>
+						</div>
 					</div>
 					<div className="flex flex-col gap-2 sm:col-span-2">
 						<Label>{t("settings.projects.members.label")}</Label>

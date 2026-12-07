@@ -1,7 +1,7 @@
 import {
 	formatDuration,
 	formatPeriodLabel,
-	type ProjectSymbol,
+	type Project,
 	type ReportMeta,
 	type ReportTemplate,
 	todayInTimezone,
@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { Dot } from "@/components/dot";
 import { FilterChip } from "@/components/filter-chip";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { useReportDialogs } from "@/components/report-dialogs";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,6 +55,9 @@ import { useReportTemplates } from "@/lib/use-report-templates";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 
+/** What a row needs to label its single project. */
+type ProjectChip = Pick<Project, "name" | "hue" | "iconUrl">;
+
 const PAGE_SIZE = 50;
 
 /** One report row: navigation only — actions live in the detail toolbar.
@@ -73,7 +76,7 @@ function ReportListItem({
 	report: ReportMeta;
 	tab: string;
 	templateName: string;
-	projectChip: { name: string; hue: number; symbol: ProjectSymbol } | null;
+	projectChip: ProjectChip | null;
 	selected: boolean;
 	index: number;
 	// Hoisted to the parent so a long list doesn't spawn a `me`-query observer
@@ -110,11 +113,7 @@ function ReportListItem({
 					{projectChip && <span className="shrink-0 opacity-40">·</span>}
 					{projectChip && (
 						<span className="inline-flex min-w-0 items-center gap-1">
-							<ProjectMarker
-								hue={projectChip.hue}
-								symbol={projectChip.symbol}
-								size={12}
-							/>
+							<ProjectIcon project={projectChip} />
 							<span className="truncate">{projectChip.name}</span>
 						</span>
 					)}
@@ -302,35 +301,23 @@ export function ReportList({
 			queryFn: () => api.listProjects(workspace.id),
 		})),
 	});
-	const projectById = new Map<
-		string,
-		{ name: string; hue: number; symbol: ProjectSymbol }
-	>();
+	const projectById = new Map<string, ProjectChip>();
 	for (const query of projectQueries) {
 		for (const project of query.data ?? []) {
-			projectById.set(project.id, {
-				name: project.name,
-				hue: project.hue,
-				symbol: project.symbol,
-			});
+			projectById.set(project.id, project);
 		}
 	}
 	const projectOptions = [...projectById.entries()]
-		.map(([id, { name }]) => ({ id, name }))
+		.map(([id, project]) => ({ id, ...project }))
 		.sort((a, b) => a.name.localeCompare(b.name));
 
 	// A row shows a project chip only when the report is scoped to a single,
 	// resolvable project — multi-project / all-project reports stay unlabelled.
-	const projectChipFor = (
-		report: ReportMeta,
-	): { name: string; hue: number; symbol: ProjectSymbol } | null => {
+	const projectChipFor = (report: ReportMeta): ProjectChip | null => {
 		const ids = report.filters.projectIds;
 		const id = ids?.length === 1 ? ids[0] : undefined;
 		if (!id) return null;
-		const project = projectById.get(id);
-		return project
-			? { name: project.name, hue: project.hue, symbol: project.symbol }
-			: null;
+		return projectById.get(id) ?? null;
 	};
 
 	const periodActive = from !== "" || to !== "";
@@ -478,7 +465,12 @@ export function ReportList({
 													{t("reports.filter.allProjects")}
 												</SelectItem>
 												{projectOptions.map((project) => (
-													<SelectItem key={project.id} value={project.id}>
+													<SelectItem
+														key={project.id}
+														value={project.id}
+														textValue={project.name}
+													>
+														<ProjectIcon project={project} />
 														{project.name}
 													</SelectItem>
 												))}

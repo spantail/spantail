@@ -146,8 +146,7 @@ export function EntryDetailPanel({
 			<EntryDetail
 				entry={entry}
 				projectName={projectName}
-				projectHue={project?.hue ?? null}
-				projectSymbol={project?.symbol ?? null}
+				project={project ?? null}
 				dateLabel={dateLabel}
 				timeRange={timeRange}
 				authorName={authorName}

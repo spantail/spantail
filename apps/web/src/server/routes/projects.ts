@@ -22,6 +22,12 @@ import { Hono } from "hono";
 
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";
+import {
+	deleteIconImagesQuietly,
+	projectIconKey,
+	putIconImage,
+	serveIconImage,
+} from "../lib/icon-image";
 import { requireWorkspaceAccess } from "../lib/permissions";
 import { validate } from "../lib/validate";
 import { requireScope } from "../middleware/auth";
@@ -42,6 +48,16 @@ async function requireProjectByWorkspace(c: Context<AppEnv>, id: string) {
 	if (!project) throw new AppError("not_found", "Project not found");
 	const access = await requireWorkspaceAccess(c, project.workspaceId);
 	return { project, ...access };
+}
+
+/** Loads a project and asserts the caller may manage it (workspace admin). */
+async function requireProjectForAdmin(c: Context<AppEnv>, id: string) {
+	const project = await getProjectById(c.var.db, id);
+	if (!project) throw new AppError("not_found", "Project not found");
+	await requireWorkspaceAccess(c, project.workspaceId, "admin", {
+		write: true,
+	});
+	return project;
 }
 
 /** Nested under /workspaces/:id/projects — list and create. */
@@ -160,11 +176,47 @@ export const projectRoutes = new Hono<AppEnv>()
 			throw new AppError("conflict", "Archive the project before deleting it");
 		}
 		await deleteProject(c.var.db, project.id);
+		if (project.iconUrl) {
+			await deleteIconImagesQuietly(c, [projectIconKey(project.id)]);
+		}
 		publishToWorkspace(c, {
 			type: "project",
 			workspaceId: project.workspaceId,
 		});
 		return c.body(null, 204);
+	})
+	// --- project icon (workspace admins manage; workspace members can view,
+	// like the project itself) ---
+	.get("/:id/icon", async (c) => {
+		requireScope(c, "read");
+		const { project } = await requireProjectByWorkspace(c, c.req.param("id"));
+		return serveIconImage(c, projectIconKey(project.id));
+	})
+	.put("/:id/icon", async (c) => {
+		requireScope(c, "write");
+		const project = await requireProjectForAdmin(c, c.req.param("id"));
+		const version = await putIconImage(c, projectIconKey(project.id));
+		const updated = await updateProject(c.var.db, project.id, {
+			iconUrl: `/api/v1/projects/${project.id}/icon?v=${version}`,
+		});
+		publishToWorkspace(c, {
+			type: "project",
+			workspaceId: project.workspaceId,
+		});
+		return c.json(updated);
+	})
+	.delete("/:id/icon", async (c) => {
+		requireScope(c, "write");
+		const project = await requireProjectForAdmin(c, c.req.param("id"));
+		await c.env.UPLOADS.delete(projectIconKey(project.id));
+		const updated = await updateProject(c.var.db, project.id, {
+			iconUrl: null,
+		});
+		publishToWorkspace(c, {
+			type: "project",
+			workspaceId: project.workspaceId,
+		});
+		return c.json(updated);
 	})
 	// --- project members (workspace admins manage; members can view) ---
 	.get("/:id/members", async (c) => {

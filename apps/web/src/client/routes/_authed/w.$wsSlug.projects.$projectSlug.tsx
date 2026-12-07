@@ -13,7 +13,7 @@ import {
 import { EntryList } from "@/components/entry-list";
 import { FilterChip } from "@/components/filter-chip";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -174,19 +174,17 @@ function ProjectPage() {
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="flex flex-col gap-1.5">
 						<div className="flex items-center gap-2">
-							<ProjectMarker
-								hue={project.hue}
-								symbol={project.symbol}
-								size={14}
-							/>
+							<ProjectIcon project={project} size={24} />
 							<h1 className="font-heading text-xl font-semibold tracking-tight">
 								{project.name}
 							</h1>
-							<Badge
-								variant={project.status === "active" ? "outline" : "secondary"}
-							>
-								{t(`settings.projects.status.${project.status}`)}
-							</Badge>
+							{/* Per the design only the archived state is flagged; an active
+							    project needs no badge. */}
+							{project.status === "archived" && (
+								<Badge variant="secondary">
+									{t("settings.projects.status.archived")}
+								</Badge>
+							)}
 						</div>
 						{project.description && (
 							<p className="text-muted-foreground text-sm">

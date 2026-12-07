@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { EntryActions } from "@/components/entry-actions";
 import { useEntryDialog } from "@/components/entry-dialog";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
 import { useToday } from "@/hooks/use-today";
@@ -130,11 +130,7 @@ export function EntryTimeline({
 											<span className="relative z-10 mt-[3px] flex w-3 shrink-0 justify-center">
 												{project ? (
 													<span className="bg-background ring-background flex size-4 items-center justify-center rounded-full ring-4 transition-transform group-hover:scale-110">
-														<ProjectMarker
-															hue={project.hue}
-															symbol={project.symbol}
-															size={16}
-														/>
+														<ProjectIcon project={project} size={20} />
 													</span>
 												) : (
 													<span className="bg-muted-foreground/40 ring-background size-4 rounded-full ring-4 transition-transform group-hover:scale-110" />
@@ -156,11 +152,7 @@ export function EntryTimeline({
 												<span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
 													<span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
 														{project ? (
-															<ProjectMarker
-																hue={project.hue}
-																symbol={project.symbol}
-																size={12}
-															/>
+															<ProjectIcon project={project} />
 														) : (
 															<span className="bg-muted-foreground/40 size-1.5 rounded-full" />
 														)}

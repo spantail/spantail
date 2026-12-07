@@ -1,7 +1,7 @@
 import {
-	isWorkspaceLogoMimeType,
-	WORKSPACE_LOGO_MAX_BYTES,
-	WORKSPACE_LOGO_MIME_TYPES,
+	ICON_IMAGE_MAX_BYTES,
+	ICON_IMAGE_MIME_TYPES,
+	isIconImageMimeType,
 	type WorkspaceWithRole,
 } from "@spantail/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -113,11 +113,11 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceWithRole }) {
 		const file = event.target.files?.[0];
 		event.target.value = "";
 		if (!file) return;
-		if (!isWorkspaceLogoMimeType(file.type)) {
+		if (!isIconImageMimeType(file.type)) {
 			setError(t("settings.general.logoErrorType"));
 			return;
 		}
-		if (file.size > WORKSPACE_LOGO_MAX_BYTES) {
+		if (file.size > ICON_IMAGE_MAX_BYTES) {
 			setError(t("settings.general.logoErrorSize"));
 			return;
 		}
@@ -172,7 +172,7 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceWithRole }) {
 									<input
 										ref={inputRef}
 										type="file"
-										accept={WORKSPACE_LOGO_MIME_TYPES.join(",")}
+										accept={ICON_IMAGE_MIME_TYPES.join(",")}
 										className="hidden"
 										onChange={onFileChange}
 									/>

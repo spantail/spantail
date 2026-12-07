@@ -16,6 +16,7 @@ export * from "./github/command";
 export * from "./github/issue-link";
 export * from "./github/replies";
 export * from "./github/repo";
+export * from "./icon-image";
 export * from "./instance";
 export * from "./invitation";
 export * from "./otlp";

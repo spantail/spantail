@@ -220,6 +220,10 @@ Notes:
   The check is workspace membership only: a session may land in a project its user is not a
   member of, where it follows that project's permissions — its user still reads it as their own.
   A mapping change never moves another user's activity out of Other into a workspace.
+- **The repository mapping stays admin-managed** although it also places AI agent sessions
+  (#315): instance admins and workspace admins edit it and members read it (the matrix above).
+  Membership bounds its reach — it places only the activity of the workspace's members — so it
+  needs no per-user consent, and the mapping screen says so.
   Activity that arrives for a session already in a workspace that has since been archived is
   dropped, not stored: the session stays as it was.
 - **Share links are creator-owned.** A share references an immutable content version and is
@@ -270,9 +274,6 @@ Notes:
 
 Decided as each feature is developed, by the issue named:
 
-- **Who may edit the repository mapping** now that it also resolves AI agent sessions, and who
-  owns a rule set from Other (the Agent activity page). Today instance admins and workspace
-  admins edit it and members read it (the matrix above).
 - **What an issue's or pull request's totals include** when the viewer cannot read some of the
   activity behind them (#316).
 

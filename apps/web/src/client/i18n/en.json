@@ -629,8 +629,13 @@
 			"delete": "Delete",
 			"actions": "Project actions",
 			"color": "Color",
-			"symbol": "Symbol",
-			"symbolHint": "A shape shown with the color, so projects can be told apart without relying on color alone.",
+			"colorHint": "Fills the project icon and marks the project in charts.",
+			"icon": "Icon",
+			"iconUpload": "Upload image",
+			"iconRemove": "Remove",
+			"iconHint": "PNG, JPEG or WebP, up to 1 MB. Without an image, the icon is the project’s initial on its color.",
+			"iconErrorType": "The icon must be a PNG, JPEG or WebP image.",
+			"iconErrorSize": "The icon exceeds the maximum size of 1 MB.",
 			"status": {
 				"active": "Active",
 				"archived": "Archived"
@@ -651,7 +656,8 @@
 				"updated": "Project updated.",
 				"deleted": "Project deleted.",
 				"archived": "Project archived.",
-				"unarchived": "Project unarchived."
+				"unarchived": "Project unarchived.",
+				"iconFailed": "The project was created, but its icon could not be uploaded. Try again from Edit."
 			},
 			"members": {
 				"title": "Members",
@@ -973,7 +979,8 @@
 		"integrations": {
 			"mappings": {
 				"title": "GitHub repositories",
-				"description": "Map repositories to projects so @spantail comments and #N log-work commands land in the right project. One repository maps to one project across the whole instance.",
+				"description": "Map repositories to projects. A mapping places work logged from the repository — @spantail comments and #N log-work commands — in its project. One repository maps to one project across the whole instance.",
+				"agentActivityNote": "A mapping also places agent activity in the repository in its project, for every member and in every clone, unless a link file in the repository names another destination. It is bounded by workspace membership: activity of someone who is not a member of this workspace goes to their Other instead. A change applies to sessions that start afterwards.",
 				"repo": "Repository",
 				"project": "Project",
 				"projectPlaceholder": "Select a project",

@@ -1,20 +1,24 @@
 import {
 	createWorkspaceInputSchema,
-	isWorkspaceLogoMimeType,
 	updateWorkspaceInputSchema,
-	WORKSPACE_LOGO_MAX_BYTES,
-	WORKSPACE_LOGO_MIME_TYPES,
 } from "@spantail/core";
 import {
 	createWorkspace,
 	deleteWorkspace,
 	getWorkspaceBySlug,
+	listProjects,
 	updateWorkspace,
 } from "@spantail/db";
 import { Hono } from "hono";
 
-import { readBodyWithLimit } from "../lib/avatar";
 import { AppError } from "../lib/errors";
+import {
+	deleteIconImagesQuietly,
+	projectIconKey,
+	putIconImage,
+	serveIconImage,
+	workspaceLogoKey,
+} from "../lib/icon-image";
 import {
 	listVisibleWorkspaces,
 	requireWorkspaceAccess,
@@ -25,10 +29,6 @@ import type { AppEnv } from "../types";
 import { githubMappingRoutes } from "./github-mappings";
 import { memberRoutes } from "./members";
 import { workspaceProjectRoutes } from "./projects";
-
-// Logos live in the shared uploads bucket under a per-workspace prefix.
-const workspaceLogoKey = (workspaceId: string) =>
-	`workspaces/${workspaceId}/logo`;
 
 export const workspaceRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
@@ -99,70 +99,29 @@ export const workspaceRoutes = new Hono<AppEnv>()
 		requireScope(c, "admin");
 		const workspaceId = c.req.param("id");
 		await requireWorkspaceAccess(c, workspaceId, "owner");
+		// Project ids are read first: the cascade removes the rows that name
+		// their icons.
+		const projects = await listProjects(c.var.db, workspaceId);
 		await deleteWorkspace(c.var.db, workspaceId);
-		// Logo cleanup after the row is gone: a failed R2 delete merely orphans an
-		// unreachable object, while the reverse order could strip the logo from a
-		// workspace that then failed to delete. The delete has already succeeded
-		// at this point, so a cleanup failure must not turn the response into an
-		// error — a retry would only see 404.
-		try {
-			await c.env.UPLOADS.delete(workspaceLogoKey(workspaceId));
-		} catch (error) {
-			console.error("workspace logo cleanup failed", workspaceId, error);
-		}
+		// Image cleanup after the rows are gone, so a failed delete never strips
+		// the logo from a workspace that then failed to delete.
+		await deleteIconImagesQuietly(c, [
+			workspaceLogoKey(workspaceId),
+			...projects.filter((p) => p.iconUrl).map((p) => projectIconKey(p.id)),
+		]);
 		return c.body(null, 204);
 	})
-	// Serves the logo through the Worker so the session cookie authorizes it
-	// (the SPA loads it via <img>). "no-cache" forces the browser to revalidate
-	// on every use, which re-runs requireWorkspaceAccess — so a revoked member's
-	// cached copy stops being served. The ETag makes that revalidation a cheap
-	// 304 when the bytes are unchanged.
 	.get("/:id/logo", async (c) => {
 		requireScope(c, "read");
 		const workspaceId = c.req.param("id");
 		await requireWorkspaceAccess(c, workspaceId);
-		const object = await c.env.UPLOADS.get(workspaceLogoKey(workspaceId));
-		if (!object) throw new AppError("not_found", "Workspace has no logo");
-		const headers = new Headers();
-		object.writeHttpMetadata(headers);
-		headers.set("etag", object.httpEtag);
-		headers.set("cache-control", "private, no-cache");
-		headers.set("x-content-type-options", "nosniff");
-		if (c.req.header("if-none-match") === object.httpEtag) {
-			return new Response(null, { status: 304, headers });
-		}
-		return new Response(object.body, { headers });
+		return serveIconImage(c, workspaceLogoKey(workspaceId));
 	})
 	.put("/:id/logo", async (c) => {
 		requireScope(c, "admin");
 		const workspaceId = c.req.param("id");
 		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
-		const contentType = c.req.header("content-type")?.split(";")[0]?.trim();
-		if (!contentType || !isWorkspaceLogoMimeType(contentType)) {
-			throw new AppError(
-				"bad_request",
-				`Logo must be one of: ${WORKSPACE_LOGO_MIME_TYPES.join(", ")}`,
-			);
-		}
-		// Stream the body with a hard cap so an oversized upload — even a chunked
-		// one with no Content-Length — never fully buffers into Worker memory.
-		const body = await readBodyWithLimit(
-			c.req.raw.body,
-			WORKSPACE_LOGO_MAX_BYTES,
-		);
-		if (body === null) {
-			throw new AppError(
-				"bad_request",
-				"Logo exceeds the maximum size of 1 MB",
-			);
-		}
-		if (body.byteLength === 0) {
-			throw new AppError("bad_request", "Logo file is empty");
-		}
-		await c.env.UPLOADS.put(workspaceLogoKey(workspaceId), body, {
-			httpMetadata: { contentType },
-		});
-		const version = crypto.randomUUID().slice(0, 8);
+		const version = await putIconImage(c, workspaceLogoKey(workspaceId));
 		const updated = await updateWorkspace(c.var.db, workspaceId, {
 			logoUrl: `/api/v1/workspaces/${workspaceId}/logo?v=${version}`,
 		});

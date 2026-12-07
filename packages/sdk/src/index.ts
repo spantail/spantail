@@ -456,6 +456,16 @@ export class SpantailClient {
 		return this.request("DELETE", `/projects/${id}`);
 	}
 
+	uploadProjectIcon(id: string, file: Blob): Promise<Project> {
+		return this.request("PUT", `/projects/${id}/icon`, {
+			rawBody: { data: file, contentType: file.type },
+		});
+	}
+
+	removeProjectIcon(id: string): Promise<Project> {
+		return this.request("DELETE", `/projects/${id}/icon`);
+	}
+
 	/** Members of a single project. */
 	listProjectMembers(projectId: string): Promise<ProjectMember[]> {
 		return this.request("GET", `/projects/${projectId}/members`);

@@ -9,7 +9,7 @@ Projects organize the work inside a workspace. Members assign work entries and a
 a project, and reports can be scoped to one. Project membership also controls who can read a
 project's entries.
 
-![The Projects list with each project's color, member avatars, and
+![The Projects list with each project's icon, member avatars, and
 status.](../../../assets/admin/projects-list.png)
 
 ## Create a project
@@ -18,23 +18,25 @@ Choose **New project** and set:
 
 - **Name** — the project's display name.
 - **URL** — a slug, used in project links. Lowercase letters, digits, and hyphens.
-- **Color** — an accent hue that marks the project across timelines and reports.
-- **Symbol** — a shape shown with the color, so projects can be told apart without relying on
-  color alone.
+- **Color** — the project's color. It fills the project icon and marks the project in charts.
+- **Icon** — optionally upload an image (PNG, JPEG, or WebP, up to 1 MB). Without one, the icon
+  is the project's initial on its color, the same way a workspace without a logo shows its
+  initials. The icon tells projects apart across the app.
 - **Members** — optionally pick the initial members from the workspace's members.
 - **Description** — optional, shown alongside the project.
 
-![The New project dialog with the name, slug, color, symbol, members, and
+![The New project dialog with the name, slug, color, icon, members, and
 description fields.](../../../assets/admin/project-new.png)
 
 ## Edit a project
 
-Use a project's row actions to change its name, URL, description, or color at any time.
+Use a project's row actions to change its name, URL, description, color, or icon at any time.
+**Remove** an uploaded image to go back to the initial on the project color.
 
 ## Members
 
 Project membership is binary — a user is either a member of a project or not; there is no
-per-project role. Only project members (and workspace admins) can read that project's entries.
+per-project role, and workspace admins manage it. Only project members (and workspace admins) can read that project's entries.
 Manage a project's members from its row; the picker lists the workspace's members.
 
 To add someone to a project, they must already be a member of the workspace — see

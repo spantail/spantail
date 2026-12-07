@@ -75,6 +75,7 @@ export async function updateProject(
 			| "description"
 			| "hue"
 			| "symbol"
+			| "iconUrl"
 			| "status"
 			| "archivedAt"
 		>
