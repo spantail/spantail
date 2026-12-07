@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-
+import { MAX_RECORDS_PER_EXPORT } from "@spantail/core";
 import { expect, it } from "vitest";
 
 import { runCli } from "../cli";
@@ -158,6 +158,59 @@ it("sends a Codex session's account, plan, turns, and title", async () => {
 	// Codex's current branch comes from git; the repository has no commit, so
 	// the branch recorded at the session's start is used.
 	expect(body.branch).toBe("feature/codex");
+});
+
+it("claims the bot named by SPANTAIL_BOT_NAME on every request of the session", async () => {
+	// One call more than a request carries, so the session takes two requests.
+	const lines = Array.from({ length: MAX_RECORDS_PER_EXPORT + 1 }, (_, i) =>
+		JSON.stringify({
+			type: "assistant",
+			timestamp: new Date(Date.UTC(2026, 5, 21, 10, 0, i)).toISOString(),
+			requestId: `req_${i}`,
+			message: { model: "claude-opus-4-8", usage: { input_tokens: 1 } },
+		}),
+	);
+	const transcript = path.join(
+		mkdtempSync(path.join(os.tmpdir(), "spantail-transcript-")),
+		"t.jsonl",
+	);
+	writeFileSync(transcript, `${lines.join("\n")}\n`);
+	const { ctx, calls } = hookContext({
+		session_id: "sess-bot",
+		transcript_path: transcript,
+		cwd: repo(),
+	});
+	ctx.env.SPANTAIL_BOT_NAME = " release-bot ";
+	expect(await runCli(["hook", "claude-code", "--sync"], ctx)).toBe(0);
+	expect(calls).toHaveLength(2);
+	for (const call of calls) {
+		expect(call.body).toMatchObject({
+			sessionId: "sess-bot",
+			botName: "release-bot",
+		});
+	}
+});
+
+it("claims no bot when SPANTAIL_BOT_NAME is empty, and drops labels the server would refuse", async () => {
+	const codex = hookContext({ session_id: "cx-2", cwd: repo() });
+	codex.ctx.env.CODEX_HOME = codex.ctx.homeDir;
+	codex.ctx.env.SPANTAIL_BOT_NAME = "  ";
+	writeFileSync(
+		path.join(codex.ctx.homeDir ?? "", "session_index.jsonl"),
+		`${JSON.stringify({ id: "cx-2", thread_name: "x".repeat(2001) })}\n`,
+	);
+	expect(await runCli(["hook", "codex", "--sync"], codex.ctx)).toBe(0);
+	const body = codex.calls[0]?.body as Record<string, unknown>;
+	expect(body).not.toHaveProperty("botName");
+	expect(body).not.toHaveProperty("title");
+
+	const named = hookContext({ session_id: "cx-3", cwd: repo() });
+	named.ctx.env.SPANTAIL_BOT_NAME = "b".repeat(101);
+	expect(await runCli(["hook", "codex", "--sync"], named.ctx)).toBe(0);
+	expect(named.calls[0]?.body).not.toHaveProperty("botName");
+	named.ctx.env.SPANTAIL_BOT_NAME = "triage-bot";
+	expect(await runCli(["hook", "codex", "--sync"], named.ctx)).toBe(0);
+	expect(named.calls[1]?.body).toMatchObject({ botName: "triage-bot" });
 });
 
 it("never fails the agent, even when Spantail rejects the request", async () => {

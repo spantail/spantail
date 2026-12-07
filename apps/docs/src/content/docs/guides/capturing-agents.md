@@ -178,6 +178,10 @@ signing in sets up for Codex, and a re-read of Codex's own session files, add:
 - **The title**: the conversation's name in Codex, when it has one (see
   [Session titles](#session-titles)).
 - **The end**, when the session closes.
+- **A bot name**, when the session was started by a bot that names itself. For Claude Code and
+  Codex alike, a bot names itself by setting `SPANTAIL_BOT_NAME` in the environment it runs the
+  agent in; the hooks send the name with every report of the session. Unset or empty, no bot is
+  claimed.
 
 The re-read is what Spantail trusts for Codex's tokens: Codex's telemetry gives no model call an
 id, so the token counts it sends are provisional, and when the re-read of a session arrives its

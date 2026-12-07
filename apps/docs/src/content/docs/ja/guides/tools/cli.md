@@ -187,6 +187,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `SPANTAIL_API_TOKEN` | API トークン。 |
 | `SPANTAIL_CONFIG_DIR` | 別の設定ディレクトリ（`config.json` と `signin.json`）。 |
 | `SPANTAIL_WORKSPACE_ID`、`SPANTAIL_PROJECT_ID` | フックが読みます。セッションを送るワークスペースとプロジェクトで、リポジトリのリンクファイルより優先されます。 |
+| `SPANTAIL_BOT_NAME` | フックが読みます。エージェントを動かすボットの名前で、セッションを報告するたびに送ります。自分で動かすセッションでは未設定か空にします。 |
 
 ## AI クライアントで使う
 

@@ -105,6 +105,7 @@ Environment variables override the config file per field:
 | `SPANTAIL_API_URL` | Instance base URL |
 | `SPANTAIL_API_TOKEN` | API token |
 | `SPANTAIL_CONFIG_DIR` | Alternative config directory |
+| `SPANTAIL_BOT_NAME` | Read by the hooks: the bot running the agent, sent with each report of its session |
 
 Commands that need a workspace use `--workspace <slug>`, falling back to the
 default chosen at login.

@@ -85,8 +85,12 @@ export function resolveSpantailCommand(ctx: CliContext): string {
 	);
 }
 
-function headerHelperCommand(spantail: string): string {
-	return `${spantail} ${HEADER_HELPER_SUBCOMMAND}`;
+/**
+ * The helper names the server its exporter sends to, so a helper left behind
+ * by an earlier sign-in never hands the current token to another server.
+ */
+function headerHelperCommand(setup: AgentSetup): string {
+	return `${setup.spantail} ${HEADER_HELPER_SUBCOMMAND} --server ${setup.baseUrl}`;
 }
 
 function hookCommand(spantail: string, product: AgentProduct): string {
@@ -97,7 +101,7 @@ function isOurHelper(value: unknown): boolean {
 	return (
 		typeof value === "string" &&
 		value.includes("spantail") &&
-		value.trimEnd().endsWith(` ${HEADER_HELPER_SUBCOMMAND}`)
+		value.includes(` ${HEADER_HELPER_SUBCOMMAND}`)
 	);
 }
 
@@ -295,7 +299,7 @@ export function writeClaudeSettings(
 	if (replace) for (const name of CLAUDE_OTEL_VARS) delete env[name];
 	Object.assign(env, claudeEnv(setup.baseUrl));
 	settings.env = env;
-	settings.otelHeadersHelper = headerHelperCommand(setup.spantail);
+	settings.otelHeadersHelper = headerHelperCommand(setup);
 	writeJsonObject(file, settings);
 	return file;
 }
@@ -370,7 +374,7 @@ export function writeCodexConfig(
 	// cannot swallow them, and they never reopen a table the file defines.
 	const block = [
 		CODEX_BEGIN,
-		`otel.headers_helper = ${tomlString(headerHelperCommand(setup.spantail))}`,
+		`otel.headers_helper = ${tomlString(headerHelperCommand(setup))}`,
 		`otel.exporter = { otlp-http = { endpoint = ${tomlString(`${otlpEndpoint(setup.baseUrl)}/v1/logs`)}, protocol = "json" } }`,
 		CODEX_END,
 		"",

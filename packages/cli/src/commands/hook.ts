@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 
 import {
 	type AgentSessionIngestInput,
+	agentSessionIngestInputSchema,
 	MAX_RECORDS_PER_EXPORT,
 } from "@spantail/core";
 
@@ -87,7 +88,13 @@ function chunked(input: AgentSessionIngestInput): AgentSessionIngestInput[] {
 			turns: turns.slice(i, i + MAX_RECORDS_PER_EXPORT),
 		};
 		const base =
-			i === 0 ? input : { product: input.product, sessionId: input.sessionId };
+			i === 0
+				? input
+				: withoutUndefined({
+						product: input.product,
+						sessionId: input.sessionId,
+						botName: input.botName,
+					});
 		requests.push({
 			...base,
 			events: slice.events.length > 0 ? slice.events : undefined,
@@ -177,6 +184,19 @@ async function send(
 			? claudeCodeIngest(ctx, input)
 			: codexIngest(ctx, input);
 	if (!body) return;
+	// A bot names itself through the environment it runs the agent in.
+	const botName = ctx.env.SPANTAIL_BOT_NAME?.trim();
+	if (botName) body.botName = botName;
+	// The server rejects a whole request over one bad field; an optional label
+	// it would refuse is dropped instead, so it never costs the session its calls.
+	const { shape } = agentSessionIngestInputSchema;
+	for (const field of ["title", "botName"] as const) {
+		if (
+			body[field] !== undefined &&
+			!shape[field].safeParse(body[field]).success
+		)
+			delete body[field];
+	}
 	const client = createClient(ctx, signin);
 	for (const request of chunked(body)) await client.ingestAgentSession(request);
 }
@@ -257,15 +277,27 @@ export async function hookCommand(
 }
 
 export async function otelHeadersCommand(
-	_args: string[],
+	args: string[],
 	ctx: CliContext,
 ): Promise<number> {
+	const { values } = parseArgs({
+		args,
+		options: { server: { type: "string" } },
+		strict: false,
+	});
 	const signin = loadSignin(ctx.configDir);
+	// The agent pauses its export while the helper fails, so nothing is sent
+	// from a machine that is not signed in, nor to a server it is not signed
+	// in to.
 	if (!signin) {
-		// The agent pauses its export while the helper fails, so nothing is
-		// sent from a machine that is not signed in.
 		ctx.stderr.write(
 			"spantail: this machine is not signed in; run `spantail signin`\n",
+		);
+		return 1;
+	}
+	if (values.server !== signin.baseUrl) {
+		ctx.stderr.write(
+			`spantail: this machine is signed in to ${signin.baseUrl}, not ${String(values.server)}; run \`spantail signin\`\n`,
 		);
 		return 1;
 	}

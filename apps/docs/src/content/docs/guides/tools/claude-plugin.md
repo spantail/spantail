@@ -46,6 +46,7 @@ When a turn ends (in the background) and when a session ends, the hooks run the 
   [agents](/guides/#the-vocabulary) ran it.
 - **The model calls** in the transcript, which complete a session whose OpenTelemetry export was
   lost while Spantail was unreachable. A call that arrived both ways is counted once.
+- **The bot name**, when a bot runs Claude Code with `SPANTAIL_BOT_NAME` set.
 
 Prompts, responses, tool input and output, and source code are never sent. The hooks never
 delay a turn or fail a session: on a machine without the CLI, or one that is not signed in, they

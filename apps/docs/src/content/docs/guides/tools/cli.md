@@ -189,6 +189,7 @@ default chosen at login. Environment variables override the config file:
 | `SPANTAIL_API_TOKEN` | API token. |
 | `SPANTAIL_CONFIG_DIR` | Alternative config directory (for `config.json` and `signin.json`). |
 | `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Read by the hooks: the workspace and project to send a session to, ahead of the repository's link file. |
+| `SPANTAIL_BOT_NAME` | Read by the hooks: the name of the bot running the agent, sent with each report of the session. Unset or empty for a session you run yourself. |
 
 ## Use with AI clients
 

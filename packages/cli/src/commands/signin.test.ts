@@ -140,7 +140,9 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 	);
 
 	const claude = m.json(".claude/settings.json");
-	expect(claude.otelHeadersHelper).toBe(`${m.spantail} otel-headers`);
+	expect(claude.otelHeadersHelper).toBe(
+		`${m.spantail} otel-headers --server ${SERVER}`,
+	);
 	expect(claude.env).toMatchObject({
 		CLAUDE_CODE_ENABLE_TELEMETRY: "1",
 		OTEL_LOGS_EXPORTER: "otlp",
@@ -155,7 +157,7 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 	expect(codex.model).toBe("gpt-6.2");
 	expect(codex.features).toEqual({ js_repl: false });
 	expect(codex.otel).toEqual({
-		headers_helper: `${m.spantail} otel-headers`,
+		headers_helper: `${m.spantail} otel-headers --server ${SERVER}`,
 		exporter: {
 			"otlp-http": {
 				endpoint: `${SERVER}/api/v2/otlp/v1/logs`,
@@ -314,16 +316,26 @@ it("reports the sign-in and each agent's settings", async () => {
 	expect(revoked.stdout.text()).toContain("not signed in");
 });
 
-it("prints the header for the agents only when signed in", async () => {
+it("prints the header only for the server the machine is signed in to", async () => {
 	const m = machine();
 	const { ctx, stdout, configDir } = context(m, []);
-	expect(await runCli(["otel-headers"], ctx)).toBe(1);
+	const helper = ["otel-headers", "--server", SERVER];
+	expect(await runCli(helper, ctx)).toBe(1);
 	saveSignin(configDir, {
 		baseUrl: SERVER,
 		token: "spantail_uit_abc",
 		machineName: "m",
 	});
-	expect(await runCli(["otel-headers"], ctx)).toBe(0);
+	// A helper left behind for another server gets nothing.
+	expect(
+		await runCli(
+			["otel-headers", "--server", "https://other.example.com"],
+			ctx,
+		),
+	).toBe(1);
+	expect(await runCli(["otel-headers"], ctx)).toBe(1);
+	expect(stdout.text()).toBe("");
+	expect(await runCli(helper, ctx)).toBe(0);
 	expect(JSON.parse(stdout.text())).toEqual({
 		Authorization: "Bearer spantail_uit_abc",
 	});
