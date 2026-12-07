@@ -1,6 +1,6 @@
 ---
 title: AI エージェントセッション
-description: AI エージェントセッション（エージェント、タイトル、エージェントの稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
+description: AI エージェントセッション（エージェント、タイトル、稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -31,7 +31,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `branches` | string[] \| null | ブランチ名。最初に現れた順。不明なら null。 |
 | `refs` | string[] \| null | プルリクエストや Issue などの、ほかの参照（`github:acme/app#12`）。報告が無ければ null。 |
 | `usage` | object[] \| null | モデルごとのトークン: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`。4 つの種類は重なりません。**null は不明を表します。** |
-| `agentTimeMs` | integer \| null | エージェントの稼働時間（ミリ秒）。エージェントが応答を生成したりツールを実行したりしていた時間です。**null は不明を表します。** |
+| `agentTimeMs` | integer \| null | 稼働時間（ミリ秒）。エージェントが応答を生成したりツールを実行したりしていた時間です。**null は不明を表します。** |
 | `startedAt` | string | ISO 8601（UTC）。 |
 | `endedAt` | string \| null | ISO 8601（UTC）。最後に届いた活動の時刻か、エージェントが報告した終了の時刻。 |
 
