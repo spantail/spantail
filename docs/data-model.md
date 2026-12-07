@@ -308,10 +308,18 @@ user whose activity it is, or in an environment such as CI that holds an ingest 
 issued (an environment token); and that user's bots, which claim a name and, optionally, a
 destination through the hooks. Not covered, and a known gap in the record: activity with no user,
 environments that can hold no token (such as vendor-run reviews; whether the GitHub App picks
-up their results is decided in #320), Codex in the cloud, other cloud agents with no public way to export their activity, other
+up their results is decided in #320), Codex in the cloud, Claude Code in the cloud (see below),
+other cloud agents with no public way to export their activity, other
 agents (Cursor, Copilot, …), and bots that call models themselves rather than through Claude
 Code or Codex. Their outcomes (PRs, branches) can still be picked up through the GitHub
-integration. Claude Code in the cloud is an [open point](#open-points-v2).
+integration.
+
+Claude Code in the cloud (Claude Code on the web) was validated with Claude Code 2.1.339: a cloud
+environment can reach Spantail and can hold the user's environment token as a network secret (the
+environment's proxy adds the `Authorization` header), but the Claude Code it runs sends no
+telemetry to an endpoint the user configures — the environment's `OTEL_*` variables do not reach
+it, and neither does an `env` block a setup script writes into its user settings. It stays a
+known gap until Claude Code exports from the cloud.
 
 ### Destination: workspace and project
 
@@ -729,10 +737,6 @@ Still to be validated before a feature relies on it:
 - Whether Claude Code's `claude_code.active_time.total` with `type=cli` includes time waiting for
   a permission prompt, and whether parallel subagents are counted once or overlapping. Until
   validated in an interactive session, agent time is the metric as reported.
-- Whether Claude Code in the cloud can be covered: a per-person cloud environment can hold that
-  person's ingest token, the environment can reach Spantail, and hooks run in cloud sessions. If
-  not, it stays out of scope — a person's sessions are never ingested with a token shared by the
-  team.
 
 ## See also
 

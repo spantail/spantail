@@ -89,6 +89,11 @@ would (see [Where sessions go](#where-sessions-go)).
 from GitHub Actions with it. Whether the GitHub App picks up the results of environments that
 cannot hold a token is decided in #320.
 
+**Claude Code on the web is not captured.** A cloud environment can reach Spantail and hold an
+environment token, but the Claude Code it runs does not send its telemetry to a Spantail you
+configure, so its sessions do not appear. What they produce — pull requests and branches — still
+shows through the [GitHub integration](/guides/tools/github-integration/).
+
 ### Signed-in devices
 
 Your **signed-in devices** — the machines you have signed in on and the environment tokens you
