@@ -3,8 +3,9 @@ title: CLI
 description: spantail コマンドラインクライアント。
 ---
 
-`spantail` はコマンドラインクライアントです。稼働中の Spantail インスタンスの REST API と
-通信するので、Web アプリと同じこと — 作業記録の作成・管理、レポートの作成・送信・共有・
+`spantail` はコマンドラインクライアントです。マシンでサインインして、そこで動かす Claude Code と
+Codex のセッションを[取り込める](/ja/guides/capturing-agents/)ようにします。また、稼働中の
+Spantail インスタンスの REST API と通信するので、Web アプリと同じこと — 作業記録の作成・管理、レポートの作成・送信・共有・
 ディスカッション、受信トレイの確認 — をターミナルやスクリプトから行えます。管理業務（ユーザー、
 ワークスペース、プロジェクト、テンプレート）は Web アプリで行います。
 
@@ -15,7 +16,8 @@ npm install -g spantail
 ```
 
 Node.js 24 以降が必要です。インストールせずに一度だけ実行するには、`spantail` の代わりに
-`npx spantail` を使います。
+`npx spantail` を使います。ただし `spantail signin` は別です。エージェントはインストールされた
+`spantail` コマンドを実行するので、先にインストールしてください。
 
 CLI は Spantail サーバとは独立にバージョニング・リリースされるため、CLI のバージョン番号は
 インスタンスのバージョンとは無関係です。両者が接するのは REST API だけで、API は追加のみで
@@ -23,7 +25,37 @@ CLI は Spantail サーバとは独立にバージョニング・リリースさ
 あるため、CLI は動作確認されている最も古いサーバより古いサーバに接続すると警告を表示します。
 警告するだけで、ほとんどのコマンドはそのまま動きます。
 
-## サインイン
+## マシンでサインインする
+
+マシンのエージェントを取り込むには、そのマシンで一度サインインします。
+
+```bash
+spantail signin
+# Server URL: https://spantail.example.com
+# To sign in, open this page in a browser and approve the code BCDF-GHJK: …
+```
+
+ページを開き、同じコードが表示されていることを確かめて承認します。CLI はマシンの書き込み専用の
+**取り込み用トークン**を受け取り、Claude Code と Codex のユーザー設定に OpenTelemetry の設定を
+書き込みます。エージェントは認証ヘッダーを CLI（`spantail otel-headers`）に問い合わせるので、
+トークンがそこに書かれることはありません。Codex にはフックも `hooks.json` に追加します。Codex で
+一度 `/hooks` を実行して信頼してください。その後、実行中のエージェントのセッションを再起動します。
+何が書き込まれるか、OpenTelemetry がすでに設定されているときにどうなるかは
+[エージェント活動を記録する](/ja/guides/capturing-agents/#マシンでサインインする)を参照してください。
+
+| コマンド | 説明 |
+|---|---|
+| `spantail signin` | マシンでサインインし、エージェントを設定（`--server`、端末一覧での名前の `--name`、`--replace-otel`、`--no-claude-code`、`--no-codex`）。もう一度サインインすると、マシンの以前のサインインを置き換えます。 |
+| `spantail status` | マシンのサインインと、各エージェントが Spantail に送るかどうかを表示。 |
+| `spantail signout` | マシンのサインインを失効させ、`signin` が書き込んだものを削除。 |
+| `spantail hook <claude-code\|codex>` | エージェントのフックが実行するもので、セッションの事実を送ります。自分で実行することはありません。 |
+
+サインインは `~/.config/spantail/signin.json`（モード `0600`）に、下の API トークンとは別に保存
+されます。こちらはエージェント活動を送ることしかできません。
+
+## API トークンでログインする
+
+ほかのコマンドは API トークンを使い、あなたとして動きます。
 
 1. Web アプリの**設定 → API トークン**で API トークンを作成します（read と write スコープで
    十分）。[アカウントと設定](/ja/guides/account-preferences/)を参照してください。
@@ -35,7 +67,7 @@ spantail auth login
 # API token: （貼り付け — 入力は非表示）
 ```
 
-資格情報は `~/.config/spantail/config.json`（モード `0600`）に保存されます。
+トークンは `~/.config/spantail/config.json`（モード `0600`）に保存されます。
 
 ## 主なコマンド
 
@@ -153,7 +185,8 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 |---|---|
 | `SPANTAIL_API_URL` | インスタンスのベース URL。 |
 | `SPANTAIL_API_TOKEN` | API トークン。 |
-| `SPANTAIL_CONFIG_DIR` | 別の設定ディレクトリ。 |
+| `SPANTAIL_CONFIG_DIR` | 別の設定ディレクトリ（`config.json` と `signin.json`）。 |
+| `SPANTAIL_WORKSPACE_ID`、`SPANTAIL_PROJECT_ID` | フックが読みます。セッションを送るワークスペースとプロジェクトで、リポジトリのリンクファイルより優先されます。 |
 
 ## AI クライアントで使う
 

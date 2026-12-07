@@ -3,11 +3,12 @@ title: CLI
 description: The spantail command-line client.
 ---
 
-`spantail` is the command-line client. It talks to the REST API of a running
-Spantail instance, so it does the same things the web app does — log and manage
-work entries, create and send reports, share them, discuss them, and read your
-inbox — from your terminal or scripts. Administration (users, workspaces,
-projects, templates) stays in the web app.
+`spantail` is the command-line client. It signs a machine in so the Claude Code
+and Codex sessions you run there are [captured](/guides/capturing-agents/), and
+it talks to the REST API of a running Spantail instance, so it does the same
+things the web app does — log and manage work entries, create and send reports,
+share them, discuss them, and read your inbox — from your terminal or scripts.
+Administration (users, workspaces, projects, templates) stays in the web app.
 
 ## Install
 
@@ -16,7 +17,8 @@ npm install -g spantail
 ```
 
 Requires Node.js 24 or later. To run it once without installing, use
-`npx spantail` in place of `spantail`.
+`npx spantail` in place of `spantail` — except for `spantail signin`: your
+agents run the installed `spantail` command, so install it first.
 
 The CLI is versioned and released independently of the Spantail server, so its
 version number has nothing to do with your instance's. The two meet only at the
@@ -25,7 +27,38 @@ CLI. The reverse can fall short, so the CLI prints a warning when it is pointed
 at a server older than the oldest one it is tested against. It is only a
 warning: most commands still work.
 
-## Sign in
+## Sign in on a machine
+
+To capture the agents on a machine, sign it in once:
+
+```bash
+spantail signin
+# Server URL: https://spantail.example.com
+# To sign in, open this page in a browser and approve the code BCDF-GHJK: …
+```
+
+Open the page, check that it shows the same code, and approve. The CLI then
+receives the machine's write-only **ingest token** and writes the
+OpenTelemetry settings into Claude Code's and Codex's user settings, which ask
+the CLI for the authorization header (`spantail otel-headers`), so the token is
+never written there. For Codex it also adds hooks to `hooks.json`; run `/hooks`
+in Codex once and trust them. Restart running agent sessions afterwards. See
+[Capturing agent activity](/guides/capturing-agents/#sign-in-on-a-machine) for
+what is written and what happens when OpenTelemetry is already configured.
+
+| Command | Description |
+|---|---|
+| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name` for the device list, `--replace-otel`, `--no-claude-code`, `--no-codex`). Signing in again replaces the machine's earlier sign-in. |
+| `spantail status` | Show the machine's sign-in and whether each agent sends to Spantail. |
+| `spantail signout` | Revoke the machine's sign-in and remove what `signin` wrote. |
+| `spantail hook <claude-code\|codex>` | Run by the agents' hooks: send a session's facts. You do not run it yourself. |
+
+The sign-in is saved to `~/.config/spantail/signin.json` (mode `0600`),
+separately from the API token below: it can only send agent activity.
+
+## Log in with an API token
+
+The other commands act as you, with an API token:
 
 1. In the web app, create an API token under **Settings → API tokens** (read and
    write scopes are enough). See [Account & preferences](/guides/account-preferences/).
@@ -37,7 +70,7 @@ spantail auth login
 # API token: (paste — input is hidden)
 ```
 
-Credentials are saved to `~/.config/spantail/config.json` (mode `0600`).
+The token is saved to `~/.config/spantail/config.json` (mode `0600`).
 
 ## Common commands
 
@@ -154,7 +187,8 @@ default chosen at login. Environment variables override the config file:
 |---|---|
 | `SPANTAIL_API_URL` | Instance base URL. |
 | `SPANTAIL_API_TOKEN` | API token. |
-| `SPANTAIL_CONFIG_DIR` | Alternative config directory. |
+| `SPANTAIL_CONFIG_DIR` | Alternative config directory (for `config.json` and `signin.json`). |
+| `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Read by the hooks: the workspace and project to send a session to, ahead of the repository's link file. |
 
 ## Use with AI clients
 
