@@ -86,7 +86,7 @@ async function ownSessions(cookie: string): Promise<AgentSession[]> {
 	return res.json();
 }
 
-it("runs a session as the unknown-account agent until its account is known, then as the seat", async () => {
+it("runs a session as the unknown agent until its account is known, then as the seat", async () => {
 	const { cookie, token } = await connect("ada");
 	await ingest(token, {
 		product: "claude_code",
@@ -112,7 +112,7 @@ it("runs a session as the unknown-account agent until its account is known, then
 	// A later hook without account facts does not move it back.
 	await ingest(token, { product: "claude_code", sessionId: "s1" });
 
-	// The unknown-account agent no longer runs any session, so it is not listed.
+	// The unknown agent no longer runs any session, so it is not listed.
 	const [seat, ...rest] = await agents(cookie);
 	expect(rest).toEqual([]);
 	expect(seat).toMatchObject({

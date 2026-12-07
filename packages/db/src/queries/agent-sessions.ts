@@ -192,7 +192,7 @@ async function resolveAgentSessionDestination(
 
 /**
  * How much an account key says about the account, so a session moves to a
- * better-known agent but never back: an unknown-account agent knows nothing, an
+ * better-known agent but never back: an unknown agent knows nothing, an
  * API-key agent knows the session was not a seat, a seat agent is exact.
  */
 const ACCOUNT_KIND_RANK = { unknown: 0, api_key: 1, seat: 2 } as const;
@@ -233,8 +233,8 @@ async function registerAiAgent(
  *   through is kept;
  * - the agent the reported account facts name is registered, and the session
  *   runs as it unless it already runs as a better-known one (a seat over
- *   API-key use over the unknown-account agent), so a session that reached
- *   the unknown-account agent before its account was known moves once it is; the facts
+ *   API-key use over the unknown agent), so a session that reached
+ *   the unknown agent before its account was known moves once it is; the facts
  *   themselves merge per field;
  * - events are keyed by request id and agent-time samples by their interval,
  *   and repeats are ignored;

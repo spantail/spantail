@@ -34,14 +34,14 @@ export interface AgentProviderAccountFacts {
  * - `seat`: a subscription seat, told apart by its account id;
  * - `api_key`: API-key use (Bedrock and Vertex included), one per user and
  *   product however many keys are used;
- * - `unknown`: the user's unknown-account agent for the product, which takes
+ * - `unknown`: the user's unknown agent for the product, which takes
  *   activity whose account is not known (including the sessions carried over
  *   from V1).
  */
 export const aiAgentKinds = ["seat", "api_key", "unknown"] as const;
 export type AiAgentKind = (typeof aiAgentKinds)[number];
 
-/** The stored account key of an unknown-account agent and of an API-key agent. */
+/** The stored account key of an unknown agent and of an API-key agent. */
 export const UNKNOWN_AGENT_KEY = "unknown";
 export const API_KEY_AGENT_KEY = "api_key";
 const SEAT_KEY_PREFIX = "seat:";

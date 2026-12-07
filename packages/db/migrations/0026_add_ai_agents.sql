@@ -25,9 +25,9 @@ CREATE INDEX `agent_sessions_agent_idx` ON `agent_sessions` (`agent_id`,`started
 --> statement-breakpoint
 -- Register an agent for every stored session, keyed as `aiAgentAccountKey` in
 -- @spantail/core keys it: a seat by its account id, API-key use per product,
--- and the unknown-account agent for a session with no account facts — every session
+-- and the unknown agent for a session with no account facts — every session
 -- carried over from V1 (migration 0020 left them none) goes to its user's
--- Claude Code unknown-account agent. A session without a user has no agent. The keys
+-- Claude Code unknown agent. A session without a user has no agent. The keys
 -- are staged in a scratch table (dropped below) so they are computed once.
 CREATE TABLE `_session_agent_keys` AS
 	SELECT `id` AS `session_id`, `user_id`, `product`, `created_at`,

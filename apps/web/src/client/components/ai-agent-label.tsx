@@ -10,7 +10,7 @@ type Translate = ReturnType<typeof useTranslation>["t"];
  * An agent's name: the one its user gave it, or else one built from the
  * product and the kind, the same in every locale — "Claude Code" for a seat
  * ("Claude Code 2" for a later seat of the same product), "Claude Code - API"
- * for API-key use, and "Claude Code - Unknown" for the unknown-account agent.
+ * for API-key use, and "Claude Code - Unknown" for the unknown agent.
  * Nothing about the account (its id or plan) is shown, since others see this
  * name too.
  */

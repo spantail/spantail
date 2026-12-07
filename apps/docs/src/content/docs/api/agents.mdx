@@ -11,7 +11,7 @@ and account:
 
 - each **subscription seat** is its own agent per product (`kind: "seat"`);
 - **API-key use**, Bedrock and Vertex included, is one agent per product (`kind: "api_key"`);
-- your **unknown-account agent** for a product (`kind: "unknown"`) takes activity whose account is not
+- your **unknown agent** for a product (`kind: "unknown"`) takes activity whose account is not
   known, including the sessions carried over from V1. A session moves from it to its real agent
   once its account becomes known.
 

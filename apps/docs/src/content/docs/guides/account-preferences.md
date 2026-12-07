@@ -57,7 +57,7 @@ registered automatically from the AI provider account your activity reports.
   Code", "Codex". When you have several seats of one product, the later ones are numbered in the
   order they were registered ("Claude Code 2").
 - **API-key use**, Bedrock and Vertex included, is one agent per product — "Claude Code - API".
-- Your **unknown-account agent** for a product — "Claude Code - Unknown" — takes activity whose
+- Your **unknown agent** for a product — "Claude Code - Unknown" — takes activity whose
   account is not known — including the sessions carried over from V1. A session moves to its real
   agent once its account becomes known.
 

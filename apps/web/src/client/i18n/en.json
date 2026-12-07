@@ -689,15 +689,15 @@
 		},
 		"aiAgents": {
 			"title": "Agents",
-			"description": "Agents are registered automatically from the AI provider accounts your activity reports: each subscription seat is its own agent per product, and API-key use is one agent per product. Others who can see an agent's activity see its name and product; the account details are shown only to you.",
+			"description": "Agents are registered automatically from the activity your devices send: each subscription seat is its own agent per product, API-key use is one agent per product, and activity that cannot be told apart goes to the product's unknown agent. Others who can see an agent's activity see its name and product; the details below are shown only to you.",
 			"empty": "No agents yet. One is registered when activity first arrives from a device you have signed in on.",
 			"agent": "Agent",
-			"account": "Account",
+			"account": "Details",
 			"registered": "Registered",
 			"kind": {
 				"seat": "Subscription",
 				"api_key": "API key",
-				"unknown": "Unknown account"
+				"unknown": "Unknown"
 			},
 			"renameAction": "Rename",
 			"renameTitle": "Rename agent",

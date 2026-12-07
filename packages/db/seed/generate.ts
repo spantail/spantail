@@ -927,7 +927,7 @@ export async function generateDataset(
 	// The same sessions on the V2 shape, with the same ids, as migration 0020
 	// carries V1 sessions over: work-entry links point at agent_sessions.
 	const agentSessionRows: Row[] = [];
-	// Each owner's Claude Code unknown-account agent (V2), which migration 0026 gives
+	// Each owner's Claude Code unknown agent (V2), which migration 0026 gives
 	// the sessions carried over from V1: they report no account.
 	const aiAgentRows: Row[] = [];
 	const unknownAgentIds = new Map<string, string>();

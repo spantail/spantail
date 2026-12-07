@@ -29,7 +29,7 @@ describe("aiAgentAccountKey", () => {
 		expect(aiAgentAccountKey("codex", { authMode: "ApiKey" })).toBe("api_key");
 	});
 
-	it("sends activity without account facts to the unknown-account agent", () => {
+	it("sends activity without account facts to the unknown agent", () => {
 		expect(aiAgentAccountKey("claude_code", null)).toBe("unknown");
 		expect(aiAgentAccountKey("claude_code", { plan: "pro" })).toBe("unknown");
 		expect(aiAgentAccountKey("codex", { plan: "plus" })).toBe("unknown");
