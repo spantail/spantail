@@ -1899,6 +1899,66 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 	expect(stats).toMatchObject({ totalMinutes: 20, entryCount: 1 });
 });
 
+it("does not narrow by agent through a session the caller cannot read", async () => {
+	const { admin, member, memberId, ws, project } = await setup();
+	const other = await signUpUser("Other", "other@example.com");
+	await apiJson(
+		"POST",
+		`/api/v1/workspaces/${ws.id}/members`,
+		{ email: "other@example.com" },
+		admin,
+	);
+	const otherId = (
+		(await (await apiGet("/api/v1/me", other)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	await apiJson(
+		"POST",
+		`/api/v1/projects/${project.id}/members`,
+		{ userId: otherId },
+		admin,
+	);
+	const db = createDb(env.DB as D1Database);
+	await db.insert(schema.aiAgents).values({
+		id: "a-1",
+		userId: memberId,
+		product: "claude_code",
+		accountKey: "seat:1",
+	});
+	// A session without a project is private to its user.
+	await db.insert(schema.agentSessions).values({
+		id: "s-1",
+		userId: memberId,
+		product: "claude_code",
+		agentId: "a-1",
+		externalSessionId: "s-1",
+		workspaceId: ws.id,
+		projectId: null,
+		startedAt: new Date("2026-06-01T10:00:00Z"),
+	});
+	const entry = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
+	const listIds = async (cookie: string) =>
+		(
+			(await (
+				await apiGet(
+					`/api/v1/work-entries?workspaceId=${ws.id}&agentId=a-1`,
+					cookie,
+				)
+			).json()) as Array<{ id: string }>
+		).map((e) => e.id);
+	expect(await listIds(member)).toEqual([entry]);
+	// The other member can read the entry itself, but not the link.
+	expect(
+		(
+			(await (
+				await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, other)
+			).json()) as Array<{ id: string }>
+		).map((e) => e.id),
+	).toEqual([entry]);
+	expect(await listIds(other)).toEqual([]);
+});
+
 it("reads a page of entries' GitHub issue and linked sessions, and sessions' entries", async () => {
 	const { admin, member, memberId, ws, project } = await setup();
 	const db = createDb(env.DB as D1Database);
