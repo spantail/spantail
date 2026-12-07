@@ -60,8 +60,11 @@ function Home() {
 	// The parent layout redirects when the slug has no matching workspace, so
 	// `current` resolves to this workspace by the time Home renders.
 	if (!current) return null;
+	// Keyed by workspace so the period, view, and filters (a project belongs to
+	// one workspace) start fresh when the user switches workspaces.
 	return (
 		<HomePage
+			key={current.id}
 			workspaceId={current.id}
 			userId={session.user.id}
 			readOnly={Boolean(current.archivedAt)}
