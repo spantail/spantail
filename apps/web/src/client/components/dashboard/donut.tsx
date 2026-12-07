@@ -32,6 +32,8 @@ interface DonutProps {
 	formatTotal?: (value: number) => string;
 	/** Header control (e.g. a quantity picker); replaces the header total. */
 	action?: ReactNode;
+	/** Caption under the ring-center total; defaults to the period label. */
+	centerCaption?: string;
 	className?: string;
 }
 
@@ -56,6 +58,7 @@ export function Donut({
 	formatValue = formatHours,
 	formatTotal = formatDuration,
 	action,
+	centerCaption = periodLabel,
 	className,
 }: DonutProps) {
 	const { t } = useTranslation();
@@ -65,7 +68,7 @@ export function Donut({
 
 	const hovered = hover != null ? items[hover] : null;
 	const centerValue = hovered ? hovered.value : total;
-	const centerLabel = hovered ? hovered.label : periodLabel;
+	const centerLabel = hovered ? hovered.label : centerCaption;
 
 	let offset = 0;
 

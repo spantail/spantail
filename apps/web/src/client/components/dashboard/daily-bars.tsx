@@ -26,6 +26,8 @@ interface DailyBarsProps {
 	title?: string;
 	/** Header control (e.g. a view toggle); the total then joins the subtitle. */
 	action?: ReactNode;
+	/** Series name shown as a legend under the bars (omitted when unset). */
+	legend?: string;
 	className?: string;
 }
 
@@ -42,6 +44,7 @@ export function DailyBars({
 	barClassName = "bg-brand",
 	title,
 	action,
+	legend,
 	className,
 }: DailyBarsProps) {
 	const { t, i18n } = useTranslation();
@@ -146,6 +149,15 @@ export function DailyBars({
 						);
 					})}
 				</div>
+				{legend && (
+					<p className="text-muted-foreground mt-3 flex items-center gap-1.5 text-xs">
+						<span
+							aria-hidden
+							className={cn("size-2 rounded-full", barClassName)}
+						/>
+						{legend}
+					</p>
+				)}
 			</CardContent>
 		</Card>
 	);

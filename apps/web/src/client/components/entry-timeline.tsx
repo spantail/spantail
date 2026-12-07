@@ -1,10 +1,17 @@
-import type { Project, WorkEntry } from "@spantail/core";
+import type {
+	AiAgentSummary,
+	Project,
+	WorkEntry,
+	WorkEntryLinks,
+} from "@spantail/core";
 import { formatDuration } from "@spantail/core";
 import { SquarePenIcon } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import { EntryActions } from "@/components/entry-actions";
 import { useEntryDialog } from "@/components/entry-dialog";
+import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
@@ -39,18 +46,43 @@ interface EntryTimelineProps {
 	onLoadMore?: () => void;
 	/** Starts a daily report for the day (header pen button); hidden when absent. */
 	onCreateReport?: (day: TimelineDay) => void;
+	/**
+	 * Each entry's links, by entry id: its rows then name the agents of the
+	 * linked sessions and the GitHub issues and pull requests involved.
+	 */
+	links?: Map<string, WorkEntryLinks>;
+}
+
+/** The distinct agents of an entry's linked sessions, in session order. */
+function linkedAgents(links: WorkEntryLinks | undefined): AiAgentSummary[] {
+	const agents = new Map<string, AiAgentSummary>();
+	for (const session of links?.agentSessions ?? [])
+		if (session.agent && !agents.has(session.agent.id))
+			agents.set(session.agent.id, session.agent);
+	return [...agents.values()];
+}
+
+/** The entry's own GitHub issue first, then the linked sessions' refs. */
+function linkedGithubRefs(links: WorkEntryLinks | undefined) {
+	if (!links) return [];
+	return distinctGithubRefs([
+		...(links.githubRef ? [links.githubRef] : []),
+		...links.agentSessions.flatMap((session) => session.refs ?? []),
+	]);
 }
 
 /**
  * The personal work log as a vertical timeline: each day is a band with a
  * continuous rail and project-tinted entry nodes carrying the description,
- * project, tags, and duration.
+ * project, tags, and duration — plus, given their links, the agents and the
+ * GitHub issues and pull requests behind each entry.
  */
 export function EntryTimeline({
 	entries,
 	projects,
 	onLoadMore,
 	onCreateReport,
+	links,
 }: EntryTimelineProps) {
 	const { t, i18n } = useTranslation();
 	const { openView } = useEntryDialog();
@@ -116,6 +148,7 @@ export function EntryTimeline({
 									const projectLabel = entry.projectId
 										? (project?.name ?? entry.projectId)
 										: t("projects.unassigned");
+									const entryLinks = links?.get(entry.id);
 									return (
 										// The row body is a button (opens the detail dialog); the rail
 										// node and actions menu are siblings so buttons never nest.
@@ -158,6 +191,19 @@ export function EntryTimeline({
 														)}
 														{projectLabel}
 													</span>
+													{linkedAgents(entryLinks).map((agent) => (
+														<AiAgentLabel
+															key={agent.id}
+															agent={agent}
+															className="text-muted-foreground text-xs"
+														/>
+													))}
+													{linkedGithubRefs(entryLinks).map((ref) => (
+														<GithubRefChip
+															key={`${ref.fullName}#${ref.number}`}
+															issue={ref}
+														/>
+													))}
 													{entry.tags.map((tag) => (
 														<Badge key={tag} variant="secondary">
 															{tag}

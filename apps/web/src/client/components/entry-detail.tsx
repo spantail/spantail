@@ -4,18 +4,14 @@ import {
 	formatDuration,
 	headlineTokens,
 	type Project,
-	parseGithubRef,
-	repoUrlFromFullName,
 	todayInTimezone,
 	type WorkEntry,
 } from "@spantail/core";
 import {
 	CalendarIcon,
-	ChevronRightIcon,
 	ClockIcon,
 	CodeIcon,
 	FolderIcon,
-	GitPullRequestIcon,
 	GlobeIcon,
 	PlugIcon,
 	TerminalIcon,
@@ -24,6 +20,7 @@ import { type ComponentType, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AiAgentLabel } from "@/components/ai-agent-label";
+import { distinctGithubRefs, GithubRefCard } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { MarkdownView } from "@/components/markdown-view";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -80,23 +77,11 @@ export function EntryDetail({
 	const SourceIcon = SOURCE_ICONS[entry.source];
 	const sourceLabel = t(`entries.sources.${entry.source}`);
 
-	// Distinct GitHub refs the linked sessions carry, deduped case-insensitively.
-	// Only strictly-formatted refs become links — an unparsed ref is never an href.
-	const refs = useMemo(() => {
-		const seen = new Set<string>();
-		const out: { fullName: string; number: number }[] = [];
-		for (const session of agentSessions) {
-			for (const ref of session.refs ?? []) {
-				const parsed = parseGithubRef(ref);
-				if (!parsed) continue;
-				const key = `${parsed.fullName.toLowerCase()}#${parsed.number}`;
-				if (seen.has(key)) continue;
-				seen.add(key);
-				out.push(parsed);
-			}
-		}
-		return out;
-	}, [agentSessions]);
+	// Distinct GitHub refs the linked sessions carry.
+	const refs = useMemo(
+		() => distinctGithubRefs(agentSessions.flatMap((s) => s.refs ?? [])),
+		[agentSessions],
+	);
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -213,20 +198,10 @@ export function EntryDetail({
 					<MetaLabel>{t("entries.agentSessions.refs")}</MetaLabel>
 					<div className="flex flex-col gap-1.5">
 						{refs.map((ref) => (
-							<a
+							<GithubRefCard
 								key={`${ref.fullName}#${ref.number}`}
-								href={`${repoUrlFromFullName(ref.fullName)}/pull/${ref.number}`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="group bg-background hover:border-foreground/25 hover:bg-muted/50 flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors"
-							>
-								<GitPullRequestIcon className="text-muted-foreground size-3.5 shrink-0" />
-								<span className="min-w-0 flex-1 truncate font-mono text-[13px]">
-									<span className="text-muted-foreground">{ref.fullName}</span>
-									<span className="text-foreground">#{ref.number}</span>
-								</span>
-								<ChevronRightIcon className="text-muted-foreground/50 group-hover:text-muted-foreground size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-							</a>
+								issue={ref}
+							/>
 						))}
 					</div>
 				</div>

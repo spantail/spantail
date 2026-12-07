@@ -1,5 +1,6 @@
 import {
 	type AgentTokenStats,
+	formatDuration,
 	headlineTokens,
 	type Project,
 	type WorkEntryStats,
@@ -140,6 +141,7 @@ export function HomeCharts({
 					total={work.totalMinutes}
 					periodLabel={periodLabel}
 					action={dailyToggle}
+					legend={t("home.summary.workTime")}
 					className="lg:col-span-3"
 				/>
 			) : (
@@ -163,7 +165,10 @@ export function HomeCharts({
 				periodLabel={periodLabel}
 				items={donutItems}
 				total={donutTotal}
-				formatValue={pickedAgent ? formatCompactNumber : undefined}
+				formatValue={pickedAgent ? formatCompactNumber : formatDuration}
+				centerCaption={
+					pickedAgent ? t("home.summary.tokens") : t("home.summary.workTime")
+				}
 				action={quantityPicker}
 				className="lg:col-span-2"
 			/>

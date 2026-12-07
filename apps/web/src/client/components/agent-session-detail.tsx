@@ -3,35 +3,43 @@ import {
 	agentSessionTokenTotals,
 	formatAgentTime,
 	formatDuration,
+	type GithubIssueRef,
 	headlineTokens,
 	type Project,
 	parseGithubRef,
-	repoUrlFromFullName,
 	todayInTimezone,
+	type WorkEntry,
 } from "@spantail/core";
-import {
-	ChevronRightIcon,
-	FolderGitIcon,
-	GitBranchIcon,
-	GitPullRequestIcon,
-	HashIcon,
-} from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import { FolderGitIcon, GitBranchIcon, HashIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
+import { useEntryDialog } from "@/components/entry-dialog";
+import {
+	distinctGithubRefs,
+	GithubRefCard,
+	GithubRefChip,
+} from "@/components/github-refs";
+import { TokenSplit } from "@/components/home/token-split";
 import { ProjectIcon } from "@/components/project-icon";
 import { GitHubIcon } from "@/components/provider-icons";
+import {
+	useAgentSessionLinks,
+	useWorkEntryLinks,
+} from "@/hooks/use-activity-links";
+import { useProjects } from "@/hooks/use-projects";
+import { useToday } from "@/hooks/use-today";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
 
 /**
  * Read-only body of one V2 agent session (its title is the panel heading):
- * the agent, when it ran,
- * its agent time and tokens per model and kind, and the repository, branches,
- * and references. A quantity the agent has not reported reads "Unknown",
- * never 0. Elapsed time is computed here for display only.
+ * the agent, its project and tokens, the details of the run (bot, repository,
+ * branch, agent time, when), tokens per model and kind, the work entries it is
+ * linked to, and its GitHub issues and pull requests. A quantity the agent has
+ * not reported reads "Unknown", never 0.
  */
 export function AgentSessionDetail({
 	session,
@@ -47,11 +55,30 @@ export function AgentSessionDetail({
 	const unknown = t("agentSessions.unknown");
 	const today = todayInTimezone(timezone);
 	const totals = agentSessionTokenTotals(session.usage);
-	const elapsedMinutes = session.endedAt
-		? Math.round(
-				(Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 60_000,
-			)
-		: null;
+	const projects = useProjects();
+	const projectById = new Map((projects.data ?? []).map((p) => [p.id, p]));
+	const linkedEntries =
+		useAgentSessionLinks(session.workspaceId, [session.id]).get(session.id)
+			?.workEntries ?? [];
+	const entryLinks = useWorkEntryLinks(
+		session.workspaceId,
+		linkedEntries.map((entry) => entry.id),
+	);
+	// The session's own refs, then the issues its linked entries were logged against.
+	const refs = distinctGithubRefs([
+		...(session.refs ?? []),
+		...linkedEntries.flatMap((entry) => {
+			const ref = entryLinks.get(entry.id)?.githubRef;
+			return ref ? [ref] : [];
+		}),
+	]);
+	// Refs that are not GitHub issues stay visible, unlinked.
+	const otherRefs = (session.refs ?? []).filter((ref) => !parseGithubRef(ref));
+	const dateLabel = formatDay(
+		todayInTimezone(timezone, new Date(session.startedAt)),
+		i18n.language,
+		{ now: today },
+	);
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -60,23 +87,13 @@ export function AgentSessionDetail({
 				<span className="bg-brand/12 text-brand flex size-8 shrink-0 items-center justify-center rounded-lg">
 					<AgentTypeIcon type={session.product} className="size-4" />
 				</span>
-				<span className="flex min-w-0 flex-col">
+				{session.agent ? (
+					<AiAgentLabel agent={session.agent} className="text-sm font-medium" />
+				) : (
 					<span className="text-sm font-medium">
 						{t(`agentSessions.agents.${session.product}`)}
 					</span>
-					{session.agent && (
-						<AiAgentLabel
-							agent={session.agent}
-							className="text-muted-foreground text-xs"
-						/>
-					)}
-					{session.botName && (
-						<BotLabel
-							name={session.botName}
-							className="text-muted-foreground text-xs"
-						/>
-					)}
-				</span>
+				)}
 			</div>
 
 			<div className="bg-muted/40 grid grid-cols-2 gap-4 rounded-xl border p-4">
@@ -96,134 +113,226 @@ export function AgentSessionDetail({
 					}
 				/>
 				<MetaItem
-					label={t("agentSessions.detail.date")}
-					value={formatDay(
-						todayInTimezone(timezone, new Date(session.startedAt)),
-						i18n.language,
-						{ now: today },
-					)}
-				/>
-				<MetaItem
-					label={t("agentSessions.detail.time")}
+					label={t("agentSessions.detail.tokens")}
 					value={
-						<span className="tabular-nums">
-							{formatClock(session.startedAt, timezone)}–
-							{session.endedAt ? formatClock(session.endedAt, timezone) : ""}
-						</span>
-					}
-				/>
-				<MetaItem
-					label={t("agentSessions.detail.elapsed")}
-					value={
-						<span className="tabular-nums">
-							{elapsedMinutes === null
-								? unknown
-								: formatDuration(elapsedMinutes)}
-						</span>
+						totals ? (
+							<span className="flex flex-wrap items-baseline gap-x-2">
+								<span className="tabular-nums">
+									{formatCompactNumber(headlineTokens(totals))}
+								</span>
+								<TokenSplit totals={totals} />
+							</span>
+						) : (
+							unknown
+						)
 					}
 				/>
 			</div>
 
 			<section className="flex flex-col gap-2">
-				<MetaLabel>{t("agentSessions.detail.usage")}</MetaLabel>
-				<div className="bg-muted/40 flex flex-col gap-4 rounded-xl border p-4">
-					<div className="divide-border flex divide-x">
-						<Stat
-							label={t("agentSessions.detail.agentTime")}
-							value={
-								session.agentTimeMs === null
-									? unknown
-									: formatAgentTime(session.agentTimeMs)
-							}
-						/>
-						<Stat
-							label={t("agentSessions.detail.tokens")}
-							value={
-								totals ? formatCompactNumber(headlineTokens(totals)) : unknown
-							}
-						/>
-					</div>
-					{session.usage?.map((u) => (
-						<div
-							key={u.model}
-							className="border-border/70 flex flex-col border-t pt-2"
-						>
-							<p className="truncate font-mono text-[13px] font-medium">
-								{u.model}
-							</p>
-							<TokenRow
-								label={t("agentSessions.detail.input")}
-								value={u.inputTokens}
-							/>
-							<TokenRow
-								label={t("agentSessions.detail.output")}
-								value={u.outputTokens}
-							/>
-							<TokenRow
-								label={t("agentSessions.detail.cacheRead")}
-								value={u.cacheReadTokens}
-							/>
-							<TokenRow
-								label={t("agentSessions.detail.cacheWrite")}
-								value={u.cacheCreationTokens}
-							/>
-						</div>
-					))}
-				</div>
+				<MetaLabel>{t("agentSessions.detail.details")}</MetaLabel>
+				<dl className="flex flex-col gap-2 text-sm">
+					{session.botName && (
+						<DetailRow label={t("agentSessions.detail.bot")}>
+							<BotLabel name={session.botName} />
+						</DetailRow>
+					)}
+					{session.repositoryUrl && (
+						<DetailRow label={t("agentSessions.detail.repository")}>
+							{/* Stored normalized as an http(s) URL (`https://host/path`). */}
+							<a
+								href={session.repositoryUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="flex min-w-0 items-center gap-1.5 font-mono text-[13px] underline-offset-4 hover:underline"
+							>
+								{session.repositoryUrl.startsWith("https://github.com/") ? (
+									<GitHubIcon className="size-3.5 shrink-0" decorative />
+								) : (
+									<FolderGitIcon className="size-3.5 shrink-0" />
+								)}
+								<span className="truncate">
+									{session.repositoryUrl.replace(/^https?:\/\//, "")}
+								</span>
+							</a>
+						</DetailRow>
+					)}
+					{session.branches?.length ? (
+						<DetailRow label={t("agentSessions.detail.branch")}>
+							<span className="flex flex-col gap-0.5">
+								{session.branches.map((branch) => (
+									<span
+										key={branch}
+										className="flex min-w-0 items-center gap-1.5 font-mono text-[13px]"
+									>
+										<GitBranchIcon className="text-muted-foreground size-3.5 shrink-0" />
+										<span className="truncate">{branch}</span>
+									</span>
+								))}
+							</span>
+						</DetailRow>
+					) : null}
+					<DetailRow label={t("agentSessions.detail.agentTime")}>
+						<span className="tabular-nums">
+							{session.agentTimeMs === null
+								? unknown
+								: formatAgentTime(session.agentTimeMs)}
+						</span>
+					</DetailRow>
+					<DetailRow label={t("agentSessions.detail.when")}>
+						<span className="tabular-nums">
+							{dateLabel} {formatClock(session.startedAt, timezone)}–
+							{session.endedAt ? formatClock(session.endedAt, timezone) : ""}
+						</span>
+					</DetailRow>
+				</dl>
 			</section>
 
-			{(session.repositoryUrl ||
-				session.branches?.length ||
-				session.refs?.length) && (
+			{session.usage?.length ? (
 				<section className="flex flex-col gap-2">
-					<MetaLabel>{t("agentSessions.detail.references")}</MetaLabel>
-					<div className="flex flex-col gap-1.5">
-						{session.repositoryUrl && (
-							// Stored normalized as an http(s) URL (`https://host/path`).
-							<ReferenceCard
-								icon={
-									session.repositoryUrl.startsWith("https://github.com/")
-										? GitHubIcon
-										: FolderGitIcon
-								}
-								href={session.repositoryUrl}
-							>
-								{session.repositoryUrl.replace(/^https?:\/\//, "")}
-							</ReferenceCard>
-						)}
-						{session.branches?.map((branch) => (
-							<ReferenceCard key={`branch:${branch}`} icon={GitBranchIcon}>
-								{branch}
-							</ReferenceCard>
-						))}
-						{session.refs?.map((ref) => {
-							// References are opaque; only a parsed GitHub reference links.
-							const parsed = parseGithubRef(ref);
-							return (
-								<ReferenceCard
-									key={`ref:${ref}`}
-									icon={parsed ? GitPullRequestIcon : HashIcon}
-									href={
-										parsed
-											? `${repoUrlFromFullName(parsed.fullName)}/pull/${parsed.number}`
+					<MetaLabel>{t("agentSessions.detail.byModel")}</MetaLabel>
+					<div className="overflow-x-auto rounded-xl border">
+						<table className="w-full text-[13px] tabular-nums">
+							<thead className="bg-muted/40 text-muted-foreground text-[11px]">
+								<tr>
+									<th className="px-3 py-2 text-left font-medium">
+										{t("agentSessions.detail.model")}
+									</th>
+									<th className="px-2 py-2 text-right font-medium">
+										{t("agentSessions.detail.input")}
+									</th>
+									<th className="px-2 py-2 text-right font-medium">
+										{t("agentSessions.detail.output")}
+									</th>
+									<th className="px-2 py-2 text-right font-medium">
+										{t("agentSessions.detail.cacheRead")}
+									</th>
+									<th className="px-3 py-2 text-right font-medium">
+										{t("agentSessions.detail.cacheWrite")}
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{session.usage.map((u) => (
+									<tr key={u.model} className="border-t">
+										<td className="max-w-40 truncate px-3 py-2 font-mono">
+											{u.model}
+										</td>
+										<td className="px-2 py-2 text-right">
+											{formatCompactNumber(u.inputTokens)}
+										</td>
+										<td className="px-2 py-2 text-right">
+											{formatCompactNumber(u.outputTokens)}
+										</td>
+										<td className="px-2 py-2 text-right">
+											{formatCompactNumber(u.cacheReadTokens)}
+										</td>
+										<td className="px-3 py-2 text-right">
+											{formatCompactNumber(u.cacheCreationTokens)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			) : null}
+
+			{linkedEntries.length > 0 && (
+				<section className="flex flex-col gap-2">
+					<MetaLabel>{t("agentSessions.detail.workEntries")}</MetaLabel>
+					<ul className="flex flex-col gap-1.5">
+						{linkedEntries.map((entry) => (
+							<li key={entry.id}>
+								<LinkedEntry
+									entry={entry}
+									project={
+										entry.projectId
+											? projectById.get(entry.projectId)
 											: undefined
 									}
-								>
-									{parsed ? `${parsed.fullName}#${parsed.number}` : ref}
-								</ReferenceCard>
-							);
-						})}
-					</div>
+									githubRef={entryLinks.get(entry.id)?.githubRef ?? null}
+									timezone={timezone}
+								/>
+							</li>
+						))}
+					</ul>
 				</section>
 			)}
 
-			<div className="flex items-center gap-2 border-t pt-3">
-				<MetaLabel>{t("agentSessions.detail.sessionId")}</MetaLabel>
-				<span className="text-muted-foreground font-mono text-xs break-all">
-					{session.externalSessionId}
-				</span>
-			</div>
+			{(refs.length > 0 || otherRefs.length > 0) && (
+				<section className="flex flex-col gap-2">
+					<MetaLabel>{t("agentSessions.detail.references")}</MetaLabel>
+					<div className="flex flex-col gap-1.5">
+						{refs.map((ref) => (
+							<GithubRefCard
+								key={`${ref.fullName}#${ref.number}`}
+								issue={ref}
+							/>
+						))}
+						{otherRefs.map((ref) => (
+							<div
+								key={ref}
+								className="bg-background flex items-center gap-2.5 rounded-lg border px-3 py-2"
+							>
+								<HashIcon className="text-muted-foreground size-3.5 shrink-0" />
+								<span className="min-w-0 flex-1 truncate font-mono text-[13px]">
+									{ref}
+								</span>
+							</div>
+						))}
+					</div>
+				</section>
+			)}
 		</div>
+	);
+}
+
+/** A linked work entry; opens the entry's own view. */
+function LinkedEntry({
+	entry,
+	project,
+	githubRef,
+	timezone,
+}: {
+	entry: WorkEntry;
+	project?: Project;
+	githubRef: GithubIssueRef | null;
+	timezone: string;
+}) {
+	const { t, i18n } = useTranslation();
+	const { openView } = useEntryDialog();
+	const today = useToday();
+	return (
+		<button
+			type="button"
+			onClick={() => openView(entry)}
+			className="bg-background hover:bg-muted/50 flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors"
+		>
+			<span className="flex items-start justify-between gap-3">
+				<span className="min-w-0 text-sm leading-snug break-words">
+					{entry.description}
+				</span>
+				<span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+					{formatDuration(entry.durationMinutes)}
+				</span>
+			</span>
+			<span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+				<span className="tabular-nums">
+					{formatDay(entry.entryDate, i18n.language, { now: today })}
+					{entry.startedAt && entry.endedAt
+						? ` ${formatClock(entry.startedAt, timezone)}–${formatClock(entry.endedAt, timezone)}`
+						: ""}
+				</span>
+				<span className="inline-flex items-center gap-1.5">
+					{project && (
+						<ProjectIcon project={project} size={12} />
+					)}
+					{project?.name ?? t("projects.unassigned")}
+				</span>
+				{githubRef && <GithubRefChip issue={githubRef} />}
+			</span>
+		</button>
 	);
 }
 
@@ -244,59 +353,17 @@ function MetaItem({ label, value }: { label: string; value: ReactNode }) {
 	);
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-	return (
-		<div className="flex flex-1 flex-col gap-0.5 px-3 first:pl-0 last:pr-0">
-			<p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-				{label}
-			</p>
-			<p className="font-heading text-lg font-semibold tabular-nums">{value}</p>
-		</div>
-	);
-}
-
-function TokenRow({ label, value }: { label: string; value: number }) {
-	return (
-		<div className="flex items-center justify-between py-0.5 text-[13px]">
-			<span className="text-muted-foreground">{label}</span>
-			<span className="tabular-nums">{formatCompactNumber(value)}</span>
-		</div>
-	);
-}
-
-/** A reference row; an external link only when a real URL is derivable. */
-function ReferenceCard({
-	icon: Icon,
-	href,
+function DetailRow({
+	label,
 	children,
 }: {
-	icon: ComponentType<{ className?: string }>;
-	href?: string;
+	label: string;
 	children: ReactNode;
 }) {
-	const inner = (
-		<>
-			<Icon className="text-muted-foreground size-3.5 shrink-0" />
-			<span className="min-w-0 flex-1 truncate font-mono text-[13px]">
-				{children}
-			</span>
-			{href && (
-				<ChevronRightIcon className="text-muted-foreground/50 size-3.5 shrink-0" />
-			)}
-		</>
-	);
-	const className =
-		"bg-background flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm";
-	return href ? (
-		<a
-			href={href}
-			target="_blank"
-			rel="noopener noreferrer"
-			className={`${className} hover:bg-muted/50 transition-colors`}
-		>
-			{inner}
-		</a>
-	) : (
-		<div className={className}>{inner}</div>
+	return (
+		<div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3">
+			<dt className="text-muted-foreground text-xs">{label}</dt>
+			<dd className="min-w-0">{children}</dd>
+		</div>
 	);
 }

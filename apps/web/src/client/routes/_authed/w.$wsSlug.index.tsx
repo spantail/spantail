@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useWorkEntryLinks } from "@/hooks/use-activity-links";
 import { useProjects } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -139,7 +140,12 @@ function HomePage({
 					<p className="text-muted-foreground text-sm">{t("errors.generic")}</p>
 				) : work.data && tokens.data ? (
 					<>
-						<HomeSummary work={work.data} tokens={tokens.data} />
+						<HomeSummary
+							work={work.data}
+							tokens={tokens.data}
+							from={range.from}
+							to={range.to}
+						/>
 						<HomeCharts
 							work={work.data}
 							tokens={tokens.data}
@@ -382,6 +388,10 @@ function EntriesView({
 			lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
 	});
 	const allEntries = entries.data?.pages.flat() ?? [];
+	const links = useWorkEntryLinks(
+		filter.workspaceId,
+		allEntries.map((entry) => entry.id),
+	);
 
 	if (entries.isPending) {
 		return (
@@ -419,6 +429,7 @@ function EntriesView({
 						entries.fetchNextPage();
 				}}
 				onCreateReport={(day) => onCreateReport(day.date)}
+				links={links}
 			/>
 			<InfiniteSentinel
 				hasNextPage={Boolean(entries.hasNextPage)}

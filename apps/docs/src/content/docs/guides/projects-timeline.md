@@ -25,13 +25,18 @@ workspace — is not shown or counted (see it on the **Agent activity** page).
 - **Period** — the range Home covers: the last 30 days by default, this or last week, this or
   last month, or any range you pick.
 - **Summary** — your work time for the period, with the number of entries and of days you
-  logged, and the tokens of each of your agents (input and output). Tokens are shown per agent and
-  never added up across agents; an agent whose usage was not reported reads **Unknown**, never 0.
+  logged, and the tokens of each of your agents (input and output), each with a small line of its
+  day-by-day trend. Tokens are shown per agent and never added up across agents; an agent whose
+  usage was not reported reads **Unknown**, never 0.
 - **Daily** — work time per day, or switch to **Tokens** for one bar per agent (grouped by week
   over longer periods).
 - **By project** — your work time per project, or pick an agent to see its tokens per project.
-- **Timeline** — your work entries grouped by day, or switch to **Agents** for one column per
-  agent with its sessions. Open an entry or a session to see its details in the side panel.
+- **Timeline** — your work entries grouped by day, each naming the agents whose activity it is
+  linked to and its GitHub issues and pull requests. Switch to **Agents** for one column per agent
+  with its sessions; each shows the work time of the work entries it is linked to, and its GitHub
+  issues and pull requests (or its branch). Open an entry or a session to see its details in the
+  side panel — a session's panel lists its linked work entries and its GitHub issues and pull
+  requests.
 - **Filter** — narrow the timeline by project and by agent. Filtering by an agent keeps only the
   work entries linked to that agent's activity.
 - **Daily report** — the button beside each day in the timeline starts a daily report for that

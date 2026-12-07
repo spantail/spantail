@@ -83,6 +83,9 @@
 			"agents": "Agents",
 			"noMatch": "Nothing matches these filters.",
 			"captureGuide": "How to capture agent activity"
+		},
+		"agents": {
+			"linkedWorkTime": "Work time of linked work entries"
 		}
 	},
 	"nav": {
@@ -167,10 +170,6 @@
 			"project": "Project",
 			"unclassified": "Unclassified",
 			"noProject": "No project",
-			"date": "Date",
-			"time": "Time",
-			"elapsed": "Elapsed",
-			"usage": "Usage",
 			"agentTime": "Agent time",
 			"tokens": "Tokens",
 			"input": "Input",
@@ -178,7 +177,14 @@
 			"cacheRead": "Cache read",
 			"cacheWrite": "Cache write",
 			"references": "References",
-			"sessionId": "Session ID"
+			"details": "Details",
+			"bot": "Bot",
+			"repository": "Repository",
+			"branch": "Branch",
+			"when": "When",
+			"byModel": "Tokens by model",
+			"model": "Model",
+			"workEntries": "Work entries"
 		}
 	},
 	"workspace": {

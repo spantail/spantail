@@ -81,6 +81,9 @@
 			"agents": "エージェント",
 			"noMatch": "条件に合うものはありません。",
 			"captureGuide": "エージェントの活動を取り込む方法"
+		},
+		"agents": {
+			"linkedWorkTime": "リンクした作業記録の作業時間"
 		}
 	},
 	"nav": {
@@ -165,10 +168,6 @@
 			"project": "プロジェクト",
 			"unclassified": "未分類",
 			"noProject": "プロジェクトなし",
-			"date": "日付",
-			"time": "時刻",
-			"elapsed": "経過時間",
-			"usage": "使用量",
 			"agentTime": "エージェントの稼働時間",
 			"tokens": "トークン",
 			"input": "入力",
@@ -176,7 +175,14 @@
 			"cacheRead": "キャッシュ読み込み",
 			"cacheWrite": "キャッシュ書き込み",
 			"references": "参照",
-			"sessionId": "セッション ID"
+			"details": "詳細",
+			"bot": "ボット",
+			"repository": "リポジトリ",
+			"branch": "ブランチ",
+			"when": "日時",
+			"byModel": "モデル別のトークン",
+			"model": "モデル",
+			"workEntries": "作業記録"
 		}
 	},
 	"workspace": {

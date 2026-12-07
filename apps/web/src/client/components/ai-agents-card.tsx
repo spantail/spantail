@@ -64,6 +64,7 @@ export function AiAgentsCard() {
 			// Session lists carry agent names too.
 			queryClient.invalidateQueries({ queryKey: ["ai-agents"] });
 			queryClient.invalidateQueries({ queryKey: ["agent-sessions"] });
+			queryClient.invalidateQueries({ queryKey: ["work-entry-links"] });
 		},
 	});
 

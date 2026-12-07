@@ -2,11 +2,13 @@ import {
 	type AgentSession,
 	type AgentTokenStats,
 	agentSessionTokenTotals,
+	formatDuration,
 	headlineTokens,
 	type Project,
 	todayInTimezone,
 } from "@spantail/core";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { ClockIcon, GitBranchIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,9 +16,11 @@ import { AgentSessionDetail } from "@/components/agent-session-detail";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
 import { DockedPanel } from "@/components/docked-panel";
+import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectMarker } from "@/components/project-marker";
+import { useAgentSessionLinks } from "@/hooks/use-activity-links";
 import { useToday } from "@/hooks/use-today";
 import { api } from "@/lib/api";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -36,6 +40,9 @@ interface Scope {
  * Home's agent view of the timeline: one column per agent with the user's own
  * sessions in this workspace, most recent first, and a docked read-only detail.
  * Each column heads with that agent's tokens, never added up across agents.
+ * A row shows the work time of the entries it is linked to (the sum of their
+ * durations) and its GitHub issues and pull requests — or its branch when it
+ * has none.
  */
 export function AgentTimeline({
 	scope,
@@ -142,6 +149,10 @@ function AgentColumn({
 			lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
 	});
 	const list = sessions.data?.pages.flat() ?? [];
+	const links = useAgentSessionLinks(
+		scope.workspaceId,
+		list.map((session) => session.id),
+	);
 	const unknown = t("agentSessions.unknown");
 
 	return (
@@ -165,6 +176,13 @@ function AgentColumn({
 							? projectById.get(session.projectId)
 							: undefined;
 						const totals = agentSessionTokenTotals(session.usage);
+						const linkedEntries = links.get(session.id)?.workEntries ?? [];
+						const workMinutes = linkedEntries.reduce(
+							(sum, entry) => sum + entry.durationMinutes,
+							0,
+						);
+						const refs = distinctGithubRefs(session.refs ?? []);
+						const branch = session.branches?.[0];
 						return (
 							<li key={session.id}>
 								<button
@@ -209,6 +227,33 @@ function AgentColumn({
 											)}
 											{project?.name ?? t("agentSessions.detail.noProject")}
 										</span>
+										{linkedEntries.length > 0 && (
+											<span
+												className="inline-flex items-center gap-1 tabular-nums"
+												title={t("home.agents.linkedWorkTime")}
+											>
+												<ClockIcon aria-hidden className="size-3" />
+												<span className="sr-only">
+													{t("home.agents.linkedWorkTime")}
+												</span>
+												{formatDuration(workMinutes)}
+											</span>
+										)}
+										{refs.map((ref) => (
+											<GithubRefChip
+												key={`${ref.fullName}#${ref.number}`}
+												issue={ref}
+											/>
+										))}
+										{refs.length === 0 && branch && (
+											<span className="inline-flex min-w-0 items-center gap-1 font-mono text-[11px]">
+												<GitBranchIcon
+													aria-hidden
+													className="size-3 shrink-0"
+												/>
+												<span className="truncate">{branch}</span>
+											</span>
+										)}
 										{session.botName && <BotLabel name={session.botName} />}
 										{totals && (
 											<TokenSplit totals={totals} className="ml-auto" />
