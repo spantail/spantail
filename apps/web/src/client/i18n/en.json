@@ -99,10 +99,10 @@
 		}
 	},
 	"aiAgents": {
-		"defaultName": "{{product}} - {{kind}}",
-		"kind": {
-			"seat": "Subscription",
-			"api_key": "API key"
+		"name": {
+			"apiKey": "{{product}} - API",
+			"unknown": "{{product}} - Unknown",
+			"numbered": "{{product}} {{ordinal}}"
 		}
 	},
 	"agentSessions": {
@@ -697,11 +697,11 @@
 			"kind": {
 				"seat": "Subscription",
 				"api_key": "API key",
-				"default": "Default agent (account not known)"
+				"unknown": "Unknown account"
 			},
 			"renameAction": "Rename",
 			"renameTitle": "Rename agent",
-			"renameDescription": "Everyone who can see this agent's activity sees its name. Leave it empty to use the default name.",
+			"renameDescription": "Everyone who can see this agent's activity sees its name. Leave it empty to go back to the name built from its product.",
 			"name": "Name",
 			"cancel": "Cancel",
 			"save": "Save"

@@ -120,14 +120,14 @@ it("registers one agent per (user, product, account) and keeps every session and
 			product: "claude_code",
 			user_id: "u2",
 			agent_product: "claude_code",
-			account_key: "default",
+			account_key: "unknown",
 		},
 		{
 			id: "plan-only",
 			product: "claude_code",
 			user_id: "u1",
 			agent_product: "claude_code",
-			account_key: "default",
+			account_key: "unknown",
 		},
 		{
 			id: "seat-a",
@@ -148,14 +148,14 @@ it("registers one agent per (user, product, account) and keeps every session and
 			product: "claude_code",
 			user_id: "u1",
 			agent_product: "claude_code",
-			account_key: "default",
+			account_key: "unknown",
 		},
 		{
 			id: "v1-b",
 			product: "claude_code",
 			user_id: "u1",
 			agent_product: "claude_code",
-			account_key: "default",
+			account_key: "unknown",
 		},
 	]);
 	const count = async (table: string) =>

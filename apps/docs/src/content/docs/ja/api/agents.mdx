@@ -10,7 +10,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 - **サブスクリプションのシート**は、製品ごとに別のエージェントになります（`kind: "seat"`）。
 - **API キーでの利用**（Bedrock・Vertex を含む）は、製品ごとに 1 つのエージェントにまとまります（`kind: "api_key"`）。
-- 製品ごとの**既定のエージェント**（`kind: "default"`）は、アカウントが分からない活動を受け持ちます。V1 から移した
+- 製品ごとの**アカウント不明のエージェント**（`kind: "unknown"`）は、アカウントが分からない活動を受け持ちます。V1 から移した
   セッションもここに入ります。あとでアカウントが分かったセッションは、本来のエージェントへ移ります。
 
 各 [AI エージェントセッション](/ja/api/agent-sessions/)は、それを動かしたエージェントを持ちます。エージェントの名前と製品は、
@@ -23,8 +23,8 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- |
 | `id` | string | エージェントの ID。 |
 | `product` | string | `claude_code` か `codex`。 |
-| `kind` | string | `seat`・`api_key`・`default` のいずれか。 |
-| `name` | string \| null | 自分が付けた名前。`null` なら既定の名前で、アプリが製品・`kind`・`ordinal` から組み立てます。 |
+| `kind` | string | `seat`・`api_key`・`unknown` のいずれか。 |
+| `name` | string \| null | 自分が付けた名前。付けていなければ `null` で、アプリが製品・`kind`・`ordinal` から名前を組み立てます。どの言語でも英語の表記です（シートは「Claude Code」、2 つ目からは「Claude Code 2」、ほかに「Claude Code - API」「Claude Code - Unknown」）。 |
 | `ordinal` | integer \| null | 同じ製品のシートが複数あるときの、登録順でのそのシートの順番。 |
 | `accountId` | string \| null | シートのアカウント ID（Claude Code のアカウント UUID、Codex のアカウント ID）。ほかの種類では null。 |
 | `plan` | string \| null | エージェントの最新のセッションが報告したプラン。プランはセッションごとに保存するので、変わることがあります。エージェントを見分けるキーには含みません。 |
@@ -61,7 +61,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `PATCH /api/v2/agents/{id}`
 
-本文: `{ "name": string | null }`（前後の空白を除いて 50 文字以内）。`null` か空の名前で、既定の名前に戻ります。
+本文: `{ "name": string | null }`（前後の空白を除いて 50 文字以内）。`null` か空の名前で、付けた名前を外します。
 `204` を返します。自分のエージェントでなければ `404` です。
 
 ## 登録エージェント（V1）

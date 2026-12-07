@@ -11,7 +11,7 @@ and account:
 
 - each **subscription seat** is its own agent per product (`kind: "seat"`);
 - **API-key use**, Bedrock and Vertex included, is one agent per product (`kind: "api_key"`);
-- your **default agent** for a product (`kind: "default"`) takes activity whose account is not
+- your **unknown-account agent** for a product (`kind: "unknown"`) takes activity whose account is not
   known, including the sessions carried over from V1. A session moves from it to its real agent
   once its account becomes known.
 
@@ -26,8 +26,8 @@ to you. These endpoints are served under `/api/v2` and need the `read` scope to 
 | --- | --- | --- |
 | `id` | string | The agent's id. |
 | `product` | string | `claude_code` or `codex`. |
-| `kind` | string | `seat`, `api_key`, or `default`. |
-| `name` | string \| null | The name you gave it, or `null` for its default name, which the app builds from the product, the kind, and `ordinal`. |
+| `kind` | string | `seat`, `api_key`, or `unknown`. |
+| `name` | string \| null | The name you gave it, or `null` when you gave none. The app then builds one from the product, the kind, and `ordinal`, in English in every language: "Claude Code" for a seat ("Claude Code 2" for a later one), "Claude Code - API", or "Claude Code - Unknown". |
 | `ordinal` | integer \| null | The seat's place among your seats of the product, by registration, when there are several. |
 | `accountId` | string \| null | The seat's account id (Claude Code's account uuid, Codex's account id); null for the other kinds. |
 | `plan` | string \| null | The plan the agent's latest session reported. The plan is kept per session, so it may change; it is not part of what tells agents apart. |
@@ -65,7 +65,7 @@ Returns your agents that have run at least one session, by product and then regi
 `PATCH /api/v2/agents/{id}`
 
 Body: `{ "name": string | null }` — at most 50 characters after trimming. `null` or an empty name
-restores the default name. Answers `204`, or `404` when the agent is not yours.
+removes the name you gave it. Answers `204`, or `404` when the agent is not yours.
 
 ## Registered agents (V1)
 

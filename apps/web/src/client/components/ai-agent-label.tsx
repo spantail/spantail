@@ -7,21 +7,21 @@ import { cn } from "@/lib/utils";
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 /**
- * An agent's name: the one its user gave it, or its default name built from
- * the product and the kind — "Claude Code - Subscription", "Codex - API key",
- * or the bare product for a default agent — with the seat's place among its
- * user's seats of the product when there are several. Nothing about the
- * account (its id or plan) is shown, since others see this name too.
+ * An agent's name: the one its user gave it, or else one built from the
+ * product and the kind, the same in every locale — "Claude Code" for a seat
+ * ("Claude Code 2" for a later seat of the same product), "Claude Code - API"
+ * for API-key use, and "Claude Code - Unknown" for the unknown-account agent.
+ * Nothing about the account (its id or plan) is shown, since others see this
+ * name too.
  */
 export function aiAgentName(t: Translate, agent: AiAgentSummary): string {
 	if (agent.name) return agent.name;
 	const product = t(`agentSessions.agents.${agent.product}`);
-	if (agent.kind === "default") return product;
-	const name = t("aiAgents.defaultName", {
-		product,
-		kind: t(`aiAgents.kind.${agent.kind}`),
-	});
-	return agent.ordinal ? `${name} ${agent.ordinal}` : name;
+	if (agent.kind === "api_key") return t("aiAgents.name.apiKey", { product });
+	if (agent.kind === "unknown") return t("aiAgents.name.unknown", { product });
+	return agent.ordinal && agent.ordinal > 1
+		? t("aiAgents.name.numbered", { product, ordinal: agent.ordinal })
+		: product;
 }
 
 /**

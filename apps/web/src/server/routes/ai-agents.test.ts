@@ -86,7 +86,7 @@ async function ownSessions(cookie: string): Promise<AgentSession[]> {
 	return res.json();
 }
 
-it("runs a session as the default agent until its account is known, then as the seat", async () => {
+it("runs a session as the unknown-account agent until its account is known, then as the seat", async () => {
 	const { cookie, token } = await connect("ada");
 	await ingest(token, {
 		product: "claude_code",
@@ -94,7 +94,7 @@ it("runs a session as the default agent until its account is known, then as the 
 		startedAt: "2026-12-04T01:00:00Z",
 	});
 	expect(await agents(cookie)).toMatchObject([
-		{ product: "claude_code", kind: "default", accountId: null },
+		{ product: "claude_code", kind: "unknown", accountId: null },
 	]);
 
 	// The transcript re-read names the seat.
@@ -112,7 +112,7 @@ it("runs a session as the default agent until its account is known, then as the 
 	// A later hook without account facts does not move it back.
 	await ingest(token, { product: "claude_code", sessionId: "s1" });
 
-	// The default agent no longer runs any session, so it is not listed.
+	// The unknown-account agent no longer runs any session, so it is not listed.
 	const [seat, ...rest] = await agents(cookie);
 	expect(rest).toEqual([]);
 	expect(seat).toMatchObject({
@@ -182,7 +182,7 @@ it("lets only the agent's user rename it", async () => {
 	expect((await ownSessions(cookie))[0]?.agent?.name).toBe("Night shift");
 	expect(await agents(other.cookie)).toEqual([]);
 
-	// An empty name restores the default name.
+	// An empty name removes the given name.
 	expect((await apiJson("PATCH", path, { name: "" }, cookie)).status).toBe(204);
 	expect((await agents(cookie))[0]?.name).toBeNull();
 });

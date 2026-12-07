@@ -25,9 +25,9 @@ CREATE INDEX `agent_sessions_agent_idx` ON `agent_sessions` (`agent_id`,`started
 --> statement-breakpoint
 -- Register an agent for every stored session, keyed as `aiAgentAccountKey` in
 -- @spantail/core keys it: a seat by its account id, API-key use per product,
--- and the default agent for a session with no account facts — every session
+-- and the unknown-account agent for a session with no account facts — every session
 -- carried over from V1 (migration 0020 left them none) goes to its user's
--- Claude Code default agent. A session without a user has no agent. The keys
+-- Claude Code unknown-account agent. A session without a user has no agent. The keys
 -- are staged in a scratch table (dropped below) so they are computed once.
 CREATE TABLE `_session_agent_keys` AS
 	SELECT `id` AS `session_id`, `user_id`, `product`, `created_at`,
@@ -38,14 +38,14 @@ CREATE TABLE `_session_agent_keys` AS
 				WHEN EXISTS (
 					SELECT 1 FROM json_each(`provider_account`) WHERE `key` <> 'plan'
 				) THEN 'api_key'
-				ELSE 'default'
+				ELSE 'unknown'
 			END
 			ELSE CASE
 				WHEN lower(coalesce(json_extract(`provider_account`, '$.authMode'), '')) LIKE '%api%'
 					THEN 'api_key'
 				WHEN json_extract(`provider_account`, '$.accountId') IS NOT NULL
 					THEN 'seat:' || json_extract(`provider_account`, '$.accountId')
-				ELSE 'default'
+				ELSE 'unknown'
 			END
 		END AS `account_key`
 	FROM `agent_sessions`

@@ -53,15 +53,16 @@ existing tokens.](../../../assets/account/03-tokens.png)
 Your **agents** are listed under **Settings → Agents**. There is nothing to add: an agent is
 registered automatically from the AI provider account your activity reports.
 
-- Each **subscription seat** is its own agent per product — "Claude Code - Subscription",
-  "Codex - Subscription". When you have several seats of one product, they are numbered in the
-  order they were registered.
-- **API-key use**, Bedrock and Vertex included, is one agent per product — "Claude Code - API key".
-- Your **default agent** for a product, named after the product alone, takes activity whose
+- Each **subscription seat** is its own agent per product, named after the product — "Claude
+  Code", "Codex". When you have several seats of one product, the later ones are numbered in the
+  order they were registered ("Claude Code 2").
+- **API-key use**, Bedrock and Vertex included, is one agent per product — "Claude Code - API".
+- Your **unknown-account agent** for a product — "Claude Code - Unknown" — takes activity whose
   account is not known — including the sessions carried over from V1. A session moves to its real
   agent once its account becomes known.
 
-Choose **Rename** to give an agent your own name; clear it to go back to the default name. Each
+Choose **Rename** to give an agent your own name; clear it to go back to the name built from the product. These built names are in English in every
+language. Each
 agent has a color picked from its id, the same everywhere. Everyone who can see an agent's
 activity sees its name and product. The account details — kind, plan, and account id — are shown
 on this page, to you only. The plan is the one the agent's latest session reported, so it may

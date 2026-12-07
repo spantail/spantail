@@ -927,20 +927,20 @@ export async function generateDataset(
 	// The same sessions on the V2 shape, with the same ids, as migration 0020
 	// carries V1 sessions over: work-entry links point at agent_sessions.
 	const agentSessionRows: Row[] = [];
-	// Each owner's Claude Code default agent (V2), which migration 0026 gives
+	// Each owner's Claude Code unknown-account agent (V2), which migration 0026 gives
 	// the sessions carried over from V1: they report no account.
 	const aiAgentRows: Row[] = [];
-	const defaultAgentIds = new Map<string, string>();
-	const defaultAgentId = (userId: string, createdAt: Date) => {
-		let id = defaultAgentIds.get(userId);
+	const unknownAgentIds = new Map<string, string>();
+	const unknownAgentId = (userId: string, createdAt: Date) => {
+		let id = unknownAgentIds.get(userId);
 		if (!id) {
 			id = randomUUID();
-			defaultAgentIds.set(userId, id);
+			unknownAgentIds.set(userId, id);
 			aiAgentRows.push({
 				id,
 				userId,
 				product: "claude_code",
-				accountKey: "default",
+				accountKey: "unknown",
 				createdAt,
 			});
 		}
@@ -1105,7 +1105,7 @@ export async function generateDataset(
 					id: agentEntryId,
 					userId: user.id,
 					product: "claude_code",
-					agentId: defaultAgentId(user.id, new Date(minTs)),
+					agentId: unknownAgentId(user.id, new Date(minTs)),
 					externalSessionId: sessionId,
 					workspaceId: ws.id,
 					projectId: project?.id ?? null,

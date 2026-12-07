@@ -21,9 +21,9 @@ import { userIngestTokens } from "./tokens";
 /**
  * V2 agent: what a user has work done through, registered automatically from
  * the AI provider account a session reports — one per (user, product,
- * account). `accountKey` is `seat:<account id>`, `api_key`, or `default`
+ * account). `accountKey` is `seat:<account id>`, `api_key`, or `unknown`
  * (`aiAgentAccountKey` in core); the plan is never part of it, and is kept per
- * session instead. Only the name its user gives it is stored: the default
+ * session instead. Only the name its user gives it is stored: otherwise its
  * name is built for display. The table is not named `agents` because V1's
  * registered agents keep that name until they are dropped (#346).
  */
@@ -36,7 +36,7 @@ export const aiAgents = sqliteTable(
 			.references(() => user.id, { onDelete: "cascade" }),
 		product: text("product").$type<AgentSessionProduct>().notNull(),
 		accountKey: text("account_key").notNull(),
-		// The name its user gave it; null: its default name.
+		// The name its user gave it; null: none, so it is built for display.
 		name: text("name"),
 		createdAt: createdAtMs(),
 	},

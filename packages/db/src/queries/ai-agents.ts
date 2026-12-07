@@ -17,7 +17,7 @@ type AiAgentRow = typeof aiAgents.$inferSelect;
 
 /**
  * An agent's place among its user's seat agents of the same product, by
- * registration, when there are several (null otherwise): the default name
+ * registration, when there are several (null otherwise): the built name
  * tells such seats apart without showing anything about their accounts.
  */
 const seatOrdinal = sql<number | null>`(
@@ -120,7 +120,7 @@ export async function listOwnAiAgents(
 }
 
 /**
- * Renames one of the user's own agents (null restores its default name).
+ * Renames one of the user's own agents (null removes the name it was given).
  * Returns false when the user has no such agent.
  */
 export async function renameOwnAiAgent(

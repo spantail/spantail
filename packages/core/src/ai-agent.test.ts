@@ -29,10 +29,10 @@ describe("aiAgentAccountKey", () => {
 		expect(aiAgentAccountKey("codex", { authMode: "ApiKey" })).toBe("api_key");
 	});
 
-	it("sends activity without account facts to the default agent", () => {
-		expect(aiAgentAccountKey("claude_code", null)).toBe("default");
-		expect(aiAgentAccountKey("claude_code", { plan: "pro" })).toBe("default");
-		expect(aiAgentAccountKey("codex", { plan: "plus" })).toBe("default");
+	it("sends activity without account facts to the unknown-account agent", () => {
+		expect(aiAgentAccountKey("claude_code", null)).toBe("unknown");
+		expect(aiAgentAccountKey("claude_code", { plan: "pro" })).toBe("unknown");
+		expect(aiAgentAccountKey("codex", { plan: "plus" })).toBe("unknown");
 	});
 
 	it("reads a key back as its kind and account id", () => {
@@ -44,8 +44,8 @@ describe("aiAgentAccountKey", () => {
 			kind: "api_key",
 			accountId: null,
 		});
-		expect(aiAgentAccount("default")).toEqual({
-			kind: "default",
+		expect(aiAgentAccount("unknown")).toEqual({
+			kind: "unknown",
 			accountId: null,
 		});
 	});

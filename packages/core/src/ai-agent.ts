@@ -34,14 +34,15 @@ export interface AgentProviderAccountFacts {
  * - `seat`: a subscription seat, told apart by its account id;
  * - `api_key`: API-key use (Bedrock and Vertex included), one per user and
  *   product however many keys are used;
- * - `default`: the user's default agent for the product, which takes activity
- *   whose account is not known (including the sessions carried over from V1).
+ * - `unknown`: the user's unknown-account agent for the product, which takes
+ *   activity whose account is not known (including the sessions carried over
+ *   from V1).
  */
-export const aiAgentKinds = ["seat", "api_key", "default"] as const;
+export const aiAgentKinds = ["seat", "api_key", "unknown"] as const;
 export type AiAgentKind = (typeof aiAgentKinds)[number];
 
-/** The stored account key of a default agent and of an API-key agent. */
-export const DEFAULT_AGENT_KEY = "default";
+/** The stored account key of an unknown-account agent and of an API-key agent. */
+export const UNKNOWN_AGENT_KEY = "unknown";
 export const API_KEY_AGENT_KEY = "api_key";
 const SEAT_KEY_PREFIX = "seat:";
 
@@ -64,18 +65,18 @@ export function aiAgentAccountKey(
 	product: AgentSessionProduct,
 	facts: AgentProviderAccountFacts | null,
 ): string {
-	if (!facts) return DEFAULT_AGENT_KEY;
+	if (!facts) return UNKNOWN_AGENT_KEY;
 	if (product === "claude_code") {
 		if (facts.accountUuid) return SEAT_KEY_PREFIX + facts.accountUuid;
 		const { plan: _plan, ...account } = facts;
 		return Object.keys(account).length > 0
 			? API_KEY_AGENT_KEY
-			: DEFAULT_AGENT_KEY;
+			: UNKNOWN_AGENT_KEY;
 	}
 	if (facts.authMode && /api/i.test(facts.authMode)) return API_KEY_AGENT_KEY;
 	return facts.accountId
 		? SEAT_KEY_PREFIX + facts.accountId
-		: DEFAULT_AGENT_KEY;
+		: UNKNOWN_AGENT_KEY;
 }
 
 /** An account key's kind and, for a seat, its account id. */
@@ -87,7 +88,7 @@ export function aiAgentAccount(key: string): {
 		return { kind: "seat", accountId: key.slice(SEAT_KEY_PREFIX.length) };
 	}
 	return {
-		kind: key === API_KEY_AGENT_KEY ? "api_key" : "default",
+		kind: key === API_KEY_AGENT_KEY ? "api_key" : "unknown",
 		accountId: null,
 	};
 }
@@ -97,10 +98,10 @@ export const MAX_AI_AGENT_NAME_LENGTH = 50;
 
 /**
  * An agent as everyone who can see its activity sees it: its name and product.
- * `name` is the name its user gave it, or null for its default name, which is
- * built for display from the product, the kind, and `ordinal` — the agent's
- * place among its user's agents of the same product and kind when there are
- * several (seats only), else null. Nothing about the account is included.
+ * `name` is the name its user gave it, or null when it has none: its name is
+ * then built for display from the product, the kind, and `ordinal` — the
+ * agent's place among its user's seats of the same product when there are
+ * several, else null. Nothing about the account is included.
  */
 export const aiAgentSummarySchema = z.object({
 	id: z.string(),
@@ -124,7 +125,7 @@ export const aiAgentSchema = aiAgentSummarySchema.extend({
 });
 export type AiAgent = z.infer<typeof aiAgentSchema>;
 
-/** Renames an agent; null (or an empty name) restores its default name. */
+/** Renames an agent; null (or an empty name) removes the name its user gave it. */
 export const updateAiAgentInputSchema = z.strictObject({
 	name: z
 		.string()

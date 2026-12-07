@@ -22,7 +22,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- |
 | `id` | string | Spantail でのセッションの ID。 |
 | `product` | string | セッションが動いた AI コーディングツール（製品）。`claude_code` か `codex`。 |
-| `agent` | object \| null | セッションを動かした[エージェント](/ja/api/agents/)。`{ id, product, kind, name, ordinal }` の形で、セッションを読める人に見える内容だけを返し、アカウントのことは含みません。`kind` は `seat`・`api_key`・`default` のいずれかです。`name` はユーザーが付けた名前で、`null` なら既定の名前です。既定の名前はアプリが製品・`kind`・`ordinal`（同じ製品のシートが複数あるときの、そのシートの順番）から組み立てます。ユーザーのいないセッションでだけ null です。 |
+| `agent` | object \| null | セッションを動かした[エージェント](/ja/api/agents/)。`{ id, product, kind, name, ordinal }` の形で、セッションを読める人に見える内容だけを返し、アカウントのことは含みません。`kind` は `seat`・`api_key`・`unknown` のいずれかです。`name` はユーザーが付けた名前で、付けていなければ `null` です。そのときはアプリが製品・`kind`・`ordinal`（同じ製品のシートが複数あるときの、そのシートの順番）から組み立てます。ユーザーのいないセッションでだけ null です。 |
 | `externalSessionId` | string | エージェント自身のセッション ID（Claude Code の `session.id`）。 |
 | `userId` | string \| null | セッションのユーザー。V2 はユーザーのいない活動を取り込みません。 |
 | `workspaceId` | string \| null | ワークスペース。セッションが**その他**にある間は null。 |
