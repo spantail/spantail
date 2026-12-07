@@ -14,7 +14,6 @@ import {
 	getInstanceSettings,
 	type InstanceSettingsRow,
 	upsertInstanceOauthSettings,
-	upsertInstanceRealtimeEnabled,
 	upsertInstanceSettings,
 } from "@spantail/db";
 import { Hono } from "hono";
@@ -94,25 +93,16 @@ export const instanceRoutes = new Hono<AppEnv>()
 		});
 		return c.json(toEmailSettings(row));
 	})
-	// Whether realtime updates are on. Read by any caller so the SPA can decide
-	// whether to open the WebSocket; reports only the boolean.
-	.get("/realtime-enabled", async (c) => {
-		const settings = await getInstanceSettings(c.var.db);
-		return c.json({
-			enabled: settings?.realtimeEnabled ?? false,
-		} satisfies RealtimeEnabled);
-	})
+	// Deprecated: realtime updates are always on (#300). Both endpoints stay
+	// because /api/v1 grows by addition; the read always reports on, and the
+	// admin write validates its body and changes nothing.
+	.get("/realtime-enabled", (c) =>
+		c.json({ enabled: true } satisfies RealtimeEnabled),
+	)
 	.patch("/realtime", async (c) => {
 		requireInstanceAdmin(c);
-		const input = validate(
-			updateRealtimeEnabledInputSchema,
-			await c.req.json(),
-		);
-		const row = await upsertInstanceRealtimeEnabled(
-			c.var.db,
-			input.realtimeEnabled,
-		);
-		return c.json({ enabled: row.realtimeEnabled } satisfies RealtimeEnabled);
+		validate(updateRealtimeEnabledInputSchema, await c.req.json());
+		return c.json({ enabled: true } satisfies RealtimeEnabled);
 	})
 	// The instance's version standing (running version + whether a newer upstream
 	// release exists), surfaced on the System page to any authenticated member —

@@ -1,4 +1,3 @@
-import { getInstanceSettings } from "@spantail/db";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
@@ -29,15 +28,6 @@ export const realtimeRoutes = new Hono<AppEnv>().get("/", async (c) => {
 	// web app may connect.
 	if (c.req.header("origin") !== new URL(c.req.url).origin) {
 		throw new AppError("forbidden", "Cross-origin WebSocket is not allowed");
-	}
-	// Defense in depth: the client only connects when the instance toggle is on,
-	// but a stale tab may still try.
-	const settings = await getInstanceSettings(c.var.db);
-	if (!settings?.realtimeEnabled) {
-		throw new AppError(
-			"forbidden",
-			"Realtime updates are disabled on this instance",
-		);
 	}
 	return c.env.USER_HUB.getByName(auth.user.id).fetch(c.req.raw);
 });

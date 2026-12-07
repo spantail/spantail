@@ -1,12 +1,7 @@
 import type { RealtimeEvent } from "@spantail/core";
-import {
-	type QueryClient,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { api } from "./api";
 import {
 	invalidateMail,
 	invalidateReportDiscussion,
@@ -251,25 +246,11 @@ export function connectRealtime({
  * Subscribes the authenticated user to their realtime signals and applies each
  * one to the query cache. One connection per tab, independent of the active
  * workspace, held only while the tab is visible and in use (see
- * connectRealtime). Connects only when the instance's realtime toggle is on —
- * while off (the default), no socket is opened and refetch-on-focus keeps
- * screens current.
+ * connectRealtime).
  */
 export function useRealtimeSync(): void {
 	const qc = useQueryClient();
-	// Instance-wide and admin-controlled, so effectively static for a session:
-	// no background refetching. A toggle flip reaches other browsers on their
-	// next page load; in the admin's own browser the settings card invalidates
-	// this key, which re-runs the effect below.
-	const flag = useQuery({
-		queryKey: ["realtime-enabled"],
-		queryFn: () => api.getRealtimeEnabled(),
-		staleTime: Number.POSITIVE_INFINITY,
-	});
-	const enabled = flag.data?.enabled === true;
 	useEffect(() => {
-		// Also covers the flag still loading: don't connect until it resolves true.
-		if (!enabled) return;
 		return connectRealtime({
 			onEvent: (data) => {
 				try {
@@ -283,5 +264,5 @@ export function useRealtimeSync(): void {
 			// case of a socket that can never connect at all.
 			onReconnect: () => qc.invalidateQueries(),
 		});
-	}, [qc, enabled]);
+	}, [qc]);
 }

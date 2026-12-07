@@ -1,6 +1,6 @@
 {
-  "id": "d87a125d-03cb-4836-b43c-607aa9056a12",
-  "prevId": "91848aeb-bd40-4a34-b48b-934f341e06c6",
+  "id": "91848aeb-bd40-4a34-b48b-934f341e06c6",
+  "prevId": "7af1bfac-8d10-426c-b8a9-5a2a81fa5cbb",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -2924,14 +2924,6 @@
         },
         "agents_enabled": {
           "name": "agents_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "realtime_enabled": {
-          "name": "realtime_enabled",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

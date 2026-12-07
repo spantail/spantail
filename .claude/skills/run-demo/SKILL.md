@@ -64,7 +64,7 @@ pnpm dev                     # Vite + Worker on http://localhost:5173
 - **Everything else**: use the seeded demo data. Of the seeded users, the
   first (Alice) is the instance admin and the second (Bilal) carries the
   template-author capability; the rest are plain members.
-- **Instance feature flags** (email, social login, realtime) live in
+- **Instance feature flags** (email and social login) live in
   the `instance_settings` singleton row: flip them at `/settings/features` as
   the instance admin, or directly in D1 (see below). Social-login buttons
   render only when the flag is on AND the provider's client id/secret are set

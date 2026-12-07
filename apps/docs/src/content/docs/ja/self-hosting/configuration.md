@@ -80,6 +80,6 @@ wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --name spantail
 | --- | --- | --- |
 | `DB` | D1 データベース | 主データベース。`wrangler d1 create spantail-db` で作成。 |
 | `UPLOADS` | R2 バケット | ユーザーがアップロードしたメディア(アバター、ワークスペースロゴ)。`wrangler r2 bucket create spantail-uploads` で作成。 |
-| `USER_HUB` | Durable Object | WebSocket による無効化シグナルのユーザー単位リアルタイム配信。管理者がリアルタイム更新を有効化するまではアイドル。ハブはイベントの合間は休止するため、接続が開いていても Durable Object の実行時間を消費するのは変更を配信するときだけです。 |
+| `USER_HUB` | Durable Object | WebSocket による無効化シグナルのユーザー単位リアルタイム配信。ハブはイベントの合間は休止するため、接続が開いていても Durable Object の実行時間を消費するのは変更を配信するときだけです。 |
 | `EMAIL` | Email Service | 送信メール。Workers Paid プランで送信ドメインを登録するまでは無効(inert)。 |
 | `INGEST_RATE_LIMITER` | レートリミッター | 信頼できない取り込み経路の資格情報単位の上限(120 リクエスト / 60 秒)。漏えいしたトークンが D1 を圧迫しないようにします。 |
