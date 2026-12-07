@@ -251,7 +251,7 @@
 		"agentSessions": {
 			"title": "Agent activity",
 			"untitled": "Untitled session",
-			"refs": "Pull requests"
+			"refs": "GitHub issues and pull requests"
 		},
 		"tags": "Tags",
 		"tagsPlaceholder": "api, design",

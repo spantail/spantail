@@ -248,7 +248,7 @@
 		"agentSessions": {
 			"title": "エージェントの活動",
 			"untitled": "無題のセッション",
-			"refs": "プルリクエスト"
+			"refs": "GitHub の Issue・プルリクエスト"
 		},
 		"tags": "タグ",
 		"tagsPlaceholder": "api, design",

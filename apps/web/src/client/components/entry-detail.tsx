@@ -27,6 +27,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { ProjectIcon } from "@/components/project-icon";
 import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
+import { useWorkEntryLinks } from "@/hooks/use-activity-links";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
 
@@ -59,7 +60,8 @@ interface EntryDetailProps {
 /**
  * Read-only body of a work entry, shown in the entry dialog: a metadata panel
  * (project / date / duration), tags, the note, an agent-activity card for
- * entries logged from agent sessions, and an author byline for entries the
+ * entries logged from agent sessions, the GitHub issues and pull requests
+ * involved, and an author byline for entries the
  * viewer doesn't own.
  */
 export function EntryDetail({
@@ -77,10 +79,18 @@ export function EntryDetail({
 	const SourceIcon = SOURCE_ICONS[entry.source];
 	const sourceLabel = t(`entries.sources.${entry.source}`);
 
-	// Distinct GitHub refs the linked sessions carry.
+	// The issue or pull request the entry was logged against, then the
+	// distinct GitHub refs its linked sessions carry.
+	const githubRef = useWorkEntryLinks(entry.workspaceId, [entry.id]).get(
+		entry.id,
+	)?.githubRef;
 	const refs = useMemo(
-		() => distinctGithubRefs(agentSessions.flatMap((s) => s.refs ?? [])),
-		[agentSessions],
+		() =>
+			distinctGithubRefs([
+				...(githubRef ? [githubRef] : []),
+				...agentSessions.flatMap((s) => s.refs ?? []),
+			]),
+		[githubRef, agentSessions],
 	);
 
 	return (
