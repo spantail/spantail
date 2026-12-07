@@ -1,6 +1,6 @@
 ---
 title: インスタンス設定
-description: インスタンス全体の設定（メール配信、AI エージェント活動、リアルタイム更新、ソーシャルログイン）の読み取りと管理、および稼働バージョンの確認。
+description: インスタンス全体の設定（メール配信、AI エージェント活動、ソーシャルログイン）の読み取りと管理、および稼働バージョンの確認。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -115,33 +115,34 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/agents" \
 </TabItem>
 </Tabs>
 
-## Realtime updates
+## Realtime updates（非推奨）
 
-リアルタイム更新がオンかどうか。[リアルタイムの WebSocket](/ja/api/inbox-realtime#realtime) の
-可否を決めます。既定はオフです。
+リアルタイム更新は常にオンです。サインインしたブラウザのタブは、いつでも
+[リアルタイムの WebSocket](/ja/api/inbox-realtime#realtime) を開けます。次の 2 つのエンドポイントは、
+`/api/v1` は追加でのみ変わるという決まりのために互換性のため残しているだけです。新しいクライアントは
+呼ばないでください。
 
 ### リアルタイム有効状態
 
 `GET /api/v1/instance/realtime-enabled` <Badge text="public" variant="tip" />
 
-クライアントがストリームを開くかどうかを判断するために任意の呼び出し元が読みます。ブール値のみを
-報告します。
+非推奨。常に `true` を返します。
 
 ```json
-{ "enabled": false }
+{ "enabled": true }
 ```
 
 ### リアルタイムの更新
 
 `PATCH /api/v1/instance/realtime` <Badge text="scope: admin" variant="danger" />
 
-インスタンス管理者のみ。機能を切り替えます。
+非推奨。インスタンス管理者のみ。ボディは検証しますが何も変更せず、常に `true` を返します。
 
 **リクエストボディ**
 
 | Field | Type | 必須 | 説明 |
 | --- | --- | --- | --- |
-| `realtimeEnabled` | boolean | はい | リアルタイム更新のオン／オフを切り替える。 |
+| `realtimeEnabled` | boolean | はい | 無視されます。 |
 
 <Tabs>
 <TabItem label="curl">

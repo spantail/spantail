@@ -43,11 +43,6 @@ export const instanceSettings = sqliteTable("instance_settings", {
 	agentsEnabled: integer("agents_enabled", { mode: "boolean" })
 		.notNull()
 		.default(false),
-	// Realtime updates are off by default; an instance admin opts in. While off,
-	// clients fall back to refetch-on-focus.
-	realtimeEnabled: integer("realtime_enabled", { mode: "boolean" })
-		.notNull()
-		.default(false),
 	updatedAt: updatedAtMs(),
 });
 

@@ -143,8 +143,8 @@ Notes:
   never returned. Listing your *own* tokens requires a **session**, not a PAT: token management is
   interactive, so this is the one route deliberately narrower over API/MCP than in the UI.
 - **A few instance booleans are readable without any account.** `email-enabled`, `agents-enabled`,
-  `realtime-enabled`, and `auth-providers` are unauthenticated because the login screen needs them
-  before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
+  `realtime-enabled` (deprecated; always `true`), and `auth-providers` are unauthenticated because
+  the login screen needs them before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
   exposed — the settings values behind them (from-address, OAuth client config) stay instance-admin
   only, as the matrix says.
 - **Avatars are readable by any signed-in user** (`GET /api/v1/avatars/:userId`), with no

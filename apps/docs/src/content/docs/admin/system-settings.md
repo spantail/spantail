@@ -1,6 +1,6 @@
 ---
 title: System settings
-description: Configure email delivery, social login, the AI agents feature, and realtime updates.
+description: Configure email delivery, social login, and the AI agents feature.
 ---
 
 The **System** group in Settings holds the instance-wide administration. **Users** and **GitHub**
@@ -15,11 +15,8 @@ once at deploy time as environment secrets, not in this UI. See
 ## Features
 
 **Settings → System → Features.** One page, **instance admin only**, gathering every instance-wide
-feature switch: AI agents, realtime updates, email, and social login. Each is a card you toggle and
+feature switch: AI agents, email, and social login. Each is a card you toggle and
 **Save** independently.
-
-![The Features page: the AI agents and Realtime updates
-cards.](../../../assets/admin/features-agents-realtime.png)
 
 ### AI agents
 
@@ -31,21 +28,6 @@ A single switch for the agent-activity feature.
 
 Turning it on can grow data volume substantially — each agent session, and later per-turn events,
 is stored — so leave it off unless you want that telemetry.
-
-### Realtime updates
-
-A single switch for live updates over WebSockets.
-
-- **On** — open browser tabs receive changes (new entries, projects, reports, messages) the
-  moment they happen, without a reload.
-- **Off** (default) — screens still refresh whenever a tab regains focus; nothing is pushed in
-  between.
-
-Each user's realtime hub is a Durable Object that hibernates between changes, so an open
-connection uses Durable Object duration only while a change is relayed. A browser tab connects
-only while it is visible: it disconnects a minute after it is hidden or after 30 minutes without
-input, and catches up as soon as you return. Turning the switch off applies to new connections;
-already-open tabs keep their connection until they reload.
 
 ### Email
 

@@ -19,7 +19,7 @@ Cloudflare resources:
 | --- | --- | --- |
 | D1 database | `DB` | Primary database. |
 | R2 bucket | `UPLOADS` | User-uploaded media (avatars, workspace logos). |
-| Durable Object | `USER_HUB` | Realtime fan-out for live updates over hibernating WebSockets. Idle unless an admin enables realtime updates. |
+| Durable Object | `USER_HUB` | Realtime fan-out for live updates over hibernating WebSockets. |
 | Email Service | `EMAIL` | Outbound email. Optional and inert until you onboard a sending domain. |
 | Rate limiter | `INGEST_RATE_LIMITER` | Per-credential cap on the untrusted ingest path. |
 
@@ -32,16 +32,13 @@ See the bindings and secrets in detail on the [Configuration](/self-hosting/conf
   database backups; the recommended fork + Workers Builds deploy runs entirely in Cloudflare's build
   environment
 
-The **Workers Free plan is enough** to run the core. Two optional features are off by default:
+The **Workers Free plan is enough** to run the core, live updates included: each user's realtime
+hub is a Durable Object that hibernates between changes, and a browser tab stays connected only
+while it is visible and in use, so the Durable Object usage stays small.
 
-- **Email delivery** — Cloudflare Email Service needs a Workers Paid plan and a verified sending
-  domain. Until you enable it, you add members directly with generated passwords.
-- **Realtime updates** — live updates over WebSockets. Each user's hub is a Durable Object that
-  hibernates between changes, and a browser tab stays connected only while it is visible and in
-  use, so the Durable Object usage stays small. While off, screens refresh when a tab regains
-  focus.
-
-Both are single switches in [System settings](/admin/system-settings).
+**Email delivery** is optional and off by default: Cloudflare Email Service needs a Workers Paid
+plan and a verified sending domain. Until you enable it in
+[System settings](/admin/system-settings), you add members directly with generated passwords.
 
 ![A freshly deployed instance showing the first-run sign-up
 screen.](../../../assets/getting-started/01-signup.png)
