@@ -399,22 +399,37 @@ export function removeCodexConfig(ctx: CliContext): boolean {
 /** The Codex events whose hooks report a session's facts and re-read it. */
 const CODEX_HOOK_EVENTS = ["SessionStart", "Stop"] as const;
 
-function isOurHookGroup(group: unknown): boolean {
-	if (!isObject(group) || !Array.isArray(group.hooks)) return false;
-	return group.hooks.some(
-		(hook) =>
-			isObject(hook) &&
-			typeof hook.command === "string" &&
-			hook.command.includes("spantail") &&
-			hook.command.trimEnd().endsWith(" hook codex"),
+function isOurHook(hook: unknown): boolean {
+	return (
+		isObject(hook) &&
+		typeof hook.command === "string" &&
+		hook.command.includes("spantail") &&
+		hook.command.trimEnd().endsWith(" hook codex")
 	);
 }
 
+function isOurHookGroup(group: unknown): boolean {
+	return (
+		isObject(group) && Array.isArray(group.hooks) && group.hooks.some(isOurHook)
+	);
+}
+
+/**
+ * The hooks file without the hooks signing in wrote. Only our commands are
+ * removed: a group the user shares with other commands keeps them, and a
+ * group or event is dropped only when nothing else is left in it.
+ */
 function withoutOurHooks(config: JsonObject): JsonObject {
 	const hooks = isObject(config.hooks) ? { ...config.hooks } : {};
 	for (const [event, groups] of Object.entries(hooks)) {
 		if (!Array.isArray(groups)) continue;
-		const kept = groups.filter((group) => !isOurHookGroup(group));
+		const kept = groups.flatMap((group) => {
+			if (!isOurHookGroup(group)) return [group];
+			const rest = (group as { hooks: unknown[] }).hooks.filter(
+				(hook) => !isOurHook(hook),
+			);
+			return rest.length > 0 ? [{ ...(group as JsonObject), hooks: rest }] : [];
+		});
 		if (kept.length > 0) hooks[event] = kept;
 		else delete hooks[event];
 	}

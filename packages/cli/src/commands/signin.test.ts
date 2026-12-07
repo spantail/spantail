@@ -283,6 +283,48 @@ it("signs out: revokes the token and removes only what signing in wrote", async 
 	expect(m.json(".codex/hooks.json").hooks).toEqual({});
 });
 
+it("keeps the user's own Codex hook commands that share a group with ours", async () => {
+	const m = machine();
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+	// The user adds their own command to the group signing in wrote.
+	const file = path.join(m.home, ".codex", "hooks.json");
+	const config = m.json(".codex/hooks.json");
+	const ours = config.hooks.Stop.at(-1);
+	ours.hooks.push({ type: "command", command: "notify-me" });
+	writeFileSync(file, JSON.stringify(config));
+
+	// Signing in again replaces our command and keeps theirs.
+	const again = context(m, approved);
+	copySignin(signedIn.configDir, again.configDir);
+	await runCli(["signin"], again.ctx);
+	const commands = (event: string) =>
+		m
+			.json(".codex/hooks.json")
+			.hooks[event].flatMap((g: { hooks: { command: string }[] }) =>
+				g.hooks.map((h) => h.command),
+			);
+	expect(commands("Stop")).toContain("notify-me");
+	expect(
+		commands("Stop").filter((c: string) => c.endsWith(" hook codex")),
+	).toHaveLength(1);
+
+	// Signing out removes only our command.
+	const out = context(m, [
+		{
+			method: "DELETE",
+			version: "v2",
+			path: "/connection",
+			status: 204,
+			body: null,
+		},
+	]);
+	copySignin(again.configDir, out.configDir);
+	expect(await runCli(["signout"], out.ctx)).toBe(0);
+	expect(commands("Stop")).toContain("notify-me");
+	expect(m.json(".codex/hooks.json").hooks.SessionStart).toBeUndefined();
+});
+
 it("reports the sign-in and each agent's settings", async () => {
 	const m = machine({ codex: false });
 	const signedIn = context(m, approved);
