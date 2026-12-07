@@ -99,6 +99,13 @@
       "when": 1784683816445,
       "tag": "0013_agent_active_duration",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796629470966,
+      "tag": "0014_drop_realtime_enabled",
+      "breakpoints": true
     }
   ]
 }

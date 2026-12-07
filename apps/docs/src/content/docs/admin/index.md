@@ -58,7 +58,7 @@ section.](../../../assets/admin/general.png)
 
 - [User management](/admin/users) — create or invite users and grant capabilities
 - [System settings](/admin/system-settings) — the Features page (email, social login, the agents
-  feature, realtime updates) and the System info page
+  feature) and the System info page
 
 First-time deployment — provisioning Cloudflare, configuring secrets, and creating the first
 admin — is covered separately in the [Setup Guide](/self-hosting/).

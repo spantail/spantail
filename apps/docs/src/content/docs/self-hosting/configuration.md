@@ -79,6 +79,6 @@ in your Cloudflare account.
 | --- | --- | --- |
 | `DB` | D1 database | Primary database. Create with `wrangler d1 create spantail-db`. |
 | `UPLOADS` | R2 bucket | User-uploaded media (avatars, workspace logos). Create with `wrangler r2 bucket create spantail-uploads`. |
-| `USER_HUB` | Durable Object | Per-user realtime fan-out for invalidation signals over WebSockets. Idle until an admin enables realtime updates. The hub hibernates between events, so an open connection accrues Durable Object duration only while a change is relayed. |
+| `USER_HUB` | Durable Object | Per-user realtime fan-out for invalidation signals over WebSockets. The hub hibernates between events, so an open connection accrues Durable Object duration only while a change is relayed. |
 | `EMAIL` | Email Service | Outbound email. Inert until your account onboards a sending domain on a Workers Paid plan. |
 | `INGEST_RATE_LIMITER` | Rate limiter | Per-credential cap (120 requests / 60s) on the untrusted ingest path, so a leaked token cannot flood D1. |
