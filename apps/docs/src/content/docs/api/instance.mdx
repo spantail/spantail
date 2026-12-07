@@ -1,6 +1,6 @@
 ---
 title: Instance settings
-description: Read and manage instance-wide settings — email delivery, realtime updates, and social login — and check the running version.
+description: Read and manage instance-wide settings — email delivery and social login — and check the running version.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -73,32 +73,33 @@ curl -X PATCH "https://<your-instance>/api/v1/instance/email" \
   -d '{ "emailEnabled": true, "emailFromAddress": "noreply@example.com", "emailFromName": "Spantail" }'
 ```
 
-## Realtime updates
+## Realtime updates (deprecated)
 
-Whether realtime updates are on, which gates the [realtime WebSocket](/api/inbox-realtime#realtime).
-Off by default.
+Realtime updates are always on: every signed-in browser tab may open the
+[realtime WebSocket](/api/inbox-realtime#realtime). These two endpoints remain only for
+compatibility, since `/api/v1` grows by addition; new clients should not call them.
 
 ### Realtime enabled
 
 `GET /api/v1/instance/realtime-enabled` <Badge text="public" variant="tip" />
 
-Read by any caller so clients can decide whether to open the stream; reports only the boolean.
+Deprecated. Always returns `true`.
 
 ```json
-{ "enabled": false }
+{ "enabled": true }
 ```
 
 ### Update realtime
 
 `PATCH /api/v1/instance/realtime` <Badge text="scope: admin" variant="danger" />
 
-Instance admin only. Toggles the feature.
+Deprecated. Instance admin only. The body is still validated, but nothing is changed; the response is always `true`.
 
 **Request body**
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `realtimeEnabled` | boolean | yes | Turn realtime updates on or off. |
+| `realtimeEnabled` | boolean | yes | Ignored. |
 
 <Tabs>
 <TabItem label="curl">

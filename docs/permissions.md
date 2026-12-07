@@ -115,7 +115,7 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Resource (scope) | Instance Admin | Workspace Admin | Template Author | WS Member | Proj Member | Self |
 |---|---|---|---|---|---|---|
 | Users / Invitations (instance) | RW | – | – | – | – | – |
-| Instance settings: email/oauth/realtime (instance) | RW | – | – | – | – | – |
+| Instance settings: email/oauth (instance) | RW | – | – | – | – | – |
 | GitHub App config (instance, secrets hidden) | RW | – | – | – | – | – |
 | GitHub repo mappings (workspace) | RW | RW | – | R | R | – |
 | GitHub identity link (user) | – | – | – | – | – | RW (own, via verified OAuth) |
@@ -155,8 +155,8 @@ Notes:
   never returned. Listing your *own* tokens requires a **session**, not a PAT: token management is
   interactive, so this is the one route deliberately narrower over API/MCP than in the UI.
 - **A few instance booleans are readable without any account.** `email-enabled`,
-  `realtime-enabled`, and `auth-providers` are unauthenticated because the login screen needs them
-  before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
+  `realtime-enabled` (deprecated; always `true`), and `auth-providers` are unauthenticated because
+  the login screen needs them before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
   exposed — the settings values behind them (from-address, OAuth client config) stay instance-admin
   only, as the matrix says.
 - **No instance switch gates agent activity.** V1's `agents` instance setting was removed with

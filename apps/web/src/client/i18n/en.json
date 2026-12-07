@@ -801,15 +801,6 @@
 			},
 			"adminBanner": "These accounts span every workspace on this Spantail instance and are visible only to instance admins."
 		},
-		"realtimeAdmin": {
-			"title": "Realtime updates",
-			"description": "Push live updates to open browser tabs over a WebSocket. Off by default.",
-			"enableLabel": "Enable realtime updates",
-			"enableHint": "Each user's realtime hub is a Durable Object that sleeps between changes, and a tab stays connected only while it is visible and in use, so live updates use little of your Cloudflare quota. While off, screens still refresh when a tab regains focus.",
-			"saveAction": "Save",
-			"statusEnabled": "Enabled",
-			"statusDisabled": "Disabled"
-		},
 		"email": {
 			"title": "Email",
 			"description": "Email delivery uses Cloudflare Email Service and requires a Workers Paid plan. It is off by default.",
@@ -834,7 +825,7 @@
 			"statusDisabled": "Disabled"
 		},
 		"features": {
-			"adminBanner": "Realtime updates, email delivery and social login apply to the whole instance and are visible only to instance admins."
+			"adminBanner": "Email delivery and social login apply to the whole instance and are visible only to instance admins."
 		},
 		"system": {
 			"description": "Open-source work observability platform.",

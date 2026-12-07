@@ -908,7 +908,6 @@ export async function generateDataset(
 			googleOAuthEnabled: config.instance.googleOAuthEnabled,
 			githubOAuthEnabled: config.instance.githubOAuthEnabled,
 			googleAllowedDomains: [],
-			realtimeEnabled: config.instance.realtimeEnabled,
 			updatedAt: baseCreatedAt,
 		},
 	];

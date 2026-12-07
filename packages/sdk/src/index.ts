@@ -62,7 +62,6 @@ import type {
 	ProjectMemberAvatar,
 	ReactionEmoji,
 	ReactionSummary,
-	RealtimeEnabled,
 	Recipient,
 	Report,
 	ReportDiscussion,
@@ -80,7 +79,6 @@ import type {
 	UpdateEmailSettingsInput,
 	UpdateOauthSettingsInput,
 	UpdateProjectInput,
-	UpdateRealtimeEnabledInput,
 	UpdateReportInput,
 	UpdateReportTemplateInput,
 	UpdateReportTemplateStateInput,
@@ -554,18 +552,6 @@ export class SpantailClient {
 		return this.request("GET", "/agent-entries/agents", {
 			query: { workspaceId },
 		});
-	}
-
-	/** Whether the instance has realtime updates enabled (gates the WebSocket). */
-	getRealtimeEnabled(): Promise<RealtimeEnabled> {
-		return this.request("GET", "/instance/realtime-enabled");
-	}
-
-	/** Instance admin: turn realtime updates on or off. */
-	updateRealtimeEnabled(
-		input: UpdateRealtimeEnabledInput,
-	): Promise<RealtimeEnabled> {
-		return this.request("PATCH", "/instance/realtime", { body: input });
 	}
 
 	/**

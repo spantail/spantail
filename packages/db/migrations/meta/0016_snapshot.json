@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8bfe83f7-e044-44eb-93fa-f39182bdc03f",
-  "prevId": "3d1bb0a4-0338-45b5-bca3-38247b89c903",
+  "id": "3d1bb0a4-0338-45b5-bca3-38247b89c903",
+  "prevId": "16acc2e9-5816-4a59-a886-da0432295a3a",
   "tables": {
     "agent_session_events": {
       "name": "agent_session_events",
@@ -270,13 +270,6 @@
         },
         "project_id": {
           "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "destination_source": {
-          "name": "destination_source",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2888,14 +2881,6 @@
         },
         "agents_enabled": {
           "name": "agents_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "realtime_enabled": {
-          "name": "realtime_enabled",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7af1bfac-8d10-426c-b8a9-5a2a81fa5cbb",
-  "prevId": "39a320a6-9362-4ca6-8fe4-2bbf4089fa1c",
+  "id": "39a320a6-9362-4ca6-8fe4-2bbf4089fa1c",
+  "prevId": "8bfe83f7-e044-44eb-93fa-f39182bdc03f",
   "tables": {
     "agent_session_events": {
       "name": "agent_session_events",
@@ -277,13 +277,6 @@
         },
         "destination_source": {
           "name": "destination_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "claimed_bot_name": {
-          "name": "claimed_bot_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1370,14 +1363,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "record_agent_session_titles": {
-          "name": "record_agent_session_titles",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
         }
       },
       "indexes": {
@@ -2924,14 +2909,6 @@
         },
         "agents_enabled": {
           "name": "agents_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "realtime_enabled": {
-          "name": "realtime_enabled",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

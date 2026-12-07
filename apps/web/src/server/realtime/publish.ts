@@ -1,6 +1,5 @@
 import type { RealtimeEvent } from "@spantail/core";
 import {
-	getInstanceSettings,
 	listReportParticipantUserIds,
 	listWorkspaceMemberIds,
 } from "@spantail/db";
@@ -11,19 +10,14 @@ import type { AppEnv } from "../types";
 /**
  * Run a fan-out in the background. Realtime delivery is best-effort: a failure
  * (a transient DB lookup or DO error) must never surface as an unhandled
- * rejection or affect the response, so errors are swallowed. The work is a
- * thunk so nothing starts before the instance toggle is checked — when
- * realtime is off, every publish is a background no-op and no Durable Object
- * is ever reached. The flag read also runs inside the waitUntil task, keeping
- * the write response latency untouched.
+ * rejection or affect the response, so errors are swallowed. The work runs
+ * inside the waitUntil task, keeping the write response latency untouched.
  */
 function deliver(c: Context<AppEnv>, work: () => Promise<unknown>): void {
 	c.executionCtx.waitUntil(
-		(async () => {
-			const settings = await getInstanceSettings(c.var.db);
-			if (!settings?.realtimeEnabled) return;
-			await work();
-		})().catch(() => {}),
+		Promise.resolve()
+			.then(work)
+			.catch(() => {}),
 	);
 }
 

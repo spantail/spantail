@@ -14,30 +14,38 @@ const upgrade = (cookie: string) => ({
 	origin: BASE,
 });
 
-it("keeps realtime off by default and refuses the stream", async () => {
+it("opens the stream with no instance setting to turn on", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 
-	// Off by default.
+	const res = await appFetch("/api/v1/realtime", {
+		headers: upgrade(admin),
+	});
+	expect(res.status).toBe(101);
+	res.webSocket?.accept();
+	res.webSocket?.close();
+});
+
+it("keeps the deprecated reader reporting realtime as on", async () => {
+	const admin = await signUpUser("Admin", "admin@example.com");
+
 	const enabled = (await (
 		await apiGet("/api/v1/instance/realtime-enabled", admin)
 	).json()) as { enabled: boolean };
-	expect(enabled.enabled).toBe(false);
+	expect(enabled.enabled).toBe(true);
 
-	// While off, the stream endpoint refuses even a valid session.
-	const blocked = await appFetch("/api/v1/realtime", {
-		headers: upgrade(admin),
-	});
-	expect(blocked.status).toBe(403);
+	// Unauthenticated callers can still read it (the login screen did).
+	const readable = await appFetch("/api/v1/instance/realtime-enabled");
+	expect(readable.status).toBe(200);
 });
 
-it("lets an instance admin toggle realtime on, opening the stream", async () => {
+it("keeps the deprecated toggle as a no-op that cannot turn realtime off", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 
 	const updated = (await (
 		await apiJson(
 			"PATCH",
 			"/api/v1/instance/realtime",
-			{ realtimeEnabled: true },
+			{ realtimeEnabled: false },
 			admin,
 		)
 	).json()) as { enabled: boolean };
@@ -49,9 +57,18 @@ it("lets an instance admin toggle realtime on, opening the stream", async () => 
 	expect(res.status).toBe(101);
 	res.webSocket?.accept();
 	res.webSocket?.close();
+
+	// The documented body is still validated.
+	const invalid = await apiJson(
+		"PATCH",
+		"/api/v1/instance/realtime",
+		{ realtimeEnabled: "yes" },
+		admin,
+	);
+	expect(invalid.status).toBe(400);
 });
 
-it("does not let a non-admin toggle realtime", async () => {
+it("does not let a non-admin call the deprecated toggle", async () => {
 	// The first user is the instance admin; the member is a regular user.
 	await signUpUser("Admin", "admin@example.com");
 	const member = await signUpUser("Member", "member@example.com");
@@ -63,8 +80,4 @@ it("does not let a non-admin toggle realtime", async () => {
 		member,
 	);
 	expect(denied.status).toBe(403);
-
-	// The reader endpoint stays accessible (it only reports the boolean).
-	const readable = await appFetch("/api/v1/instance/realtime-enabled");
-	expect(readable.status).toBe(200);
 });
