@@ -530,7 +530,15 @@ function ProjectFormDialog({
 					hue,
 					memberUserIds: memberIds,
 				});
-				if (iconFile) await api.uploadProjectIcon(created.id, iconFile);
+				// The project exists now: an icon upload failure must not turn the
+				// save into a failure, or a retry would hit a slug conflict.
+				if (iconFile) {
+					try {
+						await api.uploadProjectIcon(created.id, iconFile);
+					} catch {
+						toast.error(t("settings.projects.toast.iconFailed"));
+					}
+				}
 				return;
 			}
 			await api.updateProject(project.id, {

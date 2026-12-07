@@ -656,7 +656,8 @@
 				"updated": "Project updated.",
 				"deleted": "Project deleted.",
 				"archived": "Project archived.",
-				"unarchived": "Project unarchived."
+				"unarchived": "Project unarchived.",
+				"iconFailed": "The project was created, but its icon could not be uploaded. Try again from Edit."
 			},
 			"members": {
 				"title": "Members",
