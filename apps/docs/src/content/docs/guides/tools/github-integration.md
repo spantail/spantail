@@ -44,7 +44,7 @@ Spantail reacts with 👍 and replies with the running total for that issue:
 ✅ Logged 2h on 2026-07-05 (total on this issue: 3.5h)
 ```
 
-Recent [agent sessions](/guides/capturing-agents/) on that repository whose
+Recent [agent activity](/guides/capturing-agents/) on that repository whose
 branch or pull request points at the issue are attached to the entry
 automatically, and the titles of the attached sessions — when they have
 one — are appended to the entry's note.
@@ -62,7 +62,7 @@ With the [Claude Plugin](/guides/tools/claude-plugin/):
 ```
 
 The server resolves the project from the repository's mapping, fills in the
-issue title and labels, and links matching agent sessions — the same entry you
+issue title and labels, and links matching agent activity — the same entry you
 would get from a comment, with one addition: the Claude Code session you run
 the command from is linked too, even when no branch or pull request points at
 the issue (it must have completed a turn, so its telemetry exists). This form

@@ -1,13 +1,13 @@
 ---
-title: V1 agent sessions
-description: Read the agent sessions captured by V1 and their stats. V1 ingest was retired in Spantail v2.
+title: V1 AI agent sessions
+description: Read the AI agent sessions captured by V1 and their stats. V1 ingest was retired in Spantail v2.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-These endpoints read the **agent sessions captured by V1**, one row per V1 agent and session.
+These endpoints read the **AI agent sessions captured by V1**, one row per V1 agent and session.
 Reads use the regular user credentials (session or PAT) and follow the project ACL. Sessions
-captured by V2 are read through [Agent sessions](/api/agent-sessions/).
+captured by V2 are read through [AI agent sessions](/api/agent-sessions/).
 
 <Aside type="caution">
 V1 ingest was retired in Spantail v2, together with [registered agents](/api/agents/) and their
@@ -16,7 +16,7 @@ every `/api/v1/agent-events` endpoint answer `410 gone`. The V1 sessions were al
 to the V2 shape; see [Upgrading from V1](/guides/capturing-agents/#upgrading-from-v1).
 </Aside>
 
-## The agent session object
+## The AI agent session object
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -61,11 +61,11 @@ of up to 20 strings (each ≤ 200 chars). On the events path the server derives 
 | `repositories` | string[] | Distinct repository URLs (from the `vcs.repository.url.full` event attribute). |
 | `refs` | string[] | Opaque external references extracted by the client (e.g. `github:owner/repo#123`). The server never interprets the format. |
 
-## List agent sessions
+## List AI agent sessions
 
 `GET /api/v1/agent-entries` <Badge text="scope: read" variant="note" />
 
-Returns agent sessions in a workspace, newest first. The read scope is resolved server-side
+Returns AI agent sessions in a workspace, newest first. The read scope is resolved server-side
 from the caller's membership: a member sees agent activity in the projects they belong to
 plus their own agents' activity (unassigned activity stays owner-only), while a workspace or
 instance admin sees all agent activity in the workspace.

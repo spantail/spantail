@@ -57,7 +57,7 @@ full. Every resource belongs to exactly one scope:
 - **Workspace** — owned by a workspace (settings, members, projects, unassigned work entries).
 - **Project** — owned by a project within a workspace (project-assigned work/agent entries).
 - **User** — owned by a single user, managed self-service (reports, inbox, API tokens, user
-  ingest tokens, AI provider accounts, unclassified agent sessions, account).
+  ingest tokens, AI provider accounts, unclassified AI agent sessions, account).
 - **Report** — attached to a report's immutable content versions (shares, comments, reactions);
   each resource references the exact version it was created against.
 
@@ -127,9 +127,9 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Projects: contained resources — work/agent entries (project) | R | R* | – | **–** | R | – |
 | Work entries — project-assigned (project) | R | R* | – | **–** | R | RW (own) |
 | Work entries — unassigned, `projectId = null` (workspace) | R | R | – | R | R | RW (own) |
-| Agent sessions / events — with a user (project / workspace) | R | R* | – | per project | per project | R + delete (own); write via user ingest token |
-| Agent sessions — without a user (project / workspace) | R | R | – | per project; without a project: open | per project; without a project: open | – (no user); write via workspace ingest token or the GitHub App webhook |
-| Agent sessions — unclassified (user) | **–** | **–** | – | – | – | RW (own: read, assign a workspace and project) |
+| AI agent sessions / events — with a user (project / workspace) | R | R* | – | per project | per project | R + delete (own); write via user ingest token |
+| AI agent sessions — without a user (project / workspace) | R | R | – | per project; without a project: open | per project; without a project: open | – (no user); write via workspace ingest token or the GitHub App webhook |
+| AI agent sessions — unclassified (user) | **–** | **–** | – | – | – | RW (own: read, assign a workspace and project) |
 | Bots (workspace) | open | open | – | open | open | – |
 | AI provider accounts (user) | open | open | – | open | open | RW (own: display name) |
 | Workspace ingest tokens (workspace, secret hidden) | RW | RW (issue / revoke) | – | – | – | – |
@@ -193,13 +193,13 @@ Notes:
   (`R`). The admin read is addressed by query param: `?ownerUserId` (instance admin, `R`) or
   `?workspaceId` (workspace admin, `R*`) on the collection endpoints; both run through the
   scope-based guards, so they are reachable over PAT/MCP.
-- **Agent sessions** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
+- **AI agent sessions** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
   a workspace/instance admin reads all agent activity in the workspace (`R`/`R*`), a member reads
   only their projects' activity plus their own; a session without a project is visible to its
   user and the workspace's admins. This is the V1 model, kept for V2 sessions
   (`/api/v2/agent-sessions`). A session the caller cannot read answers 404, as if it did not
   exist. Raw agent **events** (per-model-call telemetry)
-  have **no read route** for any role — only aggregated agent sessions are readable.
+  have **no read route** for any role — only aggregated AI agent sessions are readable.
 - **Sessions without a user** (a team bot's, from a workspace ingest token or the GitHub App
   webhook) are never unclassified; they follow the workspace and project permissions like any
   other session in the workspace (*derived*). Since they belong to no user, there is no owner
@@ -225,7 +225,7 @@ Notes:
   recipient validation at send time is the dissemination gate. Admin visibility of delivery
   shares is deliberately not provided (v1); admins can read the delivery body itself via the
   inbox rows above.
-- **Agent sessions/events are written only through the ingest paths** — a user ingest token, a
+- **AI agent sessions/events are written only through the ingest paths** — a user ingest token, a
   workspace ingest token, or the GitHub App webhook (signature-verified) — not by a user's normal
   session or PAT. Ingest tokens are **write-only**: a leaked one cannot read anything. A
   **workspace ingest token is issued and revoked by that workspace's admins** (and instance admins
@@ -267,7 +267,7 @@ Settled by the feature that implements each; a draft is a starting point, not a 
 
 - **Who may see AI provider accounts.** Draft: only their user.
 - **Who may see, rename, and stop bots.** No draft yet.
-- **Who may edit the repository mapping** now that it also resolves agent sessions. Today
+- **Who may edit the repository mapping** now that it also resolves AI agent sessions. Today
   instance admins and workspace admins edit it and members read it (the matrix above).
 - **Who may read a session without a user and without a project** (for example, a team bot
   running outside a repository). Under the V1 model only admins would see it, since it has no
@@ -294,13 +294,13 @@ here so they are not mistaken for divergence:
 - **Agent-entry deletion is owner-only.** No admin override: agent entries are the owner's own
   telemetry, and admins never write user data (see [Self-service](#self-service)). The bulk route
   is all-or-nothing and answers 404 (not 403) for any id that is missing or foreign, so it cannot
-  be used to probe other users' session ids. V2 agent sessions follow the same rule
+  be used to probe other users' session ids. V2 AI agent sessions follow the same rule
   (`POST /api/v2/agent-sessions/delete`), and their user can also delete, in one request, every
   session one of their connected machines sent — revoked or not, in any workspace or
   unclassified — and list them first (`?ingestTokenId=`), to clean up after a lost or stolen
   machine. Another user's ingest token is not found, admins included.
 - **Work-entry → agent-entry links assert provenance, not visibility.** When a work entry is
-  created from agent sessions (`agentEntryIds` on `POST /api/v1/work-entries`), every linked entry
+  created from AI agent sessions (`agentEntryIds` on `POST /api/v1/work-entries`), every linked entry
   must be the caller's **own** — being able to *read* a colleague's session (admin or project
   member) is not enough, since a link claims "my work came from this session". The read side is
   the reverse and does not widen visibility: `GET /api/v1/work-entries/:id/agent-entries` (the

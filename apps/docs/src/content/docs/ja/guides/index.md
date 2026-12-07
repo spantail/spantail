@@ -56,12 +56,12 @@ Spantail がアプリとこのドキュメントで使う言葉です。見出�
 
 **基本機能** — 日々の Web アプリ操作:
 
-- [作業の記録](/ja/guides/logging-work/) — 作業エントリの作成と編集。
+- [作業の記録](/ja/guides/logging-work/) — 作業記録の作成と編集。
 - [プロジェクトとタイムライン](/ja/guides/projects-timeline/) — プロジェクトと
   作業タイムラインの閲覧。
 - [レポートとメッセージ](/ja/guides/reports/) — レポートの作成・送信・共有・議論。
-- [エージェント活動を記録する](/ja/guides/capturing-agents/) — エージェントの登録と
-  セッションの閲覧。
+- [エージェント活動を記録する](/ja/guides/capturing-agents/) — 各マシンでのサインインと
+  エージェント活動の記録。
 
 **アカウント** — 自分だけの設定:
 

@@ -6,7 +6,7 @@ description: Install the Spantail plugin, record your Claude Code sessions, and 
 import { Steps } from "@astrojs/starlight/components";
 
 Spantail records human work as **work entries** and AI-agent activity as
-**agent sessions**. This walkthrough covers the second half: the Spantail plugin for
+**agent activity**. This walkthrough covers the second half: the Spantail plugin for
 Claude Code captures every session you run, and you turn those sessions into
 work entries and reports — from the web app, and from inside Claude Code itself.
 
@@ -38,7 +38,7 @@ log work and build a report without leaving your editor.
    toggle.](../../../assets/claude-code/01-features-agents.png)
 
    :::caution
-   Turning this on can grow your data volume substantially — each agent session,
+   Turning this on can grow your data volume substantially — each session,
    and each per-turn event behind it, is stored. Leave it off unless you want
    this telemetry.
    :::
@@ -174,7 +174,7 @@ log work and build a report without leaving your editor.
 
    `/spantail:log-work #123 2h yesterday` logs against a GitHub issue. The server
    resolves the project from its repository mapping, fills in the issue title and
-   labels, and links the agent sessions that match — see
+   labels, and links the matching agent activity — see
    [GitHub integration](/admin/github-integration/) to set the mapping up.
 
    `/spantail:create-report` composes a report. It always renders a preview and

@@ -1,18 +1,18 @@
 ---
-title: Agent sessions
-description: List and read agent sessions — agent, title, agent time, tokens, start and end, and references — and their totals.
+title: AI agent sessions
+description: List and read AI agent sessions — agent, title, agent time, tokens, start and end, and references — and their totals.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-An **agent session** is one run of an agent (Claude Code, Codex, …), with the subagents it
+An **AI agent session** is one run of an agent (Claude Code, Codex, …), with the subagents it
 started counted in. Sessions are written only by the ingest paths — a connected machine's
 [OpenTelemetry export](/guides/capturing-agents/), for example — and are read here, and their user deletes their own. Reading needs the `read` scope and deleting the
 `write` scope (or a signed-in session).
 
 <Aside>
 These endpoints are served under `/api/v2`. The sessions captured by V1 are read separately
-through [V1 agent sessions](/api/agent-ingest/).
+through [V1 AI agent sessions](/api/agent-ingest/).
 </Aside>
 
 ## The session object

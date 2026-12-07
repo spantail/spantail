@@ -20,8 +20,8 @@ The **Preferences** page holds:
 - **Timezone** — an IANA timezone (for example `Asia/Tokyo`). This matters:
   work-entry dates are frozen in your timezone when you write them, and reports
   resolve relative date ranges in it. Leaving it unset means UTC.
-- **Record agent session titles** — on by default. Turn it off to stop recording
-  the titles of your [agent sessions](/guides/capturing-agents/#session-titles);
+- **Record agent activity titles** — on by default. Turn it off to stop recording
+  the titles of your [agent activity](/guides/capturing-agents/#session-titles);
   titles already recorded are kept.
 - **Theme** — system, light, or dark.
 

@@ -59,9 +59,9 @@ These are the variables in scope in a template body.
 | `users` | array | Users in scope: `{ id, name }`. |
 | `agents` | array | Registered agents whose sessions appear: `{ id, name, type }`. |
 | `entries` | array | The work entries — see [the entry object](#the-entry-object). |
-| `agent_entries` | array | The agent sessions — see [the agent-session object](#the-agent-session-object). |
+| `agent_entries` | array | The AI agent sessions — see [the agent-session object](#the-agent-session-object). |
 | `groups` | object | Work entries pre-grouped — see [Groups](#groups). |
-| `agent_groups` | object | Agent sessions pre-grouped — see [Groups](#groups). |
+| `agent_groups` | object | AI agent sessions pre-grouped — see [Groups](#groups). |
 | `totals` | object | Rollup totals — see [Totals](#totals). |
 
 ### The entry object
@@ -106,7 +106,7 @@ Each item in `agent_entries` (and in an agent group's `entries`):
 
 ### Groups
 
-`groups` holds work entries pre-grouped three ways; `agent_groups` holds agent sessions grouped
+`groups` holds work entries pre-grouped three ways; `agent_groups` holds AI agent sessions grouped
 four ways. Each is an **array of groups**, sorted (by name, or by key for `by_date`):
 
 - `groups.by_date`, `groups.by_project`, `groups.by_user`
@@ -122,7 +122,7 @@ A work-entry group has:
 | `total_minutes` | number | Sum of the group's durations. |
 
 An agent group adds `total_tokens` and `session_count`, and its `entries` are
-[agent sessions](#the-agent-session-object).
+[AI agent sessions](#the-agent-session-object).
 
 ### Totals
 
@@ -131,7 +131,7 @@ An agent group adds `total_tokens` and `session_count`, and its `entries` are
 | `totals.minutes` | number | Total human minutes. |
 | `totals.hours` | number | Total human hours (2 decimals). |
 | `totals.entries` | number | Number of work entries. |
-| `totals.agents.sessions` | number | Number of agent sessions. |
+| `totals.agents.sessions` | number | Number of AI agent sessions. |
 | `totals.agents.minutes` / `totals.agents.hours` | number | Agent-session duration. |
 | `totals.agents.tokens` | number | Total agent tokens. |
 | `totals.agents.input_tokens` / `totals.agents.output_tokens` | number | Agent input / output tokens. |

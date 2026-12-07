@@ -20,9 +20,9 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `POST /api/v1/github/log-work` <Badge text="scope: write" variant="caution" />
 
-git リモートしか知らないクライアントのために、GitHub の Issue に対して作業エントリを記録します。
+git リモートしか知らないクライアントのために、GitHub の Issue に対して作業を記録します。
 サーバーがリモートを正規化し、リポジトリ→プロジェクトの対応付けを解決し、呼び出し元のタイムゾーンで
-時間/日付を解析し、Issue のタイトルとラベルで補完し、その Issue を指す最近のエージェントセッションを
+時間/日付を解析し、Issue のタイトルとラベルで補完し、その Issue を指す最近の AI エージェントセッションを
 紐づけます。ingest 経路のレート制限があります。SDK では `logWorkFromGithub`、MCP サーバーでは
 `log_work_github` ツールとして公開されています。
 
@@ -37,7 +37,7 @@ git リモートしか知らないクライアントのために、GitHub の Is
 | `remotes` | string[] | はい | git リモートの fetch URL をそのまま（1〜10）。最初に対応付くものが採用されます。 |
 | `issueNumber` | integer | はい | Issue（またはプルリクエスト）番号。 |
 | `args` | string | はい | 入力どおりの `<duration> [date]` 文字列（200 文字以下）。 |
-| `sessionId` | string | いいえ | 呼び出し元の現在のエージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
+| `sessionId` | string | いいえ | 呼び出し元の現在の AI エージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -71,17 +71,17 @@ curl -X POST "https://<your-instance>/api/v1/github/log-work" \
 </TabItem>
 </Tabs>
 
-`201 Created` を返します。`entry` は完全な[作業エントリ](/ja/api/work-entries/#作業エントリオブジェクト)
+`201 Created` を返します。`entry` は完全な[作業記録](/ja/api/work-entries/#作業記録オブジェクト)
 です。`description` は `<Issue タイトル> (#N)`、`tags` は Issue のラベル（タグとして有効なもの、最大
-20 個）、`note` には Issue の URL と、紐づいたエージェントセッションのタイトルが入ります。
+20 個）、`note` には Issue の URL と、紐づいた AI エージェントセッションのタイトルが入ります。
 
 **Issue による補完。** タイトルとラベルはインスタンスの GitHub App 経由で取得します。補完はベストエフォート
 です。App が未設定、リポジトリをカバーするインストールがない、または GitHub API が失敗した場合でも、
 エントリは素の `#N` の説明・タグなしで作成され、`issue.title` は `null`、`degraded` は `true` になります。
 作業記録が GitHub への到達可否に左右されることはありません。
 
-**エージェントセッションの紐づけ。** `linkedAgentEntryIds` は、対応付け先ワークスペースにある呼び出し元
-自身のエージェントセッションのうち、エントリに紐づいたものです。`sessionId` を指定した場合、そのセッション
+**AI エージェントセッションの紐づけ。** `linkedAgentEntryIds` は、対応付け先ワークスペースにある呼び出し元
+自身の AI エージェントセッションのうち、エントリに紐づいたものです。`sessionId` を指定した場合、そのセッション
 は時期やリポジトリに関係なく紐づきます。それ以外の候補は同じリポジトリの直近 30 日のセッションで、
 `github:owner/repo#N` 参照、Issue 番号を含むブランチ名、または（App があれば）`#N` そのもの、もしくは
 `#N` をクローズするプルリクエストのブランチによって照合されます。

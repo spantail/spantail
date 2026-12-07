@@ -301,7 +301,7 @@ a verified payload is still *GitHub-mediated user input*:
 command parsing is strictly deterministic (`packages/core/src/github/command.ts` — no
 inference over comment text), and reply templates never echo attacker-controlled input
 beyond bounded, validated fragments. The webhook is also an ingest path for agent activity: a
-pull-request review by a bot account becomes an agent session without a user, placed only
+pull-request review by a bot account becomes an AI agent session without a user, placed only
 through the repository mapping — a review in a repository missing from the mapping is not
 recorded, so an unrelated installation cannot write into a workspace.
 

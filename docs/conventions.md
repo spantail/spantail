@@ -5,7 +5,7 @@ for humans and coding agents alike; [`CLAUDE.md`](../CLAUDE.md) imports this fil
 Code session starts with it in context.
 
 Spantail is an open-source work observability platform on Cloudflare Workers + D1: log human
-work and capture AI-agent activity as agent sessions, then turn them into reports.
+work and capture AI-agent activity as AI agent sessions (shown in the app as agent activity), then turn them into reports.
 pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoint, and the React SPA.
 
 ## Language rules

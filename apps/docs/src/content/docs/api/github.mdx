@@ -21,7 +21,7 @@ are redirects and a webhook endpoint driven by GitHub and the SPA, not called di
 
 Logs a work entry against a GitHub issue for a client that only knows its git remotes. The
 server normalizes the remotes, resolves the repo→project mapping, parses the duration/date in the
-caller's timezone, enriches with the issue title and labels, and links recent agent sessions that
+caller's timezone, enriches with the issue title and labels, and links recent AI agent sessions that
 point at the issue. Rate-limited on the ingest path. The SDK exposes it as `logWorkFromGithub`, and
 the MCP server as the `log_work_github` tool.
 
@@ -36,7 +36,7 @@ the workspace. The entry is logged as the caller.
 | `remotes` | string[] | yes | Git remote fetch URLs, verbatim (1–10). The first that maps to a project wins. |
 | `issueNumber` | integer | yes | The issue (or pull request) number. |
 | `args` | string | yes | The raw `<duration> [date]` string, exactly as typed (≤ 200 chars). |
-| `sessionId` | string | no | The caller's current agent session id (for example, Claude Code's `session_id`; 1–200 chars). When set, that session is linked to the entry regardless of its branch. |
+| `sessionId` | string | no | The caller's current AI agent session id (for example, Claude Code's `session_id`; 1–200 chars). When set, that session is linked to the entry regardless of its branch. |
 
 <Tabs>
 <TabItem label="curl">
@@ -72,14 +72,14 @@ curl -X POST "https://<your-instance>/api/v1/github/log-work" \
 
 Returns `201 Created`. `entry` is a full [work entry](/api/work-entries/#the-work-entry-object):
 its `description` is `<issue title> (#N)`, its `tags` are the issue's labels (those that are valid
-tags, at most 20), and its `note` carries the issue URL and the titles of the linked agent sessions.
+tags, at most 20), and its `note` carries the issue URL and the titles of the linked AI agent sessions.
 
 **Issue enrichment.** The title and labels are fetched through the instance's GitHub App. Enrichment
 is best-effort: with no App configured, no installation covering the repository, or a failing
 GitHub API, the entry is still created with the bare `#N` description, no tags, `issue.title` set to
 `null`, and `degraded: true`. Logging never depends on GitHub being reachable.
 
-**Agent-session linking.** `linkedAgentEntryIds` lists the caller's own agent sessions in the mapped
+**Agent-session linking.** `linkedAgentEntryIds` lists the caller's own AI agent sessions in the mapped
 workspace that were linked to the entry. When `sessionId` is given, that session is linked whatever
 its age or repository. Beyond it, candidates are sessions from the last 30 days in the same
 repository, matched by a `github:owner/repo#N` reference, by a branch name that carries the issue

@@ -52,7 +52,7 @@ flowchart TB
     end
 
     subgraph USER["User — instance-wide, self-service"]
-        userNote["account · sessions · access tokens<br/>user ingest tokens · AI provider accounts<br/>unclassified agent sessions · reports · inbox"]
+        userNote["account · sessions · access tokens<br/>user ingest tokens · AI provider accounts<br/>unclassified AI agent sessions · reports · inbox"]
     end
 
     subgraph REPORT["Report"]
@@ -65,21 +65,21 @@ flowchart TB
 | Scope | Resources that live here |
 |---|---|
 | **Instance** | `user`, `verification`, `instance_settings`, `user_invitations`, `report_templates`, `github_app_config`, `github_installations` |
-| **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level agent sessions / events, bots, workspace ingest tokens, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` (both follow their parents) |
-| **Project** | `project_members`, project-assigned `work_entries` / agent sessions |
-| **User** | `session`, `account`, `api_tokens`, user ingest tokens, AI provider accounts, unclassified agent sessions and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
+| **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level AI agent sessions / events, bots, workspace ingest tokens, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` (both follow their parents) |
+| **Project** | `project_members`, project-assigned `work_entries` / AI agent sessions |
+| **User** | `session`, `account`, `api_tokens`, user ingest tokens, AI provider accounts, unclassified AI agent sessions and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
 | **Report** | `report_shares`, `report_comments`, `report_reactions` |
 
-> Two resources are **hybrid-scoped** by a nullable `projectId`: a work entry or agent session is
+> Two resources are **hybrid-scoped** by a nullable `projectId`: a work entry or AI agent session is
 > **project-scoped** when assigned to a project and **workspace-scoped** when not (the state left
-> after a project is deleted). An agent session has a third state: while **unclassified** it has
+> after a project is deleted). An AI agent session has a third state: while **unclassified** it has
 > no workspace and belongs to its user alone. See [`permissions.md`](./permissions.md) for what
 > that means for reads.
 
 ## Entity map
 
 The spine of the model: a `user` joins `workspaces`, which contain `projects`; humans log
-`work_entries` and agents — run directly by a user or by a bot — produce agent sessions onto the
+`work_entries` and agents — run directly by a user or by a bot — produce AI agent sessions onto the
 same timeline; `reports` filter over that
 data and fan out to shares, deliveries, and discussion.
 
@@ -90,7 +90,7 @@ flowchart LR
     proj["projects"]
     we["work_entries"]
     bot["bots"]
-    ae["agent sessions"]
+    ae["AI agent sessions"]
     report["reports"]
     tpl["report_templates"]
     dist["shares · deliveries · discussion"]
@@ -130,7 +130,7 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| `user` | Instance | A person's account. Instance flags: `isAdmin`, `canManageTemplates`, `disabled`. Optional `timezone` (IANA, null → UTC) — the per-user lens for local dates and clock display. `recordAgentSessionTitles` (default on) — whether ingest records the user's agent session titles. | Root of most ownership edges |
+| `user` | Instance | A person's account. Instance flags: `isAdmin`, `canManageTemplates`, `disabled`. Optional `timezone` (IANA, null → UTC) — the per-user lens for local dates and clock display. `recordAgentSessionTitles` (default on) — whether ingest records the user's AI agent session titles. | Root of most ownership edges |
 | `session` | User | Better Auth login session. | belongs to `user` (cascade) |
 | `account` | User | OAuth provider link (google, github) or password credential. | belongs to `user` (cascade) |
 | `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
@@ -205,14 +205,14 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| Agent | none (a kind) | The AI coding tool itself — Claude Code, Codex. **Not registered and not a record**: an agent belongs to no workspace and no user; each session simply names its agent. The set of kinds is open, not fixed to two. A session recorded from the GitHub App webhook whose agent cannot be told is recorded with the agent **unknown** (*derived*). | named by every agent session |
+| Agent | none (a kind) | The AI coding tool itself — Claude Code, Codex. **Not registered and not a record**: an agent belongs to no workspace and no user; each session simply names its agent. The set of kinds is open, not fixed to two. A session recorded from the GitHub App webhook whose agent cannot be told is recorded with the agent **unknown** (*derived*). | named by every AI agent session |
 | Bot | Workspace | A named worker that takes jobs and runs agents (an Orca bot, a CI job, a vendor-run review bot on GitHub). A separate layer from agents: which agent a bot ran on is recorded per session. A bot's user is **optional**: a **personal bot** is unique per (workspace, user, name), a **team bot** per (workspace, name); the same name in another workspace is another bot. Created automatically when its first activity arrives — nobody registers it; people only rename or stop it afterwards. Personal and team bots are not separate implementations: whether a bot's sessions carry a user is decided by the ingest path (see [Ingest paths and who a session belongs to](#ingest-paths-and-who-a-session-belongs-to)). | `workspaces`; optional `user` |
-| Agent session (`agent_sessions`) | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**, and how that [destination](#destination-workspace-and-project) was decided; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
+| AI agent session (`agent_sessions`) | Project / Workspace / User (unclassified) | One run of an agent — the top-level unit; there is no "run" grouping several sessions (group by project, bot, references, or date instead). Subagents started inside it are rolled into it. Carries: a user and/or a bot (**at least one**); the user ingest token it arrived through, if any (see [below](#ingest-paths-and-who-a-session-belongs-to)); the agent; the AI provider account (or unknown); a workspace and optional project, or **unclassified**, and how that [destination](#destination-workspace-and-project) was decided; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time. Sessions are separated per user: the same agent used by two users never mixes. | optional `user`; optional bot; agent; optional AI provider account; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — workspace- or project-scoped like its session, and user-scoped while the session is unclassified — carrying its model and token usage and, like its session, the user ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | AI provider account | User | The contract an agent runs on — a subscription seat or an API key. Belongs to a **user, not a workspace** (one seat serves work in several workspaces). Users sharing one contract each get their own record; they are never merged. Registered automatically under the user the first time it is seen, recording the provider-reported id, the kind (subscription seat or API key) and the plan name; the user may add a display name later. A session whose account cannot be obtained records it as unknown, and the activity is kept. Used to show token usage per contract; usage against a plan's quota is not recorded. | `user` |
-| Ingest token | User / Workspace | A write-only credential for sending agent activity; it cannot read anything. Two kinds — there is no per-agent token. A **user ingest token** (`user_ingest_tokens`) belongs to a user and is issued for one machine when it [connects](#ingest-paths-and-who-a-session-belongs-to): one per machine, shared by every agent on it, labelled with the machine name the client reports (`machineName`), and without expiry. Its user revokes it; revoking stops it at once but keeps the row (`revokedAt`), so what the machine sent stays attributable to it. A **workspace ingest token** is issued by a workspace admin, belongs to no person, and is meant for bots — not for sessions a person starts (*derived*). | `user` or `workspaces`; a user ingest token is recorded on every agent session and event it carried |
+| Ingest token | User / Workspace | A write-only credential for sending agent activity; it cannot read anything. Two kinds — there is no per-agent token. A **user ingest token** (`user_ingest_tokens`) belongs to a user and is issued for one machine when it [connects](#ingest-paths-and-who-a-session-belongs-to): one per machine, shared by every agent on it, labelled with the machine name the client reports (`machineName`), and without expiry. Its user revokes it; revoking stops it at once but keeps the row (`revokedAt`), so what the machine sent stays attributable to it. A **workspace ingest token** is issued by a workspace admin, belongs to no person, and is meant for bots — not for sessions a person starts (*derived*). | `user` or `workspaces`; a user ingest token is recorded on every AI agent session and event it carried |
 | Connect request (`connect_requests`) | none (short-lived) | A pending request to connect a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. The user ingest token is minted when the client polls the approved request, so its plaintext is never stored; the request is consumed at that point. | approving `user`; optional user ingest token it replaces |
-| `work_entry_agent_entries` | Workspace (via parents) | Provenance link (m:n): which agent sessions a human work entry was logged from. Written when a work entry is created from selected sessions; read back by `GET /api/v1/work-entries/:id/agent-entries` (the entry dialog's session summary), ACL-filtered so a link never widens visibility. PK (workEntryId, agentEntryId). Unchanged from V1. | joins `work_entries` and agent sessions (cascade on both sides) |
+| `work_entry_agent_entries` | Workspace (via parents) | Provenance link (m:n): which AI agent sessions a human work entry was logged from. Written when a work entry is created from selected sessions; read back by `GET /api/v1/work-entries/:id/agent-entries` (the entry dialog's session summary), ACL-filtered so a link never widens visibility. PK (workEntryId, agentEntryId). Unchanged from V1. | joins `work_entries` and AI agent sessions (cascade on both sides) |
 
 ### Ingest paths and who a session belongs to
 
@@ -231,7 +231,7 @@ and a bot; one started by a team bot has only a bot. A machine that has not conn
 nothing, and the user is told that the machine is not signed in. Borrowing a connected machine
 records the activity as the signed-in user's until the sign-in is switched.
 
-**Which machine sent it.** Every agent session and agent event that arrives with a user ingest
+**Which machine sent it.** Every AI agent session and agent event that arrives with a user ingest
 token records that token. The reference is never cascaded or nulled when the token is revoked, so
 after a machine is lost or stolen its user revokes the token and can still find what that
 machine sent.
@@ -261,7 +261,7 @@ The sources within those paths:
   carries no agent time, so its re-read restores tokens, start and end, branch, and title, but
   not agent time: a session whose metrics were lost keeps the agent time that did arrive.
 - **GitHub App webhook.** A pull-request review by a bot account is recorded as that bot's
-  agent session: which bot reviewed which PR, and when. No quantities can be obtained, so tokens
+  AI agent session: which bot reviewed which PR, and when. No quantities can be obtained, so tokens
   and agent time are unknown.
 
 Each agent's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's vocabulary **on the
@@ -409,7 +409,7 @@ names without hard-coding their enums. The correspondence:
 
 | Spantail | OTel semconv | Notes |
 |---|---|---|
-| agent session | conversation (`gen_ai.conversation.id`) | A real client identifier (Claude Code's `session.id`, Codex's `conversation.id`), never a synthesized one |
+| AI agent session | conversation (`gen_ai.conversation.id`) | A real client identifier (Claude Code's `session.id`, Codex's `conversation.id`), never a synthesized one |
 | agent event | a `chat` operation (`gen_ai.operation.name`) | One model call; Claude Code's `claude_code.api_request`, Codex's `codex.sse_event` of kind `response.completed` |
 | agent (Claude Code, Codex) | no term | The tool appears only as the service (`service.name`); `gen_ai.provider.name` names the model provider (`anthropic`, `openai`) |
 | bot | closest: `gen_ai.agent.name` | An application-given, human-readable name |
@@ -434,7 +434,7 @@ Where each agent's facts come from:
 | Title | hook | hook, or its local thread name |
 | Subagents | `agent_id` and `query_source=subagent` within the session | — |
 
-Each agent session id is its own session: Claude Code's `/clear` starts a new `session.id`, and
+Each AI agent session id is its own session: Claude Code's `/clear` starts a new `session.id`, and
 so a new session, as in V1.
 | AI provider account | the account and organization attributes it reports | the account id and auth mode it reports |
 
@@ -493,10 +493,10 @@ above (the OTel content-capture guidance and [`security.md`](./security.md) §2 
 
 ### Migration from V1
 
-V2 carries V1 agent sessions over; nothing is discarded except what V2 no longer models
+V2 carries V1 AI agent sessions over; nothing is discarded except what V2 no longer models
 (migrations `0019`–`0023`; the upgrade steps are in [`deploy.md`](./deploy.md#upgrading-to-v200)).
 
-- Each V1 session (`agent_entries`) becomes an agent session with the same id, so its
+- Each V1 session (`agent_entries`) becomes an AI agent session with the same id, so its
   `work_entry_agent_entries` links keep pointing at it. It keeps its user, workspace, project,
   `startedAt`, and references; its `endedAt` is the V1 end, or the start plus the V1 duration
   when the session never ended. Its agent becomes Claude Code, its bot none, its AI provider
@@ -546,11 +546,11 @@ erDiagram
 |---|---|---|---|
 | `github_app_config` | Instance | The BYO App's credentials, one row (`id = "singleton"`); its existence is the "enabled" flag. Secrets (private key as PKCS#8 DER, webhook secret, OAuth client secret) are AES-GCM encrypted at rest (see [`security.md`](./security.md) §9); `clientId` is public. | standalone |
 | `github_installations` | Instance | Where the App is installed (account login/type, suspended state). Maintained solely by `installation` webhooks; installed repos are **not mirrored** — the settings UI lists them live from the GitHub API. | keyed by GitHub's `installationId` |
-| `github_repo_mappings` | Workspace | repo → project: the single source of truth for project resolution (clients hold no project id) — for GitHub-logged work and, in V2, for an agent session's [destination](#destination-workspace-and-project). Keyed by the lowercased `repoFullName` (unique instance-wide); the numeric `repoId` (present for installation-sourced rows) self-heals the cached name across renames. Survives App/installation removal — that is degraded mode. | `projects` / `workspaces` (cascade) |
+| `github_repo_mappings` | Workspace | repo → project: the single source of truth for project resolution (clients hold no project id) — for GitHub-logged work and, in V2, for an AI agent session's [destination](#destination-workspace-and-project). Keyed by the lowercased `repoFullName` (unique instance-wide); the numeric `repoId` (present for installation-sourced rows) self-heals the cached name across renames. Survives App/installation removal — that is degraded mode. | `projects` / `workspaces` (cascade) |
 | `github_identities` | User | GitHub account ↔ Spantail user, 1:1 both ways, keyed by the immutable numeric GitHub user id (login is a display cache). Established via the App's user-authorization OAuth flow, so ownership is verified. Attribution-only — never a sign-in method. | `user` (cascade) |
 | `work_entry_github_refs` | Workspace (via parent) | (repo, issue#) provenance of a GitHub-logged entry; backs the "total on this issue" running sum and, via the unique `commentId`, webhook redelivery idempotency (`commentId` is null for plugin-logged entries). | `work_entries` (cascade, PK) |
 
-Agent sessions are linked at log time through the existing `work_entry_agent_entries` rows: a
+AI agent sessions are linked at log time through the existing `work_entry_agent_entries` rows: a
 snapshot taken when the entry is created (candidates matched by `context.repositories` +
 refs/branch heuristics), never revisited for late-arriving sessions.
 
@@ -613,7 +613,7 @@ flowchart LR
     C -->|"projectId null"| E["Workspace-scoped"]
 ```
 
-### Agent activity to agent sessions
+### Agent activity to AI agent sessions
 
 Agent activity arrives through one of the three ingest paths (see
 [Ingest paths and who a session belongs to](#ingest-paths-and-who-a-session-belongs-to)). The
@@ -630,7 +630,7 @@ flowchart TB
     ING --> MAP
     WH --> MAP
     MAP --> RES["Resolve user (from the path)<br/>and destination (explicit → mapping → unclassified)"]
-    RES --> SES["Agent session<br/>events · tokens · agent time"]
+    RES --> SES["AI agent session<br/>events · tokens · agent time"]
     SES -->|"workspace resolved"| TL["Workspace timeline<br/>read beside human work"]
     SES -->|"unclassified"| UC["Visible only to its user<br/>until assigned"]
 ```
@@ -662,20 +662,20 @@ summarized here for the data model.
 - **Dates vs timestamps.** Which column holds which concept: `work_entries.entryDate` is a **local
   date** string `YYYY-MM-DD`, frozen at write time (a manual entry can have a date with no start/end
   time); `startedAt`/`endedAt` and every other time column are **UTC** millisecond instants;
-  durations are **integer minutes**. Agent sessions are the exception — they carry **only**
+  durations are **integer minutes**. AI agent sessions are the exception — they carry **only**
   timestamps and **no** `entryDate`. The rules these columns exist to serve — timezone is per-user,
-  daily aggregation needs no timezone, an agent session's calendar day is derived at read time — are
+  daily aggregation needs no timezone, an AI agent session's calendar day is derived at read time — are
   stated in [`conventions.md`](./conventions.md#architecture-invariants).
-- **Denormalized `workspaceId`.** Copied onto work entries, agent sessions, and agent events so
+- **Denormalized `workspaceId`.** Copied onto work entries, AI agent sessions, and agent events so
   membership-scoped queries never have to join through a project. The workspace is the cheap filter.
-  An unclassified agent session has none until its user assigns it.
+  An unclassified AI agent session has none until its user assigns it.
 - **Archival vs deletion.** `archivedAt` / `status = "archived"` hide a workspace or project
   while preserving data; a bot can be stopped. An **archived workspace**
   is additionally **read-only**, and hidden from the workspace switcher while remaining readable;
   [`permissions.md`](./permissions.md#principles) states which writes it rejects and what stays
   allowed. Deleting a project does **not** cascade to its entries — `projectId` is set to null,
   leaving them as unassigned history. Deleting a **workspace** does cascade: members, projects,
-  work entries, and agent sessions/events are all removed.
+  work entries, and AI agent sessions/events are all removed.
   Report snapshots survive (they are user-scoped), but the deleted workspace drops out of scope
   validation, the same as losing membership.
 - **Frozen snapshots.** Deliveries freeze their rendered Markdown (and identifying metadata) at

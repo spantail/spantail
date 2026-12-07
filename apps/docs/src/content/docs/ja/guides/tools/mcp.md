@@ -4,7 +4,7 @@ description: AI クライアント向けのリモート /mcp と stdio MCP サ�
 ---
 
 Spantail は **Model Context Protocol (MCP)** に対応しているため、AI クライアントが自分の
-ツールを通じて、作業エントリの作成・管理、検索、エージェント活動の閲覧、レポートの作成・閲覧・送信、
+ツールを通じて、作業記録の作成・管理、検索、エージェント活動の閲覧、レポートの作成・閲覧・送信、
 メッセージとそのディスカッションの処理をあなたのインスタンスに対して行えます。MCP は同じ REST API
 のクライアントなので、トークンと同じ権限に従います。読み取りのツールには `read` スコープ、
 何かを変更するツールには `write` スコープのトークンが必要です。
@@ -26,7 +26,7 @@ Spantail は **Model Context Protocol (MCP)** に対応しているため、AI �
 MCP は**個人用 API トークン**（[設定 → API トークン](/ja/guides/account-preferences/)）で認証
 し、Bearer トークンとして渡します。トークンはあなたとして、あなたの権限で動作します。
 
-接続したマシンの取り込み用トークンはここでは**使えません**。取り込み専用で、エージェント活動の送信
+マシンでサインインして受け取る取り込み用トークンはここでは**使えません**。取り込み専用で、エージェント活動の送信
 しかできず、MCP ツールの呼び出しには使えません。[エージェント活動を記録する](/ja/guides/capturing-agents/)
 を参照してください。
 
@@ -51,12 +51,12 @@ claude mcp add spantail -- spantail mcp
 |---|---|
 | `list_workspaces` | ワークスペースを一覧（ID を解決するため最初に呼びます）。 |
 | `list_projects` | ワークスペース内のプロジェクトを一覧。 |
-| `log_work` | 作業エントリを作成。 |
-| `log_work_batch` | 最大 100 件の作業エントリを 1 回のアトミックなリクエストで作成（全件か 0 件か）。`externalId` 付きのエントリは重複せずアップサートされます。 |
-| `list_entries` | 作業エントリを一覧（任意のフィルタ付き）。 |
-| `update_entry` | 自分の作業エントリを更新。 |
-| `delete_entry` | 自分の作業エントリを削除。 |
-| `search` | 作業エントリとレポートをテキストで検索。 |
+| `log_work` | 作業記録を作成。 |
+| `log_work_batch` | 最大 100 件の作業記録を 1 回のアトミックなリクエストで作成（全件か 0 件か）。`externalId` 付きのエントリは重複せずアップサートされます。 |
+| `list_entries` | 作業記録を一覧（任意のフィルタ付き）。 |
+| `update_entry` | 自分の作業記録を更新。 |
+| `delete_entry` | 自分の作業記録を削除。 |
+| `search` | 作業記録とレポートをテキストで検索。 |
 | `list_report_templates` | インスタンスのレポートテンプレートを一覧。 |
 | `list_reports` | 保存済みレポートを一覧。 |
 | `get_report` | レポートを取得（描画済みの Markdown を含む）。 |
@@ -87,4 +87,4 @@ stdio サーバー（`spantail mcp`）は、ローカルのファイルシステ
 
 | ツール | 動作 |
 |---|---|
-| `import_work_entries` | ローカルの JSONL ファイルから作業エントリを一括インポート（形式と挙動は [`spantail entries import`](/ja/guides/tools/cli/) と同じ）。 |
+| `import_work_entries` | ローカルの JSONL ファイルから作業記録を一括インポート（形式と挙動は [`spantail entries import`](/ja/guides/tools/cli/) と同じ）。 |

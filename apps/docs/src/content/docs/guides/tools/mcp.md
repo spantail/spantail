@@ -30,7 +30,7 @@ MCP authenticates with a **personal API token** (from
 [Settings → API tokens](/guides/account-preferences/)), passed as a Bearer
 token. The token acts as you, with your permissions.
 
-A connected machine's ingest token is **not** accepted here — it is ingest-only and can
+The ingest token a machine receives when you sign in on it is **not** accepted here — it is ingest-only and can
 only send agent activity, not call MCP tools. See
 [Capturing agent activity](/guides/capturing-agents/).
 

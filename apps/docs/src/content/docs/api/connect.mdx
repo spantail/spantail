@@ -91,7 +91,7 @@ Each answers `404` when the request is unknown, expired, or already decided.
 Session-only, like [Personal Access Token management](/api/account/).
 
 - `GET /api/v2/ingest-tokens` — your connected machines: `id`, `machineName`, `createdAt`,
-  `lastUsedAt`, `revokedAt`, and `sessionCount` (the agent sessions it sent). The token itself is
+  `lastUsedAt`, `revokedAt`, and `sessionCount` (the AI agent sessions it sent). The token itself is
   never returned. `?includeRevoked=true` also lists revoked machines that still carry sessions, so
   you can [find and delete](/api/agent-sessions/#delete-sessions) what a lost machine sent. An
   instance admin may pass `?ownerUserId=<id>` to read another user's.

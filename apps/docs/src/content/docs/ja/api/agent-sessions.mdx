@@ -1,11 +1,11 @@
 ---
-title: エージェントセッション
-description: エージェントセッション（エージェント、タイトル、エージェントの稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
+title: AI エージェントセッション
+description: AI エージェントセッション（エージェント、タイトル、エージェントの稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-**エージェントセッション**は、エージェント（Claude Code、Codex など）の 1 回の実行です。その中で
+**AI エージェントセッション**は、エージェント（Claude Code、Codex など）の 1 回の実行です。その中で
 起動したサブエージェントの分も含みます。セッションを書き込むのは取り込みの経路（たとえば接続した
 マシンの [OpenTelemetry の送信](/ja/guides/capturing-agents/)）だけで、ここでは読み出し、
 そのユーザーが自分のセッションを削除します。読み出しには `read` スコープ、削除には `write` スコープ
@@ -13,7 +13,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 <Aside>
 これらのエンドポイントは `/api/v2` にあります。V1 で取り込んだセッションは
-[V1 のエージェントセッション](/ja/api/agent-ingest/)で別に読み出します。
+[V1 の AI エージェントセッション](/ja/api/agent-ingest/)で別に読み出します。
 </Aside>
 
 ## セッションのオブジェクト

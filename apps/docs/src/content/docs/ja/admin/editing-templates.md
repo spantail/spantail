@@ -56,10 +56,10 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | `projects` | array | 対象のプロジェクト: `{ id, slug, name, workspace_id }`。 |
 | `users` | array | 対象のユーザー: `{ id, name }`。 |
 | `agents` | array | セッションが現れる登録済みエージェント: `{ id, name, type }`。 |
-| `entries` | array | 作業エントリ — [エントリオブジェクト](#エントリオブジェクト)を参照。 |
-| `agent_entries` | array | エージェントセッション — [エージェントセッションオブジェクト](#エージェントセッションオブジェクト)を参照。 |
-| `groups` | object | 事前グループ化した作業エントリ — [グループ](#グループ)を参照。 |
-| `agent_groups` | object | 事前グループ化したエージェントセッション — [グループ](#グループ)を参照。 |
+| `entries` | array | 作業記録 — [エントリオブジェクト](#エントリオブジェクト)を参照。 |
+| `agent_entries` | array | AI エージェントセッション — [AI エージェントセッションオブジェクト](#AI エージェントセッションオブジェクト)を参照。 |
+| `groups` | object | 事前グループ化した作業記録 — [グループ](#グループ)を参照。 |
+| `agent_groups` | object | 事前グループ化した AI エージェントセッション — [グループ](#グループ)を参照。 |
 | `totals` | object | 集計値 — [合計](#合計)を参照。 |
 
 ### エントリオブジェクト
@@ -81,7 +81,7 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | `note` | string \| null | 長文ノート、無ければ `null`。 |
 | `tags` | string[] | エントリのタグ。 |
 
-### エージェントセッションオブジェクト
+### AI エージェントセッションオブジェクト
 
 `agent_entries`（およびエージェントグループの `entries`）の各要素:
 
@@ -104,13 +104,13 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 
 ### グループ
 
-`groups` は作業エントリを 3 通りに、`agent_groups` はエージェントセッションを 4 通りに事前
+`groups` は作業記録を 3 通りに、`agent_groups` は AI エージェントセッションを 4 通りに事前
 グループ化して持ちます。それぞれ**グループの配列**で、（名前順、`by_date` はキー順で）ソートされます。
 
 - `groups.by_date`・`groups.by_project`・`groups.by_user`
 - `agent_groups.by_date`・`agent_groups.by_project`・`agent_groups.by_user`・`agent_groups.by_agent`
 
-作業エントリのグループは次を持ちます。
+作業記録のグループは次を持ちます。
 
 | フィールド | 型 | 説明 |
 |---|---|---|
@@ -120,7 +120,7 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | `total_minutes` | number | グループの作業分数の合計。 |
 
 エージェントグループは `total_tokens` と `session_count` を加え、`entries` は
-[エージェントセッション](#エージェントセッションオブジェクト)です。
+[AI エージェントセッション](#AI エージェントセッションオブジェクト)です。
 
 ### 合計
 
@@ -128,9 +128,9 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 |---|---|---|
 | `totals.minutes` | number | 人の作業分数の合計。 |
 | `totals.hours` | number | 人の作業時間の合計（小数 2 桁）。 |
-| `totals.entries` | number | 作業エントリ数。 |
-| `totals.agents.sessions` | number | エージェントセッション数。 |
-| `totals.agents.minutes` / `totals.agents.hours` | number | エージェントセッションの時間。 |
+| `totals.entries` | number | 作業記録数。 |
+| `totals.agents.sessions` | number | AI エージェントセッション数。 |
+| `totals.agents.minutes` / `totals.agents.hours` | number | AI エージェントセッションの時間。 |
 | `totals.agents.tokens` | number | エージェントの合計トークン。 |
 | `totals.agents.input_tokens` / `totals.agents.output_tokens` | number | エージェントの入力/出力トークン。 |
 

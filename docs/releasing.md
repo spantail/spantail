@@ -35,7 +35,7 @@ Notes:
 where pull requests for V2 are opened, and released by merging `v2` into `main` and tagging
 `v2.0.0` on `main` as in [Cutting a release](#cutting-a-release). It carries the one exception to
 "`/api/v1` grows by addition" — the V1 agent endpoints stop (see
-[`conventions.md`](./conventions.md#architecture-invariants)) — and migrates V1 agent sessions to
+[`conventions.md`](./conventions.md#architecture-invariants)) — and migrates V1 AI agent sessions to
 the V2 model (see [`data-model.md`](./data-model.md#migration-from-v1)). Upgrading an instance to it
 has its own steps, including a dry run for very large instances (see
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
