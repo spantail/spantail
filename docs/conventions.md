@@ -5,7 +5,8 @@ for humans and coding agents alike; [`CLAUDE.md`](../CLAUDE.md) imports this fil
 Code session starts with it in context.
 
 Spantail is an open-source work observability platform on Cloudflare Workers + D1: log human
-work and capture AI-agent activity as AI agent sessions (shown in the app as agent activity), then turn them into reports.
+work and capture AI-agent activity as AI agent sessions (shown in the app as agent activity), then
+turn them into reports.
 pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoint, and the React SPA.
 
 ## Language rules
@@ -18,7 +19,8 @@ pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoin
 - User-facing terminology — in the UI, the docs, and the marketing site — follows the glossary
   in [`apps/docs/src/content/docs/guides/index.md`](../apps/docs/src/content/docs/guides/index.md).
   It is the single source of truth for what a thing is called in `en` and `ja`. When you name a
-  new concept, add it there first.
+  new concept, add it there first. Code, the API, MCP, and the CLI follow it too: an agent is
+  `agent`, and the AI coding tool it runs (Claude Code, Codex) is `product`.
 
 ## Commands
 
@@ -71,9 +73,9 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   next to `/api/v1`; `/api/v1` is not rewritten. There is one deliberate exception to "never
   removed": the V1 agent endpoints — agent registration, per-agent tokens, and ingest — stop in
   `v2.0.0` with no compatibility window, because the model they write no longer exists; they
-  answer `410 gone`, and users update the plugin and connect again. The rest of `/api/v1` stays (derived, not yet
+  answer `410 gone`, and users update the plugin and sign in on each machine again. The rest of `/api/v1` stays (derived, not yet
   confirmed). Open points, settled by the features: what `/api/v2` covers (draft: only what V2
-  changes — agent activity, ingest, ingest tokens, bots, AI provider accounts — while unchanged
+  changes — agent activity, ingest, ingest tokens, agents, bots — while unchanged
   parts stay on `/api/v1`), and the V1 agent-activity read endpoints such as session lists and
   aggregates (draft: they stop once their callers — the web app, CLI, MCP, and plugin — move to
   V2; until then they read the V1 tables, kept read-only). See [`releasing.md`](./releasing.md) for how `v2.0.0`
@@ -92,18 +94,20 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   its rail replaces the workspace navigation (title + Close back to the workspace) and groups every
   management section — Workspace (general, projects, members), Report (report templates —
   instance-scoped, gated to instance admins and users with the template-author capability),
-  Account (preferences — profile photo, language, theme, timezone — plus authentication, API tokens, connected machines),
+  Account (preferences — profile photo, language, theme, timezone — plus authentication, API tokens, signed-in devices),
   and System (instance admin only: user management, features; About is public) — each a
   deep-linkable child route (`/settings/<section>`). The workspace-scoped sections carry a middle
   workspaces pane: the sections edit the workspace selected there (settings-local, defaulting to
   the active workspace), so admins can manage any workspace without switching the app.
-  User-scoped surfaces — reports and the user menu (account, logout) — live in the header's
-  top-right corner, never in the sidebar. New screens render inside this shell.
+  User-scoped surfaces — Agent activity, reports, and the user menu (account, logout) — live in
+  the header's top-right corner, never in the sidebar. **Agent activity** is a per-user page that
+  spans workspaces (Other included), a sibling shell to `/reports` with a way back to the
+  workspace; its details are decided when it is developed. New screens render inside this shell.
 - **Dates and time.** Timezone is a per-user concept (`user.timezone`, null → UTC); workspaces and
   projects have none. A date and a timestamp are independent: `work_entries.entryDate` (SQL
   `entry_date`) is a local date string (`YYYY-MM-DD`) in the author's timezone, frozen at write; all
   timestamps are UTC instants; durations are integer minutes. Daily aggregation groups by the
-  stored `entryDate` (no timezone needed). `agent_entries` store only timestamps (no `entryDate`) —
+  stored `entryDate` (no timezone needed). AI agent sessions (`agent_sessions`) store only timestamps (no `entryDate`) —
   their calendar day is derived from `startedAt` in the viewer's timezone at read time. Reports
   resolve relative ranges and the generation date in the running user's timezone.
 - **Date/time display goes through the shared formatters** in `packages/core/src/datetime-format.ts`

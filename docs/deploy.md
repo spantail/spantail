@@ -148,8 +148,9 @@ are avoided), so the standard flow is **back up → migrate → deploy**.
 ### Upgrading to `v2.0.0`
 
 `v2.0.0` carries V1 AI agent sessions over to the V2 model and retires registered agents and their
-Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). The flow above
-applies, with these additions.
+Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). Work entries and
+reports are never lost in the upgrade; back up first all the same. The flow above applies, with
+these additions.
 
 - **What the migrations do.** `0019`–`0022` copy every V1 session and its model calls into the V2
   tables and add up each session's tokens; `0023` drops the agent-token table and the instance's
@@ -182,8 +183,8 @@ applies, with these additions.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
   deployed, the old one fails on the dropped agent-token table and agents switch. Workers Builds
   runs both steps in one build; by hand, deploy right after migrating.
-- **Tell your users to reconnect.** The V1 Claude Code plugin stops sending the moment the
-  instance is upgraded. Each user updates the plugin and connects each machine again (see
+- **Tell your users to sign in again.** The V1 Claude Code plugin stops sending the moment the
+  instance is upgraded. Each user updates the plugin and signs in on each machine (see
   [Upgrading from V1](https://docs.spantail.com/guides/capturing-agents/#upgrading-from-v1)).
 - **Rolling back** to `v1.x` restores the database (below), so activity captured by V2 since the
   upgrade is lost.
