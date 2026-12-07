@@ -30,12 +30,16 @@ The render context exposes:
 | `groups.by_user` | Entries grouped by member; each group has `name`, `total_minutes`, `entries`. |
 | `entry.description`, `entry.duration_minutes`, `entry.user_name`, `entry.project_name`, `entry.tags` | Per-entry fields. |
 | `agents` | Registered agents in scope; each has `id`, `name`, `type`. |
-| `agent_entries` | The AI-agent sessions in scope; iterate for the per-session fields below. |
+| `agent_entries` | The AI agent sessions in scope; iterate for the per-session fields below. |
 | `totals.agents` | AI-agent rollup: `sessions`, `minutes`, `hours`, `tokens`, `input_tokens`, `output_tokens`. |
-| `agent_groups.by_agent` | Agent sessions grouped by agent; each group has `name`, `session_count`, `total_minutes`, `total_tokens`, `entries` (also `by_date`, `by_project`, `by_user`). |
+| `agent_groups.by_agent` | AI agent sessions (shown in the app as agent activity) grouped by agent; each group has `name`, `session_count`, `total_minutes`, `total_tokens`, `entries` (also `by_date`, `by_project`, `by_user`). |
 | `agent_entry.duration_minutes`, `agent_entry.active_duration_minutes`, `agent_entry.total_tokens`, `agent_entry.input_tokens`, `agent_entry.output_tokens`, `agent_entry.cost_usd`, `agent_entry.model`, `agent_entry.agent_name` | Per-session fields (iterate `agent_entries`). `duration_minutes` is the wall-clock span; `active_duration_minutes` excludes idle gaps (> 15 min between events) and is `nil` on sessions without events — fall back with `{{ agent_entry.active_duration_minutes | default: agent_entry.duration_minutes }}`. |
 
-Agent-activity notes: sessions carry no tags, so a report's tag filter never narrows them. Token
+Agent-activity notes: on V2 the report engine still reads the V1 sessions, and the fields above
+are the V1 shape. It moves to V2 AI agent sessions before the V1 tables are dropped (#346); the
+new fields follow the core rules — tokens are shown per agent, not summed across agents — and are
+settled in #324. Saved and sent reports keep the content they were rendered with. Sessions carry
+no tags, so a report's tag filter never narrows them. Token
 buckets are optional per agent, so `input_tokens + output_tokens` can be less than `total_tokens`,
 and a source that exposes no usage contributes `0`. Guard the section with
 `{% if totals.agents.sessions > 0 %}` so it renders only when there is agent activity.

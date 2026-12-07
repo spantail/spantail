@@ -54,6 +54,6 @@ For the full role-by-resource model, see the
 
 ## Agent activity
 
-An entry that has linked agent sessions shows them in its detail panel. To dig
+An entry linked to agent activity shows it in its detail panel. To dig
 into one agent's sessions, token usage, and per-project breakdown, open its
 activity page — see [Capturing agent activity](/guides/capturing-agents/).

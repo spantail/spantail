@@ -24,8 +24,8 @@ cards.](../../../assets/admin/features-realtime.png)
 ### AI agents
 
 There is no switch for agent activity. Capturing it needs no administrator setup: nothing is
-captured until a user [connects a machine](/guides/capturing-agents/#connect-a-machine), so each
-user opts in for themselves, and only the machines they connect send anything. To turn capture
+captured until a user [signs in on a machine](/guides/capturing-agents/#sign-in-on-a-machine), so
+each user opts in for themselves, and only the machines they sign in on send anything. To turn capture
 off for a whole deployment — one where anyone can sign up, such as a public demo — set
 `AGENT_INGEST_ENABLED` to `false` (see [Configuration](/self-hosting/configuration/)).
 

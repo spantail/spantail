@@ -9,7 +9,7 @@ The GitHub integration lets your team log work without leaving GitHub:
   entry against the mapped project. The bot reacts with 👍 and replies with the running
   total on that issue.
 - **From Claude Code** — `/spantail:log-work #123 2h` logs against a GitHub issue; the
-  server fills in the issue title and labels and links matching agent sessions.
+  server fills in the issue title and labels and links matching AI agent sessions (shown in the app as agent activity).
 
 Four pieces make this work, in setup order: the **App** (instance admin, once), an
 **installation** (repo owner, once per account/org), **repo mappings** (workspace admins),
@@ -76,7 +76,7 @@ On any issue or PR of a mapped repository, comment:
   **your** timezone, from your account preferences.
 
 The entry gets the issue title as its description, the issue labels as tags, and a link
-back to the issue. Recent agent sessions on that repository whose branch or PR points at
+back to the issue. Recent AI agent sessions on that repository whose branch or PR points at
 the issue are attached automatically.
 
 Commands are executed only for connected workspace members. On public repositories the

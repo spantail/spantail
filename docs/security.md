@@ -12,7 +12,7 @@ architecture invariants in [`conventions.md`](./conventions.md) come first. Wher
 already lives in one of those, this doc summarizes and links rather than restating it.
 
 > **On the `v2` branch**, the parts about agent activity — ingest tokens, the OTLP endpoint,
-> titles, and unclassified sessions — describe the V2 design
+> titles, and activity in Other — describe the V2 design
 > ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
 > by one.
 
@@ -27,9 +27,8 @@ validation and domain logic that lives in `packages/core` / `packages/db`.
 
 The accuracy of the captured data **is the product**, and the write path is the primary
 attack surface: agents ingest through long-lived, write-only **ingest tokens** that live on
-developer machines, CI, and shared servers, so token leakage is a realistic threat. Treat
-every ingested field as hostile — on every ingest path: the REST ingest API, the **OTLP
-endpoint**, and the GitHub App webhook (§9).
+developer machines and servers, so token leakage is a realistic threat. Treat every ingested
+field as hostile — on every ingest path: the REST ingest API and the **OTLP endpoint**.
 
 Standing rules:
 
@@ -39,12 +38,10 @@ Standing rules:
 - **Rate-limit and quota the write path.** Ingestion endpoints must not let one token
   exhaust D1 or inflate the operator's storage/cost. Today a per-credential rate limit
   (`INGEST_RATE_LIMITER`) guards every ingest route; there is no storage quota yet.
-  Connecting a machine is open to every user of an instance, so where anyone can sign up (a
+  Signing in on a machine is open to every user of an instance, so where anyone can sign up (a
   public demo), the operator turns agent capture off for the whole deployment with
-  `AGENT_INGEST_ENABLED=false`: connecting, the connection check, and every V2 agent ingest
+  `AGENT_INGEST_ENABLED=false`: signing in, the sign-in check, and every V2 agent ingest
   route then answer 403 and store nothing.
-  The GitHub App webhook is not behind this limiter; whether review ingest needs its own
-  bucket is settled by the feature that records reviews.
 - **Validate, don't just format-check.** ISO-8601 shape is not a date-range check;
   `min(0)` is not an upper bound.
 - **Schema-on-read payloads are still bounded on write.** Fields stored near-verbatim and
@@ -66,31 +63,28 @@ Standing rules:
   (the shell command) and the start of its output in clear unless told otherwise.
 - **Claimed values never decide who.** The account id or email an agent reports, a claimed bot
   name, and a claimed workspace never decide which user a session belongs to: that comes from
-  the ingest path alone — the user of a user ingest token, or no user for a workspace ingest
-  token or the webhook. A reported account only records which AI provider account was used.
+  the ingest token alone — always the user who signed in on the machine. A reported account only
+  tells which of that user's agents ran the session.
   Deciding the user from a claimed value would let anyone write activity as someone else.
 - **A claimed repository is not proof of membership.** The repository URL a client reports is
   just a claim, so mapping it to a workspace is always bounded by the user's live membership; a
-  session that fails the check arrives unclassified rather than in that workspace. Like the
+  session that fails the check goes to Other rather than into that workspace. Like the
   remotes the GitHub integration receives (§9), it is normalized server-side to the repository's
   host and path — dropping userinfo (`https://user:token@…`), query, and fragment, any of which
   can carry a credential — before it is matched or stored.
 
 An ingest token is write-only — it cannot read anything — but that only governs what a leak
-exposes, not *what* the holder may write. What a leaked token allows:
+exposes, not *what* the holder may write. A leaked token allows writing agent activity as that
+user, into workspaces they are a member of or into Other.
 
-- A **user ingest token**: writing agent activity as that user, into workspaces they are a member
-  of or as their unclassified sessions.
-- A **workspace ingest token**: writing activity without a user into that one workspace. It
-  cannot read anything, and a workspace admin revokes it.
+The bounds above are what protect the data itself. When a machine is lost or stolen, its user
+revokes its token on the signed-in devices list: the token stops working at once, and every
+session and event it carried keeps a reference to it, so what it wrote can be found and deleted
+afterwards.
 
-The bounds above are what protect the data itself. When a machine is lost or stolen, its user revokes its
-token on the connected-machines list: the token stops working at once, and every session and
-event it carried keeps a reference to it, so what it wrote can be found afterwards.
-
-**Keep the user ingest token out of agent settings files.** Agent user settings
+**Keep the ingest token out of agent settings files.** Agent user settings
 (`~/.claude/settings.json`, Codex's `config.toml`) are often synced or published as dotfiles. So
-connecting a machine does not write the token there by default: the agent runs the Spantail CLI
+signing in on a machine does not write the token there by default: the agent runs the Spantail CLI
 as its header helper to obtain the authorization header, so the token stays with the CLI. A
 static header with the token in plain text is written only where no CLI is
 available (CI, for example) — there, keep the settings file out of anything shared. See
@@ -135,17 +129,16 @@ reported while it is off is dropped on arrival), and a title is visible
 only to whoever can see its session. The rest of the line holds: conversation text, tool input
 and output, multi-line summaries, and source code are never ingested.
 
-**Unclassified sessions bring private repository facts to the server.** Sessions whose
-destination cannot be resolved are not rejected but kept as unclassified, so every session on a
-connected machine reaches the server — including ones in private or another organization's
+**Activity in Other brings private repository facts to the server.** Sessions whose
+destination cannot be resolved are not rejected but kept in Other, so every session on a
+signed-in machine reaches the server — including ones in private or another organization's
 repositories. What arrives is the repository URL, the branch name, the working directory, token
 counts, and the title —
 never conversation text or code. Two controls bound this: a repository can be excluded on the
 client, so its sessions are never sent on any path (OTel, hooks, or the re-read) — for Claude
 Code only; Codex ignores a repository's telemetry settings, so its sessions cannot be excluded
-per repository — and an unclassified session is visible only to its user — not even to admins —
-and appears in no workspace's aggregates or reports until the user
-assigns it.
+per repository — and activity in Other is visible only to its user — not even to admins —
+and appears in no workspace's aggregates or reports.
 
 ## 3. Report templates and rendered output are untrusted
 
@@ -237,14 +230,14 @@ invariants:
 ## 7. Tokens and accounts
 
 - Personal Access Tokens and ingest tokens are **hashed at rest**, scoped (ingest tokens are
-  write-only), and revocable. Personal Access Tokens can expire; a user ingest token does not —
+  write-only), and revocable. Personal Access Tokens can expire; an ingest token does not —
   it lives on a machine where an agent uses it unattended, so its user revokes it instead, and
-  the connected-machines list shows when each was last used to spot one that should not be. A **share token is stored in plaintext** on
+  the signed-in devices list shows when each was last used to spot one that should not be. A **share token is stored in plaintext** on
   purpose: a leaked database already exposes the rendered Markdown the token would unlock, so
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
-- **Connecting a machine is a device-authorization flow.** The client never sees a password or
+- **Signing in on a machine is a device-authorization flow.** The client never sees a password or
   a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
   session, and the client then receives the token once. The risk of this flow is consent
   phishing — someone starting a request and talking a user into approving it — so the approval
@@ -252,7 +245,7 @@ invariants:
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
   token is minted when the approved request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
-- A **disabled account is locked out at every auth path** — session, PAT, user ingest token,
+- A **disabled account is locked out at every auth path** — session, PAT, ingest token,
   and MCP —
   not just on next login.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
@@ -300,10 +293,9 @@ on mismatch. JSON is parsed last, never before the HMAC passes. Everything in
 a verified payload is still *GitHub-mediated user input*:
 command parsing is strictly deterministic (`packages/core/src/github/command.ts` — no
 inference over comment text), and reply templates never echo attacker-controlled input
-beyond bounded, validated fragments. The webhook is also an ingest path for agent activity: a
-pull-request review by a bot account becomes an agent session without a user, placed only
-through the repository mapping — a review in a repository missing from the mapping is not
-recorded, so an unrelated installation cannot write into a workspace.
+beyond bounded, validated fragments. The webhook is not an ingest path for agent activity in V2:
+activity not tied to a user is not captured. Whether the App picks up the results of
+environments that cannot hold a token is decided in #320.
 
 **App credentials live in D1, encrypted at rest.** The Manifest conversion delivers the
 App's private key, webhook secret, and OAuth client secret at runtime, so they cannot be

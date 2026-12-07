@@ -27,7 +27,7 @@ description: 環境変数・シークレット・バインディング。
 | `GOOGLE_OAUTH_CLIENT_SECRET` | 任意 | Google クライアント ID と対で使用。 |
 | `GITHUB_OAUTH_CLIENT_ID` | 任意 | GitHub をログインプロバイダとして利用可能にします。 |
 | `GITHUB_OAUTH_CLIENT_SECRET` | 任意 | GitHub クライアント ID と対で使用。 |
-| `AGENT_INGEST_ENABLED` | 任意 | `false` にすると、デプロイ全体でエージェント活動の取り込みを止めます。マシンの接続とエージェント活動の送信は拒否され(`403`)、何も保存されません。公開デモのように誰でもサインアップできるインスタンス向けです。未設定、またはそれ以外の値なら取り込みます。再デプロイしても消えないよう、上のシークレットと同じ方法(`wrangler secret put AGENT_INGEST_ENABLED`)で設定します。 |
+| `AGENT_INGEST_ENABLED` | 任意 | `false` にすると、デプロイ全体でエージェント活動の取り込みを止めます。マシンでのサインインとエージェント活動の送信は拒否され(`403`)、何も保存されません。公開デモのように誰でもサインアップできるインスタンス向けです。未設定、またはそれ以外の値なら取り込みます。再デプロイしても消えないよう、上のシークレットと同じ方法(`wrangler secret put AGENT_INGEST_ENABLED`)で設定します。 |
 | `APP_ENV` | — | `development` / `production`(`wrangler.jsonc` で設定)。production 以外の値では、メーラーは実際のメールサービスではなくインメモリの開発用 outbox に送ります。 |
 
 プロバイダの資格情報を空のままにすると、そのプロバイダは利用不可のままになります。中途半端に設定

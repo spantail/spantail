@@ -1,18 +1,18 @@
 ---
-title: Agent sessions
-description: List and read agent sessions — agent, title, agent time, tokens, start and end, and references — and their totals.
+title: AI agent sessions
+description: List and read AI agent sessions — agent, title, agent time, tokens, start and end, and references — and their totals.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-An **agent session** is one run of an agent (Claude Code, Codex, …), with the subagents it
-started counted in. Sessions are written only by the ingest paths — a connected machine's
+An **AI agent session** (shown in the app as agent activity) is one run of an agent — on one
+product, such as Claude Code or Codex — with the subagents it started counted in. Sessions are written only by the ingest paths — a signed-in machine's
 [OpenTelemetry export](/guides/capturing-agents/), for example — and are read here, and their user deletes their own. Reading needs the `read` scope and deleting the
 `write` scope (or a signed-in session).
 
 <Aside>
 These endpoints are served under `/api/v2`. The sessions captured by V1 are read separately
-through [V1 agent sessions](/api/agent-ingest/).
+through [V1 AI agent sessions](/api/agent-ingest/).
 </Aside>
 
 ## The session object
@@ -22,8 +22,8 @@ through [V1 agent sessions](/api/agent-ingest/).
 | `id` | string | Spantail's id for the session. |
 | `agent` | string | The agent: `claude_code` or `codex`. |
 | `externalSessionId` | string | The agent's own session id (Claude Code's `session.id`). |
-| `userId` | string \| null | The session's user; null for a session without a user (a team bot's). |
-| `workspaceId` | string \| null | The workspace; null while the session is **unclassified**. |
+| `userId` | string \| null | The session's user. V2 captures no activity without a user. |
+| `workspaceId` | string \| null | The workspace; null while the session is in **Other**. |
 | `projectId` | string \| null | The project, if any. |
 | `title` | string \| null | One line, at most 200 characters. Null when it is unknown or was not recorded. |
 | `repositoryUrl` | string \| null | The repository's remote URL, reduced to its scheme, host, and path (`https://github.com/acme/app`): credentials, query, and fragment are dropped. |
@@ -42,7 +42,7 @@ A quantity the agent has not reported is `null`, never `0`. Elapsed time is not 
 - **In a workspace**, a session follows its project: workspace admins (and instance admins) read
   every session in the workspace; a member reads the sessions in projects they belong to, plus
   their own. A session without a project is visible to its user and the workspace's admins.
-- **Unclassified**, a session is visible **only to its user** — not to workspace or instance
+- **In Other**, a session is visible **only to its user** — not to workspace or instance
   admins. Its title is visible only to the user too.
 
 A session the caller cannot read answers `404`, as if it did not exist.
@@ -57,8 +57,8 @@ first.
 | Query | Type | Description |
 | --- | --- | --- |
 | `workspaceId` | string | The workspace's sessions that you can read. |
-| `unclassified` | `true` | Your own unclassified sessions. Cannot be combined with `projectId`. |
-| `ingestTokenId` | string | Your own sessions that arrived through one of your connected machines (the id from [listing connected machines](/api/connect/)), in any workspace or unclassified, revoked or not. Another user's machine answers `404`. |
+| `unclassified` | `true` | Your own sessions in Other. Cannot be combined with `projectId`. |
+| `ingestTokenId` | string | Your own sessions that arrived through one of your signed-in devices (the id from [listing signed-in devices](/api/connect/)), in any workspace or in Other, revoked or not. Another user's machine answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
 | `agent` | string, optional | Only this agent's sessions: `claude_code` or `codex`. |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
@@ -149,7 +149,7 @@ Send one of:
 | Body | Deletes |
 | --- | --- |
 | `{ "ids": ["…"] }` (1–100) | These sessions. All or nothing: if any id is missing or not yours, nothing is deleted and the answer is `404`. |
-| `{ "ingestTokenId": "…" }` | Every session that arrived through this connected machine, revoked or not — for example after a machine is lost or stolen. |
+| `{ "ingestTokenId": "…" }` | Every session that arrived through this signed-in device, revoked or not — for example after a machine is lost or stolen. |
 
 Answers `200` with `{ "count": <deleted> }`. A session in an archived workspace is read-only: if
 any is included, nothing is deleted and the answer is `409 conflict`.

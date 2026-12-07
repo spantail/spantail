@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Session cookies, Personal Access Tokens, user ingest tokens, and the /api/auth endpoints.
+description: Session cookies, Personal Access Tokens, ingest tokens, and the /api/auth endpoints.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,7 +12,7 @@ There are three ways to authenticate, and the right one depends on who is callin
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | Personal Access Token | `spantail_pat_…` as a Bearer token | Scripts, the [CLI](/guides/tools/cli/), the [MCP server](/guides/tools/mcp/) | `read` / `write` / `admin` |
-| User ingest token | `spantail_uit_…` as a Bearer token | The agents on a [connected machine](/api/connect/), ingest only (`/api/v2`) | None (ingest-only) |
+| Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/), ingest only (`/api/v2`) | None (ingest-only) |
 
 The sign-in, sign-up, and password-reset endpoints themselves live under `/api/auth` — see
 [Auth endpoints](#auth-endpoints) below.
@@ -69,13 +69,13 @@ Token management itself is session-only: a PAT cannot create or delete PATs, eve
 
 Agent Access Tokens (`spantail_aat_…`), V1's per-agent ingest credential, were retired in
 Spantail v2 together with [registered agents](/api/agents/). Any request that presents one
-answers `410 gone`; a machine sends with a user ingest token instead.
+answers `410 gone`; a machine sends with an ingest token instead.
 
-## User ingest tokens
+## Ingest tokens
 
-A user ingest token is the write-only credential a machine receives when it
-[connects](/api/connect/). It is the literal prefix `spantail_uit_` followed by 43 URL-safe
-base64 characters, belongs to the user who approved the connection, and carries no scopes:
+An ingest token is the write-only credential a machine receives when you
+[sign in on it](/api/connect/). It is the literal prefix `spantail_uit_` followed by 43 URL-safe
+base64 characters, belongs to the user who approved the sign-in, and carries no scopes:
 everything it sends belongs to that user, whatever the payload claims. It does not expire; its
 user revokes it. It is rejected on every endpoint that reads or manages anything (`403
 forbidden`).
@@ -87,7 +87,7 @@ When an instance admin disables an account, it is locked out immediately and com
 - Its session is ignored — every authenticated route sees an anonymous caller and returns
   `401`.
 - Its Personal Access Tokens are rejected with `401` ("This account is disabled").
-- Its user ingest tokens are rejected with `401`.
+- Its ingest tokens are rejected with `401`.
 
 Re-enabling the account restores its sessions and tokens.
 

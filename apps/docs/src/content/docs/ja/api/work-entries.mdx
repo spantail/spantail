@@ -1,18 +1,18 @@
 ---
-title: 作業エントリ
-description: 人の作業エントリの作成・一覧・更新・集計。
+title: 作業記録
+description: 人の作業記録の作成・一覧・更新・集計。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-**作業エントリ（work entry）** は人の作業を記録します。プロジェクトに対する分単位の時間を、
+**作業記録（work entry）** は人の作業を記録します。プロジェクトに対する分単位の時間を、
 カレンダー日とともに、短い説明と任意のノート・タグで残します。エントリはワークスペースにスコープされ、
 呼び出したユーザーが作成者になります。
 
 `entryDate` は作成者のタイムゾーンでのローカル日付で、書き込み時に固定されます。作成時に省略すると、
 作成者のタイムゾーンでの当日が既定値になります。[日付と時刻](/ja/api/#日付と時刻) を参照してください。
 
-## 作業エントリオブジェクト
+## 作業記録オブジェクト
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `createdAt` | string | ISO 8601 の作成時刻。 |
 | `updatedAt` | string | ISO 8601 の最終更新時刻。 |
 
-## 作業エントリの一覧
+## 作業記録の一覧
 
 `GET /api/v1/work-entries` <Badge text="scope: read" variant="note" />
 
@@ -82,7 +82,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
 </TabItem>
 </Tabs>
 
-## 作業エントリの作成
+## 作業記録の作成
 
 `POST /api/v1/work-entries` <Badge text="scope: write" variant="caution" />
 
@@ -102,7 +102,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
 | `endedAt` | string | いいえ | ISO 8601 終了時刻。 |
 | `note` | string | いいえ | 長文ノート（10000 文字以下）。 |
 | `tags` | string[] | いいえ | 最大 20 件のタグ。既定は `[]`。 |
-| `agentEntryIds` | string[] | いいえ | このエントリに紐づけるエージェントセッション（このエントリの記録元）。単一作成のみで、一括作成では使えません。 |
+| `agentEntryIds` | string[] | いいえ | このエントリに紐づける AI エージェントセッション（このエントリの記録元）。単一作成のみで、一括作成では使えません。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -144,7 +144,7 @@ curl -X POST "https://<your-instance>/api/v1/work-entries" \
 `201 Created` を返します。CLI・MCP クライアントは `X-Spantail-Client: cli|mcp` を送るため、エントリの
 `source` がチャネルを反映します。直接の呼び出しは `api` が既定です。
 
-## 作業エントリの一括作成
+## 作業記録の一括作成
 
 `POST /api/v1/work-entries/batch` <Badge text="scope: write" variant="caution" />
 
@@ -228,17 +228,17 @@ curl -X POST "https://<your-instance>/api/v1/work-entries/batch" \
 
 処理されたエントリ数（作成または更新）とともに `201 Created` を返します。
 
-## 作業エントリの取得
+## 作業記録の取得
 
 `GET /api/v1/work-entries/:id` <Badge text="scope: read" variant="note" />
 
 単一のエントリを返します。一覧と同じプロジェクト ACL が適用され、隠されたエントリは `404` を返します。
 
-## エントリに紐づくエージェントセッションの取得
+## エントリに紐づく AI エージェントセッションの取得
 
 `GET /api/v1/work-entries/:id/agent-entries` <Badge text="scope: read" variant="note" />
 
-このエントリに紐づく[エージェントセッション](/ja/api/agent-ingest/)（このエントリの記録元）を
+このエントリに紐づく[AI エージェントセッション](/ja/api/agent-ingest/)（このエントリの記録元）を
 返します。読み取りアクセスはエントリ本体と同じです。
 
 ```bash
@@ -246,7 +246,7 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
-## 作業エントリの更新
+## 作業記録の更新
 
 `PATCH /api/v1/work-entries/:id` <Badge text="scope: write" variant="caution" />
 
@@ -266,7 +266,7 @@ curl -X PATCH "https://<your-instance>/api/v1/work-entries/we_01J8" \
   -d '{ "durationMinutes": 120, "note": "Extended to cover edge cases" }'
 ```
 
-## 作業エントリの削除
+## 作業記録の削除
 
 `DELETE /api/v1/work-entries/:id` <Badge text="scope: write" variant="caution" />
 

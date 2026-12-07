@@ -1,12 +1,12 @@
 ---
-title: エージェントセッションの取り込み
+title: AI エージェントセッションの取り込み
 description: OpenTelemetry では届かないセッションの事実を送り、エージェントの手元のセッション記録から読み直したモデル呼び出しで埋め戻します。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 エージェントは活動を OpenTelemetry（`/api/v2/otlp`）で送ります。この API は残りを同じ
-**エージェントセッション**に送ります。
+**AI エージェントセッション**（画面ではエージェント活動）に送ります。
 
 - **フック**が、OpenTelemetry に無い事実を送ります。タイトル、名乗ったボット名、明示した
   ワークスペースとプロジェクト、ブランチ、リポジトリ、終了。
@@ -15,13 +15,13 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
   エクスポートが失われたセッションも、これで補われます。Codex では、稼働時間のもとになる
   完了したターンも送ります。
 
-認証は**ユーザーの取り込み用トークン**
-（[`Authorization: Bearer spantail_uit_…`](/ja/api/authentication/#ユーザーの取り込み用トークン)）です。
+認証は**取り込み用トークン**
+（[`Authorization: Bearer spantail_uit_…`](/ja/api/authentication/#取り込み用トークン)）です。
 本文で何を名乗っても、セッションは常にトークンのユーザーのものになります。
 
 ## セッションの事実とモデル呼び出しを送る
 
-`POST /api/v2/ingest/agent-sessions` <Badge text="user ingest token" variant="note" />
+`POST /api/v2/ingest/agent-sessions` <Badge text="ingest token" variant="note" />
 
 `agent` と `sessionId` 以外はすべて任意です。フックや読み直しが知っているものを送ります。
 
@@ -33,7 +33,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `endedAt` | ISO 8601、任意 | セッションの終了時刻。 |
 | `title` | string、任意 | セッションのタイトル。前後の空白を除いて 1 行・200 文字以内で、ユーザーがタイトルを記録する設定のときだけ記録します。それ以外は途中で切らずに捨てます。 |
 | `botName` | string（1〜100）、任意 | セッションを起動したボットの名前。セッションのユーザーをこれで決めることはありません。 |
-| `workspaceId` | string、任意 | 明示した記録先のワークスペース（リポジトリのリンクファイルや起動時の設定）。リポジトリの対応表より優先します。ユーザーが置けない記録先（メンバーでない、アーカイブ済み、ワークスペース外のプロジェクト）なら、セッションは未分類になります。 |
+| `workspaceId` | string、任意 | 明示した記録先のワークスペース（リポジトリのリンクファイルや起動時の設定）。リポジトリの対応表より優先します。ユーザーが置けない記録先（メンバーでない、アーカイブ済み、ワークスペース外のプロジェクト）なら、セッションはその他に入ります。 |
 | `projectId` | string、任意 | 明示した記録先のプロジェクト。`workspaceId` が必要です。 |
 | `branch` | string（1〜200）、任意 | 現在のブランチ。セッションのブランチに加えます。 |
 | `refs` | string（1〜200）の配列、20 件以内、任意 | 外部の参照（`github:owner/repo#123` のような、解釈しない文字列）。セッションの参照に加えます。 |
@@ -110,7 +110,7 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
 | --- | --- |
 | `204` | 記録しました。 |
 | `400 bad_request` | 本文がスキーマに合わない、または時刻が範囲外です。 |
-| `401 unauthorized` | 有効なユーザーの取り込み用トークンではありません。 |
+| `401 unauthorized` | 有効な取り込み用トークンではありません。 |
 | `403 forbidden` | このデプロイでエージェントの記録が止められています。 |
 | `413` | 本文が 8 MB を超えています。 |
 | `429 rate_limited` | このトークンのリクエストが多すぎます。 |

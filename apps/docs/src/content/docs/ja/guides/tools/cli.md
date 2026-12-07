@@ -4,7 +4,7 @@ description: spantail コマンドラインクライアント。
 ---
 
 `spantail` はコマンドラインクライアントです。稼働中の Spantail インスタンスの REST API と
-通信するので、Web アプリと同じこと — 作業エントリの作成・管理、レポートの作成・送信・共有・
+通信するので、Web アプリと同じこと — 作業記録の作成・管理、レポートの作成・送信・共有・
 ディスカッション、受信トレイの確認 — をターミナルやスクリプトから行えます。管理業務（ユーザー、
 ワークスペース、プロジェクト、テンプレート）は Web アプリで行います。
 
@@ -56,25 +56,25 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `spantail auth logout` | 保存した資格情報を削除（トークン自体は有効なまま）。 |
 | `spantail workspaces list` | 所属するワークスペースを一覧。 |
 | `spantail projects list` | ワークスペース内のプロジェクトを一覧。 |
-| `spantail search <query>` | 作業エントリとレポートを横断検索。 |
+| `spantail search <query>` | 作業記録とレポートを横断検索。 |
 | `spantail mcp` | AI クライアント向けの stdio [MCP](/ja/guides/tools/mcp/) サーバーを実行。 |
 
-### 作業エントリ
+### 作業記録
 
 | コマンド | 説明 |
 |---|---|
-| `spantail log <description>` | 作業エントリを作成（`--project`、`--duration`、`--date`、`--note`、`--tag`）。 |
-| `spantail entries list` | 最近の作業エントリを一覧（`--project`、`--from`、`--to`、`--limit`）。 |
-| `spantail entries view <id>` | 作業エントリ 1 件の全項目を表示。 |
-| `spantail entries edit <id>` | 自分の作業エントリを更新（渡したフラグだけが変わります）。 |
-| `spantail entries delete <id>` | 自分の作業エントリを削除（`--yes` がなければ確認）。 |
+| `spantail log <description>` | 作業記録を作成（`--project`、`--duration`、`--date`、`--note`、`--tag`）。 |
+| `spantail entries list` | 最近の作業記録を一覧（`--project`、`--from`、`--to`、`--limit`）。 |
+| `spantail entries view <id>` | 作業記録 1 件の全項目を表示。 |
+| `spantail entries edit <id>` | 自分の作業記録を更新（渡したフラグだけが変わります）。 |
+| `spantail entries delete <id>` | 自分の作業記録を削除（`--yes` がなければ確認）。 |
 | `spantail entries stats` | 合計と日別／プロジェクト別／ユーザー別の集計。 |
 | `spantail entries tags` | スコープ内のタグを 1 行 1 つで一覧。 |
-| `spantail entries import <file.jsonl>` | JSONL ファイルから作業エントリを一括インポート（`--workspace`、`--project`、`--user`、`--dry-run`）。 |
+| `spantail entries import <file.jsonl>` | JSONL ファイルから作業記録を一括インポート（`--workspace`、`--project`、`--user`、`--dry-run`）。 |
 
 #### 一括インポート（JSONL）
 
-`spantail entries import` は、別のシステムから作業エントリを移行するための
+`spantail entries import` は、別のシステムから作業記録を移行するための
 コマンドです。ファイルは 1 行につき 1 つの JSON オブジェクトです。
 
 ```json

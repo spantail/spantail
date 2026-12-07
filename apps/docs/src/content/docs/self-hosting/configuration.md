@@ -27,7 +27,7 @@ Start from `apps/web/.dev.vars.example` for local development.
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Optional | Paired with the Google client ID. |
 | `GITHUB_OAUTH_CLIENT_ID` | Optional | Enables GitHub as an available login provider. |
 | `GITHUB_OAUTH_CLIENT_SECRET` | Optional | Paired with the GitHub client ID. |
-| `AGENT_INGEST_ENABLED` | Optional | Set to `false` to turn agent capture off for the whole deployment: connecting a machine and sending agent activity are refused (`403`), and nothing is stored. Meant for an instance where anyone can sign up, such as a public demo. Unset, or any other value, keeps capture on. Set it like the secrets above (`wrangler secret put AGENT_INGEST_ENABLED`), so it survives redeploys. |
+| `AGENT_INGEST_ENABLED` | Optional | Set to `false` to turn agent capture off for the whole deployment: signing in on a machine and sending agent activity are refused (`403`), and nothing is stored. Meant for an instance where anyone can sign up, such as a public demo. Unset, or any other value, keeps capture on. Set it like the secrets above (`wrangler secret put AGENT_INGEST_ENABLED`), so it survives redeploys. |
 | `APP_ENV` | — | `development` / `production`, set in `wrangler.jsonc`. In any non-production value the mailer routes to an in-memory dev outbox instead of the real email service. |
 
 Leaving a provider's credentials blank keeps it unavailable — there is no half-configured login

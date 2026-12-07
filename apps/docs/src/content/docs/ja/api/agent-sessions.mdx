@@ -1,19 +1,19 @@
 ---
-title: エージェントセッション
-description: エージェントセッション（エージェント、タイトル、エージェントの稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
+title: AI エージェントセッション
+description: AI エージェントセッション（エージェント、タイトル、稼働時間、トークン、開始と終了、参照）とその合計を一覧・取得します。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-**エージェントセッション**は、エージェント（Claude Code、Codex など）の 1 回の実行です。その中で
-起動したサブエージェントの分も含みます。セッションを書き込むのは取り込みの経路（たとえば接続した
+**AI エージェントセッション**（画面ではエージェント活動）は、エージェントの 1 回の実行で、製品（Claude Code、Codex など）を 1 つ持ちます。その中で
+起動したサブエージェントの分も含みます。セッションを書き込むのは取り込みの経路（たとえばサインインした
 マシンの [OpenTelemetry の送信](/ja/guides/capturing-agents/)）だけで、ここでは読み出し、
 そのユーザーが自分のセッションを削除します。読み出しには `read` スコープ、削除には `write` スコープ
 （またはサインイン中のセッション）が要ります。
 
 <Aside>
 これらのエンドポイントは `/api/v2` にあります。V1 で取り込んだセッションは
-[V1 のエージェントセッション](/ja/api/agent-ingest/)で別に読み出します。
+[V1 の AI エージェントセッション](/ja/api/agent-ingest/)で別に読み出します。
 </Aside>
 
 ## セッションのオブジェクト
@@ -23,15 +23,15 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `id` | string | Spantail でのセッションの ID。 |
 | `agent` | string | エージェント。`claude_code` か `codex`。 |
 | `externalSessionId` | string | エージェント自身のセッション ID（Claude Code の `session.id`）。 |
-| `userId` | string \| null | セッションのユーザー。ユーザーを持たないセッション（チームのボットのもの）では null。 |
-| `workspaceId` | string \| null | ワークスペース。セッションが**未分類**の間は null。 |
+| `userId` | string \| null | セッションのユーザー。V2 はユーザーのいない活動を取り込みません。 |
+| `workspaceId` | string \| null | ワークスペース。セッションが**その他**にある間は null。 |
 | `projectId` | string \| null | プロジェクト（あれば）。 |
 | `title` | string \| null | 1 行、200 字まで。不明か、記録していなければ null。 |
 | `repositoryUrl` | string \| null | リポジトリのリモート URL。スキーム、ホスト、パスだけにしたもの（`https://github.com/acme/app`）。資格情報、クエリ、フラグメントは除きます。 |
 | `branches` | string[] \| null | ブランチ名。最初に現れた順。不明なら null。 |
 | `refs` | string[] \| null | プルリクエストや Issue などの、ほかの参照（`github:acme/app#12`）。報告が無ければ null。 |
 | `usage` | object[] \| null | モデルごとのトークン: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`。4 つの種類は重なりません。**null は不明を表します。** |
-| `agentTimeMs` | integer \| null | エージェントの稼働時間（ミリ秒）。エージェントが応答を生成したりツールを実行したりしていた時間です。**null は不明を表します。** |
+| `agentTimeMs` | integer \| null | 稼働時間（ミリ秒）。エージェントが応答を生成したりツールを実行したりしていた時間です。**null は不明を表します。** |
 | `startedAt` | string | ISO 8601（UTC）。 |
 | `endedAt` | string \| null | ISO 8601（UTC）。最後に届いた活動の時刻か、エージェントが報告した終了の時刻。 |
 
@@ -45,7 +45,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
   管理者）はワークスペースのすべてのセッションを読めます。メンバーは、所属するプロジェクトの
   セッションと、自分のセッションを読めます。プロジェクトの無いセッションは、そのユーザーと
   ワークスペースの管理者に見えます。
-- **未分類のセッション**は、**そのユーザーにだけ**見えます。ワークスペースの管理者にもインスタンスの
+- **その他のセッション**は、**そのユーザーにだけ**見えます。ワークスペースの管理者にもインスタンスの
   管理者にも見えません。タイトルも同じです。
 
 読めないセッションには、存在しない場合と同じく `404` を返します。
@@ -59,8 +59,8 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | クエリ | 型 | 説明 |
 | --- | --- | --- |
 | `workspaceId` | string | そのワークスペースの、自分が読めるセッション。 |
-| `unclassified` | `true` | 自分の未分類のセッション。`projectId` とは一緒に使えません。 |
-| `ingestTokenId` | string | 自分の接続済みのマシン（[接続済みのマシンの一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースか未分類か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
+| `unclassified` | `true` | 自分のその他のセッション。`projectId` とは一緒に使えません。 |
+| `ingestTokenId` | string | 自分のサインイン中の端末（[サインイン中の端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `agent` | string、任意 | このエージェントのセッションだけ。`claude_code` か `codex`。 |
 | `from`、`to` | `YYYY-MM-DD`、任意 | 自分のタイムゾーンでの日付（両端を含む）。`startedAt` と照らし合わせます。 |
@@ -151,7 +151,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 | 本文 | 削除するもの |
 | --- | --- |
 | `{ "ids": ["…"] }`（1〜100） | これらのセッション。全部か無しかで、1 つでも存在しないか自分のものでない ID があれば何も削除せず `404` を返します。 |
-| `{ "ingestTokenId": "…" }` | この接続済みのマシンから届いたすべてのセッション。失効済みでもかまいません。マシンを紛失したり盗まれたりした後に使います。 |
+| `{ "ingestTokenId": "…" }` | この端末から届いたすべてのセッション。失効済みでもかまいません。マシンを紛失したり盗まれたりした後に使います。 |
 
 `200` と `{ "count": <削除した数> }` を返します。アーカイブされたワークスペースのセッションは
 読み取り専用なので、1 つでも含まれていれば何も削除せず `409 conflict` を返します。
