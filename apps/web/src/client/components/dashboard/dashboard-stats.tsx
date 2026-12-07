@@ -153,7 +153,7 @@ export function DashboardStats({
 							: (projectById(row.projectId)?.name ?? row.projectId),
 					minutes: row.minutes,
 					hue: projectById(row.projectId)?.hue ?? null,
-					symbol: projectById(row.projectId)?.symbol ?? null,
+					project: projectById(row.projectId) ?? null,
 				}))
 			: data.byUser.map((row) => ({
 					key: row.userId,

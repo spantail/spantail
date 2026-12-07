@@ -197,6 +197,13 @@
       "when": 1796652768935,
       "tag": "0027_environment_ingest_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1796662581432,
+      "tag": "0028_add_project_icon",
+      "breakpoints": true
     }
   ]
 }

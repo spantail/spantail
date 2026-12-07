@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,8 +41,9 @@ export const Route = createFileRoute("/settings/_workspace/integrations")({
 
 // Workspace-scoped GitHub repo → project mappings (issue #159): the single
 // source of truth that resolves @spantail comments and #N log-work calls to
-// a project. Managed by workspace admins; reading is open to members. The
-// _workspace layout provides the section chrome and the workspaces pane.
+// a project, and that places agent activity in the repository (V2). Managed
+// by workspace admins; reading is open to members. The _workspace layout
+// provides the section chrome and the workspaces pane.
 function IntegrationsSection() {
 	const { t } = useTranslation();
 	const { selected, canManage } = useSettingsWorkspace();
@@ -113,6 +115,7 @@ function RepoMappingsCard({
 
 	const activeProjects = (projects.data ?? []).filter((p) => !p.archivedAt);
 	const rows: GithubMapping[] = mappings.data ?? [];
+	const projectById = new Map((projects.data ?? []).map((p) => [p.id, p]));
 
 	return (
 		<Card>
@@ -120,8 +123,9 @@ function RepoMappingsCard({
 				<CardTitle className="font-heading text-base">
 					{t("settings.integrations.mappings.title")}
 				</CardTitle>
-				<CardDescription>
-					{t("settings.integrations.mappings.description")}
+				<CardDescription className="flex flex-col gap-1.5">
+					<p>{t("settings.integrations.mappings.description")}</p>
+					<p>{t("settings.integrations.mappings.agentActivityNote")}</p>
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-5">
@@ -148,33 +152,43 @@ function RepoMappingsCard({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{rows.map((mapping) => (
-								<TableRow key={mapping.id}>
-									<TableCell className="font-mono text-xs">
-										{mapping.repoFullName}
-									</TableCell>
-									<TableCell>{mapping.projectName}</TableCell>
-									<TableCell>
-										<Badge variant="secondary">
-											{mapping.source === "installation"
-												? t("settings.integrations.mappings.sourceInstallation")
-												: t("settings.integrations.mappings.sourceManual")}
-										</Badge>
-									</TableCell>
-									{canManage && (
-										<TableCell className="text-right">
-											<Button
-												variant="ghost"
-												size="sm"
-												disabled={deleteMutation.isPending}
-												onClick={() => deleteMutation.mutate(mapping.id)}
-											>
-												{t("settings.integrations.mappings.remove")}
-											</Button>
+							{rows.map((mapping) => {
+								const project = projectById.get(mapping.projectId);
+								return (
+									<TableRow key={mapping.id}>
+										<TableCell className="font-mono text-xs">
+											{mapping.repoFullName}
 										</TableCell>
-									)}
-								</TableRow>
-							))}
+										<TableCell>
+											<span className="flex items-center gap-2">
+												{project && <ProjectIcon project={project} />}
+												{mapping.projectName}
+											</span>
+										</TableCell>
+										<TableCell>
+											<Badge variant="secondary">
+												{mapping.source === "installation"
+													? t(
+															"settings.integrations.mappings.sourceInstallation",
+														)
+													: t("settings.integrations.mappings.sourceManual")}
+											</Badge>
+										</TableCell>
+										{canManage && (
+											<TableCell className="text-right">
+												<Button
+													variant="ghost"
+													size="sm"
+													disabled={deleteMutation.isPending}
+													onClick={() => deleteMutation.mutate(mapping.id)}
+												>
+													{t("settings.integrations.mappings.remove")}
+												</Button>
+											</TableCell>
+										)}
+									</TableRow>
+								);
+							})}
 						</TableBody>
 					</Table>
 				)}

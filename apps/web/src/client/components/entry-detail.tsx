@@ -3,7 +3,7 @@ import {
 	agentSessionTokenTotals,
 	formatAgentTime,
 	formatDuration,
-	type ProjectSymbol,
+	type Project,
 	parseGithubRef,
 	repoUrlFromFullName,
 	type WorkEntry,
@@ -26,7 +26,7 @@ import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { MarkdownView } from "@/components/markdown-view";
 import { PersonAvatar } from "@/components/person-avatar";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
 import { formatCompactNumber } from "@/lib/format";
@@ -46,10 +46,8 @@ const SOURCE_ICONS: Record<
 interface EntryDetailProps {
 	entry: WorkEntry;
 	projectName: string;
-	/** Project's OKLCH hue for the marker; null when unassigned. */
-	projectHue: number | null;
-	/** Project's marker symbol; null when unassigned. */
-	projectSymbol: ProjectSymbol | null;
+	/** The entry's project, for its icon; null when unassigned. */
+	project: Pick<Project, "name" | "hue" | "iconUrl"> | null;
 	dateLabel: string;
 	/** Local start–end time range, when both ends are recorded. */
 	timeRange: string | null;
@@ -68,8 +66,7 @@ interface EntryDetailProps {
 export function EntryDetail({
 	entry,
 	projectName,
-	projectHue,
-	projectSymbol,
+	project,
 	dateLabel,
 	timeRange,
 	authorName,
@@ -153,9 +150,9 @@ export function EntryDetail({
 					icon={<FolderIcon className="size-3.5" />}
 					label={t("entries.project")}
 					value={
-						projectHue != null && projectSymbol != null ? (
+						project ? (
 							<span className="flex items-center gap-1.5">
-								<ProjectMarker hue={projectHue} symbol={projectSymbol} />
+								<ProjectIcon project={project} />
 								{projectName}
 							</span>
 						) : (

@@ -1,12 +1,8 @@
-import {
-	formatDuration,
-	formatHours,
-	type ProjectSymbol,
-} from "@spantail/core";
+import { formatDuration, formatHours, type Project } from "@spantail/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { projectColor } from "@/lib/hue";
 import { cn } from "@/lib/utils";
@@ -17,9 +13,9 @@ export interface DonutItem {
 	minutes: number;
 	/** Project/member hue; null falls back to a neutral grey slice. */
 	hue: number | null;
-	/** Project marker symbol; when set (with a hue) the legend shows the shape
+	/** The project, when the slice is one; the legend then shows its icon
 	 *  instead of a plain swatch. Omitted for non-project donuts (e.g. members). */
-	symbol?: ProjectSymbol | null;
+	project?: Pick<Project, "name" | "hue" | "iconUrl"> | null;
 }
 
 interface DonutProps {
@@ -148,12 +144,8 @@ export function Donut({
 									onMouseEnter={() => setHover(i)}
 									onMouseLeave={() => setHover(null)}
 								>
-									{item.symbol != null && item.hue != null ? (
-										<ProjectMarker
-											hue={item.hue}
-											symbol={item.symbol}
-											size={12}
-										/>
+									{item.project ? (
+										<ProjectIcon project={item.project} />
 									) : (
 										<span
 											className="size-2.5 shrink-0 rounded-full"

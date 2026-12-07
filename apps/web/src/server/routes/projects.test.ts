@@ -1,6 +1,7 @@
+import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 
-import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
+import { apiGet, apiJson, appFetch, signUpUser } from "../../../test/helpers";
 
 async function setup() {
 	const admin = await signUpUser("Admin", "admin@example.com");
@@ -272,4 +273,124 @@ it("forbids non-admins from deleting projects", async () => {
 		member,
 	);
 	expect(denied.status).toBe(403);
+});
+
+function putIcon(
+	id: string,
+	body: BodyInit,
+	contentType: string,
+	cookie: string,
+) {
+	return appFetch(`/api/v1/projects/${id}/icon`, {
+		method: "PUT",
+		headers: { "content-type": contentType, cookie },
+		body,
+	});
+}
+
+it("uploads, serves, and removes a project icon", async () => {
+	const { admin, ws } = await setup();
+	const member = await signUpUser("Member", "member@example.com");
+	await apiJson(
+		"POST",
+		`/api/v1/workspaces/${ws.id}/members`,
+		{ email: "member@example.com" },
+		admin,
+	);
+	const project = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/projects`,
+			{ slug: "spantail", name: "Spantail" },
+			admin,
+		)
+	).json()) as { id: string; iconUrl: string | null };
+	expect(project.iconUrl).toBeNull();
+
+	const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+	// Only workspace admins manage the icon; bad types and sizes are rejected.
+	expect((await putIcon(project.id, bytes, "image/png", member)).status).toBe(
+		403,
+	);
+	expect((await putIcon(project.id, "x", "image/svg+xml", admin)).status).toBe(
+		400,
+	);
+	const tooBig = new Uint8Array(1024 * 1024 + 1);
+	expect((await putIcon(project.id, tooBig, "image/png", admin)).status).toBe(
+		400,
+	);
+
+	const uploaded = await putIcon(project.id, bytes, "image/png", admin);
+	expect(uploaded.status).toBe(200);
+	const { iconUrl } = (await uploaded.json()) as { iconUrl: string | null };
+	expect(iconUrl).toMatch(
+		new RegExp(`^/api/v1/projects/${project.id}/icon\\?v=`),
+	);
+
+	// Any workspace member can see it, as they can see the project.
+	const served = await apiGet(`/api/v1/projects/${project.id}/icon`, member);
+	expect(served.status).toBe(200);
+	expect(served.headers.get("content-type")).toBe("image/png");
+	expect(new Uint8Array(await served.arrayBuffer())).toEqual(bytes);
+	const outsider = await signUpUser("Outsider", "outsider@example.com");
+	expect(
+		(await apiGet(`/api/v1/projects/${project.id}/icon`, outsider)).status,
+	).toBe(404);
+
+	const removed = await apiJson(
+		"DELETE",
+		`/api/v1/projects/${project.id}/icon`,
+		undefined,
+		admin,
+	);
+	expect(removed.status).toBe(200);
+	expect(((await removed.json()) as { iconUrl: string | null }).iconUrl).toBe(
+		null,
+	);
+	expect(
+		(await apiGet(`/api/v1/projects/${project.id}/icon`, admin)).status,
+	).toBe(404);
+});
+
+it("deletes a project's icon with the project and with its workspace", async () => {
+	const { admin, ws } = await setup();
+	const create = async (slug: string) =>
+		(await (
+			await apiJson(
+				"POST",
+				`/api/v1/workspaces/${ws.id}/projects`,
+				{ slug, name: slug },
+				admin,
+			)
+		).json()) as { id: string };
+	const first = await create("first");
+	const second = await create("second");
+	const png = new Uint8Array([1, 2, 3]);
+	await putIcon(first.id, png, "image/png", admin);
+	await putIcon(second.id, png, "image/png", admin);
+
+	await apiJson(
+		"PATCH",
+		`/api/v1/projects/${first.id}`,
+		{ status: "archived" },
+		admin,
+	);
+	const deleted = await apiJson(
+		"DELETE",
+		`/api/v1/projects/${first.id}`,
+		undefined,
+		admin,
+	);
+	expect(deleted.status).toBe(204);
+	expect(await env.UPLOADS.head(`projects/${first.id}/icon`)).toBeNull();
+	expect(await env.UPLOADS.head(`projects/${second.id}/icon`)).not.toBeNull();
+
+	const wsDeleted = await apiJson(
+		"DELETE",
+		`/api/v1/workspaces/${ws.id}`,
+		undefined,
+		admin,
+	);
+	expect(wsDeleted.status).toBe(204);
+	expect(await env.UPLOADS.head(`projects/${second.id}/icon`)).toBeNull();
 });

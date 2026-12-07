@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { GitHubIcon } from "@/components/provider-icons";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
 
@@ -86,7 +86,7 @@ export function AgentSessionDetail({
 							t("agentSessions.detail.unclassified")
 						) : project ? (
 							<span className="flex items-center gap-1.5">
-								<ProjectMarker hue={project.hue} symbol={project.symbol} />
+								<ProjectIcon project={project} />
 								{project.name}
 							</span>
 						) : (
