@@ -190,6 +190,13 @@
       "when": 1796638407713,
       "tag": "0026_add_ai_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1796652768935,
+      "tag": "0027_environment_ingest_tokens",
+      "breakpoints": true
     }
   ]
 }

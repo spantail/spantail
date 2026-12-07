@@ -174,6 +174,7 @@ it("returns the V2 fields, most recently active first", async () => {
 		product: "claude_code",
 		// Inserted directly, without ingest, so it runs as no agent.
 		agent: null,
+		botName: null,
 		externalSessionId: "s-member",
 		userId: expect.any(String),
 		workspaceId: ws.id,
@@ -194,6 +195,26 @@ it("returns the V2 fields, most recently active first", async () => {
 	// No ingest token or provider account facts leave the server.
 	expect(Object.keys(sessions[0] ?? {})).not.toContain("ingestTokenId");
 	expect(Object.keys(sessions[0] ?? {})).not.toContain("providerAccount");
+});
+
+it("shows a bot's session, with its bot name, to everyone who can see it", async () => {
+	const { admin, member, carol, ws, project, ids: u } = await setup();
+	// Carol's bot ran a session in the project.
+	await insertSession({
+		id: "s-bot",
+		userId: u.carol,
+		workspaceId: ws.id,
+		projectId: project.id,
+		claimedBotName: "nightly-bot",
+	});
+	for (const cookie of [admin, member, carol]) {
+		const [session] = await list(cookie, `workspaceId=${ws.id}`);
+		expect(session).toMatchObject({
+			id: "s-bot",
+			userId: u.carol,
+			botName: "nightly-bot",
+		});
+	}
 });
 
 it("filters by project, agent, and date range", async () => {

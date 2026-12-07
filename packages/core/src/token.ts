@@ -23,18 +23,59 @@ export type CreateTokenInput = z.infer<typeof createTokenInputSchema>;
 /** The machine a user ingest token was issued for, as the client names it. */
 export const machineNameSchema = z.string().trim().min(1).max(100);
 
+/**
+ * What an ingest token was issued for: a machine its user signed in on, or an
+ * environment where nobody can sign in (CI, for example), where the user
+ * placed a token they issued in Settings. Both are the same write-only kind.
+ */
+export const INGEST_TOKEN_KINDS = ["machine", "environment"] as const;
+export const ingestTokenKindSchema = z.enum(INGEST_TOKEN_KINDS);
+export type IngestTokenKind = z.infer<typeof ingestTokenKindSchema>;
+
+/** The expiry choices for an environment token, in days (null: none). */
+export const ENVIRONMENT_TOKEN_EXPIRY_DAYS = [30, 90, 365] as const;
+
 /** A user ingest token's metadata; the secret is never returned. */
 export const userIngestTokenSchema = z.object({
 	id: z.string(),
+	kind: ingestTokenKindSchema,
+	// The machine's name, or the label the user gave an environment token.
 	machineName: machineNameSchema,
 	lastUsedAt: z.string().nullable(),
 	createdAt: z.string(),
 	// Set on a revoked token, listed only with `includeRevoked=true`.
 	revokedAt: z.string().nullable(),
+	// When an environment token stops working; null: it does not expire.
+	expiresAt: z.string().nullable(),
 	// The user's agent sessions this machine's token carried.
 	sessionCount: z.number().int().min(0),
 });
 export type UserIngestToken = z.infer<typeof userIngestTokenSchema>;
+
+/**
+ * Issues an environment token: a label, and an expiry in days (default 90;
+ * null: none).
+ */
+export const createEnvironmentTokenInputSchema = z
+	.object({
+		name: machineNameSchema,
+		expiresInDays: z
+			.literal(ENVIRONMENT_TOKEN_EXPIRY_DAYS)
+			.nullable()
+			.default(90),
+	})
+	.strict();
+export type CreateEnvironmentTokenInput = z.input<
+	typeof createEnvironmentTokenInputSchema
+>;
+
+/** An issued environment token: its metadata and its plaintext, shown once. */
+export const createdEnvironmentTokenSchema = userIngestTokenSchema.extend({
+	token: z.string(),
+});
+export type CreatedEnvironmentToken = z.infer<
+	typeof createdEnvironmentTokenSchema
+>;
 
 /**
  * What a connected machine learns by checking its own user ingest token: whose

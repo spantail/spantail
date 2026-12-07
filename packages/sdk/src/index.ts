@@ -17,7 +17,9 @@ import type {
 	ConnectPollResult,
 	ConnectRequest,
 	ConnectStart,
+	CreatedEnvironmentToken,
 	CreatedUser,
+	CreateEnvironmentTokenInput,
 	CreateGithubMappingInput,
 	CreateInvitationInputData,
 	CreateProjectInput,
@@ -934,6 +936,19 @@ export class SpantailClient {
 	): Promise<UserIngestToken[]> {
 		return this.request("GET", "/ingest-tokens", {
 			query: params,
+			version: "v2",
+		});
+	}
+
+	/**
+	 * Issues an environment token (browser session), for an environment where
+	 * nobody can sign in; its plaintext is returned this once.
+	 */
+	createEnvironmentToken(
+		input: CreateEnvironmentTokenInput,
+	): Promise<CreatedEnvironmentToken> {
+		return this.request("POST", "/ingest-tokens", {
+			body: input,
 			version: "v2",
 		});
 	}

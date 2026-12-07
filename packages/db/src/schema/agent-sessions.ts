@@ -62,8 +62,9 @@ export const agentSessions = sqliteTable(
 	"agent_sessions",
 	{
 		id: text("id").primaryKey(),
-		// The session's user. Optional in the model (a team bot's session has
-		// none); always set on the user ingest token path.
+		// The session's user. Every session has one (ingest always sets it);
+		// the column stays nullable because adding NOT NULL would rebuild the
+		// table, which cascades on D1.
 		userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
 		ingestTokenId: text("ingest_token_id").references(
 			() => userIngestTokens.id,
@@ -71,8 +72,7 @@ export const agentSessions = sqliteTable(
 		// The AI coding tool the session ran in (the column was `agent` until
 		// the agents below were introduced).
 		product: text("product").$type<AgentSessionProduct>().notNull(),
-		// The agent the session ran as. Null only for a session without a
-		// user; ingest always sets it. No ON DELETE action: an agent is removed
+		// The agent the session ran as; ingest always sets it. No ON DELETE action: an agent is removed
 		// only with its user, whose sessions go with it.
 		agentId: text("agent_id").references(() => aiAgents.id),
 		// The agent's own session id (Claude Code's `session.id`, Codex's
@@ -89,8 +89,9 @@ export const agentSessions = sqliteTable(
 		destinationSource: text("destination_source", {
 			enum: AGENT_SESSION_DESTINATION_SOURCES,
 		}),
-		// The bot name the client claimed, as reported (hooks). Until bots exist
-		// it is kept raw; it never decides the session's user.
+		// The bot that ran the session, by the name the client claimed (hooks).
+		// A bot is its user's (user, name): there is no bot table, since a bot
+		// has nothing of its own to store. It never decides the session's user.
 		claimedBotName: text("claimed_bot_name"),
 		// Reported repository remote, normalized to host and path.
 		repositoryUrl: text("repository_url"),

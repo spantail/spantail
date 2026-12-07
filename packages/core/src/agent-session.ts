@@ -66,12 +66,17 @@ export const agentSessionSchema = z.object({
 	id: z.string(),
 	// The AI coding tool the session ran in.
 	product: agentSessionProductSchema,
-	// The agent it ran as; null only for a session without a user.
+	// The agent it ran as. Ingest always sets it; the field stays nullable
+	// because the column does (see `userId`).
 	agent: aiAgentSummarySchema.nullable(),
+	// The bot that ran the session, by the name it claimed; null: run by its
+	// user directly (or the claim never arrived — OTel cannot carry it).
+	botName: z.string().nullable(),
 	// The agent's own session id (Claude Code's `session.id`, Codex's
 	// `conversation.id`).
 	externalSessionId: z.string(),
-	// Null for a session without a user (a team bot's).
+	// Every session has a user. The field stays nullable because the column
+	// does: tightening it would rebuild the table, which D1 cannot do safely.
 	userId: z.string().nullable(),
 	// Both null while the session is unclassified.
 	workspaceId: z.string().nullable(),

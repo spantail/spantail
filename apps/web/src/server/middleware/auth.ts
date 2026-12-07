@@ -126,8 +126,8 @@ async function resolvePat(
 
 /**
  * Resolves a user ingest token into a write-only context for the token's
- * user. The user must still be a live, enabled account; a revoked token has
- * no row and is rejected at once.
+ * user. The user must still be a live, enabled account; a revoked or expired
+ * token is rejected at once.
  */
 async function resolveUserIngestToken(
 	c: Context<AppEnv>,
@@ -139,6 +139,10 @@ async function resolveUserIngestToken(
 	const row = await findUserIngestTokenByHash(c.var.db, await hashToken(token));
 	if (!row || row.revokedAt) {
 		throw new AppError("unauthorized", "Invalid ingest token");
+	}
+	// An expired environment token is rejected like a revoked one.
+	if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) {
+		throw new AppError("unauthorized", "Ingest token has expired");
 	}
 	const user = await getUserById(c.var.db, row.userId);
 	if (!user) throw new AppError("unauthorized", "Invalid ingest token");
