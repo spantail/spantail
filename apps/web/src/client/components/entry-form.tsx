@@ -332,7 +332,11 @@ export function EntryForm({
 							</SelectItem>
 						)}
 						{activeProjects.map((project) => (
-							<SelectItem key={project.id} value={project.id}>
+							<SelectItem
+								key={project.id}
+								value={project.id}
+								textValue={project.name}
+							>
 								<ProjectIcon project={project} />
 								{project.name}
 							</SelectItem>

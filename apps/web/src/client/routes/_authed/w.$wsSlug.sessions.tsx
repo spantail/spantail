@@ -176,7 +176,11 @@ function AgentSessionsPage() {
 							{t("agentSessions.filter.allProjects")}
 						</SelectItem>
 						{(projects.data ?? []).map((project) => (
-							<SelectItem key={project.id} value={project.id}>
+							<SelectItem
+								key={project.id}
+								value={project.id}
+								textValue={project.name}
+							>
 								<ProjectIcon project={project} />
 								{project.name}
 							</SelectItem>
