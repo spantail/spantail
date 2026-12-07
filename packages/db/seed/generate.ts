@@ -924,6 +924,9 @@ export async function generateDataset(
 	// Provenance links from work entries to the agent sessions they were logged
 	// from — the read surface the entry dialog's session summary consumes.
 	const workEntryAgentEntryRows: Row[] = [];
+	// The same sessions on the V2 shape, with the same ids, as migration 0020
+	// carries V1 sessions over: work-entry links point at agent_sessions.
+	const agentSessionRows: Row[] = [];
 
 	const projectsByWs = new Map<string, ResolvedProject[]>();
 	for (const p of projByKey.values()) pushTo(projectsByWs, p.workspace.key, p);
@@ -1079,6 +1082,33 @@ export async function generateDataset(
 					createdAt: new Date(maxTs),
 					updatedAt: new Date(maxTs),
 				});
+				agentSessionRows.push({
+					id: agentEntryId,
+					userId: user.id,
+					agent: "claude_code",
+					externalSessionId: sessionId,
+					workspaceId: ws.id,
+					projectId: project?.id ?? null,
+					destinationSource: "explicit",
+					repositoryUrl: repoFullName
+						? `https://github.com/${repoFullName}`
+						: null,
+					branches: "branches" in context ? context.branches : null,
+					refs: "refs" in context ? context.refs : null,
+					usage: [
+						{
+							model: AGENT_MODEL,
+							inputTokens: input,
+							outputTokens: output,
+							cacheReadTokens: cacheRead,
+							cacheCreationTokens: cacheCreation,
+						},
+					],
+					startedAt: new Date(minTs),
+					endedAt: new Date(maxTs),
+					createdAt: new Date(maxTs),
+					updatedAt: new Date(maxTs),
+				});
 				// Link ~2/3 of sessions to one of the owner's work entries that day, so
 				// some entries show a multi-session summary and others none — the
 				// provenance a "log work from sessions" flow records.
@@ -1094,7 +1124,7 @@ export async function generateDataset(
 					const target = pick(dayEntries, hashString(`linksel:${sessionId}`));
 					workEntryAgentEntryRows.push({
 						workEntryId: target.id,
-						agentEntryId,
+						agentSessionId: agentEntryId,
 						createdAt: new Date(maxTs),
 					});
 				}
@@ -1119,7 +1149,8 @@ export async function generateDataset(
 		{ table: "agents", rows: agentRows },
 		{ table: "agentEntries", rows: agentEntryRows },
 		{ table: "agentEvents", rows: agentEventRows },
-		// After both parents (workEntries, agentEntries): the join's FKs are
+		{ table: "agentSessions", rows: agentSessionRows },
+		// After both parents (workEntries, agentSessions): the join's FKs are
 		// enforced at insert time.
 		{ table: "workEntryAgentEntries", rows: workEntryAgentEntryRows },
 	];

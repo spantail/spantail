@@ -516,6 +516,13 @@ export class SpantailClient {
 		return this.request("GET", `/work-entries/${id}/agent-entries`);
 	}
 
+	/** V2 agent sessions a work entry is linked to, filtered to what the caller may read. */
+	listWorkEntryAgentSessions(id: string): Promise<AgentSession[]> {
+		return this.request("GET", `/work-entries/${id}/agent-sessions`, {
+			version: "v2",
+		});
+	}
+
 	/**
 	 * UC2 of the GitHub integration: log work against a GitHub issue. The
 	 * server resolves the project from the repo mapping and parses the raw

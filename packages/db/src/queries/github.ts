@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
-import { workEntryAgentEntries } from "../schema/agents";
+import { workEntryAgentEntries } from "../schema/agent-sessions";
 import { workEntries } from "../schema/domain";
 import {
 	githubAppConfig,
@@ -308,13 +308,13 @@ export async function deleteGithubIdentityByUserId(
  * Inserts a work entry together with its (repo, issue#) ref in one db.batch,
  * so a duplicate comment id (webhook redelivery racing the pre-check) rolls
  * back the entry too — nothing half-written. Mirrors createWorkEntry's
- * pattern, plus optional agent-entry links.
+ * pattern, plus optional agent-session links.
  */
 export async function createWorkEntryWithGithubRef(
 	db: Database,
 	values: WorkEntryInsert,
 	ref: { repoFullName: string; issueNumber: number; commentId: number | null },
-	agentEntryIds: string[] = [],
+	agentSessionIds: string[] = [],
 ): Promise<WorkEntryRow> {
 	const id = crypto.randomUUID();
 	const insertEntry = db
@@ -328,16 +328,16 @@ export async function createWorkEntryWithGithubRef(
 		commentId: ref.commentId,
 	});
 	const rows =
-		agentEntryIds.length === 0
+		agentSessionIds.length === 0
 			? (await db.batch([insertEntry, insertRef]))[0]
 			: (
 					await db.batch([
 						insertEntry,
 						insertRef,
 						db.insert(workEntryAgentEntries).values(
-							agentEntryIds.map((agentEntryId) => ({
+							agentSessionIds.map((agentSessionId) => ({
 								workEntryId: id,
-								agentEntryId,
+								agentSessionId,
 							})),
 						),
 					])

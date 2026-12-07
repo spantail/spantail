@@ -27,6 +27,7 @@ import {
 	agentSessionEvents,
 	agentSessions,
 	agentSessionTimeSamples,
+	workEntryAgentEntries,
 } from "../schema/agent-sessions";
 import { agentEntries, agentEvents } from "../schema/agents";
 import { projects, workspaceMembers, workspaces } from "../schema/domain";
@@ -594,6 +595,139 @@ export async function getAgentSessionById(
 
 // Ids bound per statement (plus the owner), under D1's 100-parameter cap.
 const SESSION_ID_CHUNK = 90;
+
+/**
+ * The user's own sessions in one workspace among the given ids — the ones a
+ * work entry there may be linked to. A link asserts "my work came from this
+ * session", so another user's session never qualifies, even one the caller
+ * can read.
+ */
+export async function listOwnAgentSessionsByIds(
+	db: Database,
+	{
+		userId,
+		workspaceId,
+		ids,
+	}: { userId: string; workspaceId: string; ids: string[] },
+): Promise<AgentSessionRow[]> {
+	const rows: AgentSessionRow[] = [];
+	for (let i = 0; i < ids.length; i += SESSION_ID_CHUNK) {
+		rows.push(
+			...(await db
+				.select()
+				.from(agentSessions)
+				.where(
+					and(
+						eq(agentSessions.userId, userId),
+						eq(agentSessions.workspaceId, workspaceId),
+						inArray(agentSessions.id, ids.slice(i, i + SESSION_ID_CHUNK)),
+					),
+				)),
+		);
+	}
+	return rows;
+}
+
+/**
+ * The user's own sessions in one workspace with the agent's own session id
+ * (Claude Code's `session.id`) — the session a work entry is logged from.
+ * One per product at most.
+ */
+export async function listOwnAgentSessionsByExternalId(
+	db: Database,
+	{
+		userId,
+		workspaceId,
+		externalSessionId,
+	}: { userId: string; workspaceId: string; externalSessionId: string },
+): Promise<AgentSessionRow[]> {
+	return db
+		.select()
+		.from(agentSessions)
+		.where(
+			and(
+				eq(agentSessions.userId, userId),
+				eq(agentSessions.workspaceId, workspaceId),
+				eq(agentSessions.externalSessionId, externalSessionId),
+			),
+		);
+}
+
+const MAX_LINK_CANDIDATES = 50;
+
+/**
+ * The user's own sessions in one workspace that ran in a repository (its
+ * normalized remote URL, compared case-insensitively) and started since a
+ * time — the candidates logging work from GitHub links to an issue.
+ */
+export async function listOwnAgentSessionsByRepo(
+	db: Database,
+	{
+		userId,
+		workspaceId,
+		repositoryUrl,
+		since,
+	}: {
+		userId: string;
+		workspaceId: string;
+		repositoryUrl: string;
+		since: Date;
+	},
+): Promise<AgentSessionRow[]> {
+	return (
+		db
+			.select()
+			.from(agentSessions)
+			.where(
+				and(
+					eq(agentSessions.userId, userId),
+					eq(agentSessions.workspaceId, workspaceId),
+					eq(
+						sql`lower(${agentSessions.repositoryUrl})`,
+						repositoryUrl.toLowerCase(),
+					),
+					gte(agentSessions.startedAt, since),
+				),
+			)
+			.orderBy(desc(lastActivityAt), desc(agentSessions.id))
+			// Linking caps links per entry anyway; bound the candidate read too.
+			.limit(MAX_LINK_CANDIDATES)
+	);
+}
+
+/**
+ * The agent sessions linked to a work entry, filtered by the same access as
+ * the workspace's session list so a link never widens visibility: a viewer
+ * sees only the linked sessions they could already read. The workspace is
+ * pinned, so a link can never surface a session from elsewhere. Bounded by
+ * `limit` (the write path caps links per entry).
+ */
+export async function listAgentSessionsForWorkEntry(
+	db: Database,
+	{
+		workEntryId,
+		workspaceId,
+		access,
+		limit,
+	}: {
+		workEntryId: string;
+		workspaceId: string;
+		access: EntryAccessScope;
+		limit: number;
+	},
+): Promise<AgentSessionRow[]> {
+	const scope = scopeCondition({ kind: "workspace", workspaceId, access });
+	return db
+		.select(getTableColumns(agentSessions))
+		.from(agentSessions)
+		.innerJoin(
+			workEntryAgentEntries,
+			eq(workEntryAgentEntries.agentSessionId, agentSessions.id),
+		)
+		.where(and(eq(workEntryAgentEntries.workEntryId, workEntryId), scope))
+		.orderBy(desc(lastActivityAt), desc(agentSessions.id))
+		.limit(limit);
+}
 
 /**
  * The user's own sessions to delete — the given ids, or every session that

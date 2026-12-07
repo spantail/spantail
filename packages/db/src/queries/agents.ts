@@ -19,12 +19,8 @@ import {
 } from "drizzle-orm";
 
 import type { Database } from "../index";
-import {
-	agentEntries,
-	type agentEvents,
-	agents,
-	workEntryAgentEntries,
-} from "../schema/agents";
+import { workEntryAgentEntries } from "../schema/agent-sessions";
+import { agentEntries, type agentEvents, agents } from "../schema/agents";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
 export type AgentRow = typeof agents.$inferSelect;
@@ -93,76 +89,6 @@ export async function listWorkspaceAgents(
 }
 
 // --- agent entries ---
-
-/**
- * Rows for the given ids, backing the ownership pre-checks of work-entry
- * linking. The caller caps `ids` at
- * MAX_LINKED_AGENT_ENTRIES (50), well under D1's 100-bound-parameter cap, so
- * one statement suffices.
- */
-export async function getAgentEntriesByIds(
-	db: Database,
-	ids: string[],
-): Promise<AgentEntryRow[]> {
-	if (ids.length === 0) return [];
-	return db.select().from(agentEntries).where(inArray(agentEntries.id, ids));
-}
-
-/**
- * Recent agent entries of one user whose session context mentions a
- * repository URL — the candidate set for linking sessions to a GitHub issue
- * at log time. The LIKE on the JSON context is a cheap prefilter only;
- * callers must re-verify `context.repositories` in JS before trusting a row
- * (the substring could occur in another facet).
- */
-export async function listAgentEntriesByRepo(
-	db: Database,
-	opts: {
-		workspaceId: string;
-		ownerUserId: string;
-		repoUrl: string;
-		since: Date;
-		limit?: number;
-	},
-): Promise<AgentEntryRow[]> {
-	return db
-		.select()
-		.from(agentEntries)
-		.where(
-			and(
-				eq(agentEntries.workspaceId, opts.workspaceId),
-				eq(agentEntries.ownerUserId, opts.ownerUserId),
-				gte(agentEntries.startedAt, opts.since),
-				sql`${agentEntries.context} like '%' || ${opts.repoUrl} || '%'`,
-			),
-		)
-		.orderBy(desc(lastActivityAt()))
-		.limit(opts.limit ?? 50);
-}
-
-/**
- * The caller's own agent entries for one external session id — the "I am
- * logging from inside this session" linking signal. sessionId is only unique
- * per agent, so a user running several agents could in principle produce
- * multiple rows; all of them are the caller's own within the workspace, so
- * every row is linkable.
- */
-export async function listAgentEntriesBySession(
-	db: Database,
-	opts: { workspaceId: string; ownerUserId: string; sessionId: string },
-): Promise<AgentEntryRow[]> {
-	return db
-		.select()
-		.from(agentEntries)
-		.where(
-			and(
-				eq(agentEntries.workspaceId, opts.workspaceId),
-				eq(agentEntries.ownerUserId, opts.ownerUserId),
-				eq(agentEntries.sessionId, opts.sessionId),
-			),
-		)
-		.orderBy(desc(agentEntries.startedAt));
-}
 
 interface AgentEntryFilter {
 	workspaceId: string;
@@ -329,7 +255,7 @@ export async function listAgentEntriesForWorkEntry(
 			.from(agentEntries)
 			.innerJoin(
 				workEntryAgentEntries,
-				eq(workEntryAgentEntries.agentEntryId, agentEntries.id),
+				eq(workEntryAgentEntries.agentSessionId, agentEntries.id),
 			)
 			.where(and(...conditions))
 			// Chronological by last activity, `id` breaking ties for a stable order.

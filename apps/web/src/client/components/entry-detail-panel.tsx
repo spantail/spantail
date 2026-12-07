@@ -6,7 +6,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { PencilIcon, Trash2Icon } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DockedPanel } from "@/components/docked-panel";
@@ -80,27 +80,13 @@ export function EntryDetailPanel({
 		queryFn: () => api.listMembers(current?.id as string),
 		enabled: Boolean(current) && !isOwn,
 	});
-	// Agent sessions this entry was logged from. The server filters by the
-	// agent-entry ACL, so a viewer sees only sessions they may read.
+	// Agent sessions this entry is linked to. The server filters them by the
+	// workspace's session access, so a viewer sees only sessions they may read.
 	const linkedSessions = useQuery({
 		queryKey: ["work-entry-agent-entries", current?.id, entry.id],
-		queryFn: () => api.listWorkEntryAgentEntries(entry.id),
+		queryFn: () => api.listWorkEntryAgentSessions(entry.id),
 		enabled: Boolean(current),
 	});
-	// Resolves the sessions' agentId to a display name for the activity card —
-	// only worth fetching once we know this entry actually has linked sessions.
-	const workspaceAgents = useQuery({
-		queryKey: ["workspace-agents", current?.id],
-		queryFn: () => api.listWorkspaceAgents(current?.id as string),
-		enabled: Boolean(current) && (linkedSessions.data?.length ?? 0) > 0,
-	});
-	// Identify the agent behind the card only when every session shares one.
-	const agent = useMemo(() => {
-		const sessions = linkedSessions.data ?? [];
-		const ids = [...new Set(sessions.map((s) => s.agentId))];
-		if (ids.length !== 1) return null;
-		return (workspaceAgents.data ?? []).find((a) => a.id === ids[0]) ?? null;
-	}, [linkedSessions.data, workspaceAgents.data]);
 
 	const project = entry.projectId
 		? (projects.data ?? []).find((p) => p.id === entry.projectId)
@@ -166,8 +152,6 @@ export function EntryDetailPanel({
 				timeRange={timeRange}
 				authorName={authorName}
 				agentSessions={linkedSessions.data ?? []}
-				agentName={agent?.name ?? null}
-				agentType={agent?.type ?? null}
 			/>
 		</DockedPanel>
 	);

@@ -306,30 +306,23 @@ it("maps parse errors to 400 with the grammar message", async () => {
 
 it("links agent sessions by refs, branch convention, and PR lookup", async () => {
 	const ctx = await setup();
-	const agentId = crypto.randomUUID();
-	await db().insert(schema.agents).values({
-		id: agentId,
-		userId: ctx.memberId,
-		type: "claude_code",
-		name: "cc",
-	});
-	const mkEntry = (id: string, context: Record<string, string[] | undefined>) =>
+	const mkEntry = (
+		id: string,
+		facts: { refs?: string[]; branches?: string[] },
+	) =>
 		db()
-			.insert(schema.agentEntries)
+			.insert(schema.agentSessions)
 			.values({
 				id,
+				userId: ctx.memberId,
+				agent: "claude_code",
+				externalSessionId: id,
 				workspaceId: ctx.ws.id,
-				ownerUserId: ctx.memberId,
 				projectId: ctx.project.id,
-				agentId,
-				sessionId: id,
-				durationMinutes: 30,
-				usage: null,
-				context: {
-					repositories: ["https://github.com/acme/spantail"],
-					...context,
-				},
-				rollupEventCount: null,
+				destinationSource: "explicit",
+				repositoryUrl: "https://github.com/acme/spantail",
+				branches: facts.branches ?? null,
+				refs: facts.refs ?? null,
 				startedAt: RECENT,
 				endedAt: null,
 			});
@@ -356,31 +349,20 @@ it("links agent sessions by refs, branch convention, and PR lookup", async () =>
 
 it("links the caller's current session by sessionId regardless of branch or refs", async () => {
 	const ctx = await setup();
-	const agentId = crypto.randomUUID();
-	await db().insert(schema.agents).values({
-		id: agentId,
-		userId: ctx.memberId,
-		type: "claude_code",
-		name: "cc",
-	});
 	// No issue number in the branch, no refs — none of the A/B/C signals hit.
 	await db()
-		.insert(schema.agentEntries)
+		.insert(schema.agentSessions)
 		.values({
 			id: "live-session",
+			userId: ctx.memberId,
+			agent: "claude_code",
+			externalSessionId: "cc-session-1",
 			workspaceId: ctx.ws.id,
-			ownerUserId: ctx.memberId,
 			projectId: ctx.project.id,
-			agentId,
-			sessionId: "cc-session-1",
-			durationMinutes: 30,
-			usage: null,
-			context: {
-				repositories: ["https://github.com/acme/spantail"],
-				branches: ["main"],
-			},
-			rollupEventCount: null,
-			description: "Improve work entries",
+			destinationSource: "explicit",
+			repositoryUrl: "https://github.com/acme/spantail",
+			branches: ["main"],
+			title: "Improve work entries",
 			startedAt: RECENT,
 			endedAt: null,
 		});
@@ -417,32 +399,21 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 		{ email: "other@example.com" },
 		ctx.admin,
 	);
-	const agentId = crypto.randomUUID();
-	await db().insert(schema.agents).values({
-		id: agentId,
-		userId: otherId,
-		type: "claude_code",
-		name: "cc",
-	});
 	// A colleague's session with the very session id the caller sends: it must
 	// not link (a link asserts "my work came from this session").
-	await db()
-		.insert(schema.agentEntries)
-		.values({
-			id: "foreign-session",
-			workspaceId: ctx.ws.id,
-			ownerUserId: otherId,
-			projectId: ctx.project.id,
-			agentId,
-			sessionId: "cc-session-1",
-			durationMinutes: 30,
-			usage: null,
-			context: { repositories: ["https://github.com/acme/spantail"] },
-			rollupEventCount: null,
-			description: "Someone else's work",
-			startedAt: RECENT,
-			endedAt: null,
-		});
+	await db().insert(schema.agentSessions).values({
+		id: "foreign-session",
+		userId: otherId,
+		agent: "claude_code",
+		externalSessionId: "cc-session-1",
+		workspaceId: ctx.ws.id,
+		projectId: ctx.project.id,
+		destinationSource: "explicit",
+		repositoryUrl: "https://github.com/acme/spantail",
+		title: "Someone else's work",
+		startedAt: RECENT,
+		endedAt: null,
+	});
 
 	const res = await logWork(ctx.token, {
 		remotes: REMOTES,
@@ -461,29 +432,18 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 
 it("keeps the bare-URL note when linked sessions have no description", async () => {
 	const ctx = await setup();
-	const agentId = crypto.randomUUID();
-	await db().insert(schema.agents).values({
-		id: agentId,
+	await db().insert(schema.agentSessions).values({
+		id: "untitled-session",
 		userId: ctx.memberId,
-		type: "claude_code",
-		name: "cc",
+		agent: "claude_code",
+		externalSessionId: "cc-session-2",
+		workspaceId: ctx.ws.id,
+		projectId: ctx.project.id,
+		destinationSource: "explicit",
+		repositoryUrl: "https://github.com/acme/spantail",
+		startedAt: RECENT,
+		endedAt: null,
 	});
-	await db()
-		.insert(schema.agentEntries)
-		.values({
-			id: "untitled-session",
-			workspaceId: ctx.ws.id,
-			ownerUserId: ctx.memberId,
-			projectId: ctx.project.id,
-			agentId,
-			sessionId: "cc-session-2",
-			durationMinutes: 30,
-			usage: null,
-			context: { repositories: ["https://github.com/acme/spantail"] },
-			rollupEventCount: null,
-			startedAt: RECENT,
-			endedAt: null,
-		});
 
 	const res = await logWork(ctx.token, {
 		remotes: REMOTES,

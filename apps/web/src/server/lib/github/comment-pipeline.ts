@@ -220,7 +220,7 @@ export async function handleIssueCommentCreated(opts: {
 					description,
 					note: githubLogWorkNote(
 						`https://github.com/${mapping.repoFullName}/issues/${issueNumber}`,
-						linkedEntries.map((linked) => linked.description),
+						linkedEntries.map((linked) => linked.title),
 					),
 					tags,
 					source: "github",

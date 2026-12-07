@@ -103,7 +103,7 @@ have access to the target project. Rate-limited per credential.
 | `endedAt` | string | no | ISO 8601 end instant. |
 | `note` | string | no | Long-form note (≤ 10000 chars). |
 | `tags` | string[] | no | Up to 20 tags. Defaults to `[]`. |
-| `agentEntryIds` | string[] | no | AI agent sessions (shown in the app as agent activity) to link to this entry (the ones it was logged from). Only on the single-entry create, not the bulk one. |
+| `agentEntryIds` | string[] | no | Ids of [AI agent sessions](/api/agent-sessions/) (shown in the app as agent activity) to link to this entry. Each must be your own session in the entry's workspace. Only on the single-entry create, not the bulk one. |
 
 <Tabs>
 <TabItem label="curl">
@@ -239,8 +239,9 @@ Returns a single entry. Subject to the same project ACL as listing — a hidden 
 
 `GET /api/v1/work-entries/:id/agent-entries` <Badge text="scope: read" variant="note" />
 
-Returns the [AI agent sessions](/api/agent-ingest/) linked to this entry — the ones it was logged
-from. Same read access as the entry itself.
+Returns the [V1 AI agent sessions](/api/agent-ingest/) linked to this entry. It lists only sessions
+carried over from V1; [Get a work entry's linked sessions](/api/agent-sessions/#get-a-work-entrys-linked-sessions)
+(`/api/v2`) lists every linked session. Same read access as the entry itself.
 
 ```bash
 curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \

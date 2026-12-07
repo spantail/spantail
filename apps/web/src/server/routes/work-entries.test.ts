@@ -1178,7 +1178,7 @@ async function linkRowsFor(workEntryId: string): Promise<string[]> {
 	const rows = await db.select().from(schema.workEntryAgentEntries);
 	return rows
 		.filter((r) => r.workEntryId === workEntryId)
-		.map((r) => r.agentEntryId)
+		.map((r) => r.agentSessionId)
 		.sort();
 }
 
@@ -1362,9 +1362,9 @@ it("cascades link rows when either side is deleted", async () => {
 	).json()) as unknown[];
 	expect(agentList).toHaveLength(2);
 
-	// Deleting the agent entries drops the links; the work entry survives.
+	// Deleting the agent sessions drops the links; the work entry survives.
 	const second = await create();
-	await env.DB.prepare("DELETE FROM agent_entries WHERE id IN (?, ?)")
+	await env.DB.prepare("DELETE FROM agent_sessions WHERE id IN (?, ?)")
 		.bind(a, b)
 		.run();
 	expect(await linkRowsFor(second.id)).toHaveLength(0);
@@ -1613,7 +1613,7 @@ it("never surfaces a linked session from another workspace", async () => {
 	const db = createDb(env.DB as D1Database);
 	await db.insert(schema.workEntryAgentEntries).values({
 		workEntryId: entryId,
-		agentEntryId: foreign,
+		agentSessionId: foreign,
 		createdAt: new Date(),
 	});
 
@@ -1689,4 +1689,153 @@ it("keeps the instance-admin bypass when the admin is also a plain member", asyn
 			await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, plainMember)
 		).json(),
 	).toEqual([]);
+});
+
+// --- links to sessions captured by V2 (no V1 row) ---
+
+/** Writes one V2 agent session for `cookie`'s user, as V2 ingest would. */
+async function insertV2Session(
+	cookie: string,
+	input: {
+		id: string;
+		workspaceId: string;
+		projectId?: string;
+		externalSessionId?: string;
+		startedAt?: string;
+	},
+): Promise<string> {
+	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+		user: { id: string };
+	};
+	await createDb(env.DB)
+		.insert(schema.agentSessions)
+		.values({
+			id: input.id,
+			userId: me.user.id,
+			agent: "codex",
+			externalSessionId: input.externalSessionId ?? input.id,
+			workspaceId: input.workspaceId,
+			projectId: input.projectId ?? null,
+			destinationSource: "mapping",
+			title: `Session ${input.id}`,
+			startedAt: new Date(input.startedAt ?? "2026-06-01T10:00:00.000Z"),
+		});
+	return input.id;
+}
+
+it("links a session captured by V2 and reads it back over /api/v2", async () => {
+	const { admin, ws, project } = await setup();
+	const later = await insertV2Session(admin, {
+		id: "v2-later",
+		workspaceId: ws.id,
+		projectId: project.id,
+		startedAt: "2026-06-02T10:00:00.000Z",
+	});
+	const earlier = await insertV2Session(admin, {
+		id: "v2-earlier",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const entryId = await createLinkedEntry(admin, ws.id, project.id, [
+		earlier,
+		later,
+	]);
+	expect(await linkRowsFor(entryId)).toEqual([earlier, later].sort());
+
+	const res = await apiGet(
+		`/api/v2/work-entries/${entryId}/agent-sessions`,
+		admin,
+	);
+	expect(res.status).toBe(200);
+	const rows = (await res.json()) as Array<{
+		id: string;
+		agent: string;
+		title: string | null;
+	}>;
+	// Most recently active first, like the workspace's session list.
+	expect(rows.map((r) => r.id)).toEqual([later, earlier]);
+	expect(rows[0]).toMatchObject({ agent: "codex", title: "Session v2-later" });
+});
+
+it("links the caller's V2 session by its external id", async () => {
+	const { admin, ws, project } = await setup();
+	const own = await insertV2Session(admin, {
+		id: "v2-own",
+		workspaceId: ws.id,
+		externalSessionId: "codex-conv-1",
+	});
+	const res = await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			entryDate: "2026-06-01",
+			durationMinutes: 20,
+			description: "from the live session",
+			sessionId: "codex-conv-1",
+		},
+		admin,
+	);
+	expect(res.status).toBe(201);
+	const { id } = (await res.json()) as { id: string };
+	expect(await linkRowsFor(id)).toEqual([own]);
+});
+
+it("filters linked V2 sessions by the workspace's session access", async () => {
+	const { admin, member, ws, project } = await setup();
+	// One session in the shared project (a project member may read it), one
+	// without a project (private to its user and the workspace's admins).
+	const assigned = await insertV2Session(admin, {
+		id: "v2-assigned",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const unassigned = await insertV2Session(admin, {
+		id: "v2-unassigned",
+		workspaceId: ws.id,
+	});
+	const entryId = await createLinkedEntry(admin, ws.id, project.id, [
+		assigned,
+		unassigned,
+	]);
+
+	const asMember = await apiGet(
+		`/api/v2/work-entries/${entryId}/agent-sessions`,
+		member,
+	);
+	expect(asMember.status).toBe(200);
+	expect(
+		((await asMember.json()) as Array<{ id: string }>).map((r) => r.id),
+	).toEqual([assigned]);
+
+	// An entry the caller cannot read is not found.
+	const outsider = await signUpUser("Outsider", "outsider@example.com");
+	expect(
+		(await apiGet(`/api/v2/work-entries/${entryId}/agent-sessions`, outsider))
+			.status,
+	).toBe(404);
+});
+
+it("rejects linking another user's V2 session", async () => {
+	const { admin, member, ws, project } = await setup();
+	const foreign = await insertV2Session(admin, {
+		id: "v2-foreign",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const res = await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			entryDate: "2026-06-01",
+			durationMinutes: 20,
+			description: "not mine",
+			agentEntryIds: [foreign],
+		},
+		member,
+	);
+	expect(res.status).toBe(400);
 });

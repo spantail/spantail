@@ -176,6 +176,13 @@
       "when": 1796421408375,
       "tag": "0024_retire_v1_agent_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796633313117,
+      "tag": "0025_link_work_entries_to_agent_sessions",
+      "breakpoints": true
     }
   ]
 }

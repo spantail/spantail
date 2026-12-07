@@ -37,7 +37,7 @@ import { shareRoutes } from "./routes/share";
 import { tokenRoutes } from "./routes/tokens";
 import { userRoutes } from "./routes/users";
 import { githubWebhookRoutes } from "./routes/webhooks/github";
-import { workEntryRoutes } from "./routes/work-entries";
+import { workEntryRoutes, workEntryV2Routes } from "./routes/work-entries";
 import { workspaceRoutes } from "./routes/workspaces";
 import type { AppEnv } from "./types";
 
@@ -149,6 +149,7 @@ v2.use("/ingest/*", requireAgentIngestEnabled);
 v2.route("/connect", connectRoutes);
 v2.route("/connection", connectionRoutes);
 v2.route("/ingest-tokens", ingestTokenRoutes);
+v2.route("/work-entries", workEntryV2Routes);
 v2.route("/otlp", otlpRoutes);
 v2.route("/ingest/agent-sessions", agentSessionIngestRoutes);
 app.route("/api/v2", v2);
