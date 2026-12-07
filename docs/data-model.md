@@ -420,7 +420,7 @@ Where each agent's facts come from:
 | Agent time | metric `claude_code.active_time.total`, `type=cli` | completed turn durations from hooks or the re-read |
 | Start | first event, or the `claude_code.session.count` metric | log event `codex.conversation_starts` (Codex leaves the record time unset; every Codex time is its `event.timestamp` attribute) |
 | End | last event, or a hook | last event, or a hook |
-| Repository URL | `vcs.repository.url.full` (enabled by connecting) | session-start hook, or the re-read |
+| Repository URL | `vcs.repository.url.full` (enabled by signing in) | session-start hook, or the re-read |
 | Branch | hook, or the re-read | hook, or the re-read |
 | Title | hook | hook, or its local thread name |
 | Subagents | `agent_id` and `query_source=subagent` within the session | — |
