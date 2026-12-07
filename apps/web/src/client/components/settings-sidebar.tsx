@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+	BotIcon,
 	FileTextIcon,
 	FingerprintIcon,
 	FolderIcon,
@@ -40,6 +41,7 @@ interface SettingsNavItem {
 		| "/settings/integrations"
 		| "/settings/templates"
 		| "/settings/tokens"
+		| "/settings/agents"
 		| "/settings/machines"
 		| "/settings/preferences"
 		| "/settings/authentication"
@@ -121,6 +123,11 @@ const GROUPS: SettingsNavGroup[] = [
 				to: "/settings/tokens",
 				labelKey: "settings.nav.tokens",
 				icon: KeyIcon,
+			},
+			{
+				to: "/settings/agents",
+				labelKey: "settings.nav.aiAgents",
+				icon: BotIcon,
 			},
 			{
 				to: "/settings/machines",

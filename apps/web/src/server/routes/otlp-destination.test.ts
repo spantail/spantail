@@ -61,7 +61,7 @@ function batch(
 	requestId = "req_1",
 ): AgentSessionBatch {
 	return {
-		agent: "claude_code",
+		product: "claude_code",
 		externalSessionId: sessionId,
 		startedAt: new Date("2026-12-04T02:40:00Z"),
 		endedAt: new Date("2026-12-04T02:41:00Z"),

@@ -98,6 +98,13 @@
 			"resize": "Drag to resize"
 		}
 	},
+	"aiAgents": {
+		"name": {
+			"apiKey": "{{product}} - API",
+			"unknown": "{{product}} - Unknown",
+			"numbered": "{{product}} {{ordinal}}"
+		}
+	},
 	"agentSessions": {
 		"title": "Agent sessions",
 		"untitled": "Untitled session",
@@ -109,9 +116,9 @@
 		},
 		"filter": {
 			"project": "Project",
-			"agent": "Agent",
 			"allProjects": "All projects",
-			"allAgents": "All agents"
+			"product": "Product",
+			"allProducts": "All products"
 		},
 		"column": {
 			"date": "Date",
@@ -587,7 +594,8 @@
 			"integrations": "Integrations",
 			"templates": "Report templates",
 			"tokens": "API tokens",
-			"machines": "Connected machines",
+			"aiAgents": "Agents",
+			"machines": "Signed-in devices",
 			"preferences": "Preferences",
 			"authentication": "Authentication",
 			"systemUsers": "Users",
@@ -679,12 +687,31 @@
 			"copied": "Copied to clipboard.",
 			"doneAction": "Done"
 		},
+		"aiAgents": {
+			"title": "Agents",
+			"description": "Agents are registered automatically from the activity your devices send: each subscription seat is its own agent per product, API-key use is one agent per product, and activity that cannot be told apart goes to the product's unknown agent. Others who can see an agent's activity see its name and product; the details below are shown only to you.",
+			"empty": "No agents yet. One is registered when activity first arrives from a device you have signed in on.",
+			"agent": "Agent",
+			"account": "Details",
+			"registered": "Registered",
+			"kind": {
+				"seat": "Subscription",
+				"api_key": "API key",
+				"unknown": "Unknown"
+			},
+			"renameAction": "Rename",
+			"renameTitle": "Rename agent",
+			"renameDescription": "Everyone who can see this agent's activity sees its name. Leave it empty to go back to the name built from its product.",
+			"name": "Name",
+			"cancel": "Cancel",
+			"save": "Save"
+		},
 		"machines": {
-			"title": "Connected machines",
-			"description": "Machines whose agents send their activity as yours. Each has its own write-only ingest token; revoke one to stop it at once.",
-			"empty": "No machines are connected. Connect a machine from its terminal with the Spantail CLI or the Claude plugin.",
-			"machine": "Machine",
-			"connected": "Connected",
+			"title": "Signed-in devices",
+			"description": "Devices you have signed in on. Their agents send their activity as yours, each with its own write-only ingest token; revoke one to stop it at once.",
+			"empty": "You have not signed in on any device. Sign in from a machine's terminal with the Spantail CLI or the Claude plugin.",
+			"machine": "Device",
+			"connected": "Signed in",
 			"lastUsed": "Last used",
 			"never": "Never",
 			"revokeAction": "Revoke",

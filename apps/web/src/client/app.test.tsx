@@ -372,9 +372,10 @@ it("hides admin-only settings sections from non-admins", async () => {
 	expect((await screen.findAllByText("System")).length).toBeGreaterThan(0);
 	expect(screen.queryByText("Users")).toBeNull();
 	expect(screen.queryByText("Features")).toBeNull();
-	// Templates need the template-author capability; Agents needs the feature.
+	// Templates need the template-author capability.
 	expect(screen.queryByText("Report templates")).toBeNull();
-	expect(screen.queryByText("Agents")).toBeNull();
+	// Agents are the user's own, so the section is everyone's.
+	expect(screen.getByText("Agents")).toBeTruthy();
 });
 
 it("keeps the settings workspace selection across sections", async () => {

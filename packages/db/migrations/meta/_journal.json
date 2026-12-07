@@ -183,6 +183,13 @@
       "when": 1796633313117,
       "tag": "0025_link_work_entries_to_agent_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796638407713,
+      "tag": "0026_add_ai_agents",
+      "breakpoints": true
     }
   ]
 }

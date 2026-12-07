@@ -105,7 +105,7 @@ export function EntryDetail({
 	}, [agentSessions]);
 	// The product behind the sessions, when they all ran on one.
 	const product = useMemo(() => {
-		const products = [...new Set(agentSessions.map((s) => s.agent))];
+		const products = [...new Set(agentSessions.map((s) => s.product))];
 		return products.length === 1 ? (products[0] ?? null) : null;
 	}, [agentSessions]);
 	// The distinct model(s) the sessions ran on.

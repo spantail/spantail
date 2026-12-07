@@ -2,6 +2,7 @@ export * from "./agent";
 export * from "./agent-events";
 export * from "./agent-session";
 export * from "./agent-session-ingest";
+export * from "./ai-agent";
 export * from "./common";
 export * from "./connect";
 export * from "./datetime-format";

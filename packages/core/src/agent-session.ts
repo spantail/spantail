@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+	type AgentProviderAccountFacts,
+	type AgentSessionProduct,
+	agentSessionProductSchema,
+	aiAgentSummarySchema,
+} from "./ai-agent";
 import { FUTURE_SKEW_MS, localDateSchema, MIN_TIMESTAMP } from "./common";
 import { normalizeRepositoryUrl } from "./github/repo";
 import {
@@ -16,15 +22,6 @@ import {
  * other attribute — prompts, responses, tool input and output, cost, host
  * identifiers — is dropped here, before anything reaches storage.
  */
-
-/**
- * The agents whose sessions are captured (docs/data-model.md: an agent is a
- * kind, not a record). Separate from V1's registered-agent `agentTypes`, which
- * stay Claude Code only.
- */
-export const agentSessionAgents = ["claude_code", "codex"] as const;
-export const agentSessionAgentSchema = z.enum(agentSessionAgents);
-export type AgentSessionAgent = z.infer<typeof agentSessionAgentSchema>;
 
 /** Tokens used by one model within a session, in disjoint buckets. */
 export const agentSessionModelUsageSchema = z.object({
@@ -67,7 +64,10 @@ export const agentSessionRefsSchema = z.array(sessionReferenceSchema).max(20);
  */
 export const agentSessionSchema = z.object({
 	id: z.string(),
-	agent: agentSessionAgentSchema,
+	// The AI coding tool the session ran in.
+	product: agentSessionProductSchema,
+	// The agent it ran as; null only for a session without a user.
+	agent: aiAgentSummarySchema.nullable(),
 	// The agent's own session id (Claude Code's `session.id`, Codex's
 	// `conversation.id`).
 	externalSessionId: z.string(),
@@ -103,7 +103,8 @@ export const listAgentSessionsQuerySchema = z
 			.optional(),
 		ingestTokenId: z.string().min(1).optional(),
 		projectId: z.string().min(1).optional(),
-		agent: agentSessionAgentSchema.optional(),
+		product: agentSessionProductSchema.optional(),
+		agentId: z.string().min(1).optional(),
 		from: localDateSchema.optional(),
 		to: localDateSchema.optional(),
 		limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -213,20 +214,6 @@ export function agentSessionTokenTotals(
 }
 
 /**
- * The AI provider account facts an agent reports, stored as reported. They
- * never decide the session's user (docs/security.md §1).
- */
-export interface AgentProviderAccountFacts {
-	provider?: string;
-	accountId?: string;
-	accountUuid?: string;
-	organizationId?: string;
-	plan?: string;
-	/** Codex's `auth_mode` (e.g. ChatGPT sign-in or API key). */
-	authMode?: string;
-}
-
-/**
  * How a session's destination (workspace and project) was decided
  * (docs/data-model.md, Destination): reported explicitly by the client, by the
  * repository mapping, or assigned by its user. Null while unresolved. Ingest
@@ -266,7 +253,7 @@ export interface AgentTimeSampleInput {
 
 /** What one export request says about one session. */
 export interface AgentSessionBatch {
-	agent: AgentSessionAgent;
+	product: AgentSessionProduct;
 	externalSessionId: string;
 	/** Earliest and latest event time seen in this request (epoch ms). */
 	startedAt: Date;
@@ -360,7 +347,7 @@ class SessionBatches {
 	private recordCount = 0;
 
 	constructor(
-		private readonly agent: AgentSessionAgent,
+		private readonly product: AgentSessionProduct,
 		private readonly accountFacts: (
 			attributes: OtlpAttributes,
 		) => AgentProviderAccountFacts | null,
@@ -373,7 +360,7 @@ class SessionBatches {
 				throw new AgentExportTooLargeError("Too many sessions in one export");
 			}
 			batch = {
-				agent: this.agent,
+				product: this.product,
 				externalSessionId: sessionId,
 				startedAt: at,
 				endedAt: null,

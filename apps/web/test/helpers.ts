@@ -243,7 +243,7 @@ export async function insertV1AgentEntry(
 	await db.insert(schema.agentSessions).values({
 		id,
 		userId: agent.userId,
-		agent: "claude_code",
+		product: "claude_code",
 		externalSessionId: taken ? `${input.sessionId}~v1:${id}` : input.sessionId,
 		workspaceId: input.workspaceId,
 		projectId: input.projectId ?? null,

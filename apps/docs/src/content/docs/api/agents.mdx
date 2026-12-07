@@ -1,12 +1,75 @@
 ---
 title: Agents
-description: Registered agents and their Agent Access Tokens were retired in Spantail v2.
+description: List and rename your agents — registered automatically from the AI provider accounts your activity reports.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+An **agent** is what you have work done through. It is registered automatically from the AI
+provider account your activity reports — there is nothing to add — and there is one per product
+and account:
+
+- each **subscription seat** is its own agent per product (`kind: "seat"`);
+- **API-key use**, Bedrock and Vertex included, is one agent per product (`kind: "api_key"`);
+- your **unknown agent** for a product (`kind: "unknown"`) takes activity whose account is not
+  known. A session moves from it to its real agent once its account becomes known.
+
+Each [AI agent session](/api/agent-sessions/) carries the agent it ran as. An agent's name and
+product are visible to everyone who can read its sessions; the account's details are visible only
+to you. These endpoints are served under `/api/v2` and need the `read` scope to list and the
+`write` scope to rename (or a signed-in session).
+
+## The agent object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | The agent's id. |
+| `product` | string | `claude_code` or `codex`. |
+| `kind` | string | `seat`, `api_key`, or `unknown`. |
+| `name` | string \| null | The name you gave it, or `null` when you gave none. The app then builds one from the product, the kind, and `ordinal`, in English in every language: "Claude Code" for a seat ("Claude Code 2" for a later one), "Claude Code - API", or "Claude Code - Unknown". |
+| `ordinal` | integer \| null | The seat's place among your seats of the product, by registration, when there are several. |
+| `accountId` | string \| null | The seat's account id (Claude Code's account uuid, Codex's account id); null for the other kinds. |
+| `plan` | string \| null | The plan the agent's latest session reported. The plan is kept per session, so it may change; it is not part of what tells agents apart. |
+| `organizationId` | string \| null | The organization the agent's latest session reported. |
+| `createdAt` | string | When the agent was registered (ISO 8601 UTC). |
+
+## List your agents
+
+`GET /api/v2/agents`
+
+Returns your agents that have run at least one session, by product and then registration.
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+[
+  {
+    "id": "7d2e…",
+    "product": "claude_code",
+    "kind": "seat",
+    "name": null,
+    "ordinal": null,
+    "accountId": "4a1f…",
+    "plan": "team",
+    "organizationId": "9c0b…",
+    "createdAt": "2026-12-01T09:00:00.000Z"
+  }
+]
+```
+</TabItem>
+</Tabs>
+
+## Rename an agent
+
+`PATCH /api/v2/agents/{id}`
+
+Body: `{ "name": string | null }` — at most 50 characters after trimming. `null` or an empty name
+removes the name you gave it. Answers `204`, or `404` when the agent is not yours.
+
+## Registered agents (V1)
 
 <Aside type="caution">
-Registered agents and their **Agent Access Tokens (AAT)** were retired in Spantail v2. Every
+V1's registered agents and their **Agent Access Tokens (AAT)** were retired in Spantail v2. Every
 `/api/v1/agents` endpoint answers `410 gone`, and so does any request that presents an Agent
 Access Token.
 </Aside>

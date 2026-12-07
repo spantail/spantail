@@ -189,8 +189,8 @@ erDiagram
     user ||--o{ ingest_token : "owns (one per signed-in machine)"
     ingest_token ||--o{ agent_session : "carried (kept after revoke)"
     user ||--o{ ai_provider_account : "owns"
-    ai_provider_account ||--o{ agent : "registered as"
-    user ||--o{ agent : "owns (a default agent per provider)"
+    ai_provider_account ||--o{ agent : "registered as (one per product)"
+    user ||--o{ agent : "owns (an unknown agent per product)"
     user ||--o{ bot : "owns"
     agent_session }o--|| user : "user"
     agent_session }o--|| agent : "ran as"
@@ -203,9 +203,9 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| Agent | User | What a user has work done through. An agent is **registered from one of the user's AI provider accounts** — the two are distinct, like a class and its instance — belongs to the user, not to a workspace, and is used across workspaces. Agent activity is filtered and totalled per agent, and **tokens are never summed across agents**, except on a project's daily and per-member charts, which show trends. An agent's name and product are visible to everyone who can see its activity. Each subscription seat becomes its own agent; API-key use (Bedrock and Vertex included) is one agent per provider, kept apart from seats. Each user has one **default agent** per provider, which takes activity whose account is not known. Names, colors, how the default is chosen, and the settings screen are decided in #321. | `user`; its AI provider account |
-| AI provider account | User | The contract an agent runs on — a subscription seat or an API key. **Recognized from the activity that arrives and registered automatically**; users never add one. Belongs to a user, not a workspace. Its details (provider id, plan) are visible only to its user. The app never calls it an "account". Which facts each authentication method delivers is to be confirmed with real data in #321. | `user` |
-| Product | none (an attribute) | The AI coding tool — Claude Code, Codex. An attribute of each AI agent session, not a record. (The column is still named `agent` today; renaming it to `product` is part of #321.) | named by every AI agent session |
+| Agent (`ai_agents`) | User | What a user has work done through. An agent is **registered from one of the user's AI provider accounts for one product** — the two are distinct, like a class and its instance — belongs to the user, not to a workspace, and is used across workspaces. Agent activity is filtered and totalled per agent, and **tokens are never summed across agents**, except on a project's daily and per-member charts, which show trends. An agent's name and product are visible to everyone who can see its activity. It is unique per (user, product, account): each subscription seat becomes its own agent per product; API-key use (Bedrock and Vertex included) is one agent per product, kept apart from seats, however many keys are used. Each user has one **unknown agent** per product, which takes activity whose account is not known, including the sessions carried over from V1; a session moves from it to a better-known agent (an API-key agent, then a seat) once its account becomes known, never back. Codex logins sharing a ChatGPT workspace share its account id and are one agent. Only the name its user gives it is stored (`name`, null when none); otherwise its name is built for display from the product and the kind, in English in every locale — "Claude Code" for a seat ("Claude Code 2" for a later seat of the same product, by registration), "Claude Code - API" for API-key use, "Claude Code - Unknown" for the unknown agent — and never shows anything about the account, the plan included. Its color is picked from its id, so nothing is stored. Its user renames it under Settings → Agents, where the account's details are shown; no token total is shown there, and seats are never totalled across products. | `user`; its AI provider account |
+| AI provider account | User | The contract an agent runs on — a subscription seat or an API key. **Recognized from the activity that arrives and registered automatically**; users never add one. Belongs to a user, not a workspace. It is not a table of its own: it is the agent's `account_key` — `seat:<account id>`, `api_key`, or `unknown` — and the facts each session reports (`agent_sessions.provider_account`). The plan is not part of the key; it is kept per session, and the account's details (account id, plan, organization) are visible only to its user. The app never calls it an "account". Confirmed with real data: a Claude Code subscription reports its account uuid and plan over OTel, and its transcript the account uuid; a Codex ChatGPT sign-in reports its workspace's account id over OTel, and its session files the same id and the plan. API-key, Bedrock, Vertex, and Console sign-in use could not be checked; they are keyed by rule — Claude Code activity with account facts but no account uuid, and Codex activity whose auth mode is an API key, go to the API-key agent. | `user` |
+| Product | none (an attribute) | The AI coding tool — Claude Code, Codex. An attribute of each AI agent session (`agent_sessions.product`), not a record; an agent is fixed to one product, so all its sessions share it. | named by every AI agent session and agent |
 | Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. Bots with no user (team bots) are not part of V2. How bot activity is recognized, and how a bot names its destination, are decided in #317. | `user` |
 | AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it. Carries: its user; the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
@@ -456,11 +456,13 @@ session's distinct `branches` or `refs` (in order of first appearance, up to 20 
 that omits a fact leaves it unchanged. A stale out-of-order call is corrected by the next hook or re-read,
 which reports the latest state.
 
-**AI provider account facts.** Ingest stores the account facts an agent reports as they arrive —
-for Claude Code the account, organization, and provider attributes (and an undocumented plan
-attribute, `anthropic.plan`, when present); for Codex the account id and auth mode (no plan
-name). How they become an AI provider account and an agent, and what each authentication method
-actually delivers, are decided in #321.
+**AI provider account facts.** Ingest stores the account facts an agent reports as they arrive,
+merged per field — from OTel, for Claude Code the account, organization, and provider attributes
+(and an undocumented plan attribute, `anthropic.plan`, when present), for Codex the account id
+and auth mode (no plan name); from the re-read, the `account` the client read from the session
+record (Claude Code's transcript `accountUuid`; Codex's `creator_account_id` and
+`rate_limits.plan_type`). They decide the session's [agent](#domain-agent-activity) (`aiAgentAccountKey`
+in `packages/core`), never its user.
 
 Event `attributes` keys. The server keeps only metadata keys it knows and drops every other
 attribute — including content-bearing ones (prompts, tool input and output) that an exporter may
@@ -496,8 +498,8 @@ V2 carries V1 AI agent sessions over (migrations `0019`–`0023`; the upgrade st
 - Each V1 session (`agent_entries`) becomes an AI agent session with the same id, so its
   `work_entry_agent_entries` links keep pointing at it. It keeps its user, workspace, project,
   `startedAt`, and references; its `endedAt` is the V1 end, or the start plus the V1 duration
-  when the session never ended. Its product is Claude Code, and it goes to its user's default
-  agent for Claude Code (agents are added in #321); its bot is none, and its destination
+  when the session never ended. Its product is Claude Code, and it goes to its user's unknown agent
+  for Claude Code (registered by migration `0026`); its bot is none, and its destination
   `explicit` — it stays in its V1 workspace even without a repository reference.
 - Its first V1 repository is kept, normalized like a newly reported one (an SSH remote becomes
   `https`, credentials, query and fragment are dropped, a URL that is not `http(s)` is dropped);
@@ -511,7 +513,7 @@ V2 carries V1 AI agent sessions over (migrations `0019`–`0023`; the upgrade st
   session row are not carried over. The session's tokens are added up from the copied calls, or
   taken from the V1 totals when the session had no calls (the summary path). A V1 total with no
   per-kind count has no V2 shape, so such a session's tokens are unknown rather than 0.
-- V2 identifies a session by (user, agent, external session id), while V1 allowed the same
+- V2 identifies a session by (user, product, external session id), while V1 allowed the same
   session id under two agents of one user. The earliest such session keeps its id; each later
   one becomes `<session id>~v1:<V1 id>`.
 - Registered agents and per-agent tokens (Agent Access Tokens) are removed: `agent_tokens` and
@@ -708,10 +710,6 @@ developed, by the issue named. Open points about access are listed in
   up.
 - **Links between work entries and agent activity** (#323): whether they can be changed after the
   entry is created.
-- **Agents and AI provider accounts** (#321): an agent's default name (whether the plan can be
-  obtained), its color, how the default agent is chosen, the settings screen and the signed-in
-  devices list, and — with real data, Bedrock included — which facts each authentication method
-  delivers.
 - **The Agent activity page** (no issue yet): its drill-down and detail panel — the granularity
   and owner of a repository rule set from Other, and assigning a single session.
 - **After V2, if needed**: telling several API keys apart by a label the user gives them.

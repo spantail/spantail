@@ -23,12 +23,12 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `POST /api/v2/ingest/agent-sessions` <Badge text="ingest token" variant="note" />
 
-`agent` と `sessionId` 以外はすべて任意です。フックや読み直しが知っているものを送ります。
+`product` と `sessionId` 以外はすべて任意です。フックや読み直しが知っているものを送ります。
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
-| `agent` | `"claude_code"` か `"codex"` | エージェント。 |
-| `sessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`、Codex の `conversation.id`）。トークンのユーザーとエージェントと合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
+| `product` | `"claude_code"` か `"codex"` | セッションが動いた AI コーディングツール（製品）。 |
+| `sessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`、Codex の `conversation.id`）。トークンのユーザーと製品と合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
 | `startedAt` | ISO 8601、任意 | セッションの開始時刻。 |
 | `endedAt` | ISO 8601、任意 | セッションの終了時刻。 |
 | `title` | string、任意 | セッションのタイトル。前後の空白を除いて 1 行・200 文字以内で、ユーザーがタイトルを記録する設定のときだけ記録します。それ以外は途中で切らずに捨てます。 |
@@ -38,6 +38,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `branch` | string（1〜200）、任意 | 現在のブランチ。セッションのブランチに加えます。 |
 | `refs` | string（1〜200）の配列、20 件以内、任意 | 外部の参照（`github:owner/repo#123` のような、解釈しない文字列）。セッションの参照に加えます。 |
 | `repositoryUrl` | string（2048 以内）、任意 | リポジトリのリモート URL。ホストとパスだけにして保存し、認証情報・クエリ・フラグメントは捨てます。 |
+| `account` | オブジェクト、任意 | 記録の読み直しで得た AI プロバイダーアカウント。`{ id?, plan? }`（それぞれ 1〜200 文字の文字列）。`id` は Claude Code の transcript の `accountUuid` か、Codex のセッションファイルの `creator_account_id` です。`plan` は Codex の `rate_limits.plan_type` です。ユーザーのどの[エージェント](/ja/api/agents/)が動かしたかを決めるだけで、ユーザーが誰かは決めません。 |
 | `events` | 配列（5000 件以内）、任意 | セッション記録から読み直したモデル呼び出し（下記）。 |
 | `turns` | 配列（5000 件以内）、任意 | Codex だけ。完了したターン（下記）。 |
 
@@ -66,7 +67,7 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
   -H "Authorization: Bearer spantail_uit_…" \
   -H "Content-Type: application/json" \
   -d '{
-    "agent": "claude_code",
+    "product": "claude_code",
     "sessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
     "branch": "feature/login",
     "events": [{

@@ -2,13 +2,16 @@ import { z } from "zod";
 
 import {
 	type AgentSessionBatch,
-	agentSessionAgentSchema,
 	agentSessionBranchesSchema,
 	agentSessionRefsSchema,
 	CODEX_OTEL_REQUEST_ID_PREFIX,
 	MAX_AGENT_SESSION_TITLE_LENGTH,
 	MAX_RECORDS_PER_EXPORT,
 } from "./agent-session";
+import {
+	type AgentProviderAccountFacts,
+	agentSessionProductSchema,
+} from "./ai-agent";
 import { isTimestampInRange } from "./common";
 import { normalizeRepositoryUrl } from "./github/repo";
 
@@ -71,9 +74,13 @@ const agentSessionIngestTurnSchema = z
 		path: ["endedAt"],
 	});
 
+/** An account fact as re-read from the agent's local session record. */
+const accountFactSchema = z.string().min(1).max(200);
+
 export const agentSessionIngestInputSchema = z
 	.strictObject({
-		agent: agentSessionAgentSchema,
+		// The AI coding tool the session ran in.
+		product: agentSessionProductSchema,
 		// The agent's own session id (Claude Code's `session.id`, Codex's
 		// `conversation.id`).
 		sessionId: z.string().min(1).max(200),
@@ -95,6 +102,16 @@ export const agentSessionIngestInputSchema = z
 		refs: agentSessionRefsSchema.optional(),
 		// The repository remote URL, normalized to host and path on the server.
 		repositoryUrl: z.string().min(1).max(2048).optional(),
+		// The AI provider account re-read from the agent's local session record
+		// (Claude Code's transcript `accountUuid`; Codex's session-file
+		// `creator_account_id` and `rate_limits.plan_type`). It tells which of
+		// the user's agents ran the session — never who the user is.
+		account: z
+			.strictObject({
+				id: accountFactSchema.optional(),
+				plan: accountFactSchema.optional(),
+			})
+			.optional(),
 		events: z
 			.array(agentSessionIngestEventSchema)
 			.max(MAX_RECORDS_PER_EXPORT)
@@ -110,13 +127,28 @@ export const agentSessionIngestInputSchema = z
 		message: "projectId requires workspaceId",
 		path: ["projectId"],
 	})
-	.refine((input) => !input.turns || input.agent === "codex", {
+	.refine((input) => !input.turns || input.product === "codex", {
 		message: "turns are accepted for Codex only",
 		path: ["turns"],
 	});
 export type AgentSessionIngestInput = z.infer<
 	typeof agentSessionIngestInputSchema
 >;
+
+/**
+ * The re-read account as the facts OTel reports, so both paths key the same
+ * agent: the id is Claude Code's `accountUuid` and Codex's account id.
+ */
+function reReadAccountFacts(
+	input: AgentSessionIngestInput,
+): AgentProviderAccountFacts | null {
+	const { id, plan } = input.account ?? {};
+	const facts: AgentProviderAccountFacts = {};
+	if (id)
+		facts[input.product === "claude_code" ? "accountUuid" : "accountId"] = id;
+	if (plan) facts.plan = plan;
+	return Object.keys(facts).length > 0 ? facts : null;
+}
 
 const millisToNanos = (ms: number) => (BigInt(ms) * 1_000_000n).toString();
 
@@ -181,7 +213,7 @@ export function mapAgentSessionIngest(
 		.map((t) => Date.parse(t));
 	return {
 		batch: {
-			agent: input.agent,
+			product: input.product,
 			externalSessionId: input.sessionId,
 			startedAt: new Date(
 				times.length > 0 ? Math.min(...times) : now.getTime(),
@@ -190,7 +222,7 @@ export function mapAgentSessionIngest(
 			repositoryUrl: input.repositoryUrl
 				? normalizeRepositoryUrl(input.repositoryUrl)
 				: null,
-			providerAccount: null,
+			providerAccount: reReadAccountFacts(input),
 			events,
 			agentTime: turns.map((t) => ({
 				startTimeUnixNano: millisToNanos(Date.parse(t.startedAt)),

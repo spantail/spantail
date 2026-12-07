@@ -69,7 +69,7 @@ async function insertSession(
 	await createDb(env.DB)
 		.insert(schema.agentSessions)
 		.values({
-			agent: "claude_code",
+			product: "claude_code",
 			externalSessionId: values.id,
 			startedAt: new Date("2026-12-03T10:00:00Z"),
 			...values,
@@ -171,7 +171,9 @@ it("returns the V2 fields, most recently active first", async () => {
 	expect(sessions.map((s) => s.id)).toEqual(["s-member", "s-carol", "s-admin"]);
 	expect(sessions[0]).toEqual({
 		id: "s-member",
-		agent: "claude_code",
+		product: "claude_code",
+		// Inserted directly, without ingest, so it runs as no agent.
+		agent: null,
 		externalSessionId: "s-member",
 		userId: expect.any(String),
 		workspaceId: ws.id,
@@ -200,7 +202,7 @@ it("filters by project, agent, and date range", async () => {
 		ids(await list(admin, `workspaceId=${ws.id}&projectId=${project.id}`)),
 	).toEqual(["s-carol", "s-member"]);
 	expect(
-		ids(await list(admin, `workspaceId=${ws.id}&agent=claude_code`)),
+		ids(await list(admin, `workspaceId=${ws.id}&product=claude_code`)),
 	).toHaveLength(3);
 	expect(
 		ids(
@@ -297,7 +299,7 @@ it("requires exactly one of a workspace or the unclassified scope", async () => 
 		"",
 		`workspaceId=${ws.id}&unclassified=true`,
 		`unclassified=true&projectId=${project.id}`,
-		`workspaceId=${ws.id}&agent=cursor`,
+		`workspaceId=${ws.id}&product=cursor`,
 	]) {
 		expect(
 			(await apiGet(`/api/v2/agent-sessions?${query}`, admin)).status,

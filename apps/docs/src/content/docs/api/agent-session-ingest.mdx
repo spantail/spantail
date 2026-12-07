@@ -23,12 +23,12 @@ is always the token's user's, whatever the body claims.
 
 `POST /api/v2/ingest/agent-sessions` <Badge text="ingest token" variant="note" />
 
-Every field except `agent` and `sessionId` is optional; send what the hook or the re-read knows.
+Every field except `product` and `sessionId` is optional; send what the hook or the re-read knows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `agent` | `"claude_code"` or `"codex"` | The agent. |
-| `sessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`, Codex's `conversation.id`). With the token's user and the agent, it identifies the session the OpenTelemetry export also feeds. |
+| `product` | `"claude_code"` or `"codex"` | The AI coding tool the session ran in. |
+| `sessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`, Codex's `conversation.id`). With the token's user and the product, it identifies the session the OpenTelemetry export also feeds. |
 | `startedAt` | ISO 8601, optional | When the session started. |
 | `endedAt` | ISO 8601, optional | When the session ended. |
 | `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |
@@ -38,6 +38,7 @@ Every field except `agent` and `sessionId` is optional; send what the hook or th
 | `branch` | string (1–200), optional | The current head branch, added to the session's branches. |
 | `refs` | array of string (1–200), ≤ 20, optional | External references, opaque strings such as `github:owner/repo#123`, added to the session's references. |
 | `repositoryUrl` | string (≤ 2048), optional | The repository remote URL. It is stored reduced to host and path; credentials, query, and fragment are dropped. |
+| `account` | object, optional | The AI provider account re-read from the session record: `{ id?, plan? }` (each a string, 1–200). `id` is Claude Code's transcript `accountUuid` or Codex's session-file `creator_account_id`; `plan` is Codex's `rate_limits.plan_type`. It tells which of the user's [agents](/api/agents/) ran the session — never who the user is. |
 | `events` | array (≤ 5000), optional | Model calls re-read from the session record, below. |
 | `turns` | array (≤ 5000), optional | Codex only: completed turns, below. |
 
@@ -66,7 +67,7 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
   -H "Authorization: Bearer spantail_uit_…" \
   -H "Content-Type: application/json" \
   -d '{
-    "agent": "claude_code",
+    "product": "claude_code",
     "sessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
     "branch": "feature/login",
     "events": [{

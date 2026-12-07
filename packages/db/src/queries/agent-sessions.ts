@@ -1,8 +1,11 @@
 import {
-	type AgentSessionAgent,
+	type AgentProviderAccountFacts,
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
+	type AgentSessionProduct,
 	type AgentSessionSummary,
+	aiAgentAccount,
+	aiAgentAccountKey,
 	CODEX_OTEL_REQUEST_ID_PREFIX,
 	repoFullNameFromUrl,
 	shiftDays,
@@ -27,6 +30,7 @@ import {
 	agentSessionEvents,
 	agentSessions,
 	agentSessionTimeSamples,
+	aiAgents,
 	workEntryAgentEntries,
 } from "../schema/agent-sessions";
 import { agentEntries, agentEvents } from "../schema/agents";
@@ -187,13 +191,51 @@ async function resolveAgentSessionDestination(
 }
 
 /**
+ * How much an account key says about the account, so a session moves to a
+ * better-known agent but never back: an unknown agent knows nothing, an
+ * API-key agent knows the session was not a seat, a seat agent is exact.
+ */
+const ACCOUNT_KIND_RANK = { unknown: 0, api_key: 1, seat: 2 } as const;
+const accountKindRank = (accountKey: SQL) =>
+	sql`(case when ${accountKey} like 'seat:%' then ${ACCOUNT_KIND_RANK.seat} when ${accountKey} = 'api_key' then ${ACCOUNT_KIND_RANK.api_key} else ${ACCOUNT_KIND_RANK.unknown} end)`;
+
+/**
+ * The id of the user's agent for a product and the account facts a session
+ * reports, registering the agent on first sight (docs/data-model.md, Agent).
+ */
+async function registerAiAgent(
+	db: Database,
+	userId: string,
+	product: AgentSessionProduct,
+	facts: AgentProviderAccountFacts | null,
+): Promise<{ id: string; accountKey: string }> {
+	const accountKey = aiAgentAccountKey(product, facts);
+	// A no-op update rather than DO NOTHING, so the existing row is returned.
+	const [agent] = await db
+		.insert(aiAgents)
+		.values({ id: crypto.randomUUID(), userId, product, accountKey })
+		.onConflictDoUpdate({
+			target: [aiAgents.userId, aiAgents.product, aiAgents.accountKey],
+			set: { accountKey: sql`excluded.account_key` },
+		})
+		.returning({ id: aiAgents.id });
+	if (!agent) throw new Error("agent upsert returned no row");
+	return { id: agent.id, accountKey };
+}
+
+/**
  * Records what one export request says about one session of a user, arriving
  * through a user ingest token, and returns the session's id. Idempotent, so a
  * re-sent batch changes nothing:
  *
- * - the session is upserted on (user, agent, session id); its start only
+ * - the session is upserted on (user, product, session id); its start only
  *   moves earlier and its end only later, and the token it first arrived
  *   through is kept;
+ * - the agent the reported account facts name is registered, and the session
+ *   runs as it unless it already runs as a better-known one (a seat over
+ *   API-key use over the unknown agent), so a session that reached
+ *   the unknown agent before its account was known moves once it is; the facts
+ *   themselves merge per field;
  * - events are keyed by request id and agent-time samples by their interval,
  *   and repeats are ignored;
  * - tokens and agent time are then recomputed from the stored rows in one
@@ -234,7 +276,7 @@ export async function ingestAgentSessionBatch(
 		.where(
 			and(
 				eq(agentSessions.userId, userId),
-				eq(agentSessions.agent, batch.agent),
+				eq(agentSessions.product, batch.product),
 				eq(agentSessions.externalSessionId, batch.externalSessionId),
 			),
 		)
@@ -243,6 +285,13 @@ export async function ingestAgentSessionBatch(
 	// and what arrives for it is dropped — not rejected, so the exporter does
 	// not retry it.
 	if (existing?.workspaceArchivedAt) return existing.id;
+	const agent = await registerAiAgent(
+		db,
+		userId,
+		batch.product,
+		batch.providerAccount,
+	);
+	const agentRank = ACCOUNT_KIND_RANK[aiAgentAccount(agent.accountKey).kind];
 	// Resolve before writing, then record the destination in the same
 	// statement that records the repository URL: a failed attempt leaves
 	// nothing behind, so its retry resolves again.
@@ -269,7 +318,8 @@ export async function ingestAgentSessionBatch(
 			id: crypto.randomUUID(),
 			userId,
 			ingestTokenId,
-			agent: batch.agent,
+			product: batch.product,
+			agentId: agent.id,
 			externalSessionId: batch.externalSessionId,
 			repositoryUrl: batch.repositoryUrl,
 			providerAccount: batch.providerAccount,
@@ -284,14 +334,17 @@ export async function ingestAgentSessionBatch(
 		.onConflictDoUpdate({
 			target: [
 				agentSessions.userId,
-				agentSessions.agent,
+				agentSessions.product,
 				agentSessions.externalSessionId,
 			],
 			set: {
+				agentId: sql`case when "agent_sessions"."agent_id" is null or ${agentRank} > (select ${accountKindRank(sql`a.account_key`)} from ${aiAgents} a where a.id = "agent_sessions"."agent_id") then excluded.agent_id else "agent_sessions"."agent_id" end`,
 				startedAt: sql`min(${agentSessions.startedAt}, excluded.started_at)`,
 				endedAt: sql`max(coalesce(${agentSessions.endedAt}, excluded.ended_at), coalesce(excluded.ended_at, ${agentSessions.endedAt}))`,
 				repositoryUrl: sql`coalesce(excluded.repository_url, ${agentSessions.repositoryUrl})`,
-				providerAccount: sql`coalesce(excluded.provider_account, ${agentSessions.providerAccount})`,
+				// Per field, the latest value wins: OTel and the re-read each report
+				// part of the facts (Codex's plan comes only from the re-read).
+				providerAccount: sql`case when excluded.provider_account is null then ${agentSessions.providerAccount} else json_patch(coalesce(${agentSessions.providerAccount}, '{}'), excluded.provider_account) end`,
 				claimedBotName: sql`coalesce(excluded.claimed_bot_name, ${agentSessions.claimedBotName})`,
 				title: sql`coalesce(excluded.title, ${agentSessions.title})`,
 				branches: appendDistinct(
@@ -316,7 +369,7 @@ export async function ingestAgentSessionBatch(
 		.returning({ id: agentSessions.id });
 	// When the destination may change, the existing events follow it in the
 	// same transaction, so the session and its events never disagree.
-	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.agent} = ${batch.agent} and ${agentSessions.externalSessionId} = ${batch.externalSessionId})`;
+	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.product} = ${batch.product} and ${agentSessions.externalSessionId} = ${batch.externalSessionId})`;
 	const [[session]] = destination
 		? await db.batch([
 				upsert,
@@ -364,7 +417,7 @@ export async function ingestAgentSessionBatch(
 			.onConflictDoNothing();
 	}
 
-	if (batch.agent === "codex" && batch.events.length > 0) {
+	if (batch.product === "codex" && batch.events.length > 0) {
 		await db.run(supersedeCodexOtelEvents(session.id));
 	}
 	if (batch.events.length > 0 || batch.agentTime.length > 0) {
@@ -439,7 +492,8 @@ export type AgentSessionReadScope =
 export interface AgentSessionFilter {
 	scope: AgentSessionReadScope;
 	projectId?: string;
-	agent?: AgentSessionAgent;
+	product?: AgentSessionProduct;
+	agentId?: string;
 	/** Inclusive local dates in `timezone`, matched against `startedAt`. */
 	from?: string;
 	to?: string;
@@ -485,7 +539,11 @@ function agentSessionConditions(filter: AgentSessionFilter): SQL[] {
 	if (filter.projectId) {
 		conditions.push(eq(agentSessions.projectId, filter.projectId));
 	}
-	if (filter.agent) conditions.push(eq(agentSessions.agent, filter.agent));
+	if (filter.product) {
+		conditions.push(eq(agentSessions.product, filter.product));
+	}
+	if (filter.agentId)
+		conditions.push(eq(agentSessions.agentId, filter.agentId));
 	// A half-open [from 00:00, to+1 00:00) instant range in the viewer's
 	// timezone: a session's calendar day is derived from its start at read time.
 	if (filter.from) {

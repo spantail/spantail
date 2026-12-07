@@ -94,7 +94,7 @@ it("completes a session whose OTLP export was partly lost, without duplicates", 
 
 	// The re-read sends every call in the transcript, twice.
 	const body = {
-		agent: "claude_code",
+		product: "claude_code",
 		sessionId: "s1",
 		branch: "feature/x",
 		repositoryUrl: "git@github.com:acme/app.git",
@@ -132,7 +132,7 @@ it("completes a session whose OTLP export was partly lost, without duplicates", 
 it("records hook facts: start, end, and the claimed bot name, merged per field", async () => {
 	const { token } = await connect("bob");
 	const start = {
-		agent: "claude_code",
+		product: "claude_code",
 		sessionId: "s1",
 		startedAt: "2026-12-04T01:00:00Z",
 		botName: "nightly-bot",
@@ -141,7 +141,7 @@ it("records hook facts: start, end, and the claimed bot name, merged per field",
 	// Repeated, and a later call without the bot name: nothing is lost.
 	expect((await ingest(token, start)).status).toBe(204);
 	const end = {
-		agent: "claude_code",
+		product: "claude_code",
 		sessionId: "s1",
 		endedAt: "2026-12-04T02:00:00Z",
 	};
@@ -171,7 +171,7 @@ it("rejects content fields and other unknown fields", async () => {
 		{ events: [{ ...reread("r1", "2026-12-04T01:00:00Z"), text: "SECRET" }] },
 	]) {
 		const res = await ingest(token, {
-			agent: "claude_code",
+			product: "claude_code",
 			sessionId: "s1",
 			...extra,
 		});
@@ -182,7 +182,7 @@ it("rejects content fields and other unknown fields", async () => {
 
 it("rejects a project without its workspace and out-of-range times", async () => {
 	const { token } = await connect("dee");
-	const base = { agent: "claude_code", sessionId: "s1" };
+	const base = { product: "claude_code", sessionId: "s1" };
 	expect((await ingest(token, { ...base, projectId: "p1" })).status).toBe(400);
 	expect(
 		(await ingest(token, { ...base, startedAt: "2019-01-01T00:00:00Z" }))
@@ -193,7 +193,7 @@ it("rejects a project without its workspace and out-of-range times", async () =>
 
 it("accepts only a user ingest token", async () => {
 	const { cookie } = await connect("eve");
-	const body = { agent: "claude_code", sessionId: "s1" };
+	const body = { product: "claude_code", sessionId: "s1" };
 	expect((await ingest(null, body)).status).toBe(401);
 	const res = await appFetch("/api/v2/ingest/agent-sessions", {
 		method: "POST",
@@ -224,7 +224,7 @@ it("passes an explicit destination from a hook to destination resolution", async
 	const mine = await place("mine", ada.user.id);
 	const theirs = await place("theirs", other.user.id);
 
-	const base = { agent: "claude_code", startedAt: "2026-12-04T01:00:00Z" };
+	const base = { product: "claude_code", startedAt: "2026-12-04T01:00:00Z" };
 	expect(
 		(await ingest(ada.token, { ...base, sessionId: "s1", ...mine })).status,
 	).toBe(204);
@@ -246,7 +246,7 @@ it("passes an explicit destination from a hook to destination resolution", async
 it("records the title, branches, and references, merged per field", async () => {
 	const { token } = await connect("hal");
 	const base = {
-		agent: "claude_code",
+		product: "claude_code",
 		sessionId: "s1",
 		startedAt: "2026-12-04T01:00:00Z",
 	};
@@ -276,7 +276,7 @@ it("keeps at most 20 references, in order of first appearance", async () => {
 	const { token } = await connect("ivy");
 	const send = (refs: string[]) =>
 		ingest(token, {
-			agent: "claude_code",
+			product: "claude_code",
 			sessionId: "s1",
 			startedAt: "2026-12-04T01:00:00Z",
 			refs,
@@ -290,7 +290,7 @@ it("keeps at most 20 references, in order of first appearance", async () => {
 it("records no new title while the user has titles turned off, and keeps stored ones", async () => {
 	const { token, cookie } = await connect("jo");
 	const body = {
-		agent: "claude_code",
+		product: "claude_code",
 		startedAt: "2026-12-04T01:00:00Z",
 	};
 	await ingest(token, { ...body, sessionId: "s1", title: "Kept" });

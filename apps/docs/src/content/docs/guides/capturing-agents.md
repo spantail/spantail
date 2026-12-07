@@ -55,11 +55,11 @@ the GitHub App picks up the results of environments that cannot hold a token is 
 ### Signed-in devices
 
 Your **signed-in devices** — the machines you have signed in on and the ingest tokens you have
-placed in an environment — are listed in Settings, under Account, so you can revoke them. Choose
-**Revoke** to stop a device's token at once; a device's name is only a label. If a machine is lost
-or stolen, revoke it right away. What a revoked device sent can still be found and deleted —
-in every workspace and in Other — and only you can delete it. The details of the list are
-decided when the account settings are developed (#321).
+placed in an environment — are listed under **Settings → Signed-in devices**, so you can revoke
+them. Choose **Revoke** to stop a device's token at once; a device's name is only a label. If a
+machine is lost or stolen, revoke it right away. What a revoked device sent can still be found and
+deleted — in every workspace and in Other — with **Delete sessions**, and only you can delete it.
+Environment tokens join the list when they are introduced (#317).
 
 ## What is captured from Claude Code
 
@@ -77,7 +77,7 @@ one Claude Code session, with the subagents it started counted in — with:
 - **The AI provider account** Claude Code reports, which tells which of your
   [agents](/guides/#the-vocabulary) ran the session. It never decides whose session it is: that
   is always the user whose ingest token sent it. Activity whose account is not known goes to your
-  **default agent** for the provider.
+  **unknown agent** for the product.
 
 OpenTelemetry does not carry everything, so the [Claude Plugin](/guides/tools/claude-plugin/)'s
 hooks add:
@@ -128,7 +128,7 @@ Codex sends its activity over OpenTelemetry as **logs** only. From them, Spantai
 - **Start and end**: the conversation's start and the last activity Spantail received.
 - **The AI provider account** Codex reports, which tells which of your agents ran the session.
   As for Claude Code, the account never decides whose session it is, and activity whose account is
-  not known goes to your default agent.
+  not known goes to your unknown agent.
 
 Codex's telemetry carries neither agent time nor anything about the repository, so the hooks
 signing in sets up for Codex, and a re-read of Codex's own session files, add:
@@ -302,7 +302,7 @@ V2 replaces registered agents and their agent access tokens with
 [signing in on each machine](#sign-in-on-a-machine). When your instance is upgraded:
 
 - **Your V1 sessions are carried over.** Each keeps its workspace, project, times, tokens, and
-  references, and goes to your default agent for Claude Code. Its agent time reads **Unknown** — V1's active
+  references, and goes to your unknown agent for Claude Code. Its agent time reads **Unknown** — V1's active
   time included the time the agent waited for you — and it has no title.
 - **Registered agents and agent access tokens are removed.** The V1 Claude Code plugin stops
   sending the moment the instance is upgraded; activity it would have sent is not recorded.

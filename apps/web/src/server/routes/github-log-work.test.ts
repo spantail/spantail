@@ -315,7 +315,7 @@ it("links agent sessions by refs, branch convention, and PR lookup", async () =>
 			.values({
 				id,
 				userId: ctx.memberId,
-				agent: "claude_code",
+				product: "claude_code",
 				externalSessionId: id,
 				workspaceId: ctx.ws.id,
 				projectId: ctx.project.id,
@@ -355,7 +355,7 @@ it("links the caller's current session by sessionId regardless of branch or refs
 		.values({
 			id: "live-session",
 			userId: ctx.memberId,
-			agent: "claude_code",
+			product: "claude_code",
 			externalSessionId: "cc-session-1",
 			workspaceId: ctx.ws.id,
 			projectId: ctx.project.id,
@@ -404,7 +404,7 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 	await db().insert(schema.agentSessions).values({
 		id: "foreign-session",
 		userId: otherId,
-		agent: "claude_code",
+		product: "claude_code",
 		externalSessionId: "cc-session-1",
 		workspaceId: ctx.ws.id,
 		projectId: ctx.project.id,
@@ -435,7 +435,7 @@ it("keeps the bare-URL note when linked sessions have no description", async () 
 	await db().insert(schema.agentSessions).values({
 		id: "untitled-session",
 		userId: ctx.memberId,
-		agent: "claude_code",
+		product: "claude_code",
 		externalSessionId: "cc-session-2",
 		workspaceId: ctx.ws.id,
 		projectId: ctx.project.id,

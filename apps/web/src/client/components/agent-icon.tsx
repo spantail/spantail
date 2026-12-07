@@ -1,4 +1,4 @@
-import type { AgentSessionAgent } from "@spantail/core";
+import type { AgentSessionProduct } from "@spantail/core";
 import { BotIcon } from "lucide-react";
 
 // Brand mark for the Claude coding agent, sized via `className` (defaults to
@@ -25,7 +25,7 @@ export function AgentTypeIcon({
 	type,
 	className,
 }: {
-	type: AgentSessionAgent;
+	type: AgentSessionProduct;
 	className?: string;
 }) {
 	if (type === "claude_code") return <ClaudeIcon className={className} />;

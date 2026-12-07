@@ -1,6 +1,6 @@
 ---
 title: AI agent sessions
-description: List and read AI agent sessions — agent, title, agent time, tokens, start and end, and references — and their totals.
+description: List and read AI agent sessions — product, agent, title, agent time, tokens, start and end, and references — and their totals.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -20,7 +20,8 @@ through [V1 AI agent sessions](/api/agent-ingest/).
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | string | Spantail's id for the session. |
-| `agent` | string | The agent: `claude_code` or `codex`. |
+| `product` | string | The AI coding tool the session ran in: `claude_code` or `codex`. |
+| `agent` | object \| null | The [agent](/api/agents/) the session ran as — `{ id, product, kind, name, ordinal }` — as everyone who can read the session sees it; nothing about its account. `kind` is `seat`, `api_key`, or `unknown`; `name` is the name its user gave it, or `null` when there is none, and the app then builds one from the product, the kind, and `ordinal` (the seat's place among its user's seats of the product, when there are several). Null only for a session without a user. |
 | `externalSessionId` | string | The agent's own session id (Claude Code's `session.id`). |
 | `userId` | string \| null | The session's user. V2 captures no activity without a user. |
 | `workspaceId` | string \| null | The workspace; null while the session is in **Other**. |
@@ -60,7 +61,8 @@ first.
 | `unclassified` | `true` | Your own sessions in Other. Cannot be combined with `projectId`. |
 | `ingestTokenId` | string | Your own sessions that arrived through one of your signed-in devices (the id from [listing signed-in devices](/api/connect/)), in any workspace or in Other, revoked or not. Another user's machine answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
-| `agent` | string, optional | Only this agent's sessions: `claude_code` or `codex`. |
+| `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
+| `agentId` | string, optional | Only the sessions of this [agent](/api/agents/). |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
 | `limit` | integer (1–200), optional | Page size; default 50. |
 | `offset` | integer, optional | Rows to skip; default 0. |
@@ -77,7 +79,14 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 [
   {
     "id": "0b6f…",
-    "agent": "claude_code",
+    "product": "claude_code",
+    "agent": {
+      "id": "7d2e…",
+      "product": "claude_code",
+      "kind": "seat",
+      "name": null,
+      "ordinal": null
+    },
     "externalSessionId": "5f1c…",
     "userId": "u_…",
     "workspaceId": "ws_…",

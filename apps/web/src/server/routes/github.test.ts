@@ -587,7 +587,7 @@ it("links agent sessions whose facts match the issue", async () => {
 		db().insert(schema.agentSessions).values({
 			id,
 			userId: ctx.memberId,
-			agent: "claude_code",
+			product: "claude_code",
 			externalSessionId: id,
 			workspaceId: ctx.ws.id,
 			projectId: ctx.project.id,
@@ -612,7 +612,7 @@ it("appends linked session titles to the entry note", async () => {
 		.values({
 			id: "titled-session",
 			userId: ctx.memberId,
-			agent: "claude_code",
+			product: "claude_code",
 			externalSessionId: "titled-session",
 			workspaceId: ctx.ws.id,
 			projectId: ctx.project.id,

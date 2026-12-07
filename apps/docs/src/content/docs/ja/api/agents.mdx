@@ -1,12 +1,73 @@
 ---
 title: エージェント
-description: 登録エージェントとその Agent Access Token は Spantail v2 で廃止されました。
+description: 活動が報告する AI プロバイダーアカウントから自動で登録される、自分のエージェントの一覧と名前の変更。
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**エージェント**は、作業させるものです。活動が報告する AI プロバイダーアカウントから自動で登録され、
+追加する操作はありません。製品とアカウントごとに 1 つあります。
+
+- **サブスクリプションのシート**は、製品ごとに別のエージェントになります（`kind: "seat"`）。
+- **API キーでの利用**（Bedrock・Vertex を含む）は、製品ごとに 1 つのエージェントにまとまります（`kind: "api_key"`）。
+- 製品ごとの**不明なエージェント**（`kind: "unknown"`）は、アカウントが分からない活動を受け持ちます。
+  あとでアカウントが分かったセッションは、本来のエージェントへ移ります。
+
+各 [AI エージェントセッション](/ja/api/agent-sessions/)は、それを動かしたエージェントを持ちます。エージェントの名前と製品は、
+そのセッションを読める人に見えます。アカウントの詳細は自分だけに見えます。これらのエンドポイントは `/api/v2` にあり、
+一覧には `read` スコープ、名前の変更には `write` スコープ（またはサインイン中のセッション）が必要です。
+
+## エージェントオブジェクト
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `id` | string | エージェントの ID。 |
+| `product` | string | `claude_code` か `codex`。 |
+| `kind` | string | `seat`・`api_key`・`unknown` のいずれか。 |
+| `name` | string \| null | 自分が付けた名前。付けていなければ `null` で、アプリが製品・`kind`・`ordinal` から名前を組み立てます。どの言語でも英語の表記です（シートは「Claude Code」、2 つ目からは「Claude Code 2」、ほかに「Claude Code - API」「Claude Code - Unknown」）。 |
+| `ordinal` | integer \| null | 同じ製品のシートが複数あるときの、登録順でのそのシートの順番。 |
+| `accountId` | string \| null | シートのアカウント ID（Claude Code のアカウント UUID、Codex のアカウント ID）。ほかの種類では null。 |
+| `plan` | string \| null | エージェントの最新のセッションが報告したプラン。プランはセッションごとに保存するので、変わることがあります。エージェントを見分けるキーには含みません。 |
+| `organizationId` | string \| null | エージェントの最新のセッションが報告した組織。 |
+| `createdAt` | string | 登録された日時（ISO 8601 UTC）。 |
+
+## 自分のエージェントを一覧する
+
+`GET /api/v2/agents`
+
+セッションを 1 つ以上動かした自分のエージェントを、製品、登録順に返します。
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+[
+  {
+    "id": "7d2e…",
+    "product": "claude_code",
+    "kind": "seat",
+    "name": null,
+    "ordinal": null,
+    "accountId": "4a1f…",
+    "plan": "team",
+    "organizationId": "9c0b…",
+    "createdAt": "2026-12-01T09:00:00.000Z"
+  }
+]
+```
+</TabItem>
+</Tabs>
+
+## エージェントの名前を変える
+
+`PATCH /api/v2/agents/{id}`
+
+本文: `{ "name": string | null }`（前後の空白を除いて 50 文字以内）。`null` か空の名前で、付けた名前を外します。
+`204` を返します。自分のエージェントでなければ `404` です。
+
+## 登録エージェント（V1）
 
 <Aside type="caution">
-登録エージェントとその **Agent Access Token（AAT）** は Spantail v2 で廃止されました。すべての
+V1 の登録エージェントとその **Agent Access Token（AAT）** は Spantail v2 で廃止されました。すべての
 `/api/v1/agents` エンドポイントは `410 gone` を返し、Agent Access Token を提示したリクエストも
 同様です。
 </Aside>
