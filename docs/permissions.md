@@ -31,7 +31,7 @@ MCP are not constrained by the UI and follow this spec directly.**
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
-| Ingest token | a user's ingest token, issued when they sign in on a machine | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
+| Ingest token | a user's ingest token, issued when they sign in on a machine, or issued by them for an environment where nobody can sign in (#317) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
 "Workspace admin" in this document means **owner or admin** unless stated otherwise.
@@ -197,8 +197,10 @@ Notes:
   (`/api/v2/agent-sessions`). A session the caller cannot read answers 404, as if it did not
   exist. Raw agent **events** (per-model-call telemetry)
   have **no read route** for any role — only aggregated AI agent sessions are readable.
-- **Every session has a user.** Activity with no user (team bots, vendor-run reviews seen only by
-  the GitHub App webhook) is not captured in V2.
+- **Every session has a user.** Activity not tied to a user is not captured. An environment where
+  nobody can sign in is captured with an ingest token the user issues and places in that
+  environment (details in #317). Whether the GitHub App picks up the results of environments that
+  cannot hold a token is decided in #320.
 - **An agent's name and product are visible to everyone who can see its activity**; the details
   of its AI provider account (provider id, plan) are visible only to its user.
 - **Activity in Other is visible only to its user** — not to workspace admins or instance
@@ -265,7 +267,7 @@ Decided as each feature is developed, by the issue named:
   owns a rule set from Other (the Agent activity page). Today instance admins and workspace
   admins edit it and members read it (the matrix above).
 - **What an issue's or pull request's totals include** when the viewer cannot read some of the
-  activity behind them (#320, #316).
+  activity behind them (#316).
 
 ## Intentional deviations
 

@@ -36,7 +36,7 @@ in parentheses.
 | **Other** | Agent activity that belongs to no workspace — ordinary activity that no explicit choice or repository rule places. It is not a state to fix. Only you can see it. |
 | **Sign-in** | Signing in to Spantail once on each machine, which gives it an **ingest token**. One sign-in captures that machine's Claude Code and Codex activity as yours. |
 | **Signed-in devices** | The list of machines you have signed in on, used to revoke their ingest tokens; a device's name is only a label. What a revoked device sent can be found and deleted. |
-| **Ingest token** | A write-only credential that sends agent activity to Spantail. It is issued when you sign in on a machine and belongs to you. |
+| **Ingest token** | A write-only credential that sends agent activity to Spantail. It is issued when you sign in on a machine and belongs to you. For an environment where nobody can sign in, you issue one yourself and place it there (details in #317). |
 | **Report** | A snapshot built from a template, filters, and a date range — readable, shareable, and discussable. |
 | **Starter templates** | The seeded catalog every instance begins with: **Daily report**, **Weekly report**, and **Monthly report**. Daily report is the initial default. |
 | **Share link** | A read-only link to a report, for people outside Spantail. Creating one is **sharing** the report. |

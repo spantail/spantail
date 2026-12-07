@@ -209,7 +209,7 @@ erDiagram
 | Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. Bots with no user (team bots) are not part of V2. How bot activity is recognized, and how a bot names its destination, are decided in #317. | `user` |
 | AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it. Carries: its user; the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
-| Ingest token (`user_ingest_tokens`) | User | A write-only credential for sending agent activity; it cannot read anything. There is one kind, issued when the user [signs in on a machine](#ingest-paths-and-who-a-session-belongs-to): one per machine, shared by every agent on it, labelled with the name the client reports (`machineName`), and without expiry. The user's **signed-in devices** list these tokens so they can be revoked; revoking stops one at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. | `user`; recorded on every AI agent session and event it carried |
+| Ingest token (`user_ingest_tokens`) | User | A write-only credential for sending agent activity; it cannot read anything. There is one kind, issued when the user [signs in on a machine](#ingest-paths-and-who-a-session-belongs-to) — or, for an environment where nobody can sign in, issued by the user and placed there (#317): one per machine, shared by every agent on it, labelled with the name the client reports (`machineName`), and without expiry. The user's **signed-in devices** list these tokens so they can be revoked; revoking stops one at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. | `user`; recorded on every AI agent session and event it carried |
 | Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. The ingest token is minted when the client polls the approved request, so its plaintext is never stored; the request is consumed at that point. | approving `user`; optional ingest token it replaces |
 | `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions. **It still references V1's `agent_entries`**, so sessions captured by V2 cannot be linked yet; it must be repointed to `agent_sessions` before the V1 tables are dropped (#346). Whether links can be changed after a work entry is created is decided in #323. | joins `work_entries` and AI agent sessions |
 
@@ -224,8 +224,10 @@ A machine nobody has signed in on sends nothing, and the user is told that the m
 signed in. Borrowing a signed-in machine records the activity as the signed-in user's until the
 sign-in is switched.
 
-Activity with no user — team bots, or vendor-run reviews that only the GitHub App webhook sees —
-is not captured in V2.
+A shared server is treated like a PC: whoever signs in on it, the activity is theirs. Activity not
+tied to a user is not captured. An environment where nobody can sign in is captured
+with an ingest token the user issues and places in that environment (details in #317). Whether
+the GitHub App picks up the results of environments that cannot hold a token is decided in #320.
 
 **Which device sent it.** Every AI agent session and agent event records the ingest token it
 arrived with. The reference is never cascaded or nulled when the token is revoked, so after a
@@ -287,11 +289,12 @@ into each agent's **user** settings — Claude Code's `~/.claude/settings.json` 
 - **Taking effect.** Settings apply to sessions started afterwards. A running session, and an
   agent's long-running process (a desktop app or IDE extension), must be restarted.
 
-Covered: Claude Code and Codex running on a local machine or a self-hosted server, signed in by
-the user whose activity it is; and that user's bots, which claim a name and, optionally, a
-destination (how is decided in #317). Not covered, and a known gap in the record: activity with
-no user (team bots, CI or shared servers not signed in by one person, vendor-run reviews on
-GitHub), Codex in the cloud, other cloud agents with no public way to export their activity, other
+Covered: Claude Code and Codex running on a local machine or a shared server signed in by the
+user whose activity it is, or in an environment such as CI that holds an ingest token the user
+issued (#317); and that user's bots, which claim a name and, optionally, a destination (how is
+decided in #317). Not covered, and a known gap in the record: activity with no user,
+environments that can hold no token (such as vendor-run reviews; whether the GitHub App picks
+up their results is decided in #320), Codex in the cloud, other cloud agents with no public way to export their activity, other
 agents (Cursor, Copilot, …), and bots that call models themselves rather than through Claude
 Code or Codex. Their outcomes (PRs, branches) can still be picked up through the GitHub
 integration. Claude Code in the cloud is an [open point](#open-points-v2).
@@ -549,7 +552,7 @@ erDiagram
 **V2 core.** A work entry can carry **several** GitHub issues and pull requests, separate from its
 tags, and both work entries and AI agent sessions link to them, so each issue or pull request can
 show its work time and tokens. How issues and pull requests are stored, and what their totals
-cover, are decided in #320 and #316.
+cover, are decided in #316.
 
 AI agent sessions are linked to a work entry logged from GitHub when the entry is created
 (candidates matched by `context.repositories` + refs/branch heuristics). Whether links can be
@@ -691,11 +694,16 @@ This page fixes the V2 core concepts only. The details below are decided as each
 developed, by the issue named. Open points about access are listed in
 [`permissions.md`](./permissions.md#open-points-v2).
 
-- **Bots** (#317): how bot activity is recognized among a user's activity; how a bot names its
-  destination (activity that arrives only over OTel cannot carry the claim); whether a session's
-  user becomes required in the schema.
-- **Issues and pull requests** (#320, #316): how they are stored, what their totals cover, and how
-  activity the viewer cannot read is treated.
+- **Bots and ingest tokens placed in an environment** (#317): how bot activity is recognized
+  among a user's activity; how a bot names its destination (activity that arrives only over OTel
+  cannot carry the claim); and, for a token placed in an environment, what the list calls it, its
+  expiry and label, how it relates to bots, and the setup guide. Every session has a user — a bot
+  is always a member's own — so the user is required; the schema still allows none today.
+- **Issues and pull requests** (#316): how they are stored, what their totals cover, how activity
+  the viewer cannot read is treated, and whether the GitHub App's events supply their titles and
+  states.
+- **Results of environments that cannot hold a token** (#320): whether the GitHub App picks them
+  up.
 - **Links between work entries and agent activity** (#323): whether they can be changed after the
   entry is created.
 - **Agents and AI provider accounts** (#321): an agent's default name (whether the plan can be

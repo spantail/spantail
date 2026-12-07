@@ -45,6 +45,13 @@ Code's `~/.claude/settings.json` and Codex's `config.toml`.
   you to sending a copy to Spantail from your existing collector instead. A configuration that
   exists only in your own user settings is replaced only after you confirm it.
 
+### Where you cannot sign in
+
+A shared server is treated like your own machine: whoever signs in on it, the activity is theirs.
+Activity not tied to a user is not captured. An environment where nobody can sign in is captured
+with an ingest token the user issues and places in that environment (details in #317). Whether
+the GitHub App picks up the results of environments that cannot hold a token is decided in #320.
+
 ### Signed-in devices
 
 Your **signed-in devices** are listed in Settings, under Account, so you can revoke them. Choose

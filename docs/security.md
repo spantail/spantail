@@ -294,7 +294,8 @@ a verified payload is still *GitHub-mediated user input*:
 command parsing is strictly deterministic (`packages/core/src/github/command.ts` — no
 inference over comment text), and reply templates never echo attacker-controlled input
 beyond bounded, validated fragments. The webhook is not an ingest path for agent activity in V2:
-activity with no user, such as a vendor-run review, is not captured.
+activity not tied to a user is not captured. Whether the App picks up the results of
+environments that cannot hold a token is decided in #320.
 
 **App credentials live in D1, encrypted at rest.** The Manifest conversion delivers the
 App's private key, webhook secret, and OAuth client secret at runtime, so they cannot be
