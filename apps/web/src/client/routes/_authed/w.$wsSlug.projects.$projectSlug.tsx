@@ -539,11 +539,13 @@ function ProjectView({
 	const listRef = useRef<HTMLDivElement>(null);
 	// The whole period loads before the columns show: their member and day
 	// totals sum the rows, so a partly loaded period would understate them.
-	const { hasNextPage, isFetchingNextPage, fetchNextPage } = entries;
+	// A failed page stops it: the tab then shows the error and a retry.
+	const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = entries;
 	useEffect(() => {
-		if (hasNextPage && !isFetchingNextPage) fetchNextPage();
-	}, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-	const entriesLoading = !isBot && (entries.isPending || hasNextPage);
+		if (hasNextPage && !isFetchingNextPage && !isError) fetchNextPage();
+	}, [hasNextPage, isFetchingNextPage, fetchNextPage, isError]);
+	const entriesLoading =
+		!isBot && !isError && (entries.isPending || hasNextPage);
 	const { activeIndex } = useEntryRowNav(navEntries, listRef);
 	const selectedKey = navEntries[activeIndex]?.id ?? null;
 
@@ -796,9 +798,18 @@ function ProjectView({
 							{t("app.loading")}
 						</p>
 					) : entries.isError ? (
-						<p className="text-muted-foreground p-4 text-center text-sm">
-							{t("errors.generic")}
-						</p>
+						<div className="flex flex-col items-center gap-2 p-4 text-center">
+							<p className="text-muted-foreground text-sm">
+								{t("errors.generic")}
+							</p>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => entries.refetch()}
+							>
+								{t("projectPage.retry")}
+							</Button>
+						</div>
 					) : columns.length === 0 ? (
 						loaded && <ProjectBlank {...blankCopy("work", "tab")} />
 					) : (

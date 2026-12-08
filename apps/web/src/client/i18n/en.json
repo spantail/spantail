@@ -1168,6 +1168,7 @@
 			"jump": "Show the 30 days to {{date}}",
 			"clearFilter": "Clear the filter",
 			"tokensUnknown": "Tokens of this activity are unknown."
-		}
+		},
+		"retry": "Try again"
 	}
 }
