@@ -40,6 +40,8 @@ import { useWorkspace } from "@/lib/workspace";
 /** What a drill-down page of the Agent activity shell covers. */
 export type ActivityScope =
 	| { kind: "workspace"; workspaceId: string }
+	// A project of a workspace, or its sessions without one (null).
+	| { kind: "project"; workspaceId: string; projectId: string | null }
 	| { kind: "other" }
 	| { kind: "agent"; agentId: string }
 	| { kind: "bot"; botName: string };
@@ -50,6 +52,11 @@ function inScope(scope: ActivityScope, row: AgentActivityRow): boolean {
 	switch (scope.kind) {
 		case "workspace":
 			return row.workspaceId === scope.workspaceId;
+		case "project":
+			return (
+				row.workspaceId === scope.workspaceId &&
+				row.projectId === scope.projectId
+			);
 		case "other":
 			return row.workspaceId === null;
 		case "agent":
@@ -65,6 +72,13 @@ function sessionsQuery(
 	switch (scope.kind) {
 		case "workspace":
 			return { workspaceId: scope.workspaceId };
+		case "project":
+			return {
+				workspaceId: scope.workspaceId,
+				...(scope.projectId === null
+					? { noProject: true }
+					: { projectId: scope.projectId }),
+			};
 		case "other":
 			return { other: true };
 		case "agent":
@@ -91,7 +105,7 @@ export function ActivityScopePage({ scope }: { scope: ActivityScope }) {
 		chips:
 			scope.kind === "workspace"
 				? ("projects" as const)
-				: scope.kind === "other"
+				: scope.kind === "other" || scope.kind === "project"
 					? ("none" as const)
 					: ("destinations" as const),
 	};
@@ -115,42 +129,15 @@ export function ActivityScopePage({ scope }: { scope: ActivityScope }) {
 	);
 }
 
-/**
- * A project's page of the Agent activity shell (or the workspace's sessions
- * without a project, for null): for now its title and the period only.
- */
-export function ActivityProjectPage({
-	workspaceId,
-	projectId,
-}: {
-	workspaceId: string;
-	projectId: string | null;
-}) {
-	const { t } = useTranslation();
-	const project = useProjectsById([workspaceId]).get(projectId ?? "");
-	const name =
-		projectId === null
-			? t("agentSessions.detail.noProject")
-			: (project?.name ?? "");
-	useDocumentTitle(name);
-	return (
-		<ActivityHeading
-			title={
-				<>
-					{project && <ProjectIcon project={project} size={20} />}
-					<span className="truncate">{name}</span>
-				</>
-			}
-		/>
-	);
-}
-
 function useScopeTitle(scope: ActivityScope): {
 	text: string;
 	node: React.ReactNode;
 } {
 	const { t } = useTranslation();
 	const { workspaces } = useWorkspace();
+	const projectById = useProjectsById(
+		scope.kind === "project" ? [scope.workspaceId] : [],
+	);
 	const ownAgents = useQuery({
 		queryKey: ["ai-agents"],
 		queryFn: () => api.listAiAgents(),
@@ -169,6 +156,23 @@ function useScopeTitle(scope: ActivityScope): {
 							logoUrl={ws?.logoUrl}
 							className="size-6 rounded text-[11px]"
 						/>
+						<span className="truncate">{name}</span>
+					</>
+				),
+			};
+		}
+		case "project": {
+			const project =
+				scope.projectId === null ? undefined : projectById.get(scope.projectId);
+			const name =
+				scope.projectId === null
+					? t("agentSessions.detail.noProject")
+					: (project?.name ?? "");
+			return {
+				text: name,
+				node: (
+					<>
+						{project && <ProjectIcon project={project} size={20} />}
 						<span className="truncate">{name}</span>
 					</>
 				),
@@ -316,7 +320,8 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 											{session.title ?? t("agentSessions.untitled")}
 										</span>
 										<span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-											{scope.kind !== "other" && (
+											{/* Other and a project's page have no project to name. */}
+											{scope.kind !== "other" && scope.kind !== "project" && (
 												<span className="text-foreground flex items-center gap-1.5">
 													{project && (
 														<ProjectIcon project={project} size={12} />

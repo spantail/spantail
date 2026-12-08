@@ -310,9 +310,9 @@ logged a work entry from it, and tokens.
 
 A workspace's page starts with one card per project you were active in, most tokens first, and a
 **No project** card when some sessions have no project; each opens the project's own page, also
-listed under its workspace in the sidebar. On a workspace's page, the agent and bot cards name
-the projects they were active in instead of workspaces (and **No project**); on **Other**'s page
-they name none.
+listed under its workspace in the sidebar, with its agent and bot cards and its sessions. On a
+workspace's page, the agent and bot cards name the projects they were active in instead of
+workspaces (and **No project**); on a project's page and **Other**'s page they name none.
 
 ![A bot's page: its cards per workspace and agent, and the list of its
 sessions.](../../../assets/agent-activity/02-drill-down.png)

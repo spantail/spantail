@@ -505,7 +505,8 @@ export type AgentSessionReadScope =
 
 export interface AgentSessionFilter {
 	scope: AgentSessionReadScope;
-	projectId?: string;
+	/** A project, or null for sessions without one. */
+	projectId?: string | null;
 	product?: AgentSessionProduct;
 	agentId?: string;
 	userId?: string;
@@ -572,7 +573,9 @@ function agentSessionConditions(filter: AgentSessionFilter): SQL[] {
 	const conditions: SQL[] = [];
 	const scope = scopeCondition(filter.scope);
 	if (scope) conditions.push(scope);
-	if (filter.projectId) {
+	if (filter.projectId === null) {
+		conditions.push(isNull(agentSessions.projectId));
+	} else if (filter.projectId) {
 		conditions.push(eq(agentSessions.projectId, filter.projectId));
 	}
 	if (filter.product) {
