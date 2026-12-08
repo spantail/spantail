@@ -158,6 +158,8 @@
 		"agent": "Agent",
 		"input": "Input tokens",
 		"output": "Output tokens",
+		"firstRun": "No agent activity yet",
+		"example": "Example",
 		"dashboard": "Dashboard",
 		"moreDestinations": "+{{count}}",
 		"tokensShort": "{{value}} tok",

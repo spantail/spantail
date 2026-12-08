@@ -156,6 +156,8 @@
 		"agent": "エージェント",
 		"input": "入力トークン",
 		"output": "出力トークン",
+		"firstRun": "エージェント活動はまだありません",
+		"example": "表示例",
 		"dashboard": "ダッシュボード",
 		"moreDestinations": "+{{count}}",
 		"tokensShort": "{{value}} tok",
