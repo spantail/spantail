@@ -155,6 +155,8 @@ const datesOfTokens = (stats: AgentTokenStats | undefined) =>
  * tokens per day and per member, and each member's work entries. The page can
  * be narrowed to a member or to one member's bot.
  */
+type TokenKind = "total" | "input" | "output";
+
 function ProjectView({
 	project,
 	workspace,
@@ -305,28 +307,40 @@ function ProjectView({
 			lead: <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={16} />,
 		};
 	});
-	const tokensByUser = new Map<string, number>();
-	for (const row of tokens.data?.agents ?? []) {
-		if (!row.userId || !row.tokens) continue;
-		tokensByUser.set(
-			row.userId,
-			(tokensByUser.get(row.userId) ?? 0) + headlineTokens(row.tokens),
-		);
-	}
-	const tokensByMember: DonutItem[] = [...tokensByUser]
-		.filter(([, value]) => value > 0)
-		.sort(([, a], [, b]) => b - a)
-		.map(([id, value]) => {
-			const p = person(id);
-			return {
-				key: id,
-				label: p.name,
-				value,
-				hue: hueFromString(p.name),
-				lead: <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={16} />,
-			};
-		});
+	// Each member's tokens of one kind — input + output, input, or output —
+	// every agent of theirs together, most first.
+	const tokensOf = (kind: TokenKind): DonutItem[] => {
+		const byUser = new Map<string, number>();
+		for (const row of tokens.data?.agents ?? []) {
+			if (!row.userId || !row.tokens) continue;
+			const value =
+				kind === "input"
+					? row.tokens.inputTokens
+					: kind === "output"
+						? row.tokens.outputTokens
+						: headlineTokens(row.tokens);
+			byUser.set(row.userId, (byUser.get(row.userId) ?? 0) + value);
+		}
+		return [...byUser]
+			.filter(([, value]) => value > 0)
+			.sort(([, a], [, b]) => b - a)
+			.map(([id, value]) => {
+				const p = person(id);
+				return {
+					key: id,
+					label: p.name,
+					value,
+					hue: hueFromString(p.name),
+					lead: <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={16} />,
+				};
+			});
+	};
+	const tokensByMember = tokensOf("total");
 	const tokenTotal = tokensByMember.reduce((sum, item) => sum + item.value, 0);
+	// The Tokens card's switch picks the kind its ring and total show.
+	const [tokenKind, setTokenKind] = useState<TokenKind>("total");
+	const tokenItems =
+		tokenKind === "total" ? tokensByMember : tokensOf(tokenKind);
 	const tokensPartlyUnknown = (tokens.data?.agents ?? []).some(
 		(row) => row.tokens === null || row.partlyUnknown,
 	);
@@ -764,12 +778,35 @@ function ProjectView({
 							className="flex-1"
 							title={t("home.summary.tokens")}
 							periodLabel={periodLabel}
-							items={tokensByMember}
-							total={tokenTotal}
+							items={tokenItems}
+							total={tokenItems.reduce((sum, item) => sum + item.value, 0)}
 							formatValue={formatCompactNumber}
 							formatTotal={formatCompactNumber}
-							centerCaption={t("projectPage.tokensCaption")}
+							centerCaption={t(`projectPage.tokenCaption.${tokenKind}`)}
 							totalOnly
+							action={
+								tokensByMember.length > 0 ? (
+									<Tabs
+										value={tokenKind}
+										onValueChange={(v) => setTokenKind(v as TokenKind)}
+									>
+										<TabsList
+											className="h-7"
+											aria-label={t("projectPage.tokenKindLabel")}
+										>
+											{(["total", "input", "output"] as const).map((kind) => (
+												<TabsTrigger
+													key={kind}
+													value={kind}
+													className="px-2 text-xs"
+												>
+													{t(`projectPage.tokenKind.${kind}`)}
+												</TabsTrigger>
+											))}
+										</TabsList>
+									</Tabs>
+								) : undefined
+							}
 							empty={
 								loaded
 									? (unknownBlank ?? (

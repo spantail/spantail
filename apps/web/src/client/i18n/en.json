@@ -1133,7 +1133,6 @@
 		"archivedNote": "Archived: no new work entries, and agent activity no longer lands here. Its records stay readable.",
 		"botOption": "{{bot}} ({{owner}}'s bot)",
 		"workTimeCaption": "work time",
-		"tokensCaption": "input + output",
 		"tabs": {
 			"work": "Work entries"
 		},
@@ -1170,6 +1169,17 @@
 			"tokensUnknown": "Tokens of this activity are unknown.",
 			"tokensZero": "These sessions used no input or output tokens."
 		},
-		"retry": "Try again"
+		"retry": "Try again",
+		"tokenKindLabel": "Tokens shown",
+		"tokenKind": {
+			"total": "Total",
+			"input": "Input",
+			"output": "Output"
+		},
+		"tokenCaption": {
+			"total": "input + output",
+			"input": "input",
+			"output": "output"
+		}
 	}
 }

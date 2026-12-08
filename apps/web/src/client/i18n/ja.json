@@ -1129,7 +1129,6 @@
 		"archivedNote": "アーカイブ済みのため、新しい作業記録は付けられず、エージェント活動もここには入りません。これまでの記録はそのまま見られます。",
 		"botOption": "{{bot}}（{{owner}} のボット）",
 		"workTimeCaption": "作業時間",
-		"tokensCaption": "入力＋出力",
 		"tabs": {
 			"work": "作業記録"
 		},
@@ -1166,6 +1165,17 @@
 			"tokensUnknown": "この活動のトークンは不明です。",
 			"tokensZero": "このセッションでは入力・出力のトークンを使っていません。"
 		},
-		"retry": "再試行"
+		"retry": "再試行",
+		"tokenKindLabel": "表示するトークン",
+		"tokenKind": {
+			"total": "合計",
+			"input": "入力",
+			"output": "出力"
+		},
+		"tokenCaption": {
+			"total": "入力＋出力",
+			"input": "入力",
+			"output": "出力"
+		}
 	}
 }

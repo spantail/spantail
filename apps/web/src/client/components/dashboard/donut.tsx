@@ -38,7 +38,10 @@ interface DonutProps {
 	centerCaption?: string;
 	/** Shown instead of the ring when there is nothing to chart. */
 	empty?: ReactNode;
-	/** Header right side: only the total, without the period (the project page). */
+	/**
+	 * The total without the period (the project page): on the header's right,
+	 * or beside the title when an `action` takes the right.
+	 */
 	totalOnly?: boolean;
 	className?: string;
 }
@@ -85,9 +88,16 @@ export function Donut({
 			<CardHeader className="flex items-center justify-between pb-2">
 				<div className="flex items-baseline gap-2">
 					<CardTitle className="text-sm font-semibold">{title}</CardTitle>
-					{action && (
-						<span className="text-muted-foreground text-xs">{periodLabel}</span>
-					)}
+					{action &&
+						(totalOnly ? (
+							<span className="text-muted-foreground text-sm tabular-nums">
+								{formatTotal(total)}
+							</span>
+						) : (
+							<span className="text-muted-foreground text-xs">
+								{periodLabel}
+							</span>
+						))}
 				</div>
 				{action ??
 					(totalOnly ? (
