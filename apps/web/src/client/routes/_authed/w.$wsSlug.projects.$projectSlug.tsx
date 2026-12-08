@@ -213,10 +213,13 @@ function ProjectView({
 		queryFn: () =>
 			api.getWorkEntryStats({ workspaceId, projectId: project.id, ...q }),
 	});
-	const work = useQuery({
+	const workQueryResult = useQuery({
 		...workQuery({ userId, from: range.from, to: range.to }),
 		enabled: !isBot,
 	});
+	// Bots log no work: a disabled query would still hand back the member's
+	// cached work time under the same key.
+	const workData = isBot ? undefined : workQueryResult.data;
 	const workEver = useQuery(workQuery({}));
 	const workMemberEver = useQuery({
 		...workQuery({ userId }),
@@ -311,7 +314,7 @@ function ProjectView({
 	const changeFilter = (next: MemberFilter | null) => setFilter(next);
 
 	// Per member: work time, and tokens (their agents', their bots' included).
-	const workByMember: DonutItem[] = (work.data?.byUser ?? []).map((row) => {
+	const workByMember: DonutItem[] = (workData?.byUser ?? []).map((row) => {
 		const p = person(row.userId);
 		return {
 			key: row.userId,
@@ -346,11 +349,11 @@ function ProjectView({
 	const tokensPartlyUnknown = (tokens.data?.agents ?? []).some(
 		(row) => row.tokens === null || row.partlyUnknown,
 	);
-	const workTotal = isBot ? 0 : (work.data?.totalMinutes ?? 0);
+	const workTotal = workData?.totalMinutes ?? 0;
 
 	const days = daysInclusive(range.from, range.to);
 	const workDaily = buildDailyWindow(
-		new Map((work.data?.byDate ?? []).map((row) => [row.date, row])),
+		new Map((workData?.byDate ?? []).map((row) => [row.date, row])),
 		range.from,
 		days,
 	);
@@ -500,7 +503,7 @@ function ProjectView({
 	// time first (the donut's order); newest first within a column.
 	const allEntries = isBot ? [] : (entries.data?.pages.flat() ?? []);
 	const columns: MemberColumn<WorkEntry>[] = (() => {
-		const order = (work.data?.byUser ?? []).map((row) => row.userId);
+		const order = (workData?.byUser ?? []).map((row) => row.userId);
 		const byUser = new Map<string, WorkEntry[]>();
 		for (const entry of allEntries) {
 			const list = byUser.get(entry.userId) ?? [];
