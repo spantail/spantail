@@ -72,6 +72,9 @@ import type {
 	PollConnectInput,
 	PreviewReportInput,
 	Project,
+	ProjectGithubItem,
+	ProjectGithubItemDetail,
+	ProjectGithubQuery,
 	ProjectMember,
 	ProjectMemberAvatar,
 	ReactionEmoji,
@@ -1042,6 +1045,32 @@ export class SpantailClient {
 	listWorkEntryLinks(query: LinkLookupQueryData): Promise<WorkEntryLinks[]> {
 		return this.request("GET", "/work-entries/links", {
 			query: { workspaceId: query.workspaceId, ids: query.ids.join(",") },
+			version: "v2",
+		});
+	}
+
+	/**
+	 * A project's GitHub issues and pull requests that its work entries or
+	 * agent sessions of the period point at, each with its whole work time and
+	 * each agent's tokens (never added up across agents).
+	 */
+	listProjectGithubItems(
+		projectId: string,
+		query: ProjectGithubQuery,
+	): Promise<ProjectGithubItem[]> {
+		return this.request("GET", `/projects/${projectId}/github`, {
+			query,
+			version: "v2",
+		});
+	}
+
+	/** One issue or pull request of a project: its work entries and sessions. */
+	getProjectGithubItem(
+		projectId: string,
+		ref: { repo: string; number: number },
+	): Promise<ProjectGithubItemDetail> {
+		return this.request("GET", `/projects/${projectId}/github/item`, {
+			query: ref,
 			version: "v2",
 		});
 	}

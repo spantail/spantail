@@ -235,3 +235,32 @@ curl -X POST "https://<your-instance>/api/v1/projects/prj_site/members" \
 curl -X DELETE "https://<your-instance>/api/v1/projects/prj_site/members/usr_ana" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
+
+## プロジェクトの Issue・PR を一覧する
+
+`GET /api/v2/projects/:id/github` <Badge text="scope: read" variant="note" />
+
+期間内のプロジェクトの作業記録とエージェントのセッションが参照している GitHub の Issue・PR を、
+活動の新しい順に返します。プロジェクトのワークスペースのメンバーなら誰でも使えます。期間と絞り込みは
+どれを並べるかを決めるだけで、各 Issue・PR の数値はプロジェクト内の全期間・全メンバーの合計です
+（自分が読める作業記録とセッションだけを数えます）。
+
+| クエリ | 型 | 説明 |
+| --- | --- | --- |
+| `from`, `to` | `YYYY-MM-DD` | 自分のタイムゾーンでの日付（両端を含む）。セッションは開始した日に入ります。 |
+| `userId` | string、任意 | このメンバーが記録・実行した分だけ（その人のボットの分を含む）。 |
+| `botName` | string、任意 | ボットが名乗った名前で、そのボットのセッションだけ。`userId` と合わせるとメンバーのボット。ボットは作業記録を付けません。 |
+
+各項目には `repo` と `number`、`item`（GitHub App から得た `kind`（`issue` または `pull_request`）・
+`title`・`state`（`open`・`closed`・`merged`）。GitHub から届くまでは `null`）、`lastActivityDate`
+（期間内に当てはまる活動のいちばん新しい日）、`workMinutes`（記録された作業時間。読める作業記録が
+参照していなければ `null`）、`agents`（エージェントごとのトークン。エージェントをまたいで合算しません。
+エージェントの `userId`、`tokens`（どのセッションも使用量を報告していなければ `null`）、
+`partlyUnknown`）が入ります。
+
+## プロジェクトの Issue・PR を 1 件取得する
+
+`GET /api/v2/projects/:id/github/item?repo=owner/name&number=12` <Badge text="scope: read" variant="note" />
+
+Issue・PR（`repo`、`number`、上と同じ `item`）と、それを参照しているプロジェクトの作業記録
+（`workEntries`）とエージェントのセッション（`agentSessions`）のうち、自分が読めるものを全期間分返します。

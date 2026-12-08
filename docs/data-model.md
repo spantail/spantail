@@ -588,6 +588,7 @@ erDiagram
     user ||--o| github_identities : "linked GitHub account"
     work_entries ||--o| work_entry_github_refs : "logged from (repo, issue#)"
     work_entries ||--o{ work_entry_github_links : "carries issues and PRs"
+    work_entry_github_links }o..o| github_items : "facts from GitHub (repo, number)"
 ```
 
 | Entity | Scope | Purpose | Key relationships |
@@ -597,12 +598,18 @@ erDiagram
 | `github_repo_mappings` | Workspace | repo → project: the single source of truth for project resolution (clients hold no project id) — for GitHub-logged work and, in V2, for an AI agent session's [destination](#destination-workspace-and-project). Keyed by the lowercased `repoFullName` (unique instance-wide); the numeric `repoId` (present for installation-sourced rows) self-heals the cached name across renames. Survives App/installation removal — that is degraded mode. | `projects` / `workspaces` (cascade) |
 | `github_identities` | User | GitHub account ↔ Spantail user, 1:1 both ways, keyed by the immutable numeric GitHub user id (login is a display cache). Established via the App's user-authorization OAuth flow, so ownership is verified. Attribution-only — never a sign-in method. | `user` (cascade) |
 | `work_entry_github_refs` | Workspace (via parent) | (repo, issue#) provenance of a GitHub-logged entry, one row per such entry; via the unique `commentId`, webhook redelivery idempotency (`commentId` is null for plugin-logged entries). The issue is also written to `work_entry_github_links`. | `work_entries` (cascade, PK) |
-| `work_entry_github_links` | Workspace (via parent) | The GitHub issues and pull requests a work entry carries, several per entry, separate from tags: (`repoFullName` lowercased, `number`). Issues and pull requests share one number space per repository, so the pair names either; whether it is an issue or a pull request, its title and its state are GitHub's and are not stored. Written by the entry dialog, the API, MCP's `log_work`, and every GitHub-logged entry (migration `0029` copied each `work_entry_github_refs` row); backs the "total on this issue" running sum, which counts only entries in the mapping's workspace. The full name is denormalized — not an FK to the mapping — and heals with the mapping on a repository rename. | `work_entries` (cascade); PK (entry, repo, number); indexed by (repo, number) |
+| `github_items` | Instance | GitHub's facts about an issue or pull request — kind (`issue` / `pull_request`), title, and state (`open` / `closed` / `merged`) — keyed like `work_entry_github_links` (lowercased full name, number). A cache: the App's `issues` and `pull_request` webhooks keep it current for mapped repositories, and an item a project page lists without a row is fetched once through the App (a few per request). Nothing is stored without the App. | standalone |
+| `work_entry_github_links` | Workspace (via parent) | The GitHub issues and pull requests a work entry carries, several per entry, separate from tags: (`repoFullName` lowercased, `number`). Issues and pull requests share one number space per repository, so the pair names either; whether it is an issue or a pull request, its title and its state are GitHub's, kept in `github_items`. Written by the entry dialog, the API, MCP's `log_work`, and every GitHub-logged entry (migration `0029` copied each `work_entry_github_refs` row); backs the "total on this issue" running sum, which counts only entries in the mapping's workspace. The full name is denormalized — not an FK to the mapping — and heals with the mapping on a repository rename. | `work_entries` (cascade); PK (entry, repo, number); indexed by (repo, number) |
 
 **V2 core.** A work entry can carry **several** GitHub issues and pull requests, separate from its
 tags (`work_entry_github_links`), and both work entries and AI agent sessions link to them, so each
 issue or pull request can show its work time and tokens. What the totals of an issue or pull
-request cover, and where its title and state come from, are decided in #316.
+request cover, and where its title and state come from, were decided in #316: on a project page
+an issue or pull request is listed when a work entry or session of the period points at it, and
+its numbers are its whole total in the project — every date and member — over what the viewer may
+read, with tokens per agent, never added up across agents. A session counts on the day it
+started in the viewer's timezone. Its kind, title, and state come from the GitHub App
+(`github_items`); without the App, or before GitHub has said, it is named by its number.
 
 AI agent sessions are linked to a work entry logged from GitHub when the entry is created
 (candidates matched by the session's repository + refs/branch heuristics). The entry's author can
@@ -744,9 +751,6 @@ This page fixes the V2 core concepts only. The details below are decided as each
 developed, by the issue named. Open points about access are listed in
 [`permissions.md`](./permissions.md#open-points-v2).
 
-- **Issues and pull requests** (#316): what their totals cover, how activity
-  the viewer cannot read is treated, and whether the GitHub App's events supply their titles and
-  states.
 - **Results of environments that cannot hold a token** (#320): whether the GitHub App picks them
   up.
 - **After V2, if needed**: telling several API keys apart by a label the user gives them.

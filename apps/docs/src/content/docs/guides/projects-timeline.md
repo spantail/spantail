@@ -61,6 +61,10 @@ Open a project from the workspace navigation to see what everyone did in it over
   most tokens first, with each member's tokens per day. Each session names its agent, its bot,
   and its pull request, issue, or branch. Open one to read it in the session panel, which names
   whose session it is.
+- **GitHub** — the issues and pull requests the period's work entries and sessions point at,
+  newest activity first, each with its state, its work time, and each agent's tokens (its whole
+  total in the project, any date). Open one to see who worked on it, and its work entries and
+  sessions. Titles and states come from the GitHub App; without it, items are named by number.
 
 **Filter** narrows the page to one member, or to one member's bot (bots log no work entries).
 When something is empty, the page says why — nothing yet, nothing from that member, or

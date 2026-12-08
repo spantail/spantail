@@ -46,6 +46,7 @@ import {
 import { captureGuideUrl } from "@/components/home/capture-guide";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
+import { GithubTab } from "@/components/project/github-tab";
 import {
 	type MemberColumn,
 	MemberDays,
@@ -188,7 +189,8 @@ function ProjectView({
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
 	const navigate = useNavigate();
-	const { openCreate, closeView } = useEntryDialog();
+	const { openCreate, openEdit, closeView } = useEntryDialog();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const workspaceId = workspace.id;
 	const admin = workspace.role === "owner" || workspace.role === "admin";
 	const archived = project.status === "archived";
@@ -198,7 +200,7 @@ function ProjectView({
 	const range = resolveDateRange(period, timezone);
 	const [filter, setFilter] = useState<MemberFilter | null>(null);
 	const [dailyMode, setDailyMode] = useState<"time" | "tokens">("time");
-	const [tab, setTab] = useState<"work" | "ai">("work");
+	const [tab, setTab] = useState<"work" | "ai" | "gh">("work");
 	const userId = filter?.userId;
 	const botName = filter?.kind === "bot" ? filter.name : undefined;
 	const isBot = filter?.kind === "bot";
@@ -877,7 +879,7 @@ function ProjectView({
 					className="bg-background sticky z-[15] -mx-4 flex h-11 items-end gap-1 border-b px-4 md:-mx-8 md:px-8"
 					style={{ top: PROJECT_TITLE_HEIGHT }}
 				>
-					{(["work", "ai"] as const).map((key) => (
+					{(["work", "ai", "gh"] as const).map((key) => (
 						<button
 							key={key}
 							type="button"
@@ -907,13 +909,29 @@ function ProjectView({
 						stats={workQueryResult}
 						blank={loaded && <ProjectBlank {...blankCopy("work", "tab")} />}
 					/>
-				) : (
+				) : tab === "ai" ? (
 					<AgentsTab
 						scope={scope}
 						person={person}
 						order={tokensByMember.map((item) => item.key)}
 						stats={tokens}
 						blank={loaded && <ProjectBlank {...blankCopy("ai", "tab")} />}
+					/>
+				) : (
+					<GithubTab
+						projectId={project.id}
+						from={range.from}
+						to={range.to}
+						userId={userId}
+						botName={botName}
+						instanceAdmin={Boolean(me.data?.user.isAdmin)}
+						archived={archived}
+						filterLabel={filterLabel}
+						inPeriod={inPeriod}
+						onJump={jumpTo}
+						onClearFilter={() => changeFilter(null)}
+						personOf={person}
+						onEditEntry={openEdit}
 					/>
 				)}
 			</section>

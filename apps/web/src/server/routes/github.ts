@@ -11,10 +11,8 @@ import {
 } from "@spantail/core";
 import {
 	createWorkEntryWithGithubRef,
-	getGithubAppConfig,
 	getGithubRepoMappingByFullName,
 	getProjectById,
-	listGithubInstallations,
 	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
@@ -22,7 +20,7 @@ import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
 import { GithubApiError, getIssue } from "../lib/github/api";
-import { getInstallationToken } from "../lib/github/app-auth";
+import { installationTokenForRepo } from "../lib/github/items";
 import { resolveLinkableAgentEntries } from "../lib/github/link-agent-entries";
 import {
 	requireProjectAccess,
@@ -102,46 +100,30 @@ export const githubRoutes = new Hono<AppEnv>().post(
 		let installationToken: string | null = null;
 		let title: string | null = null;
 		let tags: string[] = [];
-		const config = await getGithubAppConfig(c.var.db);
-		if (config) {
-			// Mappings without an installation id (older/manual rows): prefer the
-			// installation owned by the repo's owner — in multi-installation
-			// instances the first unsuspended one may not cover this repo at all.
-			const repoOwner = mapping.repoFullName.split("/")[0] ?? "";
-			const active = (await listGithubInstallations(c.var.db)).filter(
-				(row) => row.suspendedAt === null,
+		try {
+			installationToken = await installationTokenForRepo(
+				c.env.BETTER_AUTH_SECRET,
+				c.var.db,
+				mapping,
 			);
-			const installationId =
-				mapping.installationId ??
-				(
-					active.find((row) => row.accountLogin.toLowerCase() === repoOwner) ??
-					active[0]
-				)?.installationId;
-			if (installationId !== undefined) {
-				try {
-					installationToken = await getInstallationToken(
-						c.env.BETTER_AUTH_SECRET,
-						config,
-						installationId,
-					);
-					const issue = await getIssue(
-						installationToken,
-						mapping.repoFullName,
-						input.issueNumber,
-					);
-					title = issue.title;
-					tags = issue.labels
-						.map((label) => label.name)
-						.filter((name) => tagSchema.safeParse(name).success)
-						.slice(0, 20);
-				} catch (error) {
-					// Any failure — HTTP status, network reject, bad JSON — degrades
-					// to the bare issue reference; the log itself must not depend on
-					// GitHub being reachable.
-					if (!(error instanceof GithubApiError)) {
-						console.error("github issue enrichment failed", error);
-					}
-				}
+			if (installationToken) {
+				const issue = await getIssue(
+					installationToken,
+					mapping.repoFullName,
+					input.issueNumber,
+				);
+				title = issue.title;
+				tags = issue.labels
+					.map((label) => label.name)
+					.filter((name) => tagSchema.safeParse(name).success)
+					.slice(0, 20);
+			}
+		} catch (error) {
+			// Any failure — HTTP status, network reject, bad JSON — degrades
+			// to the bare issue reference; the log itself must not depend on
+			// GitHub being reachable.
+			if (!(error instanceof GithubApiError)) {
+				console.error("github issue enrichment failed", error);
 			}
 		}
 

@@ -24,6 +24,7 @@ export * from "./invitation";
 export * from "./otlp";
 export * from "./pat";
 export * from "./project";
+export * from "./project-github";
 export * from "./realtime";
 export * from "./report";
 export * from "./report-engine";

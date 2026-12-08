@@ -218,6 +218,12 @@ Notes:
   the target workspace — and works only for a repository with no mapping yet. Linking moves only
   the caller's own past sessions of that repository in Other (none with an explicit destination,
   each only into a workspace they are a member of); other users' past sessions in Other stay.
+- **A project's issues and pull requests count only what the viewer may read**
+  (`GET /api/v2/projects/:id/github`, `/github/item`). Any member of the project's workspace may
+  ask; each issue's or pull request's work time and tokens add up only the work entries and
+  sessions the caller can read under the rules above, so a total never reveals hidden activity,
+  and one the caller can read nothing behind is not listed. GitHub's facts about it (title,
+  state) are public to whoever can see the item.
 - **The Agent activity page reads only the caller's own sessions** (`GET /api/v2/agent-activity`,
   `/sessions`, and `/sessions/:id/work-entries`) — in Other and in the workspaces they are a
   member of — never another user's, admins included.
@@ -281,8 +287,7 @@ Notes:
 
 Decided as each feature is developed, by the issue named:
 
-- **What an issue's or pull request's totals include** when the viewer cannot read some of the
-  activity behind them (#316).
+- *(none at the moment)*
 
 ## Intentional deviations
 

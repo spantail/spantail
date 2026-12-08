@@ -694,6 +694,23 @@ export async function getAgentSessionSummary(
  * The facts per-agent token stats are built from, for every session matching
  * the filter that runs as an agent (see buildAgentTokenStats).
  */
+/**
+ * The sessions matching a filter that reference any issue or pull request
+ * (their `refs` is set), unpaged: the caller reads which ones each names.
+ */
+export async function listAgentSessionsWithRefs(
+	db: Database,
+	filter: AgentSessionFilter,
+): Promise<AgentSessionRow[]> {
+	return db
+		.select()
+		.from(agentSessions)
+		.where(
+			and(...agentSessionConditions(filter), isNotNull(agentSessions.refs)),
+		)
+		.orderBy(desc(lastActivityAt), desc(agentSessions.id));
+}
+
 export async function listAgentSessionTokenFacts(
 	db: Database,
 	filter: AgentSessionFilter,

@@ -1,8 +1,10 @@
 import {
 	deleteGithubInstallation,
 	getGithubAppConfig,
+	getGithubRepoMappingByFullName,
 	setGithubInstallationSuspended,
 	upsertGithubInstallation,
+	upsertGithubItem,
 } from "@spantail/db";
 import { Hono } from "hono";
 
@@ -11,6 +13,7 @@ import {
 	type IssueCommentPayload,
 } from "../../lib/github/comment-pipeline";
 import { decryptSecret } from "../../lib/github/crypto";
+import { githubItemFacts } from "../../lib/github/items";
 import { verifyWebhookSignature } from "../../lib/github/webhook";
 import type { AppEnv } from "../../types";
 
@@ -32,6 +35,20 @@ interface InstallationPayload {
 
 /** Upper bound for a buffered webhook body (real payloads are ≤ ~1 MB). */
 const MAX_WEBHOOK_BYTES = 2 * 1024 * 1024;
+
+/** The fields read from an `issues` or `pull_request` event (untrusted). */
+interface GithubItemPayload {
+	repository?: { full_name?: string };
+	issue?: GithubItemFields;
+	pull_request?: GithubItemFields;
+}
+interface GithubItemFields {
+	number?: number;
+	title?: string;
+	state?: string;
+	merged?: boolean;
+	merged_at?: string | null;
+}
 
 export const githubWebhookRoutes = new Hono<AppEnv>().post("/", async (c) => {
 	const config = await getGithubAppConfig(c.var.db);
@@ -142,7 +159,35 @@ export const githubWebhookRoutes = new Hono<AppEnv>().post("/", async (c) => {
 		return c.body(null, 202);
 	}
 
-	// issues / pull_request / pull_request_review are subscribed for future
-	// use (AgentEntry linking enrichment); accepted and ignored in v1.
+	if (event === "issues" || event === "pull_request") {
+		// An issue's or pull request's title and state, for the project page.
+		// Kept only for mapped repositories: the page lists nothing else.
+		const p = payload as GithubItemPayload;
+		const item = event === "issues" ? p.issue : p.pull_request;
+		const repo = p.repository?.full_name;
+		if (
+			repo &&
+			typeof item?.number === "number" &&
+			typeof item.title === "string" &&
+			typeof item.state === "string" &&
+			(await getGithubRepoMappingByFullName(c.var.db, repo))
+		) {
+			await upsertGithubItem(c.var.db, {
+				repoFullName: repo,
+				number: item.number,
+				...githubItemFacts({
+					title: item.title,
+					state: item.state,
+					// A pull_request event's payload says merged; an issue's does not.
+					...(event === "pull_request"
+						? { merged: item.merged === true, merged_at: item.merged_at }
+						: {}),
+				}),
+			});
+		}
+		return c.body(null, 204);
+	}
+
+	// pull_request_review is subscribed for future use; accepted and ignored.
 	return c.body(null, 204);
 });

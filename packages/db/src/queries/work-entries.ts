@@ -215,6 +215,97 @@ export async function sumWorkForGithubRefs(
 		.groupBy(workEntryGithubLinks.repoFullName, workEntryGithubLinks.number);
 }
 
+/** One readable work entry of a project carrying one issue or pull request. */
+export interface ProjectGithubWorkRow {
+	repo: string;
+	number: number;
+	workEntryId: string;
+	userId: string;
+	entryDate: string;
+	durationMinutes: number;
+}
+
+/**
+ * Every issue or pull request the project's work entries carry, once per
+ * entry, whenever logged — counting only entries the caller may read.
+ */
+export async function listProjectGithubWork(
+	db: Database,
+	query: { workspaceId: string; projectId: string; access: EntryAccessScope },
+): Promise<ProjectGithubWorkRow[]> {
+	return db
+		.select({
+			repo: workEntryGithubLinks.repoFullName,
+			number: workEntryGithubLinks.number,
+			workEntryId: workEntries.id,
+			userId: workEntries.userId,
+			entryDate: workEntries.entryDate,
+			durationMinutes: workEntries.durationMinutes,
+		})
+		.from(workEntryGithubLinks)
+		.innerJoin(
+			workEntries,
+			eq(workEntryGithubLinks.workEntryId, workEntries.id),
+		)
+		.where(
+			and(
+				eq(workEntries.workspaceId, query.workspaceId),
+				eq(workEntries.projectId, query.projectId),
+				entryAccessCondition(
+					{
+						workspaceId: workEntries.workspaceId,
+						projectId: workEntries.projectId,
+						self: workEntries.userId,
+					},
+					query.access,
+					{ unassignedWorkspaceWide: true },
+				),
+			),
+		);
+}
+
+/**
+ * The project's work entries carrying one issue or pull request that the
+ * caller may read, newest first.
+ */
+export async function listProjectGithubRefEntries(
+	db: Database,
+	query: {
+		workspaceId: string;
+		projectId: string;
+		access: EntryAccessScope;
+		repo: string;
+		number: number;
+	},
+): Promise<WorkEntryRow[]> {
+	const rows = await db
+		.select({ entry: workEntries })
+		.from(workEntryGithubLinks)
+		.innerJoin(
+			workEntries,
+			eq(workEntryGithubLinks.workEntryId, workEntries.id),
+		)
+		.where(
+			and(
+				eq(workEntries.workspaceId, query.workspaceId),
+				eq(workEntries.projectId, query.projectId),
+				eq(workEntryGithubLinks.repoFullName, query.repo.toLowerCase()),
+				eq(workEntryGithubLinks.number, query.number),
+				entryAccessCondition(
+					{
+						workspaceId: workEntries.workspaceId,
+						projectId: workEntries.projectId,
+						self: workEntries.userId,
+					},
+					query.access,
+					{ unassignedWorkspaceWide: true },
+				),
+			),
+		)
+		.orderBy(desc(workEntries.entryDate), desc(workEntries.createdAt));
+	return rows.map((row) => row.entry);
+}
+
 /**
  * The work entries linked to one agent session, newest first. A session in a
  * workspace shows the linked entries of that workspace the caller may read; a
