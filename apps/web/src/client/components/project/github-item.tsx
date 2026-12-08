@@ -25,6 +25,7 @@ import { entryGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/use-today";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -237,18 +238,36 @@ export function GithubItemBody({
 	const sessionDay = (s: AgentSession) =>
 		todayInTimezone(timezone, new Date(s.startedAt));
 
+	const header = (
+		<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+			{(detail.data?.item ?? item) && (
+				<GithubStateBadge
+					state={(detail.data?.item ?? item)?.state ?? "open"}
+				/>
+			)}
+			<span className="tabular-nums">
+				{githubItemLabel(t, detail.data?.item ?? item, number)} · {repo}
+			</span>
+		</div>
+	);
+	// A failed lookup says so, with a retry: never an empty issue.
+	if (detail.isError) {
+		return (
+			<div className="flex flex-col gap-6">
+				{header}
+				<div className="flex flex-col items-center gap-2 py-6 text-center">
+					<p className="text-muted-foreground text-sm">{t("errors.generic")}</p>
+					<Button variant="outline" size="sm" onClick={() => detail.refetch()}>
+						{t("projectPage.retry")}
+					</Button>
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div className="flex flex-col gap-6">
-			<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-				{(detail.data?.item ?? item) && (
-					<GithubStateBadge
-						state={(detail.data?.item ?? item)?.state ?? "open"}
-					/>
-				)}
-				<span className="tabular-nums">
-					{githubItemLabel(t, detail.data?.item ?? item, number)} · {repo}
-				</span>
-			</div>
+			{header}
 			<div className="bg-muted/50 grid grid-cols-2 gap-x-5 rounded-xl px-4 py-3.5">
 				<Meta
 					icon={<ClockIcon className="size-3" />}

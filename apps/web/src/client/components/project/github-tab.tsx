@@ -385,7 +385,7 @@ function RowTokens({ row }: { row: ProjectGithubItem }) {
 		);
 	}
 	return (
-		<span className="flex flex-col items-end gap-0.5 tabular-nums">
+		<span className="inline-flex items-baseline gap-2 tabular-nums">
 			<span>
 				{formatCompactNumber(headlineTokens(row.tokens))}
 				{row.unknownSessions > 0 && (
