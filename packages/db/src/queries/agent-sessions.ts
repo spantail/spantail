@@ -692,6 +692,8 @@ export async function listAgentSessionTokenFacts(
 	const rows = await db
 		.select({
 			agentId: agentSessions.agentId,
+			userId: agentSessions.userId,
+			botName: agentSessions.claimedBotName,
 			projectId: agentSessions.projectId,
 			startedAt: agentSessions.startedAt,
 			usage: agentSessions.usage,
