@@ -80,6 +80,7 @@
 			"entries": "作業記録",
 			"agents": "エージェント",
 			"noMatch": "条件に合うものはありません。",
+			"noEntries": "この期間の記録はありません。",
 			"captureGuide": "エージェントの活動を取り込む方法"
 		},
 		"agents": {
@@ -215,9 +216,6 @@
 	},
 	"timeline": {
 		"title": "タイムライン",
-		"empty": "まだ記録がありません。",
-		"emptyCta": "最初の作業を記録する",
-		"shortcutHint": "ヒント: どの画面でも C キーで記録できます。",
 		"createReport": "{{date}}の日報を作成"
 	},
 	"entries": {

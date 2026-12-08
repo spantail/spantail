@@ -109,94 +109,86 @@ export function TokenBars({
 				{action}
 			</CardHeader>
 			<CardContent className="flex flex-1 flex-col">
-				{series.length === 0 ? (
-					<div className="text-muted-foreground flex min-h-[104px] flex-1 items-center text-sm">
-						{t("home.noAgentActivity")}
-					</div>
-				) : (
-					<>
-						<div
-							className={cn(
-								"flex min-h-[104px] flex-1 items-end",
-								weekly ? "gap-2" : "gap-[3px]",
-							)}
-						>
-							{buckets.map((bucket) => (
-								<Tooltip key={bucket.from}>
-									<TooltipTrigger asChild>
-										<button
-											type="button"
-											aria-label={bucketLabel(bucket)}
-											className="flex h-full flex-1 items-end gap-px"
-										>
-											{bucket.values.map((value, i) => {
-												const agent = series[i]?.agent;
-												if (!agent) return null;
-												return (
-													<div
-														key={agent.id}
-														className="flex-1 rounded-[3px]"
-														style={
-															value
-																? {
-																		height: `${(value / max) * 100}%`,
-																		minHeight: 3,
-																		backgroundColor: aiAgentColor(agent.id),
-																	}
-																: { height: 2 }
-														}
-													/>
-												);
-											})}
-										</button>
-									</TooltipTrigger>
-									<TooltipContent>
-										<p className="font-medium">{bucketLabel(bucket)}</p>
-										{series.map(({ agent }, i) => {
-											const value = bucket.values[i];
-											return (
-												<p key={agent.id} className="tabular-nums">
-													{aiAgentName(t, agent)} ·{" "}
-													{value == null ? "–" : formatCompactNumber(value)}
-												</p>
-											);
-										})}
-									</TooltipContent>
-								</Tooltip>
-							))}
-						</div>
-						<div className={cn("mt-1.5 flex", weekly ? "gap-2" : "gap-[3px]")}>
-							{buckets.map((bucket) => (
-								<div
-									key={bucket.from}
-									className="text-muted-foreground flex-1 text-center text-[10px] whitespace-nowrap tabular-nums"
+				<div
+					className={cn(
+						"flex min-h-[104px] flex-1 items-end",
+						weekly ? "gap-2" : "gap-[3px]",
+					)}
+				>
+					{buckets.map((bucket) => (
+						<Tooltip key={bucket.from}>
+							<TooltipTrigger asChild>
+								<button
+									type="button"
+									aria-label={bucketLabel(bucket)}
+									className="flex h-full flex-1 items-end gap-px"
 								>
-									{weekly
-										? formatDay(bucket.from, i18n.language, {
-												now: today,
-												weekday: "none",
-											})
-										: // Odd days only, like the work time chart.
-											Number(bucket.from.slice(8)) % 2 === 1
-											? Number(bucket.from.slice(8))
-											: ""}
-								</div>
-							))}
+									{bucket.values.map((value, i) => {
+										const agent = series[i]?.agent;
+										if (!agent) return null;
+										return (
+											<div
+												key={agent.id}
+												className="flex-1 rounded-[3px]"
+												style={
+													value
+														? {
+																height: `${(value / max) * 100}%`,
+																minHeight: 3,
+																backgroundColor: aiAgentColor(agent.id),
+															}
+														: { height: 2 }
+												}
+											/>
+										);
+									})}
+								</button>
+							</TooltipTrigger>
+							<TooltipContent>
+								<p className="font-medium">{bucketLabel(bucket)}</p>
+								{series.map(({ agent }, i) => {
+									const value = bucket.values[i];
+									return (
+										<p key={agent.id} className="tabular-nums">
+											{aiAgentName(t, agent)} ·{" "}
+											{value == null ? "–" : formatCompactNumber(value)}
+										</p>
+									);
+								})}
+							</TooltipContent>
+						</Tooltip>
+					))}
+				</div>
+				<div className={cn("mt-1.5 flex", weekly ? "gap-2" : "gap-[3px]")}>
+					{buckets.map((bucket) => (
+						<div
+							key={bucket.from}
+							className="text-muted-foreground flex-1 text-center text-[10px] whitespace-nowrap tabular-nums"
+						>
+							{weekly
+								? formatDay(bucket.from, i18n.language, {
+										now: today,
+										weekday: "none",
+									})
+								: // Odd days only, like the work time chart.
+									Number(bucket.from.slice(8)) % 2 === 1
+									? Number(bucket.from.slice(8))
+									: ""}
 						</div>
-						<ul className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-							{series.map(({ agent }) => (
-								<li key={agent.id} className="flex items-center gap-1.5">
-									<span
-										aria-hidden
-										className="size-2 rounded-full"
-										style={{ backgroundColor: aiAgentColor(agent.id) }}
-									/>
-									{aiAgentName(t, agent)}
-								</li>
-							))}
-						</ul>
-					</>
-				)}
+					))}
+				</div>
+				<ul className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+					{series.map(({ agent }) => (
+						<li key={agent.id} className="flex items-center gap-1.5">
+							<span
+								aria-hidden
+								className="size-2 rounded-full"
+								style={{ backgroundColor: aiAgentColor(agent.id) }}
+							/>
+							{aiAgentName(t, agent)}
+						</li>
+					))}
+				</ul>
 			</CardContent>
 		</Card>
 	);

@@ -38,13 +38,16 @@ export function HomeSummary({
 	);
 	const series = (byDate: Map<string, number>) =>
 		days.map((date) => byDate.get(date) ?? 0);
-	// Several agent columns need the wider 1:2 split; one sits beside work time 1:1.
-	const multiAgent = tokens.agents.length > 1;
+	// Several agent columns need the wider 1:2 split; one sits beside work time
+	// 1:1; with no agent activity in the period work time takes the full width.
+	const agentCount = tokens.agents.length;
+	const multiAgent = agentCount > 1;
 	return (
 		<div
 			className={cn(
 				"grid gap-4",
-				multiAgent ? "lg:grid-cols-3" : "lg:grid-cols-2",
+				multiAgent && "lg:grid-cols-3",
+				agentCount === 1 && "lg:grid-cols-2",
 			)}
 		>
 			<Card className="[--card-spacing:--spacing(5)]">
@@ -69,21 +72,17 @@ export function HomeSummary({
 					</p>
 				</CardContent>
 			</Card>
-			<Card
-				className={cn(
-					"[--card-spacing:--spacing(5)]",
-					multiAgent && "lg:col-span-2",
-				)}
-			>
-				<CardContent className="flex flex-col gap-1">
-					<p className="text-muted-foreground text-xs">
-						{t("home.summary.tokens")}
-					</p>
-					{tokens.agents.length === 0 ? (
-						<p className="text-muted-foreground py-2 text-sm">
-							{t("home.noAgentActivity")}
+			{agentCount > 0 && (
+				<Card
+					className={cn(
+						"[--card-spacing:--spacing(5)]",
+						multiAgent && "lg:col-span-2",
+					)}
+				>
+					<CardContent className="flex flex-col gap-1">
+						<p className="text-muted-foreground text-xs">
+							{t("home.summary.tokens")}
 						</p>
-					) : (
 						<ul
 							className={cn(
 								"divide-border grid gap-x-5 gap-y-3 sm:divide-x",
@@ -125,9 +124,9 @@ export function HomeSummary({
 								</li>
 							))}
 						</ul>
-					)}
-				</CardContent>
-			</Card>
+					</CardContent>
+				</Card>
+			)}
 		</div>
 	);
 }

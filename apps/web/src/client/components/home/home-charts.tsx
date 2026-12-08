@@ -54,26 +54,29 @@ export function HomeCharts({
 	periodLabel: string;
 }) {
 	const { t } = useTranslation();
-	const [daily, setDaily] = useState<"time" | "tokens">("time");
+	const [dailyMode, setDaily] = useState<"time" | "tokens">("time");
+	// Without agent activity in the period there are no tokens to switch to.
+	const daily = tokens.agents.length > 0 ? dailyMode : "time";
 	const [quantity, setQuantity] = useState<string>(WORK_TIME);
 	// A picked agent that drops out of the period falls back to work time.
 	const pickedAgent = tokens.agents.find((row) => row.agent.id === quantity);
 
-	const dailyToggle = (
-		<Tabs
-			value={daily}
-			onValueChange={(value) => setDaily(value as "time" | "tokens")}
-		>
-			<TabsList className="h-7">
-				<TabsTrigger value="time" className="px-2 text-xs">
-					{t("home.summary.workTime")}
-				</TabsTrigger>
-				<TabsTrigger value="tokens" className="px-2 text-xs">
-					{t("home.summary.tokens")}
-				</TabsTrigger>
-			</TabsList>
-		</Tabs>
-	);
+	const dailyToggle =
+		tokens.agents.length > 0 ? (
+			<Tabs
+				value={daily}
+				onValueChange={(value) => setDaily(value as "time" | "tokens")}
+			>
+				<TabsList className="h-7">
+					<TabsTrigger value="time" className="px-2 text-xs">
+						{t("home.summary.workTime")}
+					</TabsTrigger>
+					<TabsTrigger value="tokens" className="px-2 text-xs">
+						{t("home.summary.tokens")}
+					</TabsTrigger>
+				</TabsList>
+			</Tabs>
+		) : undefined;
 
 	const projectById = new Map(projects.map((p) => [p.id, p]));
 	const projectItem = (projectId: string | null, value: number): DonutItem => {

@@ -256,15 +256,13 @@ it("redirects an unknown workspace slug to the active workspace", async () => {
 	expect(router.state.location.pathname).toBe("/w/acme");
 });
 
-it("renders the home dashboard and the empty timeline call to action", async () => {
+it("renders the home dashboard and the empty timeline for the period", async () => {
 	getSession.mockResolvedValue({ data: sessionPayload });
 	await renderApp("/");
 
 	expect(await screen.findByText("Daily")).toBeDefined();
 	expect(await screen.findByText("By project")).toBeDefined();
-	expect(
-		await screen.findByRole("button", { name: "Log your first entry" }),
-	).toBeDefined();
+	expect(await screen.findByText("No entries in this period.")).toBeDefined();
 });
 
 it("keeps the URL-selected workspace active after leaving the scoped route", async () => {

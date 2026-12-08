@@ -82,6 +82,7 @@
 			"entries": "Work entries",
 			"agents": "Agents",
 			"noMatch": "Nothing matches these filters.",
+			"noEntries": "No entries in this period.",
 			"captureGuide": "How to capture agent activity"
 		},
 		"agents": {
@@ -217,9 +218,6 @@
 	},
 	"timeline": {
 		"title": "Timeline",
-		"empty": "No entries yet.",
-		"emptyCta": "Log your first entry",
-		"shortcutHint": "Tip: press C anywhere to log work.",
 		"createReport": "Create daily report for {{date}}"
 	},
 	"entries": {

@@ -11,7 +11,6 @@ import {
 	PeriodSelector,
 	periodLabelKey,
 } from "@/components/dashboard/period-selector";
-import { useEntryDialog } from "@/components/entry-dialog";
 import { EntryTimeline } from "@/components/entry-timeline";
 import { FilterChip } from "@/components/filter-chip";
 import { AgentTimeline } from "@/components/home/agent-timeline";
@@ -68,7 +67,6 @@ function Home() {
 			key={current.id}
 			workspaceId={current.id}
 			userId={session.user.id}
-			readOnly={Boolean(current.archivedAt)}
 		/>
 	);
 }
@@ -83,11 +81,9 @@ function Home() {
 function HomePage({
 	workspaceId,
 	userId,
-	readOnly,
 }: {
 	workspaceId: string;
 	userId: string;
-	readOnly: boolean;
 }) {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
@@ -201,7 +197,6 @@ function HomePage({
 							agentId: agentId ?? undefined,
 						}}
 						filtered={projectId !== null || agentId !== null}
-						readOnly={readOnly}
 						onCreateReport={(date) =>
 							// Hand off to the reports shell, which opens a seeded create
 							// dialog (the default template, scoped to just this day + this
@@ -368,16 +363,13 @@ interface TimelineFilterScope {
 function EntriesView({
 	filter,
 	filtered,
-	readOnly,
 	onCreateReport,
 }: {
 	filter: TimelineFilterScope;
 	filtered: boolean;
-	readOnly: boolean;
 	onCreateReport: (date: string) => void;
 }) {
 	const { t } = useTranslation();
-	const { openCreate } = useEntryDialog();
 	const projects = useProjects();
 	const entries = useInfiniteQuery({
 		queryKey: ["work-entries", filter.workspaceId, "timeline", filter],
@@ -402,21 +394,9 @@ function EntriesView({
 	}
 	if (allEntries.length === 0) {
 		return (
-			<div className="flex flex-col items-center gap-2 p-8 text-center">
-				<p className="text-muted-foreground text-sm">
-					{filtered ? t("home.timeline.noMatch") : t("timeline.empty")}
-				</p>
-				{!readOnly && !filtered && (
-					<>
-						<Button onClick={() => openCreate()}>
-							{t("timeline.emptyCta")}
-						</Button>
-						<p className="text-muted-foreground text-xs">
-							{t("timeline.shortcutHint")}
-						</p>
-					</>
-				)}
-			</div>
+			<p className="text-muted-foreground p-8 text-center text-sm">
+				{filtered ? t("home.timeline.noMatch") : t("home.timeline.noEntries")}
+			</p>
 		);
 	}
 	return (
