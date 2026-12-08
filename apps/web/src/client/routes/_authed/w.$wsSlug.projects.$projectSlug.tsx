@@ -569,13 +569,24 @@ function ProjectView({
 		: isBot || workDaily.every((d) => d.minutes === 0);
 	// Sessions whose usage is all unknown are activity all the same: their
 	// tokens are unknown, never "no activity" and never 0.
+	const agentRows = tokens.data?.agents ?? [];
 	const tokensUnknown =
-		(tokens.data?.agents.length ?? 0) > 0 && tokenTotal === 0;
-	const unknownBlank = (
-		<ProjectBlank size="card" title={t("projectPage.blank.tokensUnknown")} />
-	);
+		agentRows.length > 0 && agentRows.every((row) => row.tokens === null);
+	// Known usage that adds up to no input or output (cache only, say).
+	const tokensZero = agentRows.length > 0 && !tokensUnknown && tokenTotal === 0;
+	const unknownBlank =
+		tokensUnknown || tokensZero ? (
+			<ProjectBlank
+				size="card"
+				title={t(
+					tokensUnknown
+						? "projectPage.blank.tokensUnknown"
+						: "projectPage.blank.tokensZero",
+				)}
+			/>
+		) : null;
 	const dailyBlank = () => {
-		if (dailyTokens && tokensUnknown) return unknownBlank;
+		if (dailyTokens && unknownBlank) return unknownBlank;
 		const card = blankCopy(dailyKind, "card");
 		const full = blankCopy(dailyKind, "tab");
 		const actions =
@@ -759,13 +770,11 @@ function ProjectView({
 							centerCaption={t("projectPage.tokensCaption")}
 							totalOnly
 							empty={
-								loaded ? (
-									tokensUnknown ? (
-										unknownBlank
-									) : (
-										<ProjectBlank size="card" {...blankCopy("ai", "card")} />
-									)
-								) : null
+								loaded
+									? (unknownBlank ?? (
+											<ProjectBlank size="card" {...blankCopy("ai", "card")} />
+										))
+									: null
 							}
 						/>
 						{tokensPartlyUnknown && (

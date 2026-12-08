@@ -1167,7 +1167,8 @@
 			"archivedEnded": " Archived, so nothing newer comes in.",
 			"jump": "Show the 30 days to {{date}}",
 			"clearFilter": "Clear the filter",
-			"tokensUnknown": "Tokens of this activity are unknown."
+			"tokensUnknown": "Tokens of this activity are unknown.",
+			"tokensZero": "These sessions used no input or output tokens."
 		},
 		"retry": "Try again"
 	}
