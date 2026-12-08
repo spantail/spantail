@@ -95,6 +95,23 @@ export function HomeCharts({
 		: work.byProject.map((row) => projectItem(row.projectId, row.minutes));
 	const donutTotal = donutItems.reduce((sum, item) => sum + item.value, 0);
 
+	// One agent gets a two-way switch; several get a picker naming each agent.
+	const [onlyAgent] = tokens.agents.length === 1 ? tokens.agents : [];
+	const quantitySwitch = onlyAgent && (
+		<Tabs
+			value={pickedAgent ? quantity : WORK_TIME}
+			onValueChange={setQuantity}
+		>
+			<TabsList className="h-7">
+				<TabsTrigger value={WORK_TIME} className="px-2 text-xs">
+					{t("home.summary.workTime")}
+				</TabsTrigger>
+				<TabsTrigger value={onlyAgent.agent.id} className="px-2 text-xs">
+					{t("home.summary.tokens")}
+				</TabsTrigger>
+			</TabsList>
+		</Tabs>
+	);
 	const quantityPicker = (
 		<Select
 			value={pickedAgent ? quantity : WORK_TIME}
@@ -109,19 +126,15 @@ export function HomeCharts({
 			</SelectTrigger>
 			<SelectContent align="end">
 				<SelectItem value={WORK_TIME}>{t("home.summary.workTime")}</SelectItem>
-				{tokens.agents.length > 0 && (
-					<>
-						<SelectSeparator />
-						<SelectGroup>
-							<SelectLabel>{t("home.summary.tokens")}</SelectLabel>
-							{tokens.agents.map((row) => (
-								<SelectItem key={row.agent.id} value={row.agent.id}>
-									{aiAgentName(t, row.agent)}
-								</SelectItem>
-							))}
-						</SelectGroup>
-					</>
-				)}
+				<SelectSeparator />
+				<SelectGroup>
+					<SelectLabel>{t("home.summary.tokens")}</SelectLabel>
+					{tokens.agents.map((row) => (
+						<SelectItem key={row.agent.id} value={row.agent.id}>
+							{aiAgentName(t, row.agent)}
+						</SelectItem>
+					))}
+				</SelectGroup>
 			</SelectContent>
 		</Select>
 	);
@@ -169,7 +182,7 @@ export function HomeCharts({
 				centerCaption={
 					pickedAgent ? t("home.summary.tokens") : t("home.summary.workTime")
 				}
-				action={quantityPicker}
+				action={tokens.agents.length > 1 ? quantityPicker : quantitySwitch}
 				className="lg:col-span-2"
 			/>
 		</div>
