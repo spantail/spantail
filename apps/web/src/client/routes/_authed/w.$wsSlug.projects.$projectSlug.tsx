@@ -236,7 +236,15 @@ function ProjectView({
 		from?: string;
 		to?: string;
 	}) => ({
-		queryKey: ["agent-token-stats", workspaceId, "project", project.id, q],
+		// Sessions fall on days in the viewer's timezone.
+		queryKey: [
+			"agent-token-stats",
+			workspaceId,
+			"project",
+			project.id,
+			q,
+			timezone,
+		],
 		queryFn: () =>
 			api.getAgentTokenStats({ workspaceId, projectId: project.id, ...q }),
 	});
