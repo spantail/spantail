@@ -88,6 +88,11 @@ GitHub Actions からこのトークンで Claude Code の活動を送る方法�
 [CI でエージェント活動を記録する](/ja/guides/capturing-ci/)にあります。トークンを置けない環境の
 結果を GitHub App で拾うかは #320 で決めます。
 
+**Web 版の Claude Code（クラウドのセッション）は記録できません。** クラウドの環境から Spantail には届き、
+環境用トークンも置けますが、そこで動く Claude Code が、設定した Spantail にテレメトリを送らないためです。
+そのセッションは表示されません。作られたプルリクエストやブランチは、
+[GitHub 連携](/ja/guides/tools/github-integration/)で見られます。
+
 ### サインイン中の端末
 
 **サインイン中の端末**（サインインした端末と、**環境**の印が付いた、自分で発行した環境用
