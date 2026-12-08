@@ -177,8 +177,7 @@
 			"alreadyLinked": "{{repo}} is already linked to a project.",
 			"assigned": "Session assigned."
 		},
-		"hasWorkEntry": "Logged",
-		"clearProject": "Clear the project filter"
+		"hasWorkEntry": "Logged"
 	},
 	"agentSessions": {
 		"title": "Agent sessions",

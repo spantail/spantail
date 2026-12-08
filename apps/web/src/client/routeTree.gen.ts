@@ -49,7 +49,6 @@ import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as AuthedWWsSlugRouteImport } from './routes/_authed/w.$wsSlug'
 import { Route as ActivityAgentsAgentIdRouteImport } from './routes/activity/agents.$agentId'
 import { Route as ActivityBotsBotNameRouteImport } from './routes/activity/bots.$botName'
-import { Route as ActivityWWorkspaceIdRouteImport } from './routes/activity/w.$workspaceId'
 import { Route as MessagesFolderIndexRouteImport } from './routes/messages/$folder/index'
 import { Route as MessagesFolderMessageIdRouteImport } from './routes/messages/$folder/$messageId'
 import { Route as ReportsTabIndexRouteImport } from './routes/reports/$tab/index'
@@ -60,7 +59,10 @@ import { Route as SettingsWorkspaceMembersRouteImport } from './routes/settings/
 import { Route as SettingsWorkspaceProjectsRouteImport } from './routes/settings/_workspace/projects'
 import { Route as AuthedWWsSlugIndexRouteImport } from './routes/_authed/w.$wsSlug.index'
 import { Route as AuthedWWsSlugSessionsRouteImport } from './routes/_authed/w.$wsSlug.sessions'
+import { Route as ActivityWWorkspaceIdIndexRouteImport } from './routes/activity/w.$workspaceId.index'
+import { Route as ActivityWWorkspaceIdNoProjectRouteImport } from './routes/activity/w.$workspaceId.no-project'
 import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_authed/w.$wsSlug.projects.$projectSlug'
+import { Route as ActivityWWorkspaceIdPProjectIdRouteImport } from './routes/activity/w.$workspaceId.p.$projectId'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -260,11 +262,6 @@ const ActivityBotsBotNameRoute = ActivityBotsBotNameRouteImport.update({
   path: '/bots/$botName',
   getParentRoute: () => ActivityRoute,
 } as any)
-const ActivityWWorkspaceIdRoute = ActivityWWorkspaceIdRouteImport.update({
-  id: '/w/$workspaceId',
-  path: '/w/$workspaceId',
-  getParentRoute: () => ActivityRoute,
-} as any)
 const MessagesFolderIndexRoute = MessagesFolderIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -319,11 +316,29 @@ const AuthedWWsSlugSessionsRoute = AuthedWWsSlugSessionsRouteImport.update({
   path: '/sessions',
   getParentRoute: () => AuthedWWsSlugRoute,
 } as any)
+const ActivityWWorkspaceIdIndexRoute =
+  ActivityWWorkspaceIdIndexRouteImport.update({
+    id: '/w/$workspaceId/',
+    path: '/w/$workspaceId/',
+    getParentRoute: () => ActivityRoute,
+  } as any)
+const ActivityWWorkspaceIdNoProjectRoute =
+  ActivityWWorkspaceIdNoProjectRouteImport.update({
+    id: '/w/$workspaceId/no-project',
+    path: '/w/$workspaceId/no-project',
+    getParentRoute: () => ActivityRoute,
+  } as any)
 const AuthedWWsSlugProjectsProjectSlugRoute =
   AuthedWWsSlugProjectsProjectSlugRouteImport.update({
     id: '/projects/$projectSlug',
     path: '/projects/$projectSlug',
     getParentRoute: () => AuthedWWsSlugRoute,
+  } as any)
+const ActivityWWorkspaceIdPProjectIdRoute =
+  ActivityWWorkspaceIdPProjectIdRouteImport.update({
+    id: '/w/$workspaceId/p/$projectId',
+    path: '/w/$workspaceId/p/$projectId',
+    getParentRoute: () => ActivityRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -365,7 +380,6 @@ export interface FileRoutesByFullPath {
   '/w/$wsSlug': typeof AuthedWWsSlugRouteWithChildren
   '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
   '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
-  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
   '/settings/general': typeof SettingsWorkspaceGeneralRoute
@@ -375,8 +389,11 @@ export interface FileRoutesByFullPath {
   '/messages/$folder/': typeof MessagesFolderIndexRoute
   '/reports/$tab/': typeof ReportsTabIndexRoute
   '/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
+  '/activity/w/$workspaceId/no-project': typeof ActivityWWorkspaceIdNoProjectRoute
   '/w/$wsSlug/': typeof AuthedWWsSlugIndexRoute
+  '/activity/w/$workspaceId/': typeof ActivityWWorkspaceIdIndexRoute
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
+  '/activity/w/$workspaceId/p/$projectId': typeof ActivityWWorkspaceIdPProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
@@ -410,7 +427,6 @@ export interface FileRoutesByTo {
   '/reports': typeof ReportsIndexRoute
   '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
   '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
-  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
   '/settings/general': typeof SettingsWorkspaceGeneralRoute
@@ -420,8 +436,11 @@ export interface FileRoutesByTo {
   '/messages/$folder': typeof MessagesFolderIndexRoute
   '/reports/$tab': typeof ReportsTabIndexRoute
   '/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
+  '/activity/w/$workspaceId/no-project': typeof ActivityWWorkspaceIdNoProjectRoute
   '/w/$wsSlug': typeof AuthedWWsSlugIndexRoute
+  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdIndexRoute
   '/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
+  '/activity/w/$workspaceId/p/$projectId': typeof ActivityWWorkspaceIdPProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -465,7 +484,6 @@ export interface FileRoutesById {
   '/_authed/w/$wsSlug': typeof AuthedWWsSlugRouteWithChildren
   '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
   '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
-  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
   '/settings/_workspace/general': typeof SettingsWorkspaceGeneralRoute
@@ -475,8 +493,11 @@ export interface FileRoutesById {
   '/messages/$folder/': typeof MessagesFolderIndexRoute
   '/reports/$tab/': typeof ReportsTabIndexRoute
   '/_authed/w/$wsSlug/sessions': typeof AuthedWWsSlugSessionsRoute
+  '/activity/w/$workspaceId/no-project': typeof ActivityWWorkspaceIdNoProjectRoute
   '/_authed/w/$wsSlug/': typeof AuthedWWsSlugIndexRoute
+  '/activity/w/$workspaceId/': typeof ActivityWWorkspaceIdIndexRoute
   '/_authed/w/$wsSlug/projects/$projectSlug': typeof AuthedWWsSlugProjectsProjectSlugRoute
+  '/activity/w/$workspaceId/p/$projectId': typeof ActivityWWorkspaceIdPProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -519,7 +540,6 @@ export interface FileRouteTypes {
     | '/w/$wsSlug'
     | '/activity/agents/$agentId'
     | '/activity/bots/$botName'
-    | '/activity/w/$workspaceId'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
     | '/settings/general'
@@ -529,8 +549,11 @@ export interface FileRouteTypes {
     | '/messages/$folder/'
     | '/reports/$tab/'
     | '/w/$wsSlug/sessions'
+    | '/activity/w/$workspaceId/no-project'
     | '/w/$wsSlug/'
+    | '/activity/w/$workspaceId/'
     | '/w/$wsSlug/projects/$projectSlug'
+    | '/activity/w/$workspaceId/p/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/connect'
@@ -564,7 +587,6 @@ export interface FileRouteTypes {
     | '/reports'
     | '/activity/agents/$agentId'
     | '/activity/bots/$botName'
-    | '/activity/w/$workspaceId'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
     | '/settings/general'
@@ -574,8 +596,11 @@ export interface FileRouteTypes {
     | '/messages/$folder'
     | '/reports/$tab'
     | '/w/$wsSlug/sessions'
+    | '/activity/w/$workspaceId/no-project'
     | '/w/$wsSlug'
+    | '/activity/w/$workspaceId'
     | '/w/$wsSlug/projects/$projectSlug'
+    | '/activity/w/$workspaceId/p/$projectId'
   id:
     | '__root__'
     | '/_authed'
@@ -618,7 +643,6 @@ export interface FileRouteTypes {
     | '/_authed/w/$wsSlug'
     | '/activity/agents/$agentId'
     | '/activity/bots/$botName'
-    | '/activity/w/$workspaceId'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
     | '/settings/_workspace/general'
@@ -628,8 +652,11 @@ export interface FileRouteTypes {
     | '/messages/$folder/'
     | '/reports/$tab/'
     | '/_authed/w/$wsSlug/sessions'
+    | '/activity/w/$workspaceId/no-project'
     | '/_authed/w/$wsSlug/'
+    | '/activity/w/$workspaceId/'
     | '/_authed/w/$wsSlug/projects/$projectSlug'
+    | '/activity/w/$workspaceId/p/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -928,13 +955,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ActivityBotsBotNameRouteImport
       parentRoute: typeof ActivityRoute
     }
-    '/activity/w/$workspaceId': {
-      id: '/activity/w/$workspaceId'
-      path: '/w/$workspaceId'
-      fullPath: '/activity/w/$workspaceId'
-      preLoaderRoute: typeof ActivityWWorkspaceIdRouteImport
-      parentRoute: typeof ActivityRoute
-    }
     '/messages/$folder/': {
       id: '/messages/$folder/'
       path: '/'
@@ -1005,12 +1025,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWsSlugSessionsRouteImport
       parentRoute: typeof AuthedWWsSlugRoute
     }
+    '/activity/w/$workspaceId/': {
+      id: '/activity/w/$workspaceId/'
+      path: '/w/$workspaceId'
+      fullPath: '/activity/w/$workspaceId/'
+      preLoaderRoute: typeof ActivityWWorkspaceIdIndexRouteImport
+      parentRoute: typeof ActivityRoute
+    }
+    '/activity/w/$workspaceId/no-project': {
+      id: '/activity/w/$workspaceId/no-project'
+      path: '/w/$workspaceId/no-project'
+      fullPath: '/activity/w/$workspaceId/no-project'
+      preLoaderRoute: typeof ActivityWWorkspaceIdNoProjectRouteImport
+      parentRoute: typeof ActivityRoute
+    }
     '/_authed/w/$wsSlug/projects/$projectSlug': {
       id: '/_authed/w/$wsSlug/projects/$projectSlug'
       path: '/projects/$projectSlug'
       fullPath: '/w/$wsSlug/projects/$projectSlug'
       preLoaderRoute: typeof AuthedWWsSlugProjectsProjectSlugRouteImport
       parentRoute: typeof AuthedWWsSlugRoute
+    }
+    '/activity/w/$workspaceId/p/$projectId': {
+      id: '/activity/w/$workspaceId/p/$projectId'
+      path: '/w/$workspaceId/p/$projectId'
+      fullPath: '/activity/w/$workspaceId/p/$projectId'
+      preLoaderRoute: typeof ActivityWWorkspaceIdPProjectIdRouteImport
+      parentRoute: typeof ActivityRoute
     }
   }
 }
@@ -1055,7 +1096,9 @@ interface ActivityRouteChildren {
   ActivityIndexRoute: typeof ActivityIndexRoute
   ActivityAgentsAgentIdRoute: typeof ActivityAgentsAgentIdRoute
   ActivityBotsBotNameRoute: typeof ActivityBotsBotNameRoute
-  ActivityWWorkspaceIdRoute: typeof ActivityWWorkspaceIdRoute
+  ActivityWWorkspaceIdNoProjectRoute: typeof ActivityWWorkspaceIdNoProjectRoute
+  ActivityWWorkspaceIdIndexRoute: typeof ActivityWWorkspaceIdIndexRoute
+  ActivityWWorkspaceIdPProjectIdRoute: typeof ActivityWWorkspaceIdPProjectIdRoute
 }
 
 const ActivityRouteChildren: ActivityRouteChildren = {
@@ -1063,7 +1106,9 @@ const ActivityRouteChildren: ActivityRouteChildren = {
   ActivityIndexRoute: ActivityIndexRoute,
   ActivityAgentsAgentIdRoute: ActivityAgentsAgentIdRoute,
   ActivityBotsBotNameRoute: ActivityBotsBotNameRoute,
-  ActivityWWorkspaceIdRoute: ActivityWWorkspaceIdRoute,
+  ActivityWWorkspaceIdNoProjectRoute: ActivityWWorkspaceIdNoProjectRoute,
+  ActivityWWorkspaceIdIndexRoute: ActivityWWorkspaceIdIndexRoute,
+  ActivityWWorkspaceIdPProjectIdRoute: ActivityWWorkspaceIdPProjectIdRoute,
 }
 
 const ActivityRouteWithChildren = ActivityRoute._addFileChildren(

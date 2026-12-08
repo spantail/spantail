@@ -54,7 +54,6 @@ export const agentActivityRoutes = new Hono<AppEnv>()
 				userId: user.id,
 				workspaceId: query.other ? null : query.workspaceId,
 			},
-			projectId: query.noProject ? null : query.projectId,
 			agentId: query.agentId,
 			botName: query.botName,
 			from: query.from,

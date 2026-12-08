@@ -226,9 +226,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `from` から `to`（上と同じ）に始まった自分のセッションを、最近活動したものから、セッションの
 オブジェクトの一覧で返します。各オブジェクトには、自分の作業記録がそのセッションに紐づいているかを
 示す `hasWorkEntry` が加わります。`workspaceId`（自分のワークスペース）、`other=true`（その他だけ。
-`workspaceId` とは併用不可）、`agentId`、`botName` で絞り込めます。ワークスペースの中では、
-`projectId`（そのプロジェクト）か `noProject=true`（プロジェクトのないセッション。`projectId` とは
-併用不可）でも絞り込めます。ページ分けは `limit`（既定 50、最大 200）と `offset` です。
+`workspaceId` とは併用不可）、`agentId`、`botName` で絞り込めます。ページ分けは `limit`
+（既定 50、最大 200）と `offset` です。
 
 ## その他のセッションを振り分ける
 

@@ -125,28 +125,6 @@ it("lists the caller's own sessions by destination, agent, and bot", async () =>
 	expect(await listIds(ctx.admin)).toEqual(["s-admin"]);
 });
 
-it("filters a workspace's sessions by project or no project", async () => {
-	const ctx = await setup();
-	await insertSession(ctx, "s-project", {
-		workspaceId: ctx.ws.id,
-		projectId: ctx.project.id,
-	});
-	await insertSession(ctx, "s-none", { workspaceId: ctx.ws.id });
-	const ws = `&workspaceId=${ctx.ws.id}`;
-	expect(
-		await listIds(ctx.member, `${ws}&projectId=${ctx.project.id}`),
-	).toEqual(["s-project"]);
-	expect(await listIds(ctx.member, `${ws}&noProject=true`)).toEqual(["s-none"]);
-	// Both need the workspace, and they exclude each other.
-	for (const query of [
-		`&projectId=${ctx.project.id}`,
-		"&noProject=true",
-		`${ws}&projectId=${ctx.project.id}&noProject=true`,
-	]) {
-		expect((await apiGet(`${ACTIVITY}${query}`, ctx.member)).status).toBe(400);
-	}
-});
-
 it("marks the caller's sessions that have a linked work entry", async () => {
 	const ctx = await setup();
 	await insertSession(ctx, "s-ws", { workspaceId: ctx.ws.id });

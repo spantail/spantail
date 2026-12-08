@@ -175,8 +175,7 @@
 			"alreadyLinked": "{{repo}} はすでにプロジェクトに紐付いています。",
 			"assigned": "セッションを割り当てました。"
 		},
-		"hasWorkEntry": "記録あり",
-		"clearProject": "プロジェクトの絞り込みを解除"
+		"hasWorkEntry": "記録あり"
 	},
 	"agentSessions": {
 		"title": "エージェントセッション",

@@ -7,7 +7,7 @@ import {
 	todayInTimezone,
 } from "@spantail/core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { BotIcon, NotebookPenIcon, ShapesIcon, XIcon } from "lucide-react";
+import { BotIcon, NotebookPenIcon, ShapesIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +18,6 @@ import {
 	AgentCards,
 	BotCards,
 	ProjectCards,
-	type ProjectFilter,
 	useActivityPeriod,
 	useAgentActivity,
 	useDestinationName,
@@ -29,7 +28,6 @@ import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectIcon } from "@/components/project-icon";
-import { Button } from "@/components/ui/button";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
@@ -62,18 +60,10 @@ function inScope(scope: ActivityScope, row: AgentActivityRow): boolean {
 
 function sessionsQuery(
 	scope: ActivityScope,
-	project: ProjectFilter | undefined,
 ): Omit<AgentActivitySessionsQueryData, "from" | "to"> {
 	switch (scope.kind) {
 		case "workspace":
-			return {
-				workspaceId: scope.workspaceId,
-				...(project === null
-					? { noProject: true }
-					: project
-						? { projectId: project }
-						: {}),
-			};
+			return { workspaceId: scope.workspaceId };
 		case "other":
 			return { other: true };
 		case "agent":
@@ -93,20 +83,6 @@ export function ActivityScopePage({ scope }: { scope: ActivityScope }) {
 	const title = useScopeTitle(scope);
 	useDocumentTitle(title.text);
 	const scoped = rows.filter((row) => inScope(scope, row));
-	// The project filter of a workspace's page, dropped on leaving the workspace.
-	const workspaceId = scope.kind === "workspace" ? scope.workspaceId : null;
-	const [projectFilter, setProjectFilter] = useState<{
-		workspaceId: string;
-		project: ProjectFilter;
-	} | null>(null);
-	const project =
-		projectFilter && projectFilter.workspaceId === workspaceId
-			? projectFilter.project
-			: undefined;
-	const filterProject = (next: ProjectFilter | undefined) =>
-		setProjectFilter(
-			workspaceId && next !== undefined ? { workspaceId, project: next } : null,
-		);
 	const props = {
 		rows: scoped,
 		agents,
@@ -128,22 +104,43 @@ export function ActivityScopePage({ scope }: { scope: ActivityScope }) {
 					<WorkspaceCards {...props} />
 				)}
 				{scope.kind === "workspace" && (
-					<ProjectCards
-						{...props}
-						workspaceId={scope.workspaceId}
-						filter={project}
-						onFilter={filterProject}
-					/>
+					<ProjectCards {...props} workspaceId={scope.workspaceId} />
 				)}
 				{scope.kind !== "agent" && <AgentCards {...props} />}
 				{scope.kind !== "bot" && <BotCards {...props} />}
-				<SessionList
-					scope={scope}
-					project={project}
-					onClearProject={() => filterProject(undefined)}
-				/>
+				<SessionList scope={scope} />
 			</ActivityBody>
 		</>
+	);
+}
+
+/**
+ * A project's page of the Agent activity shell (or the workspace's sessions
+ * without a project, for null): for now its title and the period only.
+ */
+export function ActivityProjectPage({
+	workspaceId,
+	projectId,
+}: {
+	workspaceId: string;
+	projectId: string | null;
+}) {
+	const { t } = useTranslation();
+	const project = useProjectsById([workspaceId]).get(projectId ?? "");
+	const name =
+		projectId === null
+			? t("agentSessions.detail.noProject")
+			: (project?.name ?? "");
+	useDocumentTitle(name);
+	return (
+		<ActivityHeading
+			title={
+				<>
+					{project && <ProjectIcon project={project} size={20} />}
+					<span className="truncate">{name}</span>
+				</>
+			}
+		/>
 	);
 }
 
@@ -210,26 +207,13 @@ function useScopeTitle(scope: ActivityScope): {
  * The scope's sessions in the period, most recently active first, with the
  * detail panel of the one being viewed.
  */
-function SessionList({
-	scope,
-	project,
-	onClearProject,
-}: {
-	scope: ActivityScope;
-	/** The project the list is filtered to (null: no project), if any. */
-	project: ProjectFilter | undefined;
-	onClearProject: () => void;
-}) {
+function SessionList({ scope }: { scope: ActivityScope }) {
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
 	const today = todayInTimezone(timezone);
 	const { range } = useActivityPeriod();
 	const destinationName = useDestinationName();
-	const filter = {
-		...sessionsQuery(scope, project),
-		from: range.from,
-		to: range.to,
-	};
+	const filter = { ...sessionsQuery(scope), from: range.from, to: range.to };
 	const sessions = useInfiniteQuery({
 		queryKey: ["agent-activity-sessions", filter, timezone],
 		queryFn: ({ pageParam }) =>
@@ -253,36 +237,12 @@ function SessionList({
 	const index = list.findIndex((s) => s.id === viewingId);
 	const viewing = index >= 0 ? list[index] : undefined;
 	const unknown = t("agentSessions.unknown");
-	const filteredProject = project ? projectById.get(project) : undefined;
 
 	return (
 		<section className="flex flex-col gap-3">
-			<div className="flex min-w-0 flex-wrap items-center gap-2">
-				<h2 className="font-heading text-base font-semibold tracking-tight">
-					{t("agentActivity.sections.sessions")}
-				</h2>
-				{project !== undefined && (
-					<span className="bg-muted flex min-w-0 items-center gap-1.5 rounded-md py-0.5 pr-0.5 pl-2 text-xs">
-						{filteredProject && (
-							<ProjectIcon project={filteredProject} size={12} />
-						)}
-						<span className="truncate">
-							{project === null
-								? t("agentSessions.detail.noProject")
-								: (filteredProject?.name ?? "")}
-						</span>
-						<Button
-							variant="ghost"
-							size="icon"
-							className="size-5"
-							aria-label={t("agentActivity.clearProject")}
-							onClick={onClearProject}
-						>
-							<XIcon className="size-3" />
-						</Button>
-					</span>
-				)}
-			</div>
+			<h2 className="font-heading text-base font-semibold tracking-tight">
+				{t("agentActivity.sections.sessions")}
+			</h2>
 			{sessions.isPending ? (
 				<p className="text-muted-foreground p-4 text-center text-sm">
 					{t("app.loading")}

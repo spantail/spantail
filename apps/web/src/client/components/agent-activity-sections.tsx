@@ -219,28 +219,17 @@ export function WorkspaceCards({ rows, agents, range }: SectionProps) {
 	);
 }
 
-/** A project filter on a workspace's page: a project, or null for none. */
-export type ProjectFilter = string | null;
-
 /**
  * One card per project of the workspace the rows were active in, most tokens
  * first (an order only; tokens are shown per agent), then "No project" when
- * some sessions have none. A card filters the session list below to its
- * project; pressing it again clears the filter.
+ * some sessions have none; each leads to that project's page.
  */
 export function ProjectCards({
 	workspaceId,
 	rows,
 	agents,
 	range,
-	filter,
-	onFilter,
-}: SectionProps & {
-	workspaceId: string;
-	/** The applied filter; undefined when none. */
-	filter: ProjectFilter | undefined;
-	onFilter: (filter: ProjectFilter | undefined) => void;
-}) {
+}: SectionProps & { workspaceId: string }) {
 	const { t } = useTranslation();
 	const projectById = useProjectsById([workspaceId]);
 	const ordered = byTokens(rows, (row) => row.projectId);
@@ -251,23 +240,33 @@ export function ProjectCards({
 		...projectIds.map((id) => {
 			const project = projectById.get(id) as Project;
 			return {
-				key: id as ProjectFilter,
-				label: (
-					<>
+				key: id as string | null,
+				title: (
+					<Link
+						to="/activity/w/$workspaceId/p/$projectId"
+						params={{ workspaceId, projectId: id }}
+						className={titleLink}
+					>
 						<ProjectIcon project={project} size={16} />
 						<span className="truncate">{project.name}</span>
-					</>
+					</Link>
 				),
 			};
 		}),
 		...(ordered.includes(null)
 			? [
 					{
-						key: null as ProjectFilter,
-						label: (
-							<span className="truncate">
-								{t("agentSessions.detail.noProject")}
-							</span>
+						key: null,
+						title: (
+							<Link
+								to="/activity/w/$workspaceId/no-project"
+								params={{ workspaceId }}
+								className={titleLink}
+							>
+								<span className="truncate">
+									{t("agentSessions.detail.noProject")}
+								</span>
+							</Link>
 						),
 					},
 				]
@@ -276,32 +275,18 @@ export function ProjectCards({
 	if (cards.length === 0) return null;
 	return (
 		<Section title={t("agentActivity.sections.projects")}>
-			{cards.map((card) => {
-				const selected = filter !== undefined && filter === card.key;
-				return (
-					<AgentActivityCard
-						key={card.key ?? "none"}
-						active={selected}
-						title={
-							<button
-								type="button"
-								data-card-target=""
-								aria-pressed={selected}
-								onClick={() => onFilter(selected ? undefined : card.key)}
-								className={`${titleLink} text-left`}
-							>
-								{card.label}
-							</button>
-						}
-						tokens={tokensByAgent(
-							rows.filter((row) => row.projectId === card.key),
-							agents,
-						)}
-						from={range.from}
-						to={range.to}
-					/>
-				);
-			})}
+			{cards.map((card) => (
+				<AgentActivityCard
+					key={card.key ?? "none"}
+					title={card.title}
+					tokens={tokensByAgent(
+						rows.filter((row) => row.projectId === card.key),
+						agents,
+					)}
+					from={range.from}
+					to={range.to}
+				/>
+			))}
 		</Section>
 	);
 }

@@ -19,6 +19,7 @@ import { AuthedRoot } from "@/components/authed-root";
 import { NavInbox } from "@/components/nav-inbox";
 import { NavUser } from "@/components/nav-user";
 import { NavUserPages } from "@/components/nav-user-pages";
+import { ProjectIcon } from "@/components/project-icon";
 import { RailHeader } from "@/components/rail-header";
 import {
 	Sidebar,
@@ -29,12 +30,16 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	SidebarMenuSub,
+	SidebarMenuSubButton,
+	SidebarMenuSubItem,
 	SidebarProvider,
 	SidebarRail,
 	SidebarTrigger,
 	useSidebar,
 } from "@/components/ui/sidebar";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useProjectsById } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useWorkspace } from "@/lib/workspace";
@@ -86,8 +91,9 @@ function ActivityLayout() {
 
 /**
  * The shell's rail: the dashboard, then a drill-down per workspace the caller
- * is a member of (and Other), per agent of theirs, and per bot active in the
- * period (bots have no record of their own).
+ * is a member of (with the projects active in the period under it) and
+ * Other, per agent of theirs, and per bot active in the period (bots have no
+ * record of their own).
  */
 function ActivitySidebar() {
 	const { t, i18n } = useTranslation();
@@ -105,6 +111,7 @@ function ActivitySidebar() {
 		active: boolean,
 		label: string,
 		link: React.ReactNode,
+		sub?: React.ReactNode,
 	) => (
 		<SidebarMenuItem key={key}>
 			<SidebarMenuButton
@@ -116,6 +123,7 @@ function ActivitySidebar() {
 			>
 				{link}
 			</SidebarMenuButton>
+			{sub}
 		</SidebarMenuItem>
 	);
 	const group = (label: string, children: React.ReactNode) => (
@@ -127,6 +135,70 @@ function ActivitySidebar() {
 		</SidebarGroup>
 	);
 	const bots = botNames(rows, i18n.language);
+	const projectById = useProjectsById(
+		rows.flatMap((row) => (row.workspaceId ? [row.workspaceId] : [])),
+	);
+	// A workspace's projects active in the period, in its project order, then
+	// "No project" when some sessions have none.
+	const activeProjects = (workspaceId: string) => {
+		const wsRows = rows.filter((row) => row.workspaceId === workspaceId);
+		const ids = new Set(wsRows.map((row) => row.projectId));
+		return {
+			projects: [...projectById.values()].filter(
+				(p) => p.workspaceId === workspaceId && ids.has(p.id),
+			),
+			noProject: ids.has(null),
+		};
+	};
+	const subItem = (key: string, active: boolean, link: React.ReactNode) => (
+		<SidebarMenuSubItem key={key}>
+			<SidebarMenuSubButton asChild isActive={active} onClick={dismiss}>
+				{link}
+			</SidebarMenuSubButton>
+		</SidebarMenuSubItem>
+	);
+	const projectsOf = (workspaceId: string) => {
+		const { projects, noProject } = activeProjects(workspaceId);
+		if (projects.length === 0 && !noProject) return null;
+		return (
+			<SidebarMenuSub>
+				{projects.map((project) =>
+					subItem(
+						project.id,
+						Boolean(
+							matchRoute({
+								to: "/activity/w/$workspaceId/p/$projectId",
+								params: { workspaceId, projectId: project.id },
+							}),
+						),
+						<Link
+							to="/activity/w/$workspaceId/p/$projectId"
+							params={{ workspaceId, projectId: project.id }}
+						>
+							<ProjectIcon project={project} size={14} />
+							<span>{project.name}</span>
+						</Link>,
+					),
+				)}
+				{noProject &&
+					subItem(
+						"no-project",
+						Boolean(
+							matchRoute({
+								to: "/activity/w/$workspaceId/no-project",
+								params: { workspaceId },
+							}),
+						),
+						<Link
+							to="/activity/w/$workspaceId/no-project"
+							params={{ workspaceId }}
+						>
+							<span>{t("agentSessions.detail.noProject")}</span>
+						</Link>,
+					)}
+			</SidebarMenuSub>
+		);
+	};
 
 	return (
 		<Sidebar collapsible="icon">
@@ -172,6 +244,7 @@ function ActivitySidebar() {
 									/>
 									<span>{ws.name}</span>
 								</Link>,
+								projectsOf(ws.id),
 							),
 						),
 					item(

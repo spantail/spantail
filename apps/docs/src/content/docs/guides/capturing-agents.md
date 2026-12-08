@@ -309,10 +309,10 @@ sessions behind them — title, project, time, agent, bot, branch or pull reques
 logged a work entry from it, and tokens.
 
 A workspace's page starts with one card per project you were active in, most tokens first, and a
-**No project** card when some sessions have no project. Select a project's card to narrow the
-session list to it; select it again, or clear the filter above the list, to see them all. On
-that page, the agent and bot cards name the projects they were active in instead of workspaces
-(and **No project**); on **Other**'s page they name none.
+**No project** card when some sessions have no project; each opens the project's own page, also
+listed under its workspace in the sidebar. On a workspace's page, the agent and bot cards name
+the projects they were active in instead of workspaces (and **No project**); on **Other**'s page
+they name none.
 
 ![A bot's page: its cards per workspace and agent, and the list of its
 sessions.](../../../assets/agent-activity/02-drill-down.png)
