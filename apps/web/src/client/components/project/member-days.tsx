@@ -90,9 +90,26 @@ export function MemberDays<Row>({
 			setFreeX(Math.min(maxX, i * step + colW - inner));
 	}, [selectedKey]);
 
+	const slideTo = (next: number) => setFreeX(Math.max(0, Math.min(maxX, next)));
 	const onWheel = (e: React.WheelEvent) => {
 		if (!sliding || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
-		setFreeX((v) => Math.max(0, Math.min(maxX, Math.min(v, maxX) + e.deltaX)));
+		slideTo(x + e.deltaX);
+	};
+	// A sideways swipe on a touch screen slides the columns the same way; an
+	// upright one keeps scrolling the page.
+	const touch = useRef<{ x: number; y: number; from: number } | null>(null);
+	const onTouchStart = (e: React.TouchEvent) => {
+		const point = e.touches[0];
+		touch.current =
+			sliding && point ? { x: point.clientX, y: point.clientY, from: x } : null;
+	};
+	const onTouchMove = (e: React.TouchEvent) => {
+		const point = e.touches[0];
+		const start = touch.current;
+		if (!start || !point) return;
+		const dx = point.clientX - start.x;
+		if (Math.abs(dx) < Math.abs(point.clientY - start.y)) return;
+		slideTo(start.from - dx);
 	};
 	const grid = {
 		gridTemplateColumns: colW
@@ -108,6 +125,8 @@ export function MemberDays<Row>({
 		<div
 			ref={ref}
 			onWheel={onWheel}
+			onTouchStart={onTouchStart}
+			onTouchMove={onTouchMove}
 			// Sized by the page, never by the columns inside: `contain` keeps their
 			// width out of the layout (a scroll box would unpin the headings).
 			className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"

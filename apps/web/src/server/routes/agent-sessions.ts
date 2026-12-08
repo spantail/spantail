@@ -170,6 +170,7 @@ async function resolveFilter(
 		product,
 		agentId,
 		userId,
+		botName,
 		from,
 		to,
 		timezone,

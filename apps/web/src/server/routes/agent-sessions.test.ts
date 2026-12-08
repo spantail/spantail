@@ -222,7 +222,7 @@ it("shows a bot's session, with its bot name, to everyone who can see it", async
 });
 
 it("narrows to one user's bot, and names the bots in the token totals", async () => {
-	const { member, ws, project, ids: u } = await setup();
+	const { member, carol, ws, project, ids: u } = await setup();
 	await createDb(env.DB).insert(schema.aiAgents).values({
 		id: "a-carol",
 		userId: u.carol,
@@ -252,6 +252,16 @@ it("narrows to one user's bot, and names the bots in the token totals", async ()
 			),
 		),
 	).toEqual(["s-nightly"]);
+	// In Other too.
+	await insertSession({
+		id: "s-other-bot",
+		userId: u.carol,
+		claimedBotName: "nightly-bot",
+	});
+	await insertSession({ id: "s-other", userId: u.carol });
+	expect(
+		ids(await list(carol, "unclassified=true&botName=nightly-bot")),
+	).toEqual(["s-other-bot"]);
 	const res = await apiGet(
 		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&projectId=${project.id}`,
 		member,
