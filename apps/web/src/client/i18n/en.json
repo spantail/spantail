@@ -143,7 +143,9 @@
 	"agentActivity": {
 		"title": "Agent activity",
 		"rail": {
-			"close": "Close"
+			"close": "Close",
+			"showProjects": "Show the projects of {{name}}",
+			"hideProjects": "Hide the projects of {{name}}"
 		},
 		"sections": {
 			"workspaces": "Workspaces",

@@ -6,7 +6,13 @@ import {
 	redirect,
 	useMatchRoute,
 } from "@tanstack/react-router";
-import { BotIcon, LayoutGridIcon, ShapesIcon } from "lucide-react";
+import {
+	BotIcon,
+	ChevronRightIcon,
+	LayoutGridIcon,
+	ShapesIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -28,6 +34,7 @@ import {
 	SidebarGroupLabel,
 	SidebarInset,
 	SidebarMenu,
+	SidebarMenuAction,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarMenuSub,
@@ -111,6 +118,7 @@ function ActivitySidebar() {
 		active: boolean,
 		label: string,
 		link: React.ReactNode,
+		action?: React.ReactNode,
 		sub?: React.ReactNode,
 	) => (
 		<SidebarMenuItem key={key}>
@@ -123,6 +131,7 @@ function ActivitySidebar() {
 			>
 				{link}
 			</SidebarMenuButton>
+			{action}
 			{sub}
 		</SidebarMenuItem>
 	);
@@ -150,6 +159,25 @@ function ActivitySidebar() {
 			noProject: ids.has(null),
 		};
 	};
+	// Workspaces show their projects while the page is the workspace or one of
+	// its projects; the disclosure toggle opens or closes one by hand until the
+	// next visit to that workspace.
+	const onWorkspace = (workspaceId: string) =>
+		Boolean(
+			matchRoute({
+				to: "/activity/w/$workspaceId",
+				params: { workspaceId },
+				fuzzy: true,
+			}),
+		);
+	const [toggled, setToggled] = useState<Record<string, boolean>>({});
+	const currentWorkspaceId = workspaces.find((ws) => onWorkspace(ws.id))?.id;
+	useEffect(() => {
+		if (!currentWorkspaceId) return;
+		setToggled(({ [currentWorkspaceId]: _, ...rest }) => rest);
+	}, [currentWorkspaceId]);
+	const isOpen = (workspaceId: string) =>
+		toggled[workspaceId] ?? onWorkspace(workspaceId);
 	const subItem = (key: string, active: boolean, link: React.ReactNode) => (
 		<SidebarMenuSubItem key={key}>
 			<SidebarMenuSubButton asChild isActive={active} onClick={dismiss}>
@@ -223,8 +251,10 @@ function ActivitySidebar() {
 				{group(t("agentActivity.sections.workspaces"), [
 					...workspaces
 						.filter((ws) => ws.role !== null && !ws.archivedAt)
-						.map((ws) =>
-							item(
+						.map((ws) => {
+							const projects = projectsOf(ws.id);
+							const open = isOpen(ws.id);
+							return item(
 								ws.id,
 								Boolean(
 									matchRoute({
@@ -244,9 +274,32 @@ function ActivitySidebar() {
 									/>
 									<span>{ws.name}</span>
 								</Link>,
-								projectsOf(ws.id),
-							),
-						),
+								projects && (
+									<SidebarMenuAction
+										aria-expanded={open}
+										aria-label={t(
+											open
+												? "agentActivity.rail.hideProjects"
+												: "agentActivity.rail.showProjects",
+											{ name: ws.name },
+										)}
+										onClick={() =>
+											setToggled((prev) => ({ ...prev, [ws.id]: !open }))
+										}
+										className="top-2"
+									>
+										<ChevronRightIcon
+											className={
+												open
+													? "rotate-90 transition-transform"
+													: "transition-transform"
+											}
+										/>
+									</SidebarMenuAction>
+								),
+								open && projects,
+							);
+						}),
 					item(
 						"other",
 						Boolean(matchRoute({ to: "/activity/other" })),

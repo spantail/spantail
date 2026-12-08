@@ -141,7 +141,9 @@
 	"agentActivity": {
 		"title": "エージェント活動",
 		"rail": {
-			"close": "閉じる"
+			"close": "閉じる",
+			"showProjects": "{{name}} のプロジェクトを表示",
+			"hideProjects": "{{name}} のプロジェクトを隠す"
 		},
 		"sections": {
 			"workspaces": "ワークスペース",
