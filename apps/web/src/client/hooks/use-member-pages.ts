@@ -1,5 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // Some log ten a day: a page holds a busy member's week or more.
 const PAGE_SIZE = 100;
@@ -119,6 +119,15 @@ export function useMemberPages<Row>({
 		if (changed) setWanted({ scope, pages: next });
 	};
 
+	// Until the first day is complete nothing is shown to scroll toward (a
+	// member may have more than a page on it): keep loading on our own.
+	const error = results.some((r) => r.isError);
+	const starved = enabled && shown.length === 0 && days.length > 0;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: load again each time a page lands
+	useEffect(() => {
+		if (starved && !fetching && !error) loadMore();
+	}, [starved, fetching, error, results.length]);
+
 	return {
 		/** A member's rows on the shown days. */
 		rowsOf: (userId: string) =>
@@ -129,7 +138,7 @@ export function useMemberPages<Row>({
 		more: shown.length < days.length,
 		fetching,
 		loadMore,
-		error: results.some((r) => r.isError),
+		error,
 		retry: () => {
 			for (const result of results) if (result.isError) result.refetch();
 		},
