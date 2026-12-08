@@ -1,10 +1,12 @@
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 
-const PAGE_SIZE = 20;
-// Days past those shown that a load reaches for, so the next ones are ready
-// before the reader gets there.
-const AHEAD = 3;
+// Some log ten a day: a page holds a busy member's week or more.
+const PAGE_SIZE = 100;
+// Days past those shown that a load reaches for: a member with less than a
+// week loaded ahead fetches their next page, so a page this size is in well
+// before the reader gets there, and one with more makes no request.
+const AHEAD = 7;
 
 /**
  * A project tab's rows in member columns, each member paged on their own:

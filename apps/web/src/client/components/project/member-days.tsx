@@ -144,7 +144,7 @@ export function MemberDays<Row>({
 		transform: `translateX(${-x}px)`,
 		width: colW ? n * colW + (n - 1) * GAP : undefined,
 	};
-	// Asks for more while the end is within about a screen below the view; a
+	// Asks for more while the end is within two screens below the view; a
 	// new observer per day count asks again if it still is once they arrive.
 	const end = useRef<HTMLDivElement>(null);
 	const nearEnd = useRef(onNearEnd);
@@ -158,7 +158,7 @@ export function MemberDays<Row>({
 			(records) => {
 				if (records.some((r) => r.isIntersecting)) nearEnd.current();
 			},
-			{ rootMargin: "0px 0px 100% 0px" },
+			{ rootMargin: "0px 0px 200% 0px" },
 		);
 		observer.observe(el);
 		return () => observer.disconnect();
