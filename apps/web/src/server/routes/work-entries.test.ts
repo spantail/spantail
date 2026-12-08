@@ -1842,3 +1842,209 @@ it("rejects linking another user's V2 session", async () => {
 	);
 	expect(res.status).toBe(400);
 });
+
+it("narrows the list and stats to entries linked to one agent's sessions", async () => {
+	const { member, memberId, ws, project } = await setup();
+	const db = createDb(env.DB as D1Database);
+	await db.insert(schema.aiAgents).values([
+		{
+			id: "a-1",
+			userId: memberId,
+			product: "claude_code",
+			accountKey: "seat:1",
+		},
+		{ id: "a-2", userId: memberId, product: "codex", accountKey: "api_key" },
+	]);
+	for (const [id, agentId] of [
+		["s-1", "a-1"],
+		["s-2", "a-2"],
+	] as const) {
+		await db.insert(schema.agentSessions).values({
+			id,
+			userId: memberId,
+			product: agentId === "a-1" ? "claude_code" : "codex",
+			agentId,
+			externalSessionId: id,
+			workspaceId: ws.id,
+			projectId: project.id,
+			startedAt: new Date("2026-06-01T10:00:00Z"),
+		});
+	}
+	const first = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
+	const both = await createLinkedEntry(member, ws.id, project.id, [
+		"s-1",
+		"s-2",
+	]);
+	await createLinkedEntry(member, ws.id, project.id, []);
+
+	const listIds = async (agentId: string) =>
+		(
+			(await (
+				await apiGet(
+					`/api/v1/work-entries?workspaceId=${ws.id}&agentId=${agentId}`,
+					member,
+				)
+			).json()) as Array<{ id: string }>
+		)
+			.map((e) => e.id)
+			.sort();
+	expect(await listIds("a-1")).toEqual([first, both].sort());
+	expect(await listIds("a-2")).toEqual([both]);
+	const stats = (await (
+		await apiGet(
+			`/api/v1/work-entries/stats?workspaceId=${ws.id}&agentId=a-2`,
+			member,
+		)
+	).json()) as { totalMinutes: number; entryCount: number };
+	expect(stats).toMatchObject({ totalMinutes: 20, entryCount: 1 });
+});
+
+it("does not narrow by agent through a session the caller cannot read", async () => {
+	const { admin, member, memberId, ws, project } = await setup();
+	const other = await signUpUser("Other", "other@example.com");
+	await apiJson(
+		"POST",
+		`/api/v1/workspaces/${ws.id}/members`,
+		{ email: "other@example.com" },
+		admin,
+	);
+	const otherId = (
+		(await (await apiGet("/api/v1/me", other)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	await apiJson(
+		"POST",
+		`/api/v1/projects/${project.id}/members`,
+		{ userId: otherId },
+		admin,
+	);
+	const db = createDb(env.DB as D1Database);
+	await db.insert(schema.aiAgents).values({
+		id: "a-1",
+		userId: memberId,
+		product: "claude_code",
+		accountKey: "seat:1",
+	});
+	// A session without a project is private to its user.
+	await db.insert(schema.agentSessions).values({
+		id: "s-1",
+		userId: memberId,
+		product: "claude_code",
+		agentId: "a-1",
+		externalSessionId: "s-1",
+		workspaceId: ws.id,
+		projectId: null,
+		startedAt: new Date("2026-06-01T10:00:00Z"),
+	});
+	const entry = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
+	const listIds = async (cookie: string) =>
+		(
+			(await (
+				await apiGet(
+					`/api/v1/work-entries?workspaceId=${ws.id}&agentId=a-1`,
+					cookie,
+				)
+			).json()) as Array<{ id: string }>
+		).map((e) => e.id);
+	expect(await listIds(member)).toEqual([entry]);
+	// The other member can read the entry itself, but not the link.
+	expect(
+		(
+			(await (
+				await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, other)
+			).json()) as Array<{ id: string }>
+		).map((e) => e.id),
+	).toEqual([entry]);
+	expect(await listIds(other)).toEqual([]);
+});
+
+it("reads a page of entries' GitHub issue and linked sessions, and sessions' entries", async () => {
+	const { admin, member, memberId, ws, project } = await setup();
+	const db = createDb(env.DB as D1Database);
+	await db.insert(schema.aiAgents).values({
+		id: "a-1",
+		userId: memberId,
+		product: "claude_code",
+		accountKey: "seat:1",
+	});
+	await db.insert(schema.agentSessions).values({
+		id: "s-1",
+		userId: memberId,
+		product: "claude_code",
+		agentId: "a-1",
+		externalSessionId: "s-1",
+		workspaceId: ws.id,
+		projectId: project.id,
+		refs: ["github:acme/app#12"],
+		startedAt: new Date("2026-06-01T10:00:00Z"),
+	});
+	const linked = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
+	const plain = await createLinkedEntry(member, ws.id, project.id, []);
+	await db.insert(schema.workEntryGithubRefs).values({
+		workEntryId: plain,
+		repoFullName: "acme/app",
+		issueNumber: 7,
+	});
+	// An entry the member cannot read: the admin's, in a project the member
+	// is not in.
+	const other = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/projects`,
+			{ slug: "other", name: "Other" },
+			admin,
+		)
+	).json()) as { id: string };
+	const hidden = await createLinkedEntry(admin, ws.id, other.id, []);
+
+	const entryLinks = (await (
+		await apiGet(
+			`/api/v2/work-entries/links?workspaceId=${ws.id}&ids=${linked},${plain},${hidden}`,
+			member,
+		)
+	).json()) as Array<{
+		workEntryId: string;
+		githubRef: { fullName: string; number: number } | null;
+		agentSessions: Array<{ id: string; agent: { id: string } | null }>;
+	}>;
+	expect(
+		entryLinks.map((l) => [
+			l.workEntryId,
+			l.githubRef,
+			l.agentSessions.map((s) => [s.id, s.agent?.id]),
+		]),
+	).toEqual(
+		expect.arrayContaining([
+			[linked, null, [["s-1", "a-1"]]],
+			[plain, { fullName: "acme/app", number: 7 }, []],
+		]),
+	);
+	expect(entryLinks).toHaveLength(2);
+
+	const sessionLinks = (await (
+		await apiGet(
+			`/api/v2/agent-sessions/links?workspaceId=${ws.id}&ids=s-1,nope`,
+			member,
+		)
+	).json()) as Array<{
+		agentSessionId: string;
+		workEntries: Array<{ id: string; durationMinutes: number }>;
+	}>;
+	expect(sessionLinks).toEqual([
+		{
+			agentSessionId: "s-1",
+			workEntries: [
+				expect.objectContaining({ id: linked, durationMinutes: 20 }),
+			],
+		},
+	]);
+	expect(
+		(
+			await apiGet(
+				`/api/v2/agent-sessions/links?workspaceId=${ws.id}&ids=`,
+				member,
+			)
+		).status,
+	).toBe(400);
+});

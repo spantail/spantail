@@ -64,6 +64,7 @@ first.
 | `projectId` | string, optional | Only this project's sessions. |
 | `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
 | `agentId` | string, optional | Only the sessions of this [agent](/api/agents/). |
+| `userId` | string, optional | Only this user's sessions (for example your own). |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
 | `limit` | integer (1–200), optional | Page size; default 50. |
 | `offset` | integer, optional | Rows to skip; default 0. |
@@ -143,6 +144,42 @@ no session's quantity is known.
 </TabItem>
 </Tabs>
 
+## Tokens per agent
+
+`GET /api/v2/agent-sessions/tokens`
+
+Takes the same query as the list, without `limit` and `offset`, and returns the tokens of every
+matching session per agent — never added up across agents, and without session counts. For each
+agent, `tokens` sums the sessions whose usage is known and is `null` when none is;
+`partlyUnknown` is `true` when some sessions were left out because their usage is unknown.
+`byDate` (ascending; a session counts on the day of its `startedAt` in your timezone) and
+`byProject` (`projectId` is `null` for sessions without a project) hold only known usage.
+Agents come most tokens (input + output) first.
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "agents": [
+    {
+      "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
+      "tokens": {
+        "inputTokens": 6,
+        "outputTokens": 52,
+        "cacheReadTokens": 200,
+        "cacheCreationTokens": 20,
+        "totalTokens": 278
+      },
+      "partlyUnknown": false,
+      "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
+      "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
+    }
+  ]
+}
+```
+</TabItem>
+</Tabs>
+
 ## Get a session
 
 `GET /api/v2/agent-sessions/{id}`
@@ -156,6 +193,35 @@ Returns one session object, or `404` when it does not exist or you cannot read i
 Returns the sessions a work entry is linked to, most recently active first, as session objects.
 You need read access to the work entry, and only the linked sessions you could read in its
 workspace are returned — a link never shows you more. A work entry you cannot read answers `404`.
+
+## Links of a page of rows
+
+`GET /api/v2/work-entries/links` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/links` <Badge text="scope: read" variant="note" />
+
+Read the links of a list page in one request, to annotate each row: `workspaceId` and `ids`
+(comma-separated, up to 50) are required. Ids you cannot read in that workspace are left out
+of the result, and so are the links you could not read — a link never shows you more.
+
+For work entries, each row carries the GitHub issue or pull request the entry was logged against
+(`null` when none) and its linked sessions as session objects, most recently active first:
+
+```json
+[
+  {
+    "workEntryId": "we_01",
+    "githubRef": { "fullName": "acme/site", "number": 42 },
+    "agentSessions": [{ "id": "as_01", "...": "..." }]
+  }
+]
+```
+
+For sessions, each row carries the linked work entries as
+[work entry objects](/api/work-entries/#the-work-entry-object):
+
+```json
+[{ "agentSessionId": "as_01", "workEntries": [{ "id": "we_01", "...": "..." }] }]
+```
 
 ## Delete sessions
 

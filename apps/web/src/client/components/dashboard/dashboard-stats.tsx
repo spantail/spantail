@@ -151,14 +151,14 @@ export function DashboardStats({
 						row.projectId === null
 							? t("projects.unassigned")
 							: (projectById(row.projectId)?.name ?? row.projectId),
-					minutes: row.minutes,
+					value: row.minutes,
 					hue: projectById(row.projectId)?.hue ?? null,
 					project: projectById(row.projectId) ?? null,
 				}))
 			: data.byUser.map((row) => ({
 					key: row.userId,
 					label: memberName(row.userId),
-					minutes: row.minutes,
+					value: row.minutes,
 					hue: hueFromString(memberName(row.userId)),
 				}));
 

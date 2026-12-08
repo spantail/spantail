@@ -47,6 +47,7 @@ project is visible to workspace admins, the author, and members of that project.
 | `projectId` | string | no | Filter to a single project. |
 | `userId` | string | no | Filter to a single author. |
 | `tag` | string | no | Filter to entries carrying this tag. |
+| `agentId` | string | no | Filter to entries linked to a session of this [agent](/api/agents/). |
 | `from` | string | no | Inclusive start date `YYYY-MM-DD`. |
 | `to` | string | no | Inclusive end date `YYYY-MM-DD`. |
 | `limit` | integer | no | Page size, 1–200 (default 50). |
@@ -279,7 +280,7 @@ Only the author may delete an entry. Returns `204 No Content`.
 `GET /api/v1/work-entries/stats` <Badge text="scope: read" variant="note" />
 
 Returns aggregated totals for the same filter set as listing (`workspaceId` required; plus
-`projectId`, `userId`, `tag`, `from`, `to`). No pagination.
+`projectId`, `userId`, `tag`, `agentId`, `from`, `to`). No pagination.
 
 ```json
 {

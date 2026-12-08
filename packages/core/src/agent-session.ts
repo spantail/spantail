@@ -3,10 +3,16 @@ import { z } from "zod";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionProduct,
+	type AiAgentSummary,
 	agentSessionProductSchema,
 	aiAgentSummarySchema,
 } from "./ai-agent";
-import { FUTURE_SKEW_MS, localDateSchema, MIN_TIMESTAMP } from "./common";
+import {
+	FUTURE_SKEW_MS,
+	localDateSchema,
+	MIN_TIMESTAMP,
+	todayInTimezone,
+} from "./common";
 import { normalizeRepositoryUrl } from "./github/repo";
 import {
 	type OtlpAttributes,
@@ -110,6 +116,8 @@ export const listAgentSessionsQuerySchema = z
 		projectId: z.string().min(1).optional(),
 		product: agentSessionProductSchema.optional(),
 		agentId: z.string().min(1).optional(),
+		// Narrows to one user's sessions within the scope (Home: the caller's own).
+		userId: z.string().min(1).optional(),
 		from: localDateSchema.optional(),
 		to: localDateSchema.optional(),
 		limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -188,6 +196,148 @@ export const agentSessionSummarySchema = z.object({
 	unknownAgentTimeCount: z.number().int().min(0),
 });
 export type AgentSessionSummary = z.infer<typeof agentSessionSummarySchema>;
+
+/** Tokens of one agent over a group of its sessions (a day or a project). */
+const agentTokenBucketFields = {
+	tokens: agentSessionTokenTotalsSchema,
+};
+
+/**
+ * Tokens per agent over every session matching the list's filters, for charts
+ * that show agents side by side: tokens are never added up across agents, and
+ * session counts are not part of it. `tokens` sums the sessions whose usage is
+ * known and is null when none is; `partlyUnknown` says some sessions were left
+ * out. `byDate` (ascending; the day of `startedAt` in the viewer's timezone)
+ * and `byProject` hold only known usage. Agents are ordered by their known
+ * input + output tokens, most first.
+ */
+export const agentTokenStatsSchema = z.object({
+	agents: z.array(
+		z.object({
+			agent: aiAgentSummarySchema,
+			tokens: agentSessionTokenTotalsSchema.nullable(),
+			partlyUnknown: z.boolean(),
+			byDate: z.array(
+				z.object({ date: localDateSchema, ...agentTokenBucketFields }),
+			),
+			byProject: z.array(
+				z.object({
+					projectId: z.string().nullable(),
+					...agentTokenBucketFields,
+				}),
+			),
+		}),
+	),
+});
+export type AgentTokenStats = z.infer<typeof agentTokenStatsSchema>;
+
+/** One session's facts the per-agent token stats are built from. */
+export interface AgentTokenStatsSession {
+	agentId: string;
+	projectId: string | null;
+	startedAt: Date;
+	usage: AgentSessionModelUsage[] | null;
+}
+
+const emptyTotals = (): AgentSessionTokenTotals => ({
+	inputTokens: 0,
+	outputTokens: 0,
+	cacheReadTokens: 0,
+	cacheCreationTokens: 0,
+	totalTokens: 0,
+});
+
+function addTotals(
+	into: AgentSessionTokenTotals,
+	add: AgentSessionTokenTotals,
+): void {
+	into.inputTokens += add.inputTokens;
+	into.outputTokens += add.outputTokens;
+	into.cacheReadTokens += add.cacheReadTokens;
+	into.cacheCreationTokens += add.cacheCreationTokens;
+	into.totalTokens += add.totalTokens;
+}
+
+function addToBucket<K>(
+	map: Map<K, AgentSessionTokenTotals>,
+	key: K,
+	totals: AgentSessionTokenTotals,
+): void {
+	const bucket = map.get(key) ?? emptyTotals();
+	addTotals(bucket, totals);
+	map.set(key, bucket);
+}
+
+/** The tokens an agent's headline figure shows: input + output, no cache. */
+export function headlineTokens(totals: AgentSessionTokenTotals): number {
+	return totals.inputTokens + totals.outputTokens;
+}
+
+/**
+ * Builds {@link AgentTokenStats} from sessions, each counted on the day of its
+ * start in `timezone` (docs/data-model.md: a session's calendar day is derived
+ * from `startedAt` at read time). `agents` resolves an agent id to its summary;
+ * a session whose agent it cannot resolve is left out.
+ */
+export function buildAgentTokenStats(
+	sessions: AgentTokenStatsSession[],
+	timezone: string,
+	agents: Map<string, AiAgentSummary>,
+): AgentTokenStats {
+	interface Acc {
+		agent: AiAgentSummary;
+		tokens: AgentSessionTokenTotals | null;
+		partlyUnknown: boolean;
+		byDate: Map<string, AgentSessionTokenTotals>;
+		byProject: Map<string | null, AgentSessionTokenTotals>;
+	}
+	const byAgent = new Map<string, Acc>();
+	for (const session of sessions) {
+		const agent = agents.get(session.agentId);
+		if (!agent) continue;
+		let acc = byAgent.get(agent.id);
+		if (!acc) {
+			acc = {
+				agent,
+				tokens: null,
+				partlyUnknown: false,
+				byDate: new Map(),
+				byProject: new Map(),
+			};
+			byAgent.set(agent.id, acc);
+		}
+		const totals = agentSessionTokenTotals(session.usage);
+		if (!totals) {
+			acc.partlyUnknown = true;
+			continue;
+		}
+		acc.tokens ??= emptyTotals();
+		addTotals(acc.tokens, totals);
+		addToBucket(
+			acc.byDate,
+			todayInTimezone(timezone, session.startedAt),
+			totals,
+		);
+		addToBucket(acc.byProject, session.projectId, totals);
+	}
+	const known = (acc: Acc) => (acc.tokens ? headlineTokens(acc.tokens) : -1);
+	return {
+		agents: [...byAgent.values()]
+			.sort((a, b) => known(b) - known(a))
+			.map((acc) => ({
+				agent: acc.agent,
+				tokens: acc.tokens,
+				// Partly unknown only when some usage is known; all unknown is null.
+				partlyUnknown: acc.tokens !== null && acc.partlyUnknown,
+				byDate: [...acc.byDate]
+					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+					.map(([date, tokens]) => ({ date, tokens })),
+				byProject: [...acc.byProject]
+					.sort(([, a], [, b]) => headlineTokens(b) - headlineTokens(a))
+					.map(([projectId, tokens]) => ({ projectId, tokens })),
+			})),
+	};
+}
 
 /**
  * A session's tokens summed across its models, or null when its usage is

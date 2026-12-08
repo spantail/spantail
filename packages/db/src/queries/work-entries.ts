@@ -1,8 +1,9 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
-import { workEntryAgentEntries } from "../schema/agent-sessions";
+import { agentSessions, workEntryAgentEntries } from "../schema/agent-sessions";
 import { workEntries } from "../schema/domain";
+import { scopeCondition } from "./agent-sessions";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
 export type WorkEntryRow = typeof workEntries.$inferSelect;
@@ -178,6 +179,7 @@ interface WorkEntryFilter {
 	projectId?: string;
 	userId?: string;
 	tag?: string;
+	agentId?: string;
 	from?: string;
 	to?: string;
 	// When set, restricts results to entries the caller may read (project ACL).
@@ -195,6 +197,20 @@ function workEntryConditions(query: WorkEntryFilter) {
 		conditions.push(
 			sql`exists (select 1 from json_each(${workEntries.tags}) where value = ${query.tag})`,
 		);
+	// Entries linked to at least one session of the agent — one the caller may
+	// read, so the filter never reveals a link to a session they cannot see.
+	if (query.agentId) {
+		const sessionAccess = query.access
+			? scopeCondition({
+					kind: "workspace",
+					workspaceId: query.workspaceId,
+					access: query.access,
+				})
+			: undefined;
+		conditions.push(
+			sql`exists (select 1 from ${workEntryAgentEntries} inner join ${agentSessions} on ${agentSessions.id} = ${workEntryAgentEntries.agentSessionId} where ${workEntryAgentEntries.workEntryId} = ${workEntries.id} and ${agentSessions.agentId} = ${query.agentId}${sessionAccess ? sql` and ${sessionAccess}` : sql``})`,
+		);
+	}
 	if (query.from) conditions.push(gte(workEntries.entryDate, query.from));
 	if (query.to) conditions.push(lte(workEntries.entryDate, query.to));
 	if (query.access) {

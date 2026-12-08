@@ -1,0 +1,269 @@
+import {
+	type AgentSession,
+	type AgentTokenStats,
+	agentSessionTokenTotals,
+	formatDuration,
+	headlineTokens,
+	type Project,
+	todayInTimezone,
+} from "@spantail/core";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { ClockIcon, GitBranchIcon } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { AgentSessionDetail } from "@/components/agent-session-detail";
+import { AiAgentLabel } from "@/components/ai-agent-label";
+import { BotLabel } from "@/components/bot-label";
+import { DockedPanel } from "@/components/docked-panel";
+import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
+import { TokenSplit } from "@/components/home/token-split";
+import { InfiniteSentinel } from "@/components/infinite-sentinel";
+import { ProjectIcon } from "@/components/project-icon";
+import { useAgentSessionLinks } from "@/hooks/use-activity-links";
+import { useToday } from "@/hooks/use-today";
+import { api } from "@/lib/api";
+import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 50;
+
+interface Scope {
+	workspaceId: string;
+	userId: string;
+	projectId?: string;
+	from: string;
+	to: string;
+}
+
+/**
+ * Home's agent view of the timeline: one column per agent with the user's own
+ * sessions in this workspace, most recent first, and a docked read-only detail.
+ * Each column heads with that agent's tokens, never added up across agents.
+ * A row shows the work time of the entries it is linked to (the sum of their
+ * durations) and its GitHub issues and pull requests — or its branch when it
+ * has none.
+ */
+export function AgentTimeline({
+	scope,
+	agents,
+	projects,
+	timezone,
+}: {
+	scope: Scope;
+	agents: AgentTokenStats["agents"];
+	projects: Project[];
+	timezone: string;
+}) {
+	const { t } = useTranslation();
+	const projectById = new Map(projects.map((p) => [p.id, p]));
+	// The open session and the column list it was opened from (for prev/next).
+	const [viewing, setViewing] = useState<{
+		list: AgentSession[];
+		index: number;
+	} | null>(null);
+	const session = viewing ? viewing.list[viewing.index] : undefined;
+
+	return (
+		<>
+			<div
+				className={cn(
+					"grid gap-x-8 gap-y-10",
+					agents.length > 1 && "md:grid-cols-2",
+					agents.length > 2 && "xl:grid-cols-3",
+				)}
+			>
+				{agents.map((row) => (
+					<AgentColumn
+						key={row.agent.id}
+						row={row}
+						scope={scope}
+						projectById={projectById}
+						timezone={timezone}
+						activeId={session?.id}
+						onOpen={(list, index) => setViewing({ list, index })}
+					/>
+				))}
+			</div>
+			{viewing && session && (
+				<DockedPanel
+					title={session.title ?? t("agentSessions.untitled")}
+					index={viewing.index}
+					total={viewing.list.length}
+					onPrev={
+						viewing.index > 0
+							? () => setViewing({ ...viewing, index: viewing.index - 1 })
+							: undefined
+					}
+					onNext={
+						viewing.index < viewing.list.length - 1
+							? () => setViewing({ ...viewing, index: viewing.index + 1 })
+							: undefined
+					}
+					onClose={() => setViewing(null)}
+					labels={{
+						prev: t("agents.panel.prevSession"),
+						next: t("agents.panel.nextSession"),
+						close: t("agents.panel.close"),
+						resize: t("agents.panel.resize"),
+						moveHint: t("agents.panel.moveHint"),
+					}}
+				>
+					<AgentSessionDetail
+						session={session}
+						project={
+							session.projectId ? projectById.get(session.projectId) : undefined
+						}
+						timezone={timezone}
+					/>
+				</DockedPanel>
+			)}
+		</>
+	);
+}
+
+function AgentColumn({
+	row,
+	scope,
+	projectById,
+	timezone,
+	activeId,
+	onOpen,
+}: {
+	row: AgentTokenStats["agents"][number];
+	scope: Scope;
+	projectById: Map<string, Project>;
+	timezone: string;
+	activeId: string | undefined;
+	onOpen: (list: AgentSession[], index: number) => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const today = useToday();
+	const filter = { ...scope, agentId: row.agent.id };
+	const sessions = useInfiniteQuery({
+		queryKey: ["agent-sessions", filter, timezone],
+		queryFn: ({ pageParam }) =>
+			api.listAgentSessions({ ...filter, limit: PAGE_SIZE, offset: pageParam }),
+		initialPageParam: 0,
+		getNextPageParam: (lastPage, allPages) =>
+			lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
+	});
+	const list = sessions.data?.pages.flat() ?? [];
+	const links = useAgentSessionLinks(
+		scope.workspaceId,
+		list.map((session) => session.id),
+	);
+	const unknown = t("agentSessions.unknown");
+
+	return (
+		<section className="flex min-w-0 flex-col">
+			<header className="flex items-center justify-between gap-3 border-b pb-2">
+				<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
+				<span className="text-muted-foreground text-xs tabular-nums">
+					{row.tokens
+						? formatCompactNumber(headlineTokens(row.tokens))
+						: unknown}
+				</span>
+			</header>
+			{sessions.isPending ? (
+				<p className="text-muted-foreground p-4 text-center text-sm">
+					{t("app.loading")}
+				</p>
+			) : (
+				<ul className="flex flex-col">
+					{list.map((session, index) => {
+						const project = session.projectId
+							? projectById.get(session.projectId)
+							: undefined;
+						const totals = agentSessionTokenTotals(session.usage);
+						const linkedEntries = links.get(session.id)?.workEntries ?? [];
+						const workMinutes = linkedEntries.reduce(
+							(sum, entry) => sum + entry.durationMinutes,
+							0,
+						);
+						const refs = distinctGithubRefs(session.refs ?? []);
+						const branch = session.branches?.[0];
+						return (
+							<li key={session.id}>
+								<button
+									type="button"
+									onClick={() => onOpen(list, index)}
+									className={cn(
+										"hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] flex-col gap-1.5 rounded-lg px-2 py-3 text-left transition-colors",
+										activeId === session.id && "bg-muted",
+									)}
+								>
+									<span className="flex items-start justify-between gap-3">
+										<span
+											className={cn(
+												"min-w-0 text-sm leading-snug break-words",
+												!session.title && "text-muted-foreground italic",
+											)}
+										>
+											{session.title ?? t("agentSessions.untitled")}
+										</span>
+										<span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+											{totals
+												? formatCompactNumber(headlineTokens(totals))
+												: unknown}
+										</span>
+									</span>
+									<span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+										<span className="tabular-nums">
+											{formatDay(
+												todayInTimezone(timezone, new Date(session.startedAt)),
+												i18n.language,
+												{ now: today, weekday: "none" },
+											)}{" "}
+											{formatClock(session.startedAt, timezone)}
+										</span>
+										<span className="inline-flex items-center gap-1.5">
+											{project && <ProjectIcon project={project} size={12} />}
+											{project?.name ?? t("agentSessions.detail.noProject")}
+										</span>
+										{linkedEntries.length > 0 && (
+											<span
+												className="inline-flex items-center gap-1 tabular-nums"
+												title={t("home.agents.linkedWorkTime")}
+											>
+												<ClockIcon aria-hidden className="size-3" />
+												<span className="sr-only">
+													{t("home.agents.linkedWorkTime")}
+												</span>
+												{formatDuration(workMinutes)}
+											</span>
+										)}
+										{refs.map((ref) => (
+											<GithubRefChip
+												key={`${ref.fullName}#${ref.number}`}
+												issue={ref}
+											/>
+										))}
+										{refs.length === 0 && branch && (
+											<span className="inline-flex min-w-0 items-center gap-1 font-mono text-[11px]">
+												<GitBranchIcon
+													aria-hidden
+													className="size-3 shrink-0"
+												/>
+												<span className="truncate">{branch}</span>
+											</span>
+										)}
+										{session.botName && <BotLabel name={session.botName} />}
+										{totals && (
+											<TokenSplit totals={totals} className="ml-auto" />
+										)}
+									</span>
+								</button>
+							</li>
+						);
+					})}
+				</ul>
+			)}
+			<InfiniteSentinel
+				hasNextPage={Boolean(sessions.hasNextPage)}
+				isFetchingNextPage={sessions.isFetchingNextPage}
+				fetchNextPage={() => sessions.fetchNextPage()}
+			/>
+		</section>
+	);
+}

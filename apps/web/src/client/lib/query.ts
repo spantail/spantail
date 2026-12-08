@@ -11,8 +11,8 @@ export const queryClient = new QueryClient({
 
 /**
  * Refreshes everything derived from a workspace's entries after a mutation:
- * timelines, project lists, stats, and the tag filter catalog (prefix-matched
- * query keys).
+ * timelines, project lists, stats, the tag filter catalog, and the links
+ * between entries and agent activity (prefix-matched query keys).
  */
 export function invalidateWorkEntryData(
 	client: QueryClient,
@@ -21,6 +21,9 @@ export function invalidateWorkEntryData(
 	client.invalidateQueries({ queryKey: ["work-entries", workspaceId] });
 	client.invalidateQueries({ queryKey: ["work-entry-stats", workspaceId] });
 	client.invalidateQueries({ queryKey: ["work-entry-tags", workspaceId] });
+	// Entries' links and the work time on linked agent-activity rows.
+	client.invalidateQueries({ queryKey: ["work-entry-links", workspaceId] });
+	client.invalidateQueries({ queryKey: ["agent-session-links", workspaceId] });
 }
 
 /**

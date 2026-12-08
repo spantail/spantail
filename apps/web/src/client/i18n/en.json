@@ -55,7 +55,41 @@
 		"googleHint": "Use the Google account for {{email}} to accept without a password."
 	},
 	"home": {
-		"subtitle": "{{date}} · your time at a glance."
+		"summary": {
+			"title": "Summary",
+			"workTime": "Work time",
+			"tokens": "Tokens",
+			"entries_one": "{{count}} entry",
+			"entries_other": "{{count}} entries",
+			"days_one": "{{count}} day",
+			"days_other": "{{count}} days",
+			"connect": "Connect your computer to Spantail and Claude Code / Codex token usage shows up here.",
+			"connectGuide": "How to connect your computer",
+			"noSessions": "No agent sessions in this period.",
+			"partlyUnknown": "Tokens of some activity are unknown and not included."
+		},
+		"daily": {
+			"title": "Daily",
+			"weekly": "{{period}} · weekly"
+		},
+		"byProject": {
+			"quantity": "Value shown"
+		},
+		"filter": {
+			"project": "Project",
+			"agent": "Agent",
+			"all": "All"
+		},
+		"timeline": {
+			"entries": "Work entries",
+			"agents": "Agents",
+			"noMatch": "Nothing matches these filters.",
+			"noEntries": "No entries in this period.",
+			"captureGuide": "How to capture agent activity"
+		},
+		"agents": {
+			"linkedWorkTime": "Work time of linked work entries"
+		}
 	},
 	"nav": {
 		"home": "Home",
@@ -139,10 +173,6 @@
 			"project": "Project",
 			"unclassified": "Unclassified",
 			"noProject": "No project",
-			"date": "Date",
-			"time": "Time",
-			"elapsed": "Elapsed",
-			"usage": "Usage",
 			"agentTime": "Agent time",
 			"tokens": "Tokens",
 			"input": "Input",
@@ -150,7 +180,14 @@
 			"cacheRead": "Cache read",
 			"cacheWrite": "Cache write",
 			"references": "References",
-			"sessionId": "Session ID"
+			"details": "Details",
+			"bot": "Bot",
+			"repository": "Repository",
+			"branch": "Branch",
+			"when": "When",
+			"byModel": "Tokens by model",
+			"model": "Model",
+			"workEntries": "Work entries"
 		}
 	},
 	"workspace": {
@@ -179,14 +216,10 @@
 		"avgLabel": "avg {{value}}",
 		"byProject": "By project",
 		"byUser": "By member",
-		"noData": "No activity in this period.",
-		"viewAll": "View all"
+		"noData": "No activity in this period."
 	},
 	"timeline": {
 		"title": "Timeline",
-		"empty": "No entries yet.",
-		"emptyCta": "Log your first entry",
-		"shortcutHint": "Tip: press C anywhere to log work.",
 		"createReport": "Create daily report for {{date}}"
 	},
 	"entries": {
@@ -217,15 +250,8 @@
 		"noNote": "No note for this entry.",
 		"agentSessions": {
 			"title": "Agent activity",
-			"agentFallback": "Agent",
-			"sessions": "Sessions",
-			"active": "Active",
-			"time": "Session time",
-			"tokens": "Tokens",
-			"input": "Input",
-			"output": "Output",
 			"untitled": "Untitled session",
-			"refs": "Pull requests"
+			"refs": "GitHub issues and pull requests"
 		},
 		"tags": "Tags",
 		"tagsPlaceholder": "api, design",

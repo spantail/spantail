@@ -1,5 +1,5 @@
 import { formatDuration } from "@spantail/core";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DailyBar } from "@/components/dashboard/stats-math";
@@ -22,6 +22,12 @@ interface DailyBarsProps {
 	periodLabel: string;
 	/** Tailwind bg utility for the bars; defaults to the workspace accent. */
 	barClassName?: string;
+	/** Card title; defaults to "Daily focus". */
+	title?: string;
+	/** Header control (e.g. a view toggle); the total then joins the subtitle. */
+	action?: ReactNode;
+	/** Series name shown as a legend under the bars (omitted when unset). */
+	legend?: string;
 	className?: string;
 }
 
@@ -36,6 +42,9 @@ export function DailyBars({
 	total,
 	periodLabel,
 	barClassName = "bg-brand",
+	title,
+	action,
+	legend,
 	className,
 }: DailyBarsProps) {
 	const { t, i18n } = useTranslation();
@@ -56,13 +65,17 @@ export function DailyBars({
 			<CardHeader className="flex items-center justify-between pb-2">
 				<div className="flex items-baseline gap-2">
 					<CardTitle className="text-sm font-semibold">
-						{t("dashboard.dailyFocus")}
+						{title ?? t("dashboard.dailyFocus")}
 					</CardTitle>
-					<span className="text-muted-foreground text-xs">{periodLabel}</span>
+					<span className="text-muted-foreground text-xs tabular-nums">
+						{action ? `${formatDuration(total)} · ${periodLabel}` : periodLabel}
+					</span>
 				</div>
-				<span className="text-muted-foreground text-sm tabular-nums">
-					{formatDuration(total)}
-				</span>
+				{action ?? (
+					<span className="text-muted-foreground text-sm tabular-nums">
+						{formatDuration(total)}
+					</span>
+				)}
 			</CardHeader>
 			<CardContent className="flex flex-1 flex-col">
 				<div className="relative flex flex-1 flex-col">
@@ -136,6 +149,15 @@ export function DailyBars({
 						);
 					})}
 				</div>
+				{legend && (
+					<p className="text-muted-foreground mt-3 flex items-center gap-1.5 text-xs">
+						<span
+							aria-hidden
+							className={cn("size-2 rounded-full", barClassName)}
+						/>
+						{legend}
+					</p>
+				)}
 			</CardContent>
 		</Card>
 	);

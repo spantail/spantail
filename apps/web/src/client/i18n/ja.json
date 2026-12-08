@@ -55,7 +55,39 @@
 		"googleHint": "{{email}} の Google アカウントを使うと、パスワードなしで承諾できます。"
 	},
 	"home": {
-		"subtitle": "{{date}} · あなたの時間をひと目で。"
+		"summary": {
+			"title": "サマリー",
+			"workTime": "作業時間",
+			"tokens": "トークン",
+			"entries_other": "{{count}} 件",
+			"days_other": "{{count}} 日",
+			"connect": "パソコンを Spantail につなぐと、Claude Code や Codex のトークンの使用量がここに出ます。",
+			"connectGuide": "パソコンをつなぐ方法",
+			"noSessions": "この期間のセッションはありません。",
+			"partlyUnknown": "トークンが不明な活動は含まれていません。"
+		},
+		"daily": {
+			"title": "日別",
+			"weekly": "{{period}}・週ごと"
+		},
+		"byProject": {
+			"quantity": "表示する値"
+		},
+		"filter": {
+			"project": "プロジェクト",
+			"agent": "エージェント",
+			"all": "すべて"
+		},
+		"timeline": {
+			"entries": "作業記録",
+			"agents": "エージェント",
+			"noMatch": "条件に合うものはありません。",
+			"noEntries": "この期間の記録はありません。",
+			"captureGuide": "エージェントの活動を取り込む方法"
+		},
+		"agents": {
+			"linkedWorkTime": "リンクした作業記録の作業時間"
+		}
 	},
 	"nav": {
 		"home": "ホーム",
@@ -139,10 +171,6 @@
 			"project": "プロジェクト",
 			"unclassified": "未分類",
 			"noProject": "プロジェクトなし",
-			"date": "日付",
-			"time": "時刻",
-			"elapsed": "経過時間",
-			"usage": "使用量",
 			"agentTime": "エージェントの稼働時間",
 			"tokens": "トークン",
 			"input": "入力",
@@ -150,7 +178,14 @@
 			"cacheRead": "キャッシュ読み込み",
 			"cacheWrite": "キャッシュ書き込み",
 			"references": "参照",
-			"sessionId": "セッション ID"
+			"details": "詳細",
+			"bot": "ボット",
+			"repository": "リポジトリ",
+			"branch": "ブランチ",
+			"when": "日時",
+			"byModel": "モデル別のトークン",
+			"model": "モデル",
+			"workEntries": "作業記録"
 		}
 	},
 	"workspace": {
@@ -179,14 +214,10 @@
 		"avgLabel": "平均 {{value}}",
 		"byProject": "プロジェクト別",
 		"byUser": "メンバー別",
-		"noData": "この期間の記録はまだありません。",
-		"viewAll": "すべて表示"
+		"noData": "この期間の記録はまだありません。"
 	},
 	"timeline": {
 		"title": "タイムライン",
-		"empty": "まだ記録がありません。",
-		"emptyCta": "最初の作業を記録する",
-		"shortcutHint": "ヒント: どの画面でも C キーで記録できます。",
 		"createReport": "{{date}}の日報を作成"
 	},
 	"entries": {
@@ -215,16 +246,9 @@
 		"note": "メモ",
 		"noNote": "この記録にメモはありません。",
 		"agentSessions": {
-			"title": "エージェントアクティビティ",
-			"agentFallback": "エージェント",
-			"sessions": "セッション数",
-			"active": "アクティブ",
-			"time": "セッション時間",
-			"tokens": "トークン",
-			"input": "入力",
-			"output": "出力",
+			"title": "エージェントの活動",
 			"untitled": "無題のセッション",
-			"refs": "プルリクエスト"
+			"refs": "GitHub の Issue・プルリクエスト"
 		},
 		"tags": "タグ",
 		"tagsPlaceholder": "api, design",

@@ -4,6 +4,7 @@ import {
 	type AgentSessionDestinationSource,
 	type AgentSessionProduct,
 	type AgentSessionSummary,
+	type AgentTokenStatsSession,
 	aiAgentAccount,
 	aiAgentAccountKey,
 	CODEX_OTEL_REQUEST_ID_PREFIX,
@@ -494,13 +495,15 @@ export interface AgentSessionFilter {
 	projectId?: string;
 	product?: AgentSessionProduct;
 	agentId?: string;
+	userId?: string;
 	/** Inclusive local dates in `timezone`, matched against `startedAt`. */
 	from?: string;
 	to?: string;
 	timezone: string;
 }
 
-function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
+/** The sessions a read scope may see (see AgentSessionReadScope). */
+export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
 	// What one of the user's machines sent: only the user's own sessions, in
 	// any workspace or unclassified.
 	if (scope.kind === "ingestToken") {
@@ -544,6 +547,7 @@ function agentSessionConditions(filter: AgentSessionFilter): SQL[] {
 	}
 	if (filter.agentId)
 		conditions.push(eq(agentSessions.agentId, filter.agentId));
+	if (filter.userId) conditions.push(eq(agentSessions.userId, filter.userId));
 	// A half-open [from 00:00, to+1 00:00) instant range in the viewer's
 	// timezone: a session's calendar day is derived from its start at read time.
 	if (filter.from) {
@@ -637,6 +641,28 @@ export async function getAgentSessionSummary(
 			counts?.agentTimeMs == null ? null : Number(counts.agentTimeMs),
 		unknownAgentTimeCount: Number(counts?.unknownAgentTimeCount ?? 0),
 	};
+}
+
+/**
+ * The facts per-agent token stats are built from, for every session matching
+ * the filter that runs as an agent (see buildAgentTokenStats).
+ */
+export async function listAgentSessionTokenFacts(
+	db: Database,
+	filter: AgentSessionFilter,
+): Promise<AgentTokenStatsSession[]> {
+	const rows = await db
+		.select({
+			agentId: agentSessions.agentId,
+			projectId: agentSessions.projectId,
+			startedAt: agentSessions.startedAt,
+			usage: agentSessions.usage,
+		})
+		.from(agentSessions)
+		.where(and(...agentSessionConditions(filter)));
+	return rows.flatMap((row) =>
+		row.agentId ? [{ ...row, agentId: row.agentId }] : [],
+	);
 }
 
 export async function getAgentSessionById(

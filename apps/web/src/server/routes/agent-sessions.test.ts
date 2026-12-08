@@ -1,5 +1,9 @@
 import { env } from "cloudflare:workers";
-import type { AgentSession, AgentSessionSummary } from "@spantail/core";
+import type {
+	AgentSession,
+	AgentSessionSummary,
+	AgentTokenStats,
+} from "@spantail/core";
 import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
 
@@ -312,6 +316,106 @@ it("never adds an unknown quantity as 0 in the summary", async () => {
 			unknownAgentTimeCount: 0,
 		},
 	);
+});
+
+it("narrows to one user's sessions", async () => {
+	const { admin, ws, ids: u } = await seed();
+	expect(
+		ids(await list(admin, `workspaceId=${ws.id}&userId=${u.member}`)),
+	).toEqual(["s-member"]);
+	expect(
+		(await summary(admin, `workspaceId=${ws.id}&userId=${u.admin}`))
+			.sessionCount,
+	).toBe(1);
+});
+
+it("totals tokens per agent, never across agents, by day and project", async () => {
+	const { member, ws, project, ids: u } = await seed();
+	const db = createDb(env.DB);
+	await db.insert(schema.aiAgents).values([
+		{
+			id: "a-seat",
+			userId: u.member,
+			product: "claude_code",
+			accountKey: "seat:1",
+		},
+		{
+			id: "a-codex",
+			userId: u.member,
+			product: "codex",
+			accountKey: "api_key",
+		},
+	]);
+	await env.DB.prepare("update agent_sessions set agent_id = ? where id = ?")
+		.bind("a-seat", "s-member")
+		.run();
+	// Late on Dec 3 in Tokyo is already Dec 4 there: the day follows the
+	// session's start in the viewer's timezone.
+	await insertSession({
+		id: "s-member-2",
+		userId: u.member,
+		workspaceId: ws.id,
+		agentId: "a-seat",
+		usage: usage(1, 2),
+		startedAt: new Date("2026-12-03T16:00:00Z"),
+	});
+	// Usage unknown: the agent's tokens are unknown, not 0.
+	await insertSession({
+		id: "s-codex",
+		userId: u.member,
+		workspaceId: ws.id,
+		product: "codex",
+		agentId: "a-codex",
+	});
+	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, member);
+
+	const res = await apiGet(
+		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&userId=${u.member}`,
+		member,
+	);
+	expect(res.status).toBe(200);
+	const stats = (await res.json()) as AgentTokenStats;
+	const totals = (input: number, output: number, cache = 1) => ({
+		inputTokens: input,
+		outputTokens: output,
+		cacheReadTokens: 100 * cache,
+		cacheCreationTokens: 10 * cache,
+		totalTokens: input + output + 110 * cache,
+	});
+	expect(stats.agents).toEqual([
+		{
+			agent: {
+				id: "a-seat",
+				product: "claude_code",
+				kind: "seat",
+				name: null,
+				ordinal: null,
+			},
+			tokens: totals(6, 52, 2),
+			partlyUnknown: false,
+			byDate: [
+				{ date: "2026-12-03", tokens: totals(5, 50) },
+				{ date: "2026-12-04", tokens: totals(1, 2) },
+			],
+			byProject: [
+				{ projectId: project.id, tokens: totals(5, 50) },
+				{ projectId: null, tokens: totals(1, 2) },
+			],
+		},
+		{
+			agent: {
+				id: "a-codex",
+				product: "codex",
+				kind: "api_key",
+				name: null,
+				ordinal: null,
+			},
+			tokens: null,
+			partlyUnknown: false,
+			byDate: [],
+			byProject: [],
+		},
+	]);
 });
 
 it("requires exactly one of a workspace or the unclassified scope", async () => {

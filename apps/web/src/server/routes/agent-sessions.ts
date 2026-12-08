@@ -1,8 +1,10 @@
 import {
 	type AgentSession,
 	type AiAgentSummary,
+	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
 	type ListAgentSessionsQuery,
+	linkLookupQuerySchema,
 	listAgentSessionsQuerySchema,
 	resolveUserTimezone,
 } from "@spantail/core";
@@ -15,7 +17,9 @@ import {
 	getUserIngestTokenById,
 	getWorkspaceById,
 	isProjectMember,
+	listAgentSessionLinks,
 	listAgentSessions,
+	listAgentSessionTokenFacts,
 	listAiAgentSummaries,
 	listOwnAgentSessionsForDelete,
 } from "@spantail/db";
@@ -101,7 +105,7 @@ async function resolveFilter(
 ): Promise<AgentSessionFilter> {
 	const { user } = requireScope(c, "read");
 	const timezone = resolveUserTimezone(user.timezone);
-	const { projectId, product, agentId, from, to } = query;
+	const { projectId, product, agentId, userId, from, to } = query;
 	if (query.workspaceId) {
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		return {
@@ -113,6 +117,7 @@ async function resolveFilter(
 			projectId,
 			product,
 			agentId,
+			userId,
 			from,
 			to,
 			timezone,
@@ -129,6 +134,7 @@ async function resolveFilter(
 			projectId,
 			product,
 			agentId,
+			userId,
 			from,
 			to,
 			timezone,
@@ -138,6 +144,7 @@ async function resolveFilter(
 		scope: { kind: "unclassified", userId: user.id },
 		product,
 		agentId,
+		userId,
 		from,
 		to,
 		timezone,
@@ -167,6 +174,18 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		const query = validate(listAgentSessionsQuerySchema, c.req.query());
 		const filter = await resolveFilter(c, query);
 		return c.json(await getAgentSessionSummary(c.var.db, filter));
+	})
+	// Tokens per agent (in total, per day, per project) for the same filters,
+	// never added up across agents.
+	.get("/tokens", async (c) => {
+		const query = validate(listAgentSessionsQuerySchema, c.req.query());
+		const filter = await resolveFilter(c, query);
+		const sessions = await listAgentSessionTokenFacts(c.var.db, filter);
+		const agents = await listAiAgentSummaries(
+			c.var.db,
+			sessions.map((s) => s.agentId),
+		);
+		return c.json(buildAgentTokenStats(sessions, filter.timezone, agents));
 	})
 	// Deletes the caller's own sessions: the listed ids, or everything one of
 	// their connected machines sent (revoked or not). Owner-only — admins never
@@ -203,6 +222,19 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			rows.map((row) => row.id),
 		);
 		return c.json({ count });
+	})
+	// The linked work entries of a page of sessions, both sides filtered by the
+	// caller's access in the workspace. Registered before "/:id".
+	.get("/links", async (c) => {
+		const { user } = requireScope(c, "read");
+		const query = validate(linkLookupQuerySchema, c.req.query());
+		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
+		const links = await listAgentSessionLinks(c.var.db, {
+			workspaceId: query.workspaceId,
+			access: resolveEntryAccess(query.workspaceId, membership, user.id),
+			ids: query.ids,
+		});
+		return c.json(links);
 	})
 	// A session the caller cannot read answers 404, never 403, so session ids
 	// are not confirmed to exist.

@@ -1,6 +1,7 @@
 import {
 	createWorkEntriesBatchInputSchema,
 	createWorkEntryInputSchema,
+	linkLookupQuerySchema,
 	listWorkEntriesQuerySchema,
 	MAX_LINKED_AGENT_ENTRIES,
 	MAX_PROJECTS_PER_BATCH,
@@ -26,6 +27,7 @@ import {
 	listOwnAgentSessionsByExternalId,
 	listOwnAgentSessionsByIds,
 	listWorkEntries,
+	listWorkEntryLinks,
 	listWorkEntryTags,
 	type MembershipRow,
 	updateWorkEntry,
@@ -436,9 +438,40 @@ export const workEntryRoutes = new Hono<AppEnv>()
  * are filtered by the workspace's session access, so a link never widens
  * visibility.
  */
-export const workEntryV2Routes = new Hono<AppEnv>().get(
-	"/:id/agent-sessions",
-	async (c) => {
+export const workEntryV2Routes = new Hono<AppEnv>()
+	// The GitHub issue and the linked agent sessions of a page of work entries,
+	// both sides filtered by the caller's access in the workspace.
+	.get("/links", async (c) => {
+		const { user } = requireScope(c, "read");
+		const query = validate(linkLookupQuerySchema, c.req.query());
+		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
+		const links = await listWorkEntryLinks(c.var.db, {
+			workspaceId: query.workspaceId,
+			access: resolveEntryAccess(query.workspaceId, membership, user.id),
+			ids: query.ids,
+		});
+		const sessions = await serializeAgentSessions(
+			c,
+			links.flatMap((link) => link.agentSessions),
+		);
+		const byId = new Map(sessions.map((s) => [s.id, s]));
+		return c.json(
+			links.map((link) => ({
+				workEntryId: link.workEntryId,
+				githubRef: link.githubRef
+					? {
+							fullName: link.githubRef.repoFullName,
+							number: link.githubRef.issueNumber,
+						}
+					: null,
+				agentSessions: link.agentSessions.flatMap((row) => {
+					const session = byId.get(row.id);
+					return session ? [session] : [];
+				}),
+			})),
+		);
+	})
+	.get("/:id/agent-sessions", async (c) => {
 		const { user } = requireScope(c, "read");
 		const { entry, membership } = await requireEntryAccess(
 			c,
@@ -451,5 +484,4 @@ export const workEntryV2Routes = new Hono<AppEnv>().get(
 			limit: MAX_LINKED_AGENT_ENTRIES,
 		});
 		return c.json(await serializeAgentSessions(c, rows));
-	},
-);
+	});

@@ -66,6 +66,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
 | `agentId` | string、任意 | この[エージェント](/ja/api/agents/)のセッションだけ。 |
+| `userId` | string、任意 | このユーザーのセッションだけ（たとえば自分の分）。 |
 | `from`、`to` | `YYYY-MM-DD`、任意 | 自分のタイムゾーンでの日付（両端を含む）。`startedAt` と照らし合わせます。 |
 | `limit` | integer（1〜200）、任意 | 1 ページの件数。既定は 50。 |
 | `offset` | integer、任意 | 読み飛ばす件数。既定は 0。 |
@@ -145,6 +146,41 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 </TabItem>
 </Tabs>
 
+## エージェントごとのトークン
+
+`GET /api/v2/agent-sessions/tokens`
+
+一覧と同じクエリ（`limit` と `offset` を除く）を受け取り、当てはまるセッションのトークンをエージェントごとに
+返します。エージェントをまたいで合算せず、セッション数も含みません。エージェントごとの `tokens` は使用量が
+分かっているセッションだけを足し、1 つも分かっていなければ `null` です。使用量が不明で除いたセッションが
+あると `partlyUnknown` が `true` になります。`byDate`（日付の昇順。セッションは自分のタイムゾーンでの
+`startedAt` の日に入ります）と `byProject`（プロジェクトの無いセッションは `projectId` が `null`）には
+分かっている使用量だけが入ります。エージェントはトークン（入力 + 出力）の多い順です。
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "agents": [
+    {
+      "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
+      "tokens": {
+        "inputTokens": 6,
+        "outputTokens": 52,
+        "cacheReadTokens": 200,
+        "cacheCreationTokens": 20,
+        "totalTokens": 278
+      },
+      "partlyUnknown": false,
+      "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
+      "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
+    }
+  ]
+}
+```
+</TabItem>
+</Tabs>
+
 ## セッションを取得する
 
 `GET /api/v2/agent-sessions/{id}`
@@ -158,6 +194,34 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 作業記録に紐づくセッションを、最近活動したものから、セッションのオブジェクトの一覧で返します。
 作業記録を読める必要があり、返るのは、そのワークスペースで自分が読めるセッションだけです。
 紐付けを通じて、読めないセッションが見えることはありません。読めない作業記録には `404` を返します。
+
+## 一覧のページ分の紐付けを取得する
+
+`GET /api/v2/work-entries/links` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/links` <Badge text="scope: read" variant="note" />
+
+一覧の行に紐付けを添えるために、1 ページ分の紐付けを 1 回で読みます。`workspaceId` と `ids`
+（カンマ区切り、50 件まで）が必須です。そのワークスペースで読めない ID は結果に含まれず、読めない紐付け先も含まれません。
+紐付けを通じて、読めないものが見えることはありません。
+
+作業記録では、行ごとに、記録したときの GitHub の Issue またはプルリクエスト（なければ `null`）と、
+紐づくセッションを最近活動したものからセッションのオブジェクトで返します。
+
+```json
+[
+  {
+    "workEntryId": "we_01",
+    "githubRef": { "fullName": "acme/site", "number": 42 },
+    "agentSessions": [{ "id": "as_01", "...": "..." }]
+  }
+]
+```
+
+セッションでは、行ごとに、紐づく作業記録を[作業記録オブジェクト](/ja/api/work-entries/#作業記録オブジェクト)で返します。
+
+```json
+[{ "agentSessionId": "as_01", "workEntries": [{ "id": "we_01", "...": "..." }] }]
+```
 
 ## セッションを削除する
 

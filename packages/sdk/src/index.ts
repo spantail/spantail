@@ -8,8 +8,10 @@ import type {
 	AgentEntryStatsQuery,
 	AgentSession,
 	AgentSessionIngestInput,
+	AgentSessionLinks,
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
+	AgentTokenStats,
 	AiAgent,
 	ApiToken,
 	AuthProviders,
@@ -46,6 +48,7 @@ import type {
 	InstanceVersion,
 	Invitation,
 	InvitationPreview,
+	LinkLookupQueryData,
 	ListAgentEntriesQueryData,
 	ListAgentSessionsQueryData,
 	ListInboxQueryData,
@@ -92,6 +95,7 @@ import type {
 	UpdateWorkspaceInput,
 	UserIngestToken,
 	WorkEntry,
+	WorkEntryLinks,
 	WorkEntryStats,
 	WorkEntryStatsQuery,
 	WorkEntryTagsQuery,
@@ -1000,6 +1004,40 @@ export class SpantailClient {
 		query: AgentSessionSummaryQueryData,
 	): Promise<AgentSessionSummary> {
 		return this.request("GET", "/agent-sessions/summary", {
+			query,
+			version: "v2",
+		});
+	}
+
+	/** The linked work entries of a page of agent sessions in a workspace. */
+	listAgentSessionLinks(
+		query: LinkLookupQueryData,
+	): Promise<AgentSessionLinks[]> {
+		return this.request("GET", "/agent-sessions/links", {
+			query: { workspaceId: query.workspaceId, ids: query.ids.join(",") },
+			version: "v2",
+		});
+	}
+
+	/**
+	 * The GitHub issue and the linked agent sessions of a page of work entries
+	 * in a workspace.
+	 */
+	listWorkEntryLinks(query: LinkLookupQueryData): Promise<WorkEntryLinks[]> {
+		return this.request("GET", "/work-entries/links", {
+			query: { workspaceId: query.workspaceId, ids: query.ids.join(",") },
+			version: "v2",
+		});
+	}
+
+	/**
+	 * Tokens per agent — in total, per day, and per project — for the same
+	 * filters as listAgentSessions; never added up across agents.
+	 */
+	getAgentTokenStats(
+		query: AgentSessionSummaryQueryData,
+	): Promise<AgentTokenStats> {
+		return this.request("GET", "/agent-sessions/tokens", {
 			query,
 			version: "v2",
 		});
