@@ -193,6 +193,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			...filter,
 			limit: query.limit,
 			offset: query.offset,
+			sort: query.sort,
 		});
 		return c.json(await serializeAgentSessions(c, rows));
 	})

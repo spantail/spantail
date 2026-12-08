@@ -1,5 +1,7 @@
 import {
+	type AgentSession,
 	type AgentTokenStats,
+	agentSessionTokenTotals,
 	formatDuration,
 	headlineTokens,
 	type Project,
@@ -12,10 +14,11 @@ import {
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
+import { BotIcon, SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
+import { AgentTypeIcon } from "@/components/agent-icon";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import { DailyBars } from "@/components/dashboard/daily-bars";
 import { Donut, type DonutItem } from "@/components/dashboard/donut";
 import {
@@ -27,9 +30,16 @@ import {
 	buildDailyWindow,
 	daysInclusive,
 } from "@/components/dashboard/stats-math";
+import { DetailPanel } from "@/components/detail-panel";
 import { useEntryDialog } from "@/components/entry-dialog";
 import { FilterChip } from "@/components/filter-chip";
-import { entryGithubRefs, GithubRefChip } from "@/components/github-refs";
+import {
+	distinctGithubRefs,
+	entryGithubRefs,
+	GithubRefChip,
+} from "@/components/github-refs";
+import { captureGuideUrl } from "@/components/home/capture-guide";
+import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
 import {
 	type MemberColumn,
@@ -59,6 +69,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
+import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useMemberPages } from "@/hooks/use-member-pages";
 import { useProjects } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
@@ -167,7 +178,7 @@ function ProjectView({
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
 	const navigate = useNavigate();
-	const { openCreate, openView } = useEntryDialog();
+	const { openCreate, closeView } = useEntryDialog();
 	const workspaceId = workspace.id;
 	const admin = workspace.role === "owner" || workspace.role === "admin";
 	const archived = project.status === "archived";
@@ -177,10 +188,19 @@ function ProjectView({
 	const range = resolveDateRange(period, timezone);
 	const [filter, setFilter] = useState<MemberFilter | null>(null);
 	const [dailyMode, setDailyMode] = useState<"time" | "tokens">("time");
+	const [tab, setTab] = useState<"work" | "ai">("work");
 	const userId = filter?.userId;
 	const botName = filter?.kind === "bot" ? filter.name : undefined;
 	const isBot = filter?.kind === "bot";
 	const narrowed = filter !== null;
+	const scope: TabScope = {
+		workspaceId,
+		projectId: project.id,
+		from: range.from,
+		to: range.to,
+		userId,
+		botName,
+	};
 
 	const periodLabel =
 		typeof period === "string"
@@ -253,6 +273,14 @@ function ProjectView({
 		tokenQuery({ userId, botName, from: range.from, to: range.to }),
 	);
 	const tokensEver = useQuery(tokenQuery({}));
+	// The repositories mapped to this project, for the agent tab's checklist.
+	const mappings = useQuery({
+		queryKey: ["github-mappings", workspaceId],
+		queryFn: () => api.listGithubMappings(workspaceId),
+	});
+	const repos = (mappings.data ?? [])
+		.filter((m) => m.projectId === project.id)
+		.map((m) => m.repoFullName);
 	const tokensMemberEver = useQuery({
 		...tokenQuery({ userId, botName }),
 		enabled: narrowed,
@@ -423,6 +451,43 @@ function ProjectView({
 							: "projectPage.blank.aiNeverCard",
 					),
 				};
+			if (kind === "ai")
+				return {
+					title: t("projectPage.blank.aiNever"),
+					text: t("projectPage.blank.aiNeverText"),
+					items: [
+						{
+							text: t("projectPage.blank.connect"),
+							action: {
+								label: t("home.summary.connectGuide"),
+								onClick: () =>
+									window.open(
+										captureGuideUrl(i18n.language, "connect"),
+										"_blank",
+										"noopener,noreferrer",
+									),
+							},
+						},
+						repos.length > 0
+							? {
+									done: true,
+									text: t("projectPage.blank.reposLinked"),
+									note: repos.join(", "),
+								}
+							: admin
+								? {
+										text: t("projectPage.blank.linkRepo"),
+										action: {
+											label: t("projectPage.blank.linkRepoAction"),
+											onClick: () => navigate({ to: "/settings/integrations" }),
+										},
+									}
+								: {
+										text: t("projectPage.blank.linkRepo"),
+										note: t("projectPage.blank.linkRepoAdmin"),
+									},
+					],
+				};
 			return {
 				title: t("projectPage.blank.workNever"),
 				text: t("projectPage.blank.workNeverText"),
@@ -504,62 +569,6 @@ function ProjectView({
 	];
 	const failed = statQueries.some((q) => q.isError);
 	const loaded = statQueries.every((q) => q.isSuccess);
-
-	// The work-entry tab: one column per member active in the period, most work
-	// time first (the donut's order); newest first within a column. Their
-	// totals and days are the server's (the stats), so entries load a page at a
-	// time as the reader scrolls, each member on their own.
-	const workOn = new Map(
-		(workData?.byUserDate ?? []).map((row) => [
-			`${row.userId} ${row.date}`,
-			row,
-		]),
-	);
-	const workMembers = (workData?.byUser ?? []).map((row) => row.userId);
-	const entries = useMemberPages({
-		queryKey: [
-			"work-entries",
-			workspaceId,
-			"project",
-			project.id,
-			{ from: range.from, to: range.to, userId },
-		],
-		members: workMembers,
-		days: [...new Set((workData?.byUserDate ?? []).map((row) => row.date))]
-			.sort()
-			.reverse(),
-		countOf: (id, day) =>
-			day
-				? (workOn.get(`${id} ${day}`)?.count ?? 0)
-				: (workData?.byUser.find((row) => row.userId === id)?.count ?? 0),
-		dayOf: (entry: WorkEntry) => entry.entryDate,
-		fetchPage: (id, offset, limit) =>
-			api.listWorkEntries({
-				workspaceId,
-				projectId: project.id,
-				userId: id,
-				from: range.from,
-				to: range.to,
-				limit,
-				offset,
-			}),
-		enabled: !isBot,
-	});
-	const columns: MemberColumn<WorkEntry>[] = workMembers.map((id) => ({
-		userId: id,
-		...person(id),
-		rows: entries.rowsOf(id),
-	}));
-	// ↑/↓ and the panel walk the columns one after another.
-	const navEntries = columns.flatMap((c) => c.rows);
-	const listRef = useRef<HTMLDivElement>(null);
-	const entriesLoading =
-		!isBot &&
-		!entries.error &&
-		(workQueryResult.isPending ||
-			(entries.shownDays.length === 0 && entries.more));
-	const { activeIndex } = useEntryRowNav(navEntries, listRef);
-	const selectedKey = navEntries[activeIndex]?.id ?? null;
 
 	// The title row pins at the top once scrolled past (a sentinel above it).
 	const sentinel = useRef<HTMLDivElement>(null);
@@ -836,77 +845,538 @@ function ProjectView({
 					className="bg-background sticky z-[15] -mx-4 flex h-11 items-end gap-1 border-b px-4 md:-mx-8 md:px-8"
 					style={{ top: PROJECT_TITLE_HEIGHT }}
 				>
-					<button
-						type="button"
-						role="tab"
-						aria-selected
-						className="border-foreground text-foreground -mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium"
-					>
-						{t("projectPage.tabs.work")}
-					</button>
-				</div>
-				<div ref={listRef}>
-					{entriesLoading ? (
-						<p className="text-muted-foreground p-4 text-center text-sm">
-							{t("app.loading")}
-						</p>
-					) : entries.error || workQueryResult.isError ? (
-						<div className="flex flex-col items-center gap-2 p-4 text-center">
-							<p className="text-muted-foreground text-sm">
-								{t("errors.generic")}
-							</p>
-							<Button
-								variant="outline"
-								size="sm"
-								onClick={() => {
-									entries.retry();
-									workQueryResult.refetch();
-								}}
-							>
-								{t("projectPage.retry")}
-							</Button>
-						</div>
-					) : columns.length === 0 || isBot ? (
-						loaded && <ProjectBlank {...blankCopy("work", "tab")} />
-					) : (
-						<MemberDays
-							columns={columns}
-							days={entries.shownDays}
-							more={entries.more ? t("app.loading") : null}
-							onNearEnd={entries.setNear}
-							dayOf={(entry) => entry.entryDate}
-							keyOf={(entry) => entry.id}
-							selectedKey={selectedKey}
-							empty={t("projectPage.noEntriesThisDay")}
-							total={(id, day) => {
-								const minutes = day
-									? workOn.get(`${id} ${day}`)?.minutes
-									: workData?.byUser.find((row) => row.userId === id)?.minutes;
-								return minutes === undefined ? null : (
-									<span
-										className={cn(
-											"text-foreground font-semibold tabular-nums",
-											day ? "text-sm" : "text-base",
-										)}
-									>
-										{formatDuration(minutes)}
-									</span>
-								);
+					{(["work", "ai"] as const).map((key) => (
+						<button
+							key={key}
+							type="button"
+							role="tab"
+							aria-selected={tab === key}
+							onClick={() => {
+								// One panel at a time: the entry panel (the work tab's)
+								// closes; the session panel goes with the agents tab.
+								closeView();
+								setTab(key);
 							}}
-							item={(entry) => (
-								<MemberEntry
-									entry={entry}
-									selected={entry.id === selectedKey}
-									onSelect={() => openView(entry)}
-								/>
+							className={cn(
+								"-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+								tab === key
+									? "border-foreground text-foreground"
+									: "text-muted-foreground hover:text-foreground border-transparent",
 							)}
-						/>
-					)}
+						>
+							{t(`projectPage.tabs.${key}`)}
+						</button>
+					))}
 				</div>
+				{tab === "work" ? (
+					<WorkTab
+						scope={scope}
+						person={person}
+						stats={workQueryResult}
+						blank={loaded && <ProjectBlank {...blankCopy("work", "tab")} />}
+					/>
+				) : (
+					<AgentsTab
+						scope={scope}
+						person={person}
+						order={tokensByMember.map((item) => item.key)}
+						stats={tokens}
+						blank={loaded && <ProjectBlank {...blankCopy("ai", "tab")} />}
+					/>
+				)}
 			</section>
 		</div>
 	);
 }
+
+/** What a tab lists: the project's period, narrowed to a member or a bot. */
+interface TabScope {
+	workspaceId: string;
+	projectId: string;
+	from: string;
+	to: string;
+	userId?: string;
+	botName?: string;
+}
+
+type Person = (userId: string) => { name: string; imageUrl: string | null };
+
+/** A tab's totals: the server's, for the member headings and day bands. */
+interface StatsQuery<T> {
+	data: T | undefined;
+	isPending: boolean;
+	isError: boolean;
+	refetch: () => unknown;
+}
+
+/** The days in per-member-per-day buckets, newest first. */
+const daysOf = (buckets: { date: string }[]) =>
+	[...new Set(buckets.map((b) => b.date))].sort().reverse();
+
+/** A tab's list failed to load: say so, with a way to try again. */
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+	const { t } = useTranslation();
+	return (
+		<div className="flex flex-col items-center gap-2 p-4 text-center">
+			<p className="text-muted-foreground text-sm">{t("errors.generic")}</p>
+			<Button variant="outline" size="sm" onClick={onRetry}>
+				{t("projectPage.retry")}
+			</Button>
+		</div>
+	);
+}
+
+/**
+ * The work-entry tab: one column per member active in the period, most work
+ * time first (the Work time card's order). Rows open the entry panel. The
+ * totals and days are the server's, so entries load a page at a time as the
+ * reader scrolls, each member on their own.
+ */
+function WorkTab({
+	scope,
+	person,
+	stats,
+	blank,
+}: {
+	scope: TabScope;
+	person: Person;
+	stats: StatsQuery<WorkEntryStats>;
+	blank: React.ReactNode;
+}) {
+	const { t } = useTranslation();
+	const { openView } = useEntryDialog();
+	const isBot = scope.botName !== undefined;
+	const buckets = stats.data?.byUserDate ?? [];
+	const on = new Map(buckets.map((b) => [`${b.userId} ${b.date}`, b]));
+	const byUser = new Map((stats.data?.byUser ?? []).map((b) => [b.userId, b]));
+	const members = isBot ? [] : [...byUser.keys()];
+	const entries = useMemberPages({
+		queryKey: [
+			"work-entries",
+			scope.workspaceId,
+			"project",
+			scope.projectId,
+			{ from: scope.from, to: scope.to, userId: scope.userId },
+		],
+		members,
+		days: daysOf(buckets),
+		countOf: (id, day) =>
+			(day ? on.get(`${id} ${day}`) : byUser.get(id))?.count ?? 0,
+		dayOf: (entry: WorkEntry) => entry.entryDate,
+		fetchPage: (id, offset, limit) =>
+			api.listWorkEntries({
+				workspaceId: scope.workspaceId,
+				projectId: scope.projectId,
+				userId: id,
+				from: scope.from,
+				to: scope.to,
+				limit,
+				offset,
+			}),
+		enabled: !isBot,
+	});
+	const columns: MemberColumn<WorkEntry>[] = members.map((id) => ({
+		userId: id,
+		...person(id),
+		rows: entries.rowsOf(id),
+	}));
+	// ↑/↓ and the panel walk the columns one after another.
+	const navEntries = columns.flatMap((c) => c.rows);
+	const listRef = useRef<HTMLDivElement>(null);
+	const { activeIndex } = useEntryRowNav(navEntries, listRef);
+	const selectedKey = navEntries[activeIndex]?.id ?? null;
+	const failed = !isBot && (stats.isError || entries.error);
+	const loading =
+		!isBot &&
+		!failed &&
+		(stats.isPending || (entries.shownDays.length === 0 && entries.more));
+
+	return (
+		<div ref={listRef}>
+			{loading ? (
+				<p className="text-muted-foreground p-4 text-center text-sm">
+					{t("app.loading")}
+				</p>
+			) : failed ? (
+				<LoadFailed
+					onRetry={() => {
+						stats.refetch();
+						entries.retry();
+					}}
+				/>
+			) : columns.length === 0 ? (
+				blank
+			) : (
+				<MemberDays
+					columns={columns}
+					days={entries.shownDays}
+					more={entries.more ? t("app.loading") : null}
+					onNearEnd={entries.setNear}
+					dayOf={(entry) => entry.entryDate}
+					keyOf={(entry) => entry.id}
+					selectedKey={selectedKey}
+					empty={t("projectPage.noEntriesThisDay")}
+					total={(id, day) => {
+						const minutes = (day ? on.get(`${id} ${day}`) : byUser.get(id))
+							?.minutes;
+						return minutes === undefined ? null : (
+							<span
+								className={cn(
+									"text-foreground font-semibold tabular-nums",
+									day ? "text-sm" : "text-base",
+								)}
+							>
+								{formatDuration(minutes)}
+							</span>
+						);
+					}}
+					item={(entry) => (
+						<MemberEntry
+							entry={entry}
+							selected={entry.id === selectedKey}
+							onSelect={() => openView(entry)}
+						/>
+					)}
+				/>
+			)}
+		</div>
+	);
+}
+
+/**
+ * The agents tab: one column per member active in the period — their
+ * sessions on every agent, their bots' included — most tokens first (the
+ * Tokens card's order). Rows open the shared session panel, read-only.
+ */
+function AgentsTab({
+	scope,
+	person,
+	order,
+	stats,
+	blank,
+}: {
+	scope: TabScope;
+	person: Person;
+	order: string[];
+	stats: StatsQuery<AgentTokenStats>;
+	blank: React.ReactNode;
+}) {
+	const { t } = useTranslation();
+	const timezone = useUserTimezone();
+	const buckets = stats.data?.byUserDate ?? [];
+	const on = new Map(buckets.map((b) => [`${b.userId} ${b.date}`, b]));
+	// A member's period: their days added up.
+	const byUser = new Map<string, SessionTally>();
+	for (const b of buckets) {
+		const sum = byUser.get(b.userId) ?? {
+			sessions: 0,
+			unknownSessions: 0,
+			inputTokens: 0,
+			outputTokens: 0,
+		};
+		sum.sessions += b.sessions;
+		sum.unknownSessions += b.unknownSessions;
+		sum.inputTokens += b.tokens.inputTokens;
+		sum.outputTokens += b.tokens.outputTokens;
+		byUser.set(b.userId, sum);
+	}
+	const tallyOn = (id: string, day: string): SessionTally | undefined => {
+		const b = on.get(`${id} ${day}`);
+		return (
+			b && {
+				sessions: b.sessions,
+				unknownSessions: b.unknownSessions,
+				inputTokens: b.tokens.inputTokens,
+				outputTokens: b.tokens.outputTokens,
+			}
+		);
+	};
+	// Most tokens first, then members whose usage is all unknown.
+	const members = [
+		...order.filter((id) => byUser.has(id)),
+		...[...byUser.keys()].filter((id) => !order.includes(id)),
+	];
+	// A session counts on the day it started, in the viewer's timezone.
+	const dayOf = (session: AgentSession) =>
+		todayInTimezone(timezone, new Date(session.startedAt));
+	const sessions = useMemberPages({
+		queryKey: [
+			"agent-sessions",
+			scope.workspaceId,
+			"project",
+			scope.projectId,
+			{
+				from: scope.from,
+				to: scope.to,
+				userId: scope.userId,
+				botName: scope.botName,
+			},
+			// Sessions fall on days in the viewer's timezone.
+			timezone,
+		],
+		members,
+		days: daysOf(buckets),
+		countOf: (id, day) =>
+			(day ? tallyOn(id, day) : byUser.get(id))?.sessions ?? 0,
+		dayOf,
+		fetchPage: (id, offset, limit) =>
+			api.listAgentSessions({
+				workspaceId: scope.workspaceId,
+				projectId: scope.projectId,
+				userId: id,
+				botName: scope.botName,
+				from: scope.from,
+				to: scope.to,
+				sort: "started",
+				limit,
+				offset,
+			}),
+	});
+	const columns: MemberColumn<AgentSession>[] = members.map((id) => ({
+		userId: id,
+		...person(id),
+		rows: sessions.rowsOf(id),
+	}));
+	const list = columns.flatMap((c) => c.rows);
+	const [viewingId, setViewingId] = useState<string | null>(null);
+	const index = list.findIndex((s) => s.id === viewingId);
+	const viewing = index >= 0 ? list[index] : undefined;
+	const listRef = useRef<HTMLDivElement>(null);
+	const failed = stats.isError || sessions.error;
+	const loading =
+		!failed &&
+		(stats.isPending || (sessions.shownDays.length === 0 && sessions.more));
+	useListKeyboardNav({
+		length: list.length,
+		index,
+		arrowKeys: index >= 0,
+		onMove: (next) => {
+			const session = list[next];
+			if (session) setViewingId(session.id);
+		},
+		containerRef: listRef,
+	});
+
+	return (
+		<>
+			<div ref={listRef}>
+				{loading ? (
+					<p className="text-muted-foreground p-4 text-center text-sm">
+						{t("app.loading")}
+					</p>
+				) : failed ? (
+					<LoadFailed
+						onRetry={() => {
+							stats.refetch();
+							sessions.retry();
+						}}
+					/>
+				) : columns.length === 0 ? (
+					blank
+				) : (
+					<MemberDays
+						columns={columns}
+						days={sessions.shownDays}
+						more={sessions.more ? t("app.loading") : null}
+						onNearEnd={sessions.setNear}
+						dayOf={dayOf}
+						keyOf={(session) => session.id}
+						selectedKey={viewingId}
+						empty={t("projectPage.noSessionsThisDay")}
+						total={(id, day) => {
+							const tally = day ? tallyOn(id, day) : byUser.get(id);
+							return tally ? (
+								<SessionsTotal tally={tally} level={day ? 2 : 1} />
+							) : null;
+						}}
+						item={(session) => (
+							<MemberSession
+								session={session}
+								selected={session.id === viewingId}
+								onSelect={() => setViewingId(session.id)}
+							/>
+						)}
+					/>
+				)}
+			</div>
+			{viewing && (
+				<DetailPanel
+					item={{ kind: "session", session: viewing }}
+					index={index}
+					total={list.length}
+					onPrev={
+						index > 0
+							? () => setViewingId(list[index - 1]?.id ?? null)
+							: undefined
+					}
+					onNext={
+						index < list.length - 1
+							? () => setViewingId(list[index + 1]?.id ?? null)
+							: undefined
+					}
+					onClose={() => setViewingId(null)}
+					personOf={person}
+				/>
+			)}
+		</>
+	);
+}
+
+/** Some sessions of one member: how many, how many of unknown usage, and the known ones' tokens. */
+interface SessionTally {
+	sessions: number;
+	unknownSessions: number;
+	inputTokens: number;
+	outputTokens: number;
+}
+
+/**
+ * A member's sessions' tokens (input + output, with the split beside): their
+ * heading (level 1) or a day band (level 2). These are one member's, so they
+ * add up across their agents like the Tokens card. Unknown usage is left out
+ * and counted, never added as 0.
+ */
+function SessionsTotal({
+	tally,
+	level,
+}: {
+	tally: SessionTally;
+	level: 1 | 2;
+}) {
+	const { t } = useTranslation();
+	const known = tally.sessions - tally.unknownSessions;
+	return (
+		<span className="flex items-baseline gap-2 tabular-nums">
+			<span
+				className={cn(
+					"text-foreground font-semibold",
+					level === 1 ? "text-base" : "text-sm",
+				)}
+			>
+				{known === 0 ? (
+					<span className="text-muted-foreground">
+						{t("agentSessions.unknown")}
+					</span>
+				) : (
+					<>
+						{formatCompactNumber(tally.inputTokens + tally.outputTokens)}
+						{tally.unknownSessions > 0 && (
+							<span className="text-muted-foreground ml-1 text-xs font-normal">
+								{t("projectPage.plusUnknown", {
+									count: tally.unknownSessions,
+								})}
+							</span>
+						)}
+					</>
+				)}
+			</span>
+			{known > 0 && (
+				<TokenSplit
+					totals={{
+						inputTokens: tally.inputTokens,
+						outputTokens: tally.outputTokens,
+						cacheReadTokens: 0,
+						cacheCreationTokens: 0,
+						totalTokens: 0,
+					}}
+					className="text-[11px]"
+				/>
+			)}
+		</span>
+	);
+}
+
+/**
+ * A session in its member's column: title and tokens, then its agent, the
+ * member's bot, and its pull request or issue (or branch), with the split.
+ */
+function MemberSession({
+	session,
+	selected,
+	onSelect,
+}: {
+	session: AgentSession;
+	selected: boolean;
+	onSelect: () => void;
+}) {
+	const { t } = useTranslation();
+	const ref = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (selected) ref.current?.scrollIntoView({ block: "nearest" });
+	}, [selected]);
+	const totals = agentSessionTokenTotals(session.usage);
+	const [githubRef] = distinctGithubRefs(session.refs ?? []);
+	const branch = session.branches?.[0];
+	return (
+		<button
+			ref={ref}
+			type="button"
+			onClick={onSelect}
+			aria-current={selected ? "true" : undefined}
+			className={cn(
+				"-mx-2 w-[calc(100%+1rem)] scroll-mt-48 rounded-lg px-2 py-2 text-left transition-colors",
+				selected
+					? "bg-muted [&_[data-slot=badge]]:bg-background"
+					: "hover:bg-muted/50",
+			)}
+		>
+			<span className="flex items-baseline justify-between gap-3">
+				<span
+					className={cn(
+						"min-w-0 truncate text-sm leading-snug",
+						!session.title && "text-muted-foreground italic",
+					)}
+					title={session.title ?? undefined}
+				>
+					{session.title ?? t("agentSessions.untitled")}
+				</span>
+				<span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+					{totals
+						? formatCompactNumber(headlineTokens(totals))
+						: t("agentSessions.unknown")}
+				</span>
+			</span>
+			<span className="mt-1.5 flex items-center gap-2">
+				<span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+					<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
+						<AgentTypeIcon type={session.product} className="size-3" />
+						{session.agent ? (
+							<AiAgentLabel agent={session.agent} />
+						) : (
+							t(`agentSessions.agents.${session.product}`)
+						)}
+					</span>
+					{session.botName && (
+						<span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-[11px] font-medium">
+							<BotIcon aria-hidden className="size-3" />
+							{session.botName}
+						</span>
+					)}
+					{githubRef ? (
+						<span className="min-w-0 shrink">
+							<GithubRefChip issue={githubRef} />
+						</span>
+					) : (
+						branch &&
+						!DEFAULT_BRANCHES.includes(branch) && (
+							<span className="min-w-0" title={branch}>
+								<Badge variant="secondary" className="max-w-full">
+									<span className="truncate">{branch}</span>
+								</Badge>
+							</span>
+						)
+					)}
+				</span>
+				{totals && (
+					<TokenSplit totals={totals} className="shrink-0 text-[11px]" />
+				)}
+			</span>
+		</button>
+	);
+}
+
+// A session on the default branch says nothing about what it worked on.
+const DEFAULT_BRANCHES = ["main", "master"];
 
 /** A work entry in its member's column: what and how long, refs and tags. */
 function MemberEntry({
