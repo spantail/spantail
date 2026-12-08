@@ -85,7 +85,7 @@ export function HomeCharts({
 				: t("agentSessions.detail.noProject"),
 			value,
 			hue: project?.hue ?? null,
-			symbol: project?.symbol ?? null,
+			project: project ?? null,
 		};
 	};
 	const donutItems = pickedAgent

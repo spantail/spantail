@@ -325,9 +325,7 @@ function LinkedEntry({
 						: ""}
 				</span>
 				<span className="inline-flex items-center gap-1.5">
-					{project && (
-						<ProjectIcon project={project} size={12} />
-					)}
+					{project && <ProjectIcon project={project} size={12} />}
 					{project?.name ?? t("projects.unassigned")}
 				</span>
 				{githubRef && <GithubRefChip issue={githubRef} />}

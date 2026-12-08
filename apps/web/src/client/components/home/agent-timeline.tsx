@@ -19,7 +19,7 @@ import { DockedPanel } from "@/components/docked-panel";
 import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
-import { ProjectMarker } from "@/components/project-marker";
+import { ProjectIcon } from "@/components/project-icon";
 import { useAgentSessionLinks } from "@/hooks/use-activity-links";
 import { useToday } from "@/hooks/use-today";
 import { api } from "@/lib/api";
@@ -218,13 +218,7 @@ function AgentColumn({
 											{formatClock(session.startedAt, timezone)}
 										</span>
 										<span className="inline-flex items-center gap-1.5">
-											{project && (
-												<ProjectMarker
-													hue={project.hue}
-													symbol={project.symbol}
-													size={12}
-												/>
-											)}
+											{project && <ProjectIcon project={project} size={12} />}
 											{project?.name ?? t("agentSessions.detail.noProject")}
 										</span>
 										{linkedEntries.length > 0 && (
