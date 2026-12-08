@@ -314,25 +314,28 @@ function TimelineFilter({
 								</SelectContent>
 							</Select>
 						</div>
-						<div className="flex flex-col gap-1.5">
-							<Label className="text-xs">{t("home.filter.agent")}</Label>
-							<Select
-								value={agentId ?? ALL}
-								onValueChange={(v) => onAgentChange(v === ALL ? null : v)}
-							>
-								<SelectTrigger className="h-9 w-full">
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
-									{agentOptions.map((option) => (
-										<SelectItem key={option.id} value={option.id}>
-											{aiAgentName(t, option)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
+						{/* Never connected: no agents to narrow by (as with the Agents tab). */}
+						{agentOptions.length > 0 && (
+							<div className="flex flex-col gap-1.5">
+								<Label className="text-xs">{t("home.filter.agent")}</Label>
+								<Select
+									value={agentId ?? ALL}
+									onValueChange={(v) => onAgentChange(v === ALL ? null : v)}
+								>
+									<SelectTrigger className="h-9 w-full">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
+										{agentOptions.map((option) => (
+											<SelectItem key={option.id} value={option.id}>
+												{aiAgentName(t, option)}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</div>
+						)}
 					</div>
 					<div className="mt-4 flex items-center justify-between">
 						<Button
@@ -464,7 +467,7 @@ function AgentsView({
 				<p className="text-muted-foreground text-sm">
 					{agentId || filter.projectId
 						? t("home.timeline.noMatch")
-						: t("home.noAgentActivity")}
+						: t("home.summary.noSessions")}
 				</p>
 				<a
 					href={captureGuideUrl(i18n.language)}

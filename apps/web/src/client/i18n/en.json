@@ -68,7 +68,6 @@
 			"noSessions": "No agent sessions in this period.",
 			"partlyUnknown": "Tokens of some activity are unknown and not included."
 		},
-		"noAgentActivity": "No agent activity in this period.",
 		"daily": {
 			"title": "Daily",
 			"weekly": "{{period}} · weekly"
