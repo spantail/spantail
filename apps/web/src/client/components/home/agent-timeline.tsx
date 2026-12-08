@@ -12,10 +12,10 @@ import { ClockIcon, GitBranchIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AgentSessionDetail } from "@/components/agent-session-detail";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
-import { DockedPanel } from "@/components/docked-panel";
+import { DetailPanel } from "@/components/detail-panel";
+import { useEntryDialog } from "@/components/entry-dialog";
 import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
@@ -56,6 +56,7 @@ export function AgentTimeline({
 	timezone: string;
 }) {
 	const { t } = useTranslation();
+	const { openEdit } = useEntryDialog();
 	const projectById = new Map(projects.map((p) => [p.id, p]));
 	// The open session and the column list it was opened from (for prev/next).
 	const [viewing, setViewing] = useState<{
@@ -86,8 +87,8 @@ export function AgentTimeline({
 				))}
 			</div>
 			{viewing && session && (
-				<DockedPanel
-					title={session.title ?? t("agentSessions.untitled")}
+				<DetailPanel
+					item={{ kind: "session", session }}
 					index={viewing.index}
 					total={viewing.list.length}
 					onPrev={
@@ -101,22 +102,8 @@ export function AgentTimeline({
 							: undefined
 					}
 					onClose={() => setViewing(null)}
-					labels={{
-						prev: t("agents.panel.prevSession"),
-						next: t("agents.panel.nextSession"),
-						close: t("agents.panel.close"),
-						resize: t("agents.panel.resize"),
-						moveHint: t("agents.panel.moveHint"),
-					}}
-				>
-					<AgentSessionDetail
-						session={session}
-						project={
-							session.projectId ? projectById.get(session.projectId) : undefined
-						}
-						timezone={timezone}
-					/>
-				</DockedPanel>
+					onEditEntry={openEdit}
+				/>
 			)}
 		</>
 	);

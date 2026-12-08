@@ -1,0 +1,171 @@
+import type { AgentSession, WorkEntry } from "@spantail/core";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { AgentTypeIcon } from "@/components/agent-icon";
+import { AgentSessionDetail } from "@/components/agent-session-detail";
+import { AiAgentLabel } from "@/components/ai-agent-label";
+import {
+	DockedPanel,
+	type DockedPanelLabels,
+	type DockedPanelProps,
+} from "@/components/docked-panel";
+import { EntryDetailPanel } from "@/components/entry-detail-panel";
+import { SortOther } from "@/components/sort-other";
+import { useProjectsById } from "@/hooks/use-projects";
+import { useUserTimezone } from "@/hooks/use-user-timezone";
+
+/** What a docked detail panel shows: a session or a work entry. */
+export type DetailItem =
+	| { kind: "session"; session: AgentSession }
+	| { kind: "entry"; entry: WorkEntry };
+
+interface DetailPanelProps {
+	/** The row opened from the caller's list. */
+	item: DetailItem;
+	/** Position of `item` in the caller's list, or -1 when it isn't a row in it. */
+	index: number;
+	total: number;
+	onPrev?: () => void;
+	onNext?: () => void;
+	onClose: () => void;
+	/** Edits a work entry in the entry dialog; absent outside the workspace shell. */
+	onEditEntry?: (entry: WorkEntry) => void;
+	/** After the opened entry (`item`) is deleted, with its id. */
+	onEntryDeleted?: (id: string) => void;
+}
+
+/**
+ * One docked panel per thing — a session or a work entry. From one, the other
+ * opens in its place with a way back; the header still moves through the
+ * caller's list.
+ */
+export function DetailPanel({
+	item,
+	onEditEntry,
+	onEntryDeleted,
+	...nav
+}: DetailPanelProps) {
+	const { t } = useTranslation();
+	const [sub, setSub] = useState<DetailItem | null>(null);
+	// A new row from the list starts again from itself.
+	const itemId = item.kind === "session" ? item.session.id : item.entry.id;
+	const [openedId, setOpenedId] = useState(itemId);
+	if (openedId !== itemId) {
+		setOpenedId(itemId);
+		setSub(null);
+	}
+	const open = (next: DetailItem) => {
+		const nextId = next.kind === "session" ? next.session.id : next.entry.id;
+		// Opening the row's own item again is the way back.
+		setSub(next.kind === item.kind && nextId === itemId ? null : next);
+	};
+	const shown = sub ?? item;
+	// The header moves through the caller's list, so it is named after its rows.
+	const labels =
+		item.kind === "session"
+			? {
+					prev: t("agents.panel.prevSession"),
+					next: t("agents.panel.nextSession"),
+					close: t("agents.panel.close"),
+					resize: t("agents.panel.resize"),
+					moveHint: t("agents.panel.moveHint"),
+				}
+			: {
+					prev: t("entries.panel.prevEntry"),
+					next: t("entries.panel.nextEntry"),
+					close: t("entries.panel.close"),
+					resize: t("entries.panel.resize"),
+					moveHint: t("entries.panel.moveHint"),
+				};
+	const back = sub
+		? {
+				label:
+					item.kind === "session"
+						? t("agentSessions.panel.backToSession")
+						: t("agentSessions.panel.backToEntry"),
+				onClick: () => setSub(null),
+			}
+		: undefined;
+
+	if (shown.kind === "session") {
+		return (
+			<AgentSessionPanel
+				{...nav}
+				labels={labels}
+				session={shown.session}
+				back={back}
+				onOpenEntry={(entry) => open({ kind: "entry", entry })}
+			/>
+		);
+	}
+	const entry = shown.entry;
+	return (
+		<EntryDetailPanel
+			{...nav}
+			labels={labels}
+			entry={entry}
+			back={back}
+			onEdit={onEditEntry && (() => onEditEntry(entry))}
+			onOpenSession={(session) => open({ kind: "session", session })}
+			onDeleted={(id) => (sub ? setSub(null) : onEntryDeleted?.(id))}
+		/>
+	);
+}
+
+/**
+ * A session in the docked panel: its agent above the title, then its body,
+ * and — for a session in Other — the ways to sort it into a workspace.
+ */
+function AgentSessionPanel({
+	session,
+	back,
+	onOpenEntry,
+	...nav
+}: Omit<DetailPanelProps, "item" | "onEditEntry" | "onEntryDeleted"> & {
+	session: AgentSession;
+	labels: DockedPanelLabels;
+	back: DockedPanelProps["back"];
+	onOpenEntry: (entry: WorkEntry) => void;
+}) {
+	const { t } = useTranslation();
+	const timezone = useUserTimezone();
+	const projectById = useProjectsById(
+		session.workspaceId ? [session.workspaceId] : [],
+	);
+	return (
+		<DockedPanel
+			{...nav}
+			title={
+				session.title ?? (
+					<span className="text-muted-foreground italic">
+						{t("agentSessions.untitled")}
+					</span>
+				)
+			}
+			back={back}
+			eyebrow={
+				<span className="text-muted-foreground inline-flex max-w-full items-center gap-1.5 text-xs">
+					<AgentTypeIcon type={session.product} className="size-3.5 shrink-0" />
+					{session.agent ? (
+						<AiAgentLabel agent={session.agent} />
+					) : (
+						t(`agentSessions.agents.${session.product}`)
+					)}
+				</span>
+			}
+		>
+			<div className="flex flex-col gap-7">
+				<AgentSessionDetail
+					session={session}
+					project={
+						session.projectId ? projectById.get(session.projectId) : undefined
+					}
+					timezone={timezone}
+					onOpenEntry={onOpenEntry}
+				/>
+				{session.workspaceId === null && <SortOther session={session} />}
+			</div>
+		</DockedPanel>
+	);
+}

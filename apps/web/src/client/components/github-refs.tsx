@@ -1,13 +1,15 @@
 import {
+	formatDuration,
 	type GithubIssueRef,
 	parseGithubRef,
 	repoUrlFromFullName,
 	type WorkEntryGithubRef,
+	type WorkEntryGithubRefTotal,
 } from "@spantail/core";
-import { ChevronRightIcon, GitPullRequestIcon } from "lucide-react";
+import { ClockIcon, ExternalLinkIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { GitHubIcon } from "@/components/provider-icons";
-import { cn } from "@/lib/utils";
 
 /**
  * Distinct GitHub issues and pull requests, deduped case-insensitively, in
@@ -61,30 +63,61 @@ export function GithubRefChip({ issue }: { issue: GithubIssueRef }) {
 	);
 }
 
-/** A full-width row naming the repository and number. */
-export function GithubRefCard({
-	issue,
-	className,
+/**
+ * The panels' GitHub section: each issue or pull request links to GitHub,
+ * names its repository, and, once `totals` has it, the work logged on it.
+ * Titles and states come with the GitHub connection (#316); until then an
+ * item is named by its number.
+ */
+export function GithubRefList({
+	refs,
+	totals,
 }: {
-	issue: GithubIssueRef;
-	className?: string;
+	refs: GithubIssueRef[];
+	/** The work logged on each ref in the workspace; null while unknown. */
+	totals: WorkEntryGithubRefTotal[] | null;
 }) {
+	const { t } = useTranslation();
 	return (
-		<a
-			href={githubRefUrl(issue)}
-			target="_blank"
-			rel="noopener noreferrer"
-			className={cn(
-				"group bg-background hover:border-foreground/25 hover:bg-muted/50 flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors",
-				className,
-			)}
-		>
-			<GitPullRequestIcon className="text-muted-foreground size-3.5 shrink-0" />
-			<span className="min-w-0 flex-1 truncate font-mono text-[13px]">
-				<span className="text-muted-foreground">{issue.fullName}</span>
-				<span className="text-foreground">#{issue.number}</span>
-			</span>
-			<ChevronRightIcon className="text-muted-foreground/50 group-hover:text-muted-foreground size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-		</a>
+		<ul className="flex flex-col gap-3">
+			{refs.map((ref) => {
+				const total = totals?.find(
+					(item) =>
+						item.repo.toLowerCase() === ref.fullName.toLowerCase() &&
+						item.number === ref.number,
+				);
+				return (
+					<li
+						key={`${ref.fullName}#${ref.number}`}
+						className="flex items-start gap-2.5"
+					>
+						<GitHubIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+						<div className="flex min-w-0 flex-col gap-0.5">
+							<a
+								href={githubRefUrl(ref)}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
+							>
+								#{ref.number}
+								<ExternalLinkIcon className="text-muted-foreground size-3" />
+							</a>
+							<span className="text-muted-foreground truncate text-xs">
+								{ref.fullName}
+							</span>
+							{total && (
+								<span className="text-muted-foreground flex items-center gap-1 text-xs tabular-nums">
+									<ClockIcon className="size-3" />
+									{t("entries.links.githubTotal", {
+										duration: formatDuration(total.totalMinutes),
+										count: total.entryCount,
+									})}
+								</span>
+							)}
+						</div>
+					</li>
+				);
+			})}
+		</ul>
 	);
 }

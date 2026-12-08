@@ -1,24 +1,27 @@
 import {
+	type AgentSession,
 	todayInTimezone,
 	utcToZonedTime,
 	type WorkEntry,
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
-import { useRouteContext } from "@tanstack/react-router";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DockedPanel } from "@/components/docked-panel";
+import {
+	DockedPanel,
+	type DockedPanelLabels,
+	type DockedPanelProps,
+} from "@/components/docked-panel";
 import { EntryDetail } from "@/components/entry-detail";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Button } from "@/components/ui/button";
 import { useDeleteWorkEntry } from "@/hooks/use-delete-work-entry";
-import { useProjects } from "@/hooks/use-projects";
+import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { formatDay } from "@/lib/format";
-import { useWorkspace } from "@/lib/workspace";
 
 interface EntryDetailPanelProps {
 	entry: WorkEntry;
@@ -33,8 +36,13 @@ interface EntryDetailPanelProps {
 	total: number;
 	onPrev?: () => void;
 	onNext?: () => void;
-	onEdit: () => void;
 	onClose: () => void;
+	labels: DockedPanelLabels;
+	/** Opens the entry dialog to edit; absent outside the workspace shell. */
+	onEdit?: () => void;
+	back?: DockedPanelProps["back"];
+	/** Opens a linked session in the panel, in the entry's place. */
+	onOpenSession: (session: AgentSession) => void;
 	/**
 	 * Called after an entry is deleted, with the deleted entry's id (captured at
 	 * click time, so a selection change during the async delete can't misattribute
@@ -45,9 +53,11 @@ interface EntryDetailPanelProps {
 
 /**
  * Work-entry detail docked at the right edge. Wraps the shared {@link DockedPanel}
- * shell with the work-entry read-only body ({@link EntryDetail}) and an
- * owner-only edit/delete footer; the frame, resize, Esc close, and header nav
- * live in the shell.
+ * shell with the work-entry read-only body ({@link EntryDetail}) and, inside
+ * the workspace shell (where the entry dialog edits), an owner-only
+ * edit/delete footer; the frame, resize, Esc close, and header nav live in the
+ * shell. It reads the entry's own workspace, so it also opens from a session
+ * outside the workspace shell (the Agent activity page).
  */
 export function EntryDetailPanel({
 	entry,
@@ -55,16 +65,19 @@ export function EntryDetailPanel({
 	total,
 	onPrev,
 	onNext,
-	onEdit,
 	onClose,
+	labels,
+	onEdit,
+	back,
+	onOpenSession,
 	onDeleted,
 }: EntryDetailPanelProps) {
 	const { t, i18n } = useTranslation();
-	const { current } = useWorkspace();
-	const { session } = useRouteContext({ from: "/_authed" });
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const timezone = useUserTimezone();
 	const today = todayInTimezone(timezone);
-	const projects = useProjects();
+	const workspaceId = entry.workspaceId;
+	const projectById = useProjectsById([workspaceId]);
 	// The entry a delete is acting on, captured when the button is pressed so the
 	// success handler reports the right id even if the selection has since moved.
 	const deletingIdRef = useRef<string | null>(null);
@@ -72,31 +85,30 @@ export function EntryDetailPanel({
 		if (deletingIdRef.current) onDeleted(deletingIdRef.current);
 	});
 
-	const isOwn = entry.userId === session.user.id;
+	const isOwn = entry.userId === me.data?.user.id;
 
 	// The owner line above the title (and the member lookup it needs) only
 	// applies to entries the viewer doesn't own.
 	const members = useQuery({
-		queryKey: ["members", current?.id],
-		queryFn: () => api.listMembers(current?.id as string),
-		enabled: Boolean(current) && !isOwn,
+		queryKey: ["members", workspaceId],
+		queryFn: () => api.listMembers(workspaceId),
+		enabled: Boolean(me.data) && !isOwn,
 	});
 	// Agent sessions this entry is linked to. The server filters them by the
 	// workspace's session access, so a viewer sees only sessions they may read.
 	const linkedSessions = useQuery({
-		queryKey: ["work-entry-agent-entries", current?.id, entry.id],
+		queryKey: ["work-entry-agent-entries", workspaceId, entry.id],
 		queryFn: () => api.listWorkEntryAgentSessions(entry.id),
-		enabled: Boolean(current),
 	});
 	// The entry's issues and pull requests, each with the work logged on it.
 	const githubTotals = useQuery({
-		queryKey: ["work-entry-github-refs", current?.id, entry.id],
+		queryKey: ["work-entry-github-refs", workspaceId, entry.id],
 		queryFn: () => api.listWorkEntryGithubRefTotals(entry.id),
-		enabled: Boolean(current) && entry.githubRefs.length > 0,
+		enabled: entry.githubRefs.length > 0,
 	});
 
 	const project = entry.projectId
-		? (projects.data ?? []).find((p) => p.id === entry.projectId)
+		? projectById.get(entry.projectId)
 		: undefined;
 	const projectName = entry.projectId
 		? (project?.name ?? entry.projectId)
@@ -113,6 +125,7 @@ export function EntryDetailPanel({
 	return (
 		<DockedPanel
 			title={entry.description}
+			back={back}
 			eyebrow={
 				author && (
 					<span className="text-muted-foreground flex items-center gap-2 text-xs">
@@ -130,15 +143,9 @@ export function EntryDetailPanel({
 			onPrev={onPrev}
 			onNext={onNext}
 			onClose={onClose}
-			labels={{
-				prev: t("entries.panel.prevEntry"),
-				next: t("entries.panel.nextEntry"),
-				close: t("entries.panel.close"),
-				resize: t("entries.panel.resize"),
-				moveHint: t("entries.panel.moveHint"),
-			}}
+			labels={labels}
 			footer={
-				isOwn ? (
+				isOwn && onEdit ? (
 					<>
 						<Button
 							variant="ghost"
@@ -169,6 +176,7 @@ export function EntryDetailPanel({
 				timeRange={timeRange}
 				githubTotals={githubTotals.data ?? null}
 				agentSessions={linkedSessions.data ?? []}
+				onOpenSession={onOpenSession}
 				timezone={timezone}
 			/>
 		</DockedPanel>

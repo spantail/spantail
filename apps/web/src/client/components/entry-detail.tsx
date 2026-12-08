@@ -2,28 +2,25 @@ import {
 	type AgentSession,
 	agentSessionTokenTotals,
 	formatDuration,
+	headlineTokens,
 	type Project,
-	repoUrlFromFullName,
 	todayInTimezone,
 	type WorkEntry,
 	type WorkEntryGithubRefTotal,
 } from "@spantail/core";
-import {
-	CalendarIcon,
-	ClockIcon,
-	ExternalLinkIcon,
-	FolderIcon,
-} from "lucide-react";
+import { CalendarIcon, ClockIcon, FolderIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel } from "@/components/ai-agent-label";
+import { entryGithubRefs, GithubRefList } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { MarkdownView } from "@/components/markdown-view";
 import { ProjectIcon } from "@/components/project-icon";
-import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 interface EntryDetailProps {
 	entry: WorkEntry;
@@ -40,6 +37,8 @@ interface EntryDetailProps {
 	githubTotals: WorkEntryGithubRefTotal[] | null;
 	/** Agent sessions this entry is linked to, filtered to what the viewer may read. */
 	agentSessions: AgentSession[];
+	/** Opens a linked session in the panel, in the entry's place. */
+	onOpenSession: (session: AgentSession) => void;
 	timezone: string;
 }
 
@@ -56,10 +55,10 @@ export function EntryDetail({
 	timeRange,
 	githubTotals,
 	agentSessions,
+	onOpenSession,
 	timezone,
 }: EntryDetailProps) {
-	const { t, i18n } = useTranslation();
-	const today = todayInTimezone(timezone);
+	const { t } = useTranslation();
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -128,47 +127,7 @@ export function EntryDetail({
 			{entry.githubRefs.length > 0 && (
 				<div className="flex flex-col gap-2">
 					<MetaLabel>{t("entries.links.githubSection")}</MetaLabel>
-					<ul className="flex flex-col gap-3">
-						{entry.githubRefs.map((ref) => {
-							const total = githubTotals?.find(
-								(item) => item.repo === ref.repo && item.number === ref.number,
-							);
-							return (
-								<li
-									key={`${ref.repo}#${ref.number}`}
-									className="flex items-start gap-2.5"
-								>
-									<GitHubIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-									<div className="flex min-w-0 flex-col gap-0.5">
-										{/* The title and state come from GitHub (#316); until
-										    then the item is named by its number and repo.
-										    GitHub redirects /issues/N to /pull/N for a PR. */}
-										<a
-											href={`${repoUrlFromFullName(ref.repo)}/issues/${ref.number}`}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
-										>
-											#{ref.number}
-											<ExternalLinkIcon className="text-muted-foreground size-3" />
-										</a>
-										<span className="text-muted-foreground truncate text-xs">
-											{ref.repo}
-										</span>
-										{total && (
-											<span className="text-muted-foreground flex items-center gap-1 text-xs tabular-nums">
-												<ClockIcon className="size-3" />
-												{t("entries.links.githubTotal", {
-													duration: formatDuration(total.totalMinutes),
-													count: total.entryCount,
-												})}
-											</span>
-										)}
-									</div>
-								</li>
-							);
-						})}
-					</ul>
+					<GithubRefList refs={entryGithubRefs(entry)} totals={githubTotals} />
 				</div>
 			)}
 
@@ -177,46 +136,77 @@ export function EntryDetail({
 					<MetaLabel>{t("entries.agentSessions.title")}</MetaLabel>
 					{/* One row per linked session, each with its own agent's tokens:
 					    tokens are never added up across agents. */}
-					<ul className="divide-border/70 flex flex-col divide-y">
-						{agentSessions.map((session) => {
-							const totals = agentSessionTokenTotals(session.usage);
-							return (
-								<li key={session.id} className="flex flex-col gap-1 py-2">
-									<span className="flex items-start justify-between gap-3">
-										<span className="min-w-0 text-[13px] break-words">
-											{session.title?.trim() || t("agentSessions.untitled")}
-										</span>
-										<span className="shrink-0 text-[13px] tabular-nums">
-											{totals
-												? formatCompactNumber(totals.totalTokens)
-												: t("agentSessions.unknown")}
-										</span>
-									</span>
-									<span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-										{session.agent ? (
-											<AiAgentLabel agent={session.agent} />
-										) : (
-											t(`agentSessions.agents.${session.product}`)
-										)}
-										<span className="tabular-nums">
-											{formatDay(
-												todayInTimezone(timezone, new Date(session.startedAt)),
-												i18n.language,
-												{ now: today, weekday: "none" },
-											)}{" "}
-											{formatClock(session.startedAt, timezone)}
-										</span>
-										{totals && (
-											<TokenSplit totals={totals} className="ml-auto" />
-										)}
-									</span>
-								</li>
-							);
-						})}
+					<ul className="-mx-2 flex flex-col">
+						{agentSessions.map((session) => (
+							<li key={session.id}>
+								<SessionRow
+									session={session}
+									timezone={timezone}
+									onOpen={() => onOpenSession(session)}
+								/>
+							</li>
+						))}
 					</ul>
 				</div>
 			)}
 		</div>
+	);
+}
+
+/** A linked session: its title and tokens, then its agent, start, and split. */
+function SessionRow({
+	session,
+	timezone,
+	onOpen,
+}: {
+	session: AgentSession;
+	timezone: string;
+	onOpen: () => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const today = todayInTimezone(timezone);
+	const startedOn = todayInTimezone(timezone, new Date(session.startedAt));
+	const totals = agentSessionTokenTotals(session.usage);
+	return (
+		<button
+			type="button"
+			onClick={onOpen}
+			className="hover:bg-muted/60 flex w-full flex-col gap-1.5 rounded-lg px-2 py-2 text-left transition-colors"
+		>
+			<span className="flex w-full items-start justify-between gap-3">
+				<span
+					className={cn(
+						"min-w-0 text-sm leading-snug break-words",
+						!session.title?.trim() && "text-muted-foreground italic",
+					)}
+				>
+					{session.title?.trim() || t("agentSessions.untitled")}
+				</span>
+				<span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+					{totals
+						? formatCompactNumber(headlineTokens(totals))
+						: t("agentSessions.unknown")}
+				</span>
+			</span>
+			<span className="flex w-full items-center gap-2 text-xs">
+				<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5">
+					<AgentTypeIcon type={session.product} className="size-3 shrink-0" />
+					{session.agent ? (
+						<AiAgentLabel agent={session.agent} />
+					) : (
+						t(`agentSessions.agents.${session.product}`)
+					)}
+				</span>
+				<span className="shrink-0 tabular-nums">
+					{startedOn === today
+						? formatClock(session.startedAt, timezone)
+						: `${formatDay(startedOn, i18n.language, { now: today, weekday: "none" })} ${formatClock(session.startedAt, timezone)}`}
+				</span>
+				{totals && (
+					<TokenSplit totals={totals} className="ml-auto text-[11px]" />
+				)}
+			</span>
+		</button>
 	);
 }
 
