@@ -3,7 +3,7 @@ import {
 	MAX_AI_AGENT_NAME_LENGTH,
 	todayInTimezone,
 } from "@spantail/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -34,6 +34,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { useAiAgents } from "@/hooks/use-ai-agents";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { formatInstantDate } from "@/lib/format";
@@ -49,10 +50,7 @@ export function AiAgentsCard() {
 	const today = todayInTimezone(timezone);
 	const queryClient = useQueryClient();
 
-	const agents = useQuery({
-		queryKey: ["ai-agents"],
-		queryFn: () => api.listAiAgents(),
-	});
+	const agents = useAiAgents();
 	// The agent the open rename dialog is about (null: closed).
 	const [renaming, setRenaming] = useState<AiAgent | null>(null);
 	const [name, setName] = useState("");

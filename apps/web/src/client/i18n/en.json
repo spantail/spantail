@@ -63,6 +63,9 @@
 			"entries_other": "{{count}} entries",
 			"days_one": "{{count}} day",
 			"days_other": "{{count}} days",
+			"connect": "Connect your computer to Spantail and Claude Code / Codex token usage shows up here.",
+			"connectGuide": "How to connect your computer",
+			"noSessions": "No agent sessions in this period.",
 			"partlyUnknown": "Tokens of some activity are unknown and not included."
 		},
 		"noAgentActivity": "No agent activity in this period.",

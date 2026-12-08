@@ -14,6 +14,7 @@ import {
 import { EntryTimeline } from "@/components/entry-timeline";
 import { FilterChip } from "@/components/filter-chip";
 import { AgentTimeline } from "@/components/home/agent-timeline";
+import { captureGuideUrl } from "@/components/home/capture-guide";
 import { HomeCharts } from "@/components/home/home-charts";
 import { HomeSummary } from "@/components/home/home-summary";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
@@ -35,6 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkEntryLinks } from "@/hooks/use-activity-links";
+import { useAiAgents } from "@/hooks/use-ai-agents";
 import { useProjects } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -111,8 +113,14 @@ function HomePage({
 		queryKey: ["agent-token-stats", scope, timezone],
 		queryFn: () => api.getAgentTokenStats(scope),
 	});
+	// An agent registers itself with its first session, so having any agent
+	// means this user has connected a computer at some point.
+	const agents = useAiAgents();
+	const connected = (agents.data?.length ?? 0) > 0;
 
-	const [view, setView] = useState<"entries" | "agents">("entries");
+	const [viewChoice, setView] = useState<"entries" | "agents">("entries");
+	// Never connected: work entries only, no Agents view.
+	const view = connected ? viewChoice : "entries";
 	const [projectId, setProjectId] = useState<string | null>(null);
 	const [agentId, setAgentId] = useState<string | null>(null);
 
@@ -132,13 +140,14 @@ function HomePage({
 				<h2 className="font-heading text-lg font-semibold">
 					{t("home.summary.title")}
 				</h2>
-				{work.isError || tokens.isError ? (
+				{work.isError || tokens.isError || agents.isError ? (
 					<p className="text-muted-foreground text-sm">{t("errors.generic")}</p>
-				) : work.data && tokens.data ? (
+				) : work.data && tokens.data && agents.data ? (
 					<>
 						<HomeSummary
 							work={work.data}
 							tokens={tokens.data}
+							connected={connected}
 							from={range.from}
 							to={range.to}
 						/>
@@ -174,19 +183,23 @@ function HomePage({
 							onProjectChange={setProjectId}
 							onAgentChange={setAgentId}
 						/>
-						<Tabs
-							value={view}
-							onValueChange={(value) => setView(value as "entries" | "agents")}
-						>
-							<TabsList>
-								<TabsTrigger value="entries">
-									{t("home.timeline.entries")}
-								</TabsTrigger>
-								<TabsTrigger value="agents">
-									{t("home.timeline.agents")}
-								</TabsTrigger>
-							</TabsList>
-						</Tabs>
+						{connected && (
+							<Tabs
+								value={view}
+								onValueChange={(value) =>
+									setView(value as "entries" | "agents")
+								}
+							>
+								<TabsList>
+									<TabsTrigger value="entries">
+										{t("home.timeline.entries")}
+									</TabsTrigger>
+									<TabsTrigger value="agents">
+										{t("home.timeline.agents")}
+									</TabsTrigger>
+								</TabsList>
+							</Tabs>
+						)}
 					</div>
 				</div>
 				{view === "entries" ? (
@@ -245,10 +258,7 @@ function TimelineFilter({
 	const projects = useProjects();
 	const projectOptions = projects.data ?? [];
 	// The user's own agents (activity is always the user's own on Home).
-	const agents = useQuery({
-		queryKey: ["ai-agents"],
-		queryFn: () => api.listAiAgents(),
-	});
+	const agents = useAiAgents();
 	const agentOptions = agents.data ?? [];
 	const activeCount = (projectId ? 1 : 0) + (agentId ? 1 : 0);
 	const projectName = (id: string) =>
@@ -457,11 +467,7 @@ function AgentsView({
 						: t("home.noAgentActivity")}
 				</p>
 				<a
-					href={
-						i18n.language.startsWith("ja")
-							? "https://docs.spantail.com/ja/guides/capturing-agents/"
-							: "https://docs.spantail.com/guides/capturing-agents/"
-					}
+					href={captureGuideUrl(i18n.language)}
 					target="_blank"
 					rel="noopener noreferrer"
 					className="text-sm underline underline-offset-4"
