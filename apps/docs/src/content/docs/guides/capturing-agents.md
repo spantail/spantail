@@ -318,11 +318,13 @@ workspaces (and **No project**); on a project's page and **Other**'s page they n
 list of its sessions.](../../../assets/agent-activity/02-drill-down.png)
 
 Open a session to see its details in a panel, and step to the previous or next one: its agent,
-tokens per model, repository, branch, agent time, the work entries you logged from
-it, and the GitHub issues and pull requests it references, by number.
+project and tokens, bot, repository, branch, agent time, when it ran, tokens per model (with
+their total when it used several models), the work entries you logged from it, and the GitHub
+issues and pull requests it references, by number. Open one of those work entries to see it in
+the same panel; **Back to session** returns.
 
-![A session's detail panel beside the list: its agent, tokens per model, references, and the work
-entry logged from it.](../../../assets/agent-activity/03-session-panel.png)
+![A session's detail panel beside the list: its agent, tokens per model, the work entry logged
+from it, and its GitHub pull request.](../../../assets/agent-activity/03-session-panel.png)
 
 ## Configure OpenTelemetry by hand
 
