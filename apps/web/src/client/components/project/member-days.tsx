@@ -29,26 +29,40 @@ const HEADINGS_HEIGHT = 44;
  * The member headings pin under the tab row and the band of the day in view
  * under them. Columns that do not fit slide sideways (trackpad or a sideways
  * wheel); the content moves rather than a scroll box, so the pinned rows keep
- * working.
+ * working. The days and amounts come from outside (the server's totals), so
+ * the rows shown so far never decide them; nearing the last day shown asks
+ * for more.
  */
 export function MemberDays<Row>({
 	columns,
+	days,
 	dayOf,
 	keyOf,
 	total,
 	item,
 	selectedKey,
 	empty,
+	more,
+	onNearEnd,
 }: {
 	columns: MemberColumn<Row>[];
+	/** The days to show, newest first. */
+	days: string[];
 	dayOf: (row: Row) => string;
 	keyOf: (row: Row) => string;
-	/** The amount of some rows: level 1 a member's heading, 2 a day band. */
-	total: (rows: Row[], level: 1 | 2) => ReactNode;
+	/**
+	 * A member's amount: in the period for their heading, or on a day for a
+	 * band; null when they have nothing that day.
+	 */
+	total: (userId: string, day?: string) => ReactNode | null;
 	item: (row: Row) => ReactNode;
 	selectedKey: string | null;
 	/** The note in a member's column on a day they have nothing. */
 	empty: string;
+	/** Days remain past those shown: a note under the last one. */
+	more: ReactNode | null;
+	/** The reader nears the last day shown. */
+	onNearEnd: () => void;
 }) {
 	const { i18n } = useTranslation();
 	const today = useToday();
@@ -130,9 +144,25 @@ export function MemberDays<Row>({
 		transform: `translateX(${-x}px)`,
 		width: colW ? n * colW + (n - 1) * GAP : undefined,
 	};
-	const days = [...new Set(columns.flatMap((c) => c.rows.map(dayOf)))].sort(
-		(a, b) => (a < b ? 1 : a > b ? -1 : 0),
-	);
+	// Asks for more while the end is within about a screen below the view; a
+	// new observer per day count asks again if it still is once they arrive.
+	const end = useRef<HTMLDivElement>(null);
+	const nearEnd = useRef(onNearEnd);
+	nearEnd.current = onNearEnd;
+	const hasMore = more !== null;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-observe as days arrive
+	useEffect(() => {
+		const el = end.current;
+		if (!el || !hasMore) return;
+		const observer = new IntersectionObserver(
+			(records) => {
+				if (records.some((r) => r.isIntersecting)) nearEnd.current();
+			},
+			{ rootMargin: "0px 0px 100% 0px" },
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [days.length, hasMore]);
 	const headingsTop = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
 
 	return (
@@ -168,7 +198,7 @@ export function MemberDays<Row>({
 								/>
 								<span className="truncate">{column.name}</span>
 							</span>
-							{total(column.rows, 1)}
+							{total(column.userId)}
 						</div>
 					))}
 				</div>
@@ -193,14 +223,9 @@ export function MemberDays<Row>({
 									className="grid gap-x-6 transition-transform duration-100"
 									style={grid}
 								>
-									{byColumn.map((rows, i) => (
-										<div
-											key={columns[i]?.userId}
-											className="flex justify-end pr-2"
-										>
-											{rows.length ? (
-												total(rows, 2)
-											) : (
+									{columns.map((column) => (
+										<div key={column.userId} className="flex justify-end pr-2">
+											{total(column.userId, day) ?? (
 												<span className="text-muted-foreground text-sm">—</span>
 											)}
 										</div>
@@ -232,6 +257,14 @@ export function MemberDays<Row>({
 					</div>
 				);
 			})}
+			{hasMore && (
+				<div
+					ref={end}
+					className="text-muted-foreground p-4 text-center text-sm"
+				>
+					{more}
+				</div>
+			)}
 			{sliding && x < maxX - 1 && (
 				<div
 					aria-hidden

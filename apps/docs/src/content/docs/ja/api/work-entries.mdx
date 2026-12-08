@@ -310,12 +310,15 @@ curl -X PATCH "https://<your-instance>/api/v1/work-entries/we_01J8" \
   "entryCount": 24,
   "byDate": [{ "date": "2026-06-28", "minutes": 90, "count": 1 }],
   "byProject": [{ "projectId": "prj_site", "minutes": 1200, "count": 16 }],
-  "byUser": [{ "userId": "usr_ana", "minutes": 1830, "count": 24 }]
+  "byUser": [{ "userId": "usr_ana", "minutes": 1830, "count": 24 }],
+  "byUserDate": [{ "userId": "usr_ana", "date": "2026-06-28", "minutes": 90, "count": 1 }]
 }
 ```
 
 `byProject` には、プロジェクトが削除されたエントリ向けに `projectId` が `null` のバケットが含まれる
-ことがあります。`byDate` にはエントリのある日付だけが現れます（クライアント側でゼロ埋めします）。
+ことがあります。`byDate` と `byUserDate` にはエントリのある日付だけが現れます（クライアント側でゼロ埋めします）。
+`byUserDate` はユーザーごと・日付ごとの作業です（日付の昇順）。エントリを読み込まなくても、メンバーのその日の
+作業を表示できます。
 
 ## タグ
 

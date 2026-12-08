@@ -465,7 +465,12 @@ export async function listWorkEntries(
 		.select()
 		.from(workEntries)
 		.where(and(...conditions))
-		.orderBy(desc(workEntries.entryDate), desc(workEntries.createdAt))
+		.orderBy(
+			desc(workEntries.entryDate),
+			desc(workEntries.createdAt),
+			// A total order, so offset pages never repeat or skip an entry.
+			desc(workEntries.id),
+		)
 		.limit(query.limit)
 		.offset(query.offset);
 }
@@ -480,6 +485,12 @@ export interface WorkEntryStatsResult {
 		count: number;
 	}>;
 	byUser: Array<{ userId: string; minutes: number; count: number }>;
+	byUserDate: Array<{
+		userId: string;
+		date: string;
+		minutes: number;
+		count: number;
+	}>;
 }
 
 /** Aggregates entries matching the same filters as `listWorkEntries`. */
@@ -493,7 +504,7 @@ export async function getWorkEntryStats(
 	);
 	const count = sql<number>`count(*)`.mapWith(Number);
 
-	const [byDate, byProject, byUser] = await Promise.all([
+	const [byDate, byProject, byUser, byUserDate] = await Promise.all([
 		db
 			.select({ date: workEntries.entryDate, minutes, count })
 			.from(workEntries)
@@ -512,6 +523,17 @@ export async function getWorkEntryStats(
 			.where(and(...conditions))
 			.groupBy(workEntries.userId)
 			.orderBy(desc(minutes)),
+		db
+			.select({
+				userId: workEntries.userId,
+				date: workEntries.entryDate,
+				minutes,
+				count,
+			})
+			.from(workEntries)
+			.where(and(...conditions))
+			.groupBy(workEntries.userId, workEntries.entryDate)
+			.orderBy(asc(workEntries.entryDate), asc(workEntries.userId)),
 	]);
 
 	return {
@@ -520,6 +542,7 @@ export async function getWorkEntryStats(
 		byDate,
 		byProject,
 		byUser,
+		byUserDate,
 	};
 }
 

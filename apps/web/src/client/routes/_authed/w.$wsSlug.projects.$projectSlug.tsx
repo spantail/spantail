@@ -10,7 +10,7 @@ import {
 	type WorkEntryStats,
 	type WorkspaceWithRole,
 } from "@spantail/core";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
+import { useMemberPages } from "@/hooks/use-member-pages";
 import { useProjects } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -67,8 +68,6 @@ import { formatCompactNumber, formatDateRange, formatDay } from "@/lib/format";
 import { hueFromString } from "@/lib/hue";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
-
-const PAGE_SIZE = 200;
 
 /** Who the page is narrowed to: a member, or one member's bot. */
 type MemberFilter =
@@ -259,30 +258,6 @@ function ProjectView({
 	const tokensPeriodAll = useQuery({
 		...tokenQuery({ from: range.from, to: range.to }),
 		enabled: narrowed,
-	});
-
-	const entries = useInfiniteQuery({
-		queryKey: [
-			"work-entries",
-			workspaceId,
-			"project",
-			project.id,
-			{ from: range.from, to: range.to, userId },
-		],
-		queryFn: ({ pageParam }) =>
-			api.listWorkEntries({
-				workspaceId,
-				projectId: project.id,
-				userId,
-				from: range.from,
-				to: range.to,
-				limit: PAGE_SIZE,
-				offset: pageParam,
-			}),
-		initialPageParam: 0,
-		getNextPageParam: (lastPage, allPages) =>
-			lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
-		enabled: !isBot,
 	});
 
 	// The filter: the project's members, then the bots that ran sessions here.
@@ -520,38 +495,58 @@ function ProjectView({
 	const loaded = statQueries.every((q) => q.isSuccess);
 
 	// The work-entry tab: one column per member active in the period, most work
-	// time first (the donut's order); newest first within a column.
-	const allEntries = isBot ? [] : (entries.data?.pages.flat() ?? []);
-	const columns: MemberColumn<WorkEntry>[] = (() => {
-		const order = (workData?.byUser ?? []).map((row) => row.userId);
-		const byUser = new Map<string, WorkEntry[]>();
-		for (const entry of allEntries) {
-			const list = byUser.get(entry.userId) ?? [];
-			list.push(entry);
-			byUser.set(entry.userId, list);
-		}
-		const ids = [
-			...order.filter((id) => byUser.has(id)),
-			...[...byUser.keys()].filter((id) => !order.includes(id)),
-		];
-		return ids.map((id) => ({
-			userId: id,
-			...person(id),
-			rows: byUser.get(id) ?? [],
-		}));
-	})();
+	// time first (the donut's order); newest first within a column. Their
+	// totals and days are the server's (the stats), so entries load a page at a
+	// time as the reader scrolls, each member on their own.
+	const workOn = new Map(
+		(workData?.byUserDate ?? []).map((row) => [
+			`${row.userId} ${row.date}`,
+			row,
+		]),
+	);
+	const workMembers = (workData?.byUser ?? []).map((row) => row.userId);
+	const entries = useMemberPages({
+		queryKey: [
+			"work-entries",
+			workspaceId,
+			"project",
+			project.id,
+			{ from: range.from, to: range.to, userId },
+		],
+		members: workMembers,
+		days: [...new Set((workData?.byUserDate ?? []).map((row) => row.date))]
+			.sort()
+			.reverse(),
+		countOf: (id, day) =>
+			day
+				? (workOn.get(`${id} ${day}`)?.count ?? 0)
+				: (workData?.byUser.find((row) => row.userId === id)?.count ?? 0),
+		dayOf: (entry: WorkEntry) => entry.entryDate,
+		fetchPage: (id, offset, limit) =>
+			api.listWorkEntries({
+				workspaceId,
+				projectId: project.id,
+				userId: id,
+				from: range.from,
+				to: range.to,
+				limit,
+				offset,
+			}),
+		enabled: !isBot,
+	});
+	const columns: MemberColumn<WorkEntry>[] = workMembers.map((id) => ({
+		userId: id,
+		...person(id),
+		rows: entries.rowsOf(id),
+	}));
 	// ↑/↓ and the panel walk the columns one after another.
 	const navEntries = columns.flatMap((c) => c.rows);
 	const listRef = useRef<HTMLDivElement>(null);
-	// The whole period loads before the columns show: their member and day
-	// totals sum the rows, so a partly loaded period would understate them.
-	// A failed page stops it: the tab then shows the error and a retry.
-	const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = entries;
-	useEffect(() => {
-		if (hasNextPage && !isFetchingNextPage && !isError) fetchNextPage();
-	}, [hasNextPage, isFetchingNextPage, fetchNextPage, isError]);
 	const entriesLoading =
-		!isBot && !isError && (entries.isPending || hasNextPage);
+		!isBot &&
+		!entries.error &&
+		(workQueryResult.isPending ||
+			(entries.shownDays.length === 0 && entries.more));
 	const { activeIndex } = useEntryRowNav(navEntries, listRef);
 	const selectedKey = navEntries[activeIndex]?.id ?? null;
 
@@ -812,7 +807,7 @@ function ProjectView({
 						<p className="text-muted-foreground p-4 text-center text-sm">
 							{t("app.loading")}
 						</p>
-					) : entries.isError ? (
+					) : entries.error || workQueryResult.isError ? (
 						<div className="flex flex-col items-center gap-2 p-4 text-center">
 							<p className="text-muted-foreground text-sm">
 								{t("errors.generic")}
@@ -820,32 +815,41 @@ function ProjectView({
 							<Button
 								variant="outline"
 								size="sm"
-								onClick={() => entries.refetch()}
+								onClick={() => {
+									entries.retry();
+									workQueryResult.refetch();
+								}}
 							>
 								{t("projectPage.retry")}
 							</Button>
 						</div>
-					) : columns.length === 0 ? (
+					) : columns.length === 0 || isBot ? (
 						loaded && <ProjectBlank {...blankCopy("work", "tab")} />
 					) : (
 						<MemberDays
 							columns={columns}
+							days={entries.shownDays}
+							more={entries.more ? t("app.loading") : null}
+							onNearEnd={entries.loadMore}
 							dayOf={(entry) => entry.entryDate}
 							keyOf={(entry) => entry.id}
 							selectedKey={selectedKey}
 							empty={t("projectPage.noEntriesThisDay")}
-							total={(rows, level) => (
-								<span
-									className={cn(
-										"text-foreground font-semibold tabular-nums",
-										level === 1 ? "text-base" : "text-sm",
-									)}
-								>
-									{formatDuration(
-										rows.reduce((sum, e) => sum + e.durationMinutes, 0),
-									)}
-								</span>
-							)}
+							total={(id, day) => {
+								const minutes = day
+									? workOn.get(`${id} ${day}`)?.minutes
+									: workData?.byUser.find((row) => row.userId === id)?.minutes;
+								return minutes === undefined ? null : (
+									<span
+										className={cn(
+											"text-foreground font-semibold tabular-nums",
+											day ? "text-sm" : "text-base",
+										)}
+									>
+										{formatDuration(minutes)}
+									</span>
+								);
+							}}
 							item={(entry) => (
 								<MemberEntry
 									entry={entry}

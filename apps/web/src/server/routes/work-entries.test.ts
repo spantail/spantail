@@ -404,6 +404,12 @@ type Stats = {
 	byDate: Array<{ date: string; minutes: number; count: number }>;
 	byProject: Array<{ projectId: string; minutes: number; count: number }>;
 	byUser: Array<{ userId: string; minutes: number; count: number }>;
+	byUserDate: Array<{
+		userId: string;
+		date: string;
+		minutes: number;
+		count: number;
+	}>;
 };
 
 const getStats = async (query: string, cookie: string) =>
@@ -430,6 +436,14 @@ it("aggregates totals, by-date, by-project, and by-user stats", async () => {
 		{ userId: adminId, minutes: 90, count: 2 },
 		{ userId: memberId, minutes: 45, count: 1 },
 	]);
+	expect(stats.byUserDate).toHaveLength(3);
+	expect(stats.byUserDate).toEqual(
+		expect.arrayContaining([
+			{ userId: adminId, date: "2026-06-01", minutes: 60, count: 1 },
+			{ userId: adminId, date: "2026-06-02", minutes: 30, count: 1 },
+			{ userId: memberId, date: "2026-06-02", minutes: 45, count: 1 },
+		]),
+	);
 });
 
 it("filters stats by user and project", async () => {
@@ -485,6 +499,7 @@ it("returns zeroed stats for an empty range", async () => {
 		byDate: [],
 		byProject: [],
 		byUser: [],
+		byUserDate: [],
 	});
 });
 

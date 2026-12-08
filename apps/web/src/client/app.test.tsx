@@ -74,6 +74,7 @@ const zeroStats = {
 	byDate: [],
 	byProject: [],
 	byUser: [],
+	byUserDate: [],
 };
 
 const projectPayload = {
