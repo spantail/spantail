@@ -39,8 +39,8 @@ import { useWorkspace } from "@/lib/workspace";
 
 /**
  * The detail panel of one of the caller's own sessions on the Agent activity
- * page: the session, the work entries linked to it, and — for a session in
- * Other — the ways to sort it into a workspace.
+ * page: the session (with the work entries linked to it) and — for a session
+ * in Other — the ways to sort it into a workspace.
  */
 export function AgentActivityPanel({
 	session,
@@ -83,7 +83,6 @@ export function AgentActivityPanel({
 					project={project}
 					timezone={timezone}
 				/>
-				<LinkedWorkEntries session={session} />
 				{session.workspaceId === null && <SortOther session={session} />}
 			</div>
 		</DockedPanel>
@@ -95,47 +94,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-/** The work entries the caller logged from this session. */
-function LinkedWorkEntries({ session }: { session: AgentSession }) {
-	const { t, i18n } = useTranslation();
-	const timezone = useUserTimezone();
-	const entries = useQuery({
-		queryKey: [
-			"work-entries",
-			session.workspaceId,
-			"agent-session",
-			session.id,
-		],
-		queryFn: () => api.listAgentSessionWorkEntries(session.id),
-	});
-	if (!entries.data?.length) return null;
-	return (
-		<section className="flex flex-col gap-2">
-			<SectionLabel>{t("agentActivity.panel.workEntries")}</SectionLabel>
-			<ul className="flex flex-col gap-1.5">
-				{entries.data.map((entry) => (
-					<li
-						key={entry.id}
-						className="bg-background flex items-baseline justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
-					>
-						<span className="flex min-w-0 flex-col">
-							<span className="truncate">{entry.description}</span>
-							<span className="text-muted-foreground text-xs">
-								{formatDay(entry.entryDate, i18n.language, {
-									now: todayInTimezone(timezone),
-								})}
-							</span>
-						</span>
-						<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-							{formatDuration(entry.durationMinutes)}
-						</span>
-					</li>
-				))}
-			</ul>
-		</section>
 	);
 }
 

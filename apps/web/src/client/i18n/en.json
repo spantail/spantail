@@ -160,9 +160,6 @@
 		"dashboard": "Dashboard",
 		"moreDestinations": "+{{count}}",
 		"tokensShort": "{{value}} tok",
-		"panel": {
-			"workEntries": "Work entries"
-		},
 		"sort": {
 			"linkHint": "Link {{repo}} to a workspace and your sessions of this repository — past ones in Other and future ones — are sorted automatically.",
 			"link": "Link this repository",

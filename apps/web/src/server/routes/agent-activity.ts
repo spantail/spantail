@@ -6,7 +6,6 @@ import {
 	resolveUserTimezone,
 } from "@spantail/core";
 import {
-	getAgentSessionById,
 	listAgentSessions,
 	listAiAgentSummaries,
 	listOwnAgentActivity,
@@ -14,7 +13,6 @@ import {
 } from "@spantail/db";
 import { Hono } from "hono";
 
-import { AppError } from "../lib/errors";
 import { validate } from "../lib/validate";
 import { requireScope } from "../middleware/auth";
 import type { AppEnv } from "../types";

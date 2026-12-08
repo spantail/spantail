@@ -158,9 +158,6 @@
 		"dashboard": "ダッシュボード",
 		"moreDestinations": "+{{count}}",
 		"tokensShort": "{{value}} tok",
-		"panel": {
-			"workEntries": "作業記録"
-		},
 		"sort": {
 			"linkHint": "{{repo}} をワークスペースに紐付けると、このリポジトリのセッション（その他にある過去の分と、今後の分）が自動で振り分けられます。",
 			"link": "このリポジトリを紐付ける",

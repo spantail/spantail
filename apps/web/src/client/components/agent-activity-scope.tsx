@@ -20,7 +20,6 @@ import {
 	useActivityPeriod,
 	useAgentActivity,
 	useDestinationName,
-	useProjectsById,
 	WorkspaceCards,
 } from "@/components/agent-activity-sections";
 import { AgentTypeIcon } from "@/components/agent-icon";
@@ -29,6 +28,7 @@ import { BotLabel } from "@/components/bot-label";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectIcon } from "@/components/project-icon";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";

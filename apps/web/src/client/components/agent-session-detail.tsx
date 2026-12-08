@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
-import { useEntryDialog } from "@/components/entry-dialog";
+import { useOptionalEntryDialog } from "@/components/entry-dialog";
 import {
 	distinctGithubRefs,
 	entryGithubRefs,
@@ -28,7 +28,7 @@ import {
 import { TokenSplit } from "@/components/home/token-split";
 import { ProjectIcon } from "@/components/project-icon";
 import { GitHubIcon } from "@/components/provider-icons";
-import { useProjects } from "@/hooks/use-projects";
+import { useProjectsById } from "@/hooks/use-projects";
 import { useToday } from "@/hooks/use-today";
 import { api } from "@/lib/api";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -55,8 +55,6 @@ export function AgentSessionDetail({
 	const unknown = t("agentSessions.unknown");
 	const today = todayInTimezone(timezone);
 	const totals = agentSessionTokenTotals(session.usage);
-	const projects = useProjects();
-	const projectById = new Map((projects.data ?? []).map((p) => [p.id, p]));
 	const { current } = useWorkspace();
 	// The linked entries the viewer may read, with their GitHub refs. Keyed
 	// under the workspace's work entries so logging or editing one refreshes it.
@@ -65,6 +63,10 @@ export function AgentSessionDetail({
 		queryFn: () => api.listAgentSessionWorkEntries(session.id),
 	});
 	const linkedEntries = linked.data ?? [];
+	// By the entries' own workspaces: a session in Other can be linked from any.
+	const projectById = useProjectsById(
+		linkedEntries.map((entry) => entry.workspaceId),
+	);
 	// The session's own refs, then the issues its linked entries were logged against.
 	const refs = distinctGithubRefs([
 		...(session.refs ?? []),
@@ -299,14 +301,12 @@ function LinkedEntry({
 	timezone: string;
 }) {
 	const { t, i18n } = useTranslation();
-	const { openView } = useEntryDialog();
+	// Opens in the entry panel where the workspace shell provides it; a plain
+	// row elsewhere (the Agent activity page).
+	const dialog = useOptionalEntryDialog();
 	const today = useToday();
-	return (
-		<button
-			type="button"
-			onClick={() => openView(entry)}
-			className="bg-background hover:bg-muted/50 flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors"
-		>
+	const body = (
+		<>
 			<span className="flex items-start justify-between gap-3">
 				<span className="min-w-0 text-sm leading-snug break-words">
 					{entry.description}
@@ -330,6 +330,18 @@ function LinkedEntry({
 					<GithubRefChip key={`${ref.fullName}#${ref.number}`} issue={ref} />
 				))}
 			</span>
+		</>
+	);
+	const className =
+		"bg-background flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left";
+	if (!dialog) return <div className={className}>{body}</div>;
+	return (
+		<button
+			type="button"
+			onClick={() => dialog.openView(entry)}
+			className={`${className} hover:bg-muted/50 transition-colors`}
+		>
+			{body}
 		</button>
 	);
 }

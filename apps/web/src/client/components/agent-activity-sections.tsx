@@ -24,6 +24,7 @@ import {
 } from "@/components/dashboard/period-selector";
 import { ProjectIcon } from "@/components/project-icon";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { formatDay } from "@/lib/format";
@@ -85,21 +86,6 @@ export function useDestinationName() {
 		id === null
 			? t("agentActivity.other")
 			: (workspaces.find((ws) => ws.id === id)?.name ?? id);
-}
-
-/** The projects of the given workspaces, by id. */
-export function useProjectsById(workspaceIds: string[]): Map<string, Project> {
-	const results = useQueries({
-		queries: [...new Set(workspaceIds)].map((id) => ({
-			queryKey: ["projects", id],
-			queryFn: () => api.listProjects(id),
-		})),
-	});
-	return new Map(
-		results
-			.flatMap((r) => r.data ?? [])
-			.map((project) => [project.id, project]),
-	);
 }
 
 const chip = "bg-muted text-foreground rounded px-1.5 py-0.5";
