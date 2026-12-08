@@ -13,6 +13,7 @@ import { Sparkline } from "@/components/home/sparkline";
 import { TokenSplit } from "@/components/home/token-split";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCompactNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /**
  * Home's summary: the period's work time with its entry and day counts, and
@@ -37,8 +38,15 @@ export function HomeSummary({
 	);
 	const series = (byDate: Map<string, number>) =>
 		days.map((date) => byDate.get(date) ?? 0);
+	// Several agent columns need the wider 1:2 split; one sits beside work time 1:1.
+	const multiAgent = tokens.agents.length > 1;
 	return (
-		<div className="grid gap-4 lg:grid-cols-3">
+		<div
+			className={cn(
+				"grid gap-4",
+				multiAgent ? "lg:grid-cols-3" : "lg:grid-cols-2",
+			)}
+		>
 			<Card className="[--card-spacing:--spacing(5)]">
 				<CardContent className="flex flex-col gap-1">
 					<p className="text-muted-foreground text-xs">
@@ -61,7 +69,12 @@ export function HomeSummary({
 					</p>
 				</CardContent>
 			</Card>
-			<Card className="[--card-spacing:--spacing(5)] lg:col-span-2">
+			<Card
+				className={cn(
+					"[--card-spacing:--spacing(5)]",
+					multiAgent && "lg:col-span-2",
+				)}
+			>
 				<CardContent className="flex flex-col gap-1">
 					<p className="text-muted-foreground text-xs">
 						{t("home.summary.tokens")}
@@ -71,7 +84,12 @@ export function HomeSummary({
 							{t("home.noAgentActivity")}
 						</p>
 					) : (
-						<ul className="divide-border grid gap-x-5 gap-y-3 sm:grid-cols-2 sm:divide-x">
+						<ul
+							className={cn(
+								"divide-border grid gap-x-5 gap-y-3 sm:divide-x",
+								multiAgent && "sm:grid-cols-2",
+							)}
+						>
 							{tokens.agents.map((row) => (
 								<li
 									key={row.agent.id}
