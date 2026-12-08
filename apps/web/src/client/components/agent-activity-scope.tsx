@@ -111,7 +111,12 @@ export function ActivityScopePage({ scope }: { scope: ActivityScope }) {
 		rows: scoped,
 		agents,
 		range,
-		showDestinations: scope.kind === "agent" || scope.kind === "bot",
+		chips:
+			scope.kind === "workspace"
+				? ("projects" as const)
+				: scope.kind === "other"
+					? ("none" as const)
+					: ("destinations" as const),
 	};
 	return (
 		<>

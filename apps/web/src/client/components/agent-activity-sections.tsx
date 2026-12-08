@@ -112,8 +112,12 @@ interface SectionProps {
 	rows: AgentActivityRow[];
 	agents: Map<string, AiAgentSummary>;
 	range: AbsoluteDateRange;
-	/** Off on a workspace's or Other's page, where they would only repeat it. */
-	showDestinations?: boolean;
+	/**
+	 * What an agent or bot card's chips name, one level below the page: the
+	 * workspaces (and Other) on the dashboard and an agent's or bot's page, the
+	 * projects on a workspace's page, nothing on Other's.
+	 */
+	chips?: "destinations" | "projects" | "none";
 }
 
 function Section({
@@ -239,14 +243,10 @@ export function ProjectCards({
 }) {
 	const { t } = useTranslation();
 	const projectById = useProjectsById([workspaceId]);
-	const tokens = new Map<string | null, number>();
-	for (const row of rows) {
-		const sum = (row.inputTokens ?? 0) + (row.outputTokens ?? 0);
-		tokens.set(row.projectId, (tokens.get(row.projectId) ?? 0) + sum);
-	}
-	const projectIds = [...tokens.keys()]
-		.filter((id): id is string => id !== null && projectById.has(id))
-		.sort((a, b) => (tokens.get(b) ?? 0) - (tokens.get(a) ?? 0));
+	const ordered = byTokens(rows, (row) => row.projectId);
+	const projectIds = ordered.filter(
+		(id): id is string => id !== null && projectById.has(id),
+	);
 	const cards = [
 		...projectIds.map((id) => {
 			const project = projectById.get(id) as Project;
@@ -260,7 +260,7 @@ export function ProjectCards({
 				),
 			};
 		}),
-		...(tokens.has(null)
+		...(ordered.includes(null)
 			? [
 					{
 						key: null as ProjectFilter,
@@ -307,7 +307,80 @@ export function ProjectCards({
 }
 
 // Chips a card's footer fits on one line before folding the rest into "+N".
-const MAX_DESTINATION_CHIPS = 3;
+const MAX_CHIPS = 3;
+
+/**
+ * The keys of the rows, most input plus output tokens first — an order only;
+ * tokens are shown per agent.
+ */
+function byTokens<K>(
+	rows: AgentActivityRow[],
+	key: (row: AgentActivityRow) => K,
+): K[] {
+	const tokens = new Map<K, number>();
+	for (const row of rows) {
+		const sum = (row.inputTokens ?? 0) + (row.outputTokens ?? 0);
+		tokens.set(key(row), (tokens.get(key(row)) ?? 0) + sum);
+	}
+	return [...tokens.entries()].sort(([, a], [, b]) => b - a).map(([k]) => k);
+}
+
+/**
+ * The projects the rows (of one workspace) were active in, most tokens first,
+ * the rest folded into "+N"; "No project" for sessions without one.
+ */
+function ProjectChips({ rows }: { rows: AgentActivityRow[] }) {
+	const { t } = useTranslation();
+	const projectById = useProjectsById(
+		rows.flatMap((row) => (row.workspaceId ? [row.workspaceId] : [])),
+	);
+	const ordered = byTokens(rows, (row) => row.projectId).filter(
+		(id) => id === null || projectById.has(id),
+	);
+	const shown = ordered.slice(0, MAX_CHIPS);
+	const rest = ordered.length - shown.length;
+	return (
+		<>
+			{shown.map((id) => {
+				const project = id ? projectById.get(id) : undefined;
+				return project ? (
+					<span
+						key={project.id}
+						className={`${tintedChip} flex max-w-40 items-center gap-1`}
+						style={projectTint(project.hue)}
+					>
+						<ProjectIcon project={project} size={12} />
+						<span className="truncate">{project.name}</span>
+					</span>
+				) : (
+					<span key="none" className={chip}>
+						{t("agentSessions.detail.noProject")}
+					</span>
+				);
+			})}
+			{rest > 0 && (
+				<span className={chip}>
+					{t("agentActivity.moreDestinations", { count: rest })}
+				</span>
+			)}
+		</>
+	);
+}
+
+/** An agent's or bot card's chip row for the given rows. */
+function CardChips({
+	rows,
+	chips,
+}: {
+	rows: AgentActivityRow[];
+	chips: "destinations" | "projects";
+}) {
+	return chips === "projects" ? (
+		<ProjectChips rows={rows} />
+	) : (
+		<DestinationChips rows={rows} />
+	);
+}
 
 /**
  * The workspaces (and Other) the rows were active in, most tokens first, the
@@ -318,15 +391,8 @@ function DestinationChips({ rows }: { rows: AgentActivityRow[] }) {
 	const { t } = useTranslation();
 	const { workspaces } = useWorkspace();
 	const destinationName = useDestinationName();
-	const tokens = new Map<string | null, number>();
-	for (const row of rows) {
-		const sum = (row.inputTokens ?? 0) + (row.outputTokens ?? 0);
-		tokens.set(row.workspaceId, (tokens.get(row.workspaceId) ?? 0) + sum);
-	}
-	const ordered = [...tokens.entries()]
-		.sort(([, a], [, b]) => b - a)
-		.map(([id]) => id);
-	const shown = ordered.slice(0, MAX_DESTINATION_CHIPS);
+	const ordered = byTokens(rows, (row) => row.workspaceId);
+	const shown = ordered.slice(0, MAX_CHIPS);
 	const rest = ordered.length - shown.length;
 	return (
 		<>
@@ -374,7 +440,7 @@ export function AgentCards({
 	rows,
 	agents,
 	range,
-	showDestinations = true,
+	chips = "destinations",
 }: SectionProps) {
 	const { t } = useTranslation();
 	const entries = tokensByAgent(rows, agents);
@@ -396,9 +462,10 @@ export function AgentCards({
 					tokens={[entry]}
 					showAgent={false}
 					footer={
-						showDestinations && (
-							<DestinationChips
+						chips !== "none" && (
+							<CardChips
 								rows={rows.filter((row) => row.agentId === entry.agent.id)}
+								chips={chips}
 							/>
 						)
 					}
@@ -425,7 +492,7 @@ export function BotCards({
 	rows,
 	agents,
 	range,
-	showDestinations = true,
+	chips = "destinations",
 }: SectionProps) {
 	const { t, i18n } = useTranslation();
 	const names = botNames(rows, i18n.language);
@@ -448,7 +515,9 @@ export function BotCards({
 							</Link>
 						}
 						tokens={tokensByAgent(botRows, agents)}
-						footer={showDestinations && <DestinationChips rows={botRows} />}
+						footer={
+							chips !== "none" && <CardChips rows={botRows} chips={chips} />
+						}
 						from={range.from}
 						to={range.to}
 					/>
