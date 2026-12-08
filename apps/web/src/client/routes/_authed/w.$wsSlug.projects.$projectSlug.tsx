@@ -277,12 +277,21 @@ function ProjectView({
 	});
 
 	// The filter: the project's members, then the bots that ran sessions here.
-	const memberOptions = [...(projectMembers.data ?? [])]
-		.sort((a, b) => a.name.localeCompare(b.name, i18n.language))
-		.map((m) => ({
-			value: filterValue({ kind: "user", userId: m.userId }),
-			label: m.name,
-		}));
+	// Members are the project's members plus anyone with work or sessions in
+	// it (an admin who logs work without joining, someone since removed).
+	const memberIds = new Set([
+		...(projectMembers.data ?? []).map((m) => m.userId),
+		...(workEver.data?.byUser ?? []).map((row) => row.userId),
+		...(tokensEver.data?.agents ?? []).flatMap((row) =>
+			row.userId ? [row.userId] : [],
+		),
+	]);
+	const memberOptions = [...memberIds]
+		.map((id) => ({
+			value: filterValue({ kind: "user", userId: id }),
+			label: person(id).name,
+		}))
+		.sort((a, b) => a.label.localeCompare(b.label, i18n.language));
 	const botOptions = (tokensEver.data?.bots ?? []).map((bot) => ({
 		value: filterValue({ kind: "bot", userId: bot.userId, name: bot.name }),
 		label: t("projectPage.botOption", {
