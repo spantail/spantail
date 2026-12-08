@@ -147,11 +147,9 @@ function ProjectPage() {
 /** Days with something, from stats' per-day buckets. */
 const datesOfWork = (stats: WorkEntryStats | undefined) =>
 	(stats?.byDate ?? []).filter((d) => d.minutes > 0).map((d) => d.date);
-const datesOfTokens = (stats: AgentTokenStats | undefined) => [
-	...new Set(
-		(stats?.agents ?? []).flatMap((row) => row.byDate.map((d) => d.date)),
-	),
-];
+// Every day with a session, its usage known or not.
+const datesOfTokens = (stats: AgentTokenStats | undefined) =>
+	stats?.dates ?? [];
 
 /**
  * A project's page: what everyone did in it over a period — work time and

@@ -235,6 +235,8 @@ export const agentTokenStatsSchema = z.object({
 	),
 	// The bots that ran any of the sessions, each its user and claimed name.
 	bots: z.array(z.object({ userId: z.string(), name: z.string() })),
+	// Every day with a session, its usage known or not (ascending).
+	dates: z.array(localDateSchema),
 });
 export type AgentTokenStats = z.infer<typeof agentTokenStatsSchema>;
 
@@ -303,9 +305,11 @@ export function buildAgentTokenStats(
 	}
 	const byAgent = new Map<string, Acc>();
 	const bots = new Map<string, { userId: string; name: string }>();
+	const dates = new Set<string>();
 	for (const session of sessions) {
 		const agent = agents.get(session.agentId);
 		if (!agent) continue;
+		dates.add(todayInTimezone(timezone, session.startedAt));
 		if (session.userId && session.botName) {
 			bots.set(JSON.stringify([session.userId, session.botName]), {
 				userId: session.userId,
@@ -355,6 +359,7 @@ export function buildAgentTokenStats(
 					.sort(([, a], [, b]) => headlineTokens(b) - headlineTokens(a))
 					.map(([projectId, tokens]) => ({ projectId, tokens })),
 			})),
+		dates: [...dates].sort(),
 		bots: [...bots.values()].sort(
 			(a, b) =>
 				a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId),

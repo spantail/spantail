@@ -472,6 +472,8 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 		},
 	]);
 	expect(stats.bots).toEqual([]);
+	// The unknown-usage session counts as a day of activity all the same.
+	expect(stats.dates).toEqual(["2026-12-03", "2026-12-04"]);
 });
 
 it("requires exactly one of a workspace or the unclassified scope", async () => {

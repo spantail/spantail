@@ -158,7 +158,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `startedAt` の日に入ります）と `byProject`（プロジェクトの無いセッションは `projectId` が `null`）には
 分かっている使用量だけが入ります。エージェントはトークン（入力 + 出力）の多い順です。各エージェントには
 `userId`（エージェントは 1 人のユーザーのもの）が付き、`bots` にはいずれかのセッションを実行したボットが、
-ユーザーと名乗った名前の組で並びます。
+ユーザーと名乗った名前の組で並びます。`dates` には、使用量が分かっているかどうかにかかわらず、セッションの
+ある日がすべて並びます。
 
 <Tabs>
 <TabItem label="Response (200)">
@@ -180,7 +181,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
       "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
     }
   ],
-  "bots": [{ "userId": "u_…", "name": "review-bot" }]
+  "bots": [{ "userId": "u_…", "name": "review-bot" }],
+  "dates": ["2026-12-03"]
 }
 ```
 </TabItem>
