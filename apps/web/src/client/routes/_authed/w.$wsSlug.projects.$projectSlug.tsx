@@ -562,7 +562,15 @@ function ProjectView({
 	const dailyEmpty = dailyTokens
 		? tokenDaily.every((d) => d.minutes === 0)
 		: isBot || workDaily.every((d) => d.minutes === 0);
+	// Sessions whose usage is all unknown are activity all the same: their
+	// tokens are unknown, never "no activity" and never 0.
+	const tokensUnknown =
+		(tokens.data?.agents.length ?? 0) > 0 && tokenTotal === 0;
+	const unknownBlank = (
+		<ProjectBlank size="card" title={t("projectPage.blank.tokensUnknown")} />
+	);
 	const dailyBlank = () => {
+		if (dailyTokens && tokensUnknown) return unknownBlank;
 		const card = blankCopy(dailyKind, "card");
 		const full = blankCopy(dailyKind, "tab");
 		const actions =
@@ -747,7 +755,11 @@ function ProjectView({
 							totalOnly
 							empty={
 								loaded ? (
-									<ProjectBlank size="card" {...blankCopy("ai", "card")} />
+									tokensUnknown ? (
+										unknownBlank
+									) : (
+										<ProjectBlank size="card" {...blankCopy("ai", "card")} />
+									)
 								) : null
 							}
 						/>

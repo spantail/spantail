@@ -1163,7 +1163,8 @@
 			"someOn": "{{date}}に記録があります。",
 			"archivedEnded": "アーカイブ済みのため、これより新しい記録は入りません。",
 			"jump": "{{date}}までの30日間を表示",
-			"clearFilter": "絞り込みを解除"
+			"clearFilter": "絞り込みを解除",
+			"tokensUnknown": "この活動のトークンは不明です。"
 		}
 	}
 }
