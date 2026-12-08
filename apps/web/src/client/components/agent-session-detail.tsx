@@ -101,7 +101,7 @@ export function AgentSessionDetail({
 					label={t("agentSessions.detail.project")}
 					value={
 						session.workspaceId === null ? (
-							t("agentSessions.detail.unclassified")
+							t("agentActivity.other")
 						) : project ? (
 							<span className="flex items-center gap-1.5">
 								<ProjectIcon project={project} />

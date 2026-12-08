@@ -29,6 +29,7 @@ import { BotLabel } from "@/components/bot-label";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectIcon } from "@/components/project-icon";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useAiAgents } from "@/hooks/use-ai-agents";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
@@ -138,11 +139,7 @@ function useScopeTitle(scope: ActivityScope): {
 	const projectById = useProjectsById(
 		scope.kind === "project" ? [scope.workspaceId] : [],
 	);
-	const ownAgents = useQuery({
-		queryKey: ["ai-agents"],
-		queryFn: () => api.listAiAgents(),
-		enabled: scope.kind === "agent",
-	});
+	const ownAgents = useAiAgents();
 	switch (scope.kind) {
 		case "workspace": {
 			const ws = workspaces.find((w) => w.id === scope.workspaceId);
@@ -283,7 +280,7 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 				</p>
 			) : list.length === 0 ? (
 				<p className="text-muted-foreground py-8 text-center text-sm">
-					{t("agentActivity.empty")}
+					{t("home.summary.noSessions")}
 				</p>
 			) : (
 				<ul ref={listRef} className="flex flex-col">

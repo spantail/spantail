@@ -156,8 +156,6 @@
 		"agent": "エージェント",
 		"input": "入力トークン",
 		"output": "出力トークン",
-		"empty": "この期間のエージェント活動はありません。",
-		"guide": "エージェント活動を記録するには",
 		"dashboard": "ダッシュボード",
 		"moreDestinations": "+{{count}}",
 		"tokensShort": "{{value}} tok",
@@ -211,7 +209,6 @@
 		},
 		"detail": {
 			"project": "プロジェクト",
-			"unclassified": "未分類",
 			"noProject": "プロジェクトなし",
 			"agentTime": "エージェントの稼働時間",
 			"tokens": "トークン",

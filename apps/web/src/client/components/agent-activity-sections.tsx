@@ -8,7 +8,12 @@ import {
 } from "@spantail/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BotIcon, ShapesIcon, SparklesIcon } from "lucide-react";
+import {
+	BotIcon,
+	ChevronRightIcon,
+	ShapesIcon,
+	SparklesIcon,
+} from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -22,8 +27,10 @@ import {
 	type HomePeriod,
 	PeriodSelector,
 } from "@/components/dashboard/period-selector";
+import { captureGuideUrl } from "@/components/home/capture-guide";
 import { ProjectIcon } from "@/components/project-icon";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useAiAgents } from "@/hooks/use-ai-agents";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -558,6 +565,7 @@ export function ActivityBody({
 	children: React.ReactNode;
 }) {
 	const { t, i18n } = useTranslation();
+	const agents = useAiAgents();
 	if (query.isPending) {
 		return (
 			<p className="text-muted-foreground p-4 text-center text-sm">
@@ -573,24 +581,38 @@ export function ActivityBody({
 		);
 	}
 	if (empty) {
-		const guideUrl = i18n.language.startsWith("ja")
-			? "https://docs.spantail.com/ja/guides/capturing-agents/"
-			: "https://docs.spantail.com/guides/capturing-agents/";
+		if (agents.isPending) {
+			return (
+				<p className="text-muted-foreground p-4 text-center text-sm">
+					{t("app.loading")}
+				</p>
+			);
+		}
+		// Never connected: how to connect, as on Home. Connected: only that the
+		// period is empty.
+		if ((agents.data?.length ?? 0) === 0) {
+			return (
+				<div className="text-muted-foreground flex flex-col items-center gap-3 px-5 py-16 text-center">
+					<span className="bg-muted flex size-12 items-center justify-center rounded-full">
+						<SparklesIcon className="size-5" />
+					</span>
+					<p className="text-sm">{t("home.summary.connect")}</p>
+					<a
+						href={captureGuideUrl(i18n.language, "connect")}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="text-foreground inline-flex items-center gap-0.5 text-sm font-medium underline underline-offset-4"
+					>
+						{t("home.summary.connectGuide")}
+						<ChevronRightIcon className="size-3.5" />
+					</a>
+				</div>
+			);
+		}
 		return (
-			<div className="text-muted-foreground flex flex-col items-center gap-3 px-5 py-16 text-center">
-				<span className="bg-muted flex size-12 items-center justify-center rounded-full">
-					<SparklesIcon className="size-5" />
-				</span>
-				<p className="text-sm">{t("agentActivity.empty")}</p>
-				<a
-					href={guideUrl}
-					target="_blank"
-					rel="noreferrer"
-					className="text-foreground text-sm underline underline-offset-4"
-				>
-					{t("agentActivity.guide")}
-				</a>
-			</div>
+			<p className="text-muted-foreground py-16 text-center text-sm">
+				{t("home.summary.noSessions")}
+			</p>
 		);
 	}
 	return children;

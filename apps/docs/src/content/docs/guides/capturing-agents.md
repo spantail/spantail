@@ -314,11 +314,11 @@ listed under its workspace in the sidebar, with its agent and bot cards and its 
 workspace's page, the agent and bot cards name the projects they were active in instead of
 workspaces (and **No project**); on a project's page and **Other**'s page they name none.
 
-![A bot's page: its cards per workspace and agent, and the list of its
-sessions.](../../../assets/agent-activity/02-drill-down.png)
+![A workspace's page: its project cards, its agent and bot cards naming the projects, and the
+list of its sessions.](../../../assets/agent-activity/02-drill-down.png)
 
 Open a session to see its details in a panel, and step to the previous or next one: its agent,
-tokens per model (with a total), repository, branch, agent time, the work entries you logged from
+tokens per model, repository, branch, agent time, the work entries you logged from
 it, and the GitHub issues and pull requests it references, by number.
 
 ![A session's detail panel beside the list: its agent, tokens per model, references, and the work

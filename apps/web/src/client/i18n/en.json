@@ -158,8 +158,6 @@
 		"agent": "Agent",
 		"input": "Input tokens",
 		"output": "Output tokens",
-		"empty": "No agent activity in this period.",
-		"guide": "How to capture agent activity",
 		"dashboard": "Dashboard",
 		"moreDestinations": "+{{count}}",
 		"tokensShort": "{{value}} tok",
@@ -213,7 +211,6 @@
 		},
 		"detail": {
 			"project": "Project",
-			"unclassified": "Unclassified",
 			"noProject": "No project",
 			"agentTime": "Agent time",
 			"tokens": "Tokens",

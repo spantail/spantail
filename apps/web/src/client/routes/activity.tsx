@@ -5,6 +5,7 @@ import {
 	Outlet,
 	redirect,
 	useMatchRoute,
+	useParams,
 } from "@tanstack/react-router";
 import {
 	BotIcon,
@@ -46,6 +47,7 @@ import {
 	useSidebar,
 } from "@/components/ui/sidebar";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useAiAgents } from "@/hooks/use-ai-agents";
 import { useProjectsById } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -108,10 +110,7 @@ function ActivitySidebar() {
 	const matchRoute = useMatchRoute();
 	const { workspaces } = useWorkspace();
 	const { rows } = useAgentActivity();
-	const agents = useQuery({
-		queryKey: ["ai-agents"],
-		queryFn: () => api.listAiAgents(),
-	});
+	const agents = useAiAgents();
 	const dismiss = () => setOpenMobile(false);
 	const item = (
 		key: string,
@@ -144,14 +143,32 @@ function ActivitySidebar() {
 		</SidebarGroup>
 	);
 	const bots = botNames(rows, i18n.language);
-	const projectById = useProjectsById(
-		rows.flatMap((row) => (row.workspaceId ? [row.workspaceId] : [])),
+	// The project page being viewed stays in the rail even when the period
+	// has no activity in it.
+	const viewing = useParams({ strict: false }) as {
+		workspaceId?: string;
+		projectId?: string;
+	};
+	const onNoProject = Boolean(
+		viewing.workspaceId &&
+			matchRoute({
+				to: "/activity/w/$workspaceId/no-project",
+				params: { workspaceId: viewing.workspaceId },
+			}),
 	);
+	const projectById = useProjectsById([
+		...rows.flatMap((row) => (row.workspaceId ? [row.workspaceId] : [])),
+		...(viewing.workspaceId ? [viewing.workspaceId] : []),
+	]);
 	// A workspace's projects active in the period, in its project order, then
 	// "No project" when some sessions have none.
 	const activeProjects = (workspaceId: string) => {
 		const wsRows = rows.filter((row) => row.workspaceId === workspaceId);
 		const ids = new Set(wsRows.map((row) => row.projectId));
+		if (viewing.workspaceId === workspaceId) {
+			if (viewing.projectId) ids.add(viewing.projectId);
+			if (onNoProject) ids.add(null);
+		}
 		return {
 			projects: [...projectById.values()].filter(
 				(p) => p.workspaceId === workspaceId && ids.has(p.id),
