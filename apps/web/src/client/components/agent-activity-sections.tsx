@@ -125,6 +125,8 @@ interface SectionProps {
 	 * projects on a workspace's page, nothing on Other's.
 	 */
 	chips?: "destinations" | "projects" | "none";
+	/** Off on an agent's page, whose cards would only repeat the agent. */
+	showAgent?: boolean;
 }
 
 function Section({
@@ -153,7 +155,12 @@ const titleLink =
  * One card per workspace the rows were active in (membership order), then
  * Other; each title leads to that workspace's drill-down.
  */
-export function WorkspaceCards({ rows, agents, range }: SectionProps) {
+export function WorkspaceCards({
+	rows,
+	agents,
+	range,
+	showAgent = true,
+}: SectionProps) {
 	const { t } = useTranslation();
 	const { workspaces } = useWorkspace();
 	const projectById = useProjectsById(
@@ -217,6 +224,7 @@ export function WorkspaceCards({ rows, agents, range }: SectionProps) {
 					key={card.key}
 					title={card.title}
 					tokens={tokensByAgent(card.rows, agents)}
+					showAgent={showAgent}
 					footer={card.footer}
 					from={range.from}
 					to={range.to}
@@ -485,6 +493,7 @@ export function BotCards({
 	agents,
 	range,
 	chips = "destinations",
+	showAgent = true,
 }: SectionProps) {
 	const { t, i18n } = useTranslation();
 	const names = botNames(rows, i18n.language);
@@ -507,6 +516,7 @@ export function BotCards({
 							</Link>
 						}
 						tokens={tokensByAgent(botRows, agents)}
+						showAgent={showAgent}
 						footer={
 							chips !== "none" && <CardChips rows={botRows} chips={chips} />
 						}
