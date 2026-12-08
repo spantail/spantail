@@ -830,7 +830,7 @@ function ProjectView({
 							columns={columns}
 							days={entries.shownDays}
 							more={entries.more ? t("app.loading") : null}
-							onNearEnd={entries.loadMore}
+							onNearEnd={entries.setNear}
 							dayOf={(entry) => entry.entryDate}
 							keyOf={(entry) => entry.id}
 							selectedKey={selectedKey}

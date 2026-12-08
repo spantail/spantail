@@ -119,14 +119,16 @@ export function useMemberPages<Row>({
 		if (changed) setWanted({ scope, pages: next });
 	};
 
-	// Until the first day is complete nothing is shown to scroll toward (a
-	// member may have more than a page on it): keep loading on our own.
+	// Loads while the reader is near the end, page after page: one page may
+	// complete no new day (a member with more than a page on one). Until the
+	// first day is complete there is no end to be near, so it loads then too.
+	const [near, setNear] = useState(false);
 	const error = results.some((r) => r.isError);
-	const starved = enabled && shown.length === 0 && days.length > 0;
+	const wanting = enabled && (near || (shown.length === 0 && days.length > 0));
 	// biome-ignore lint/correctness/useExhaustiveDependencies: load again each time a page lands
 	useEffect(() => {
-		if (starved && !fetching && !error) loadMore();
-	}, [starved, fetching, error, results.length]);
+		if (wanting && !fetching && !error) loadMore();
+	}, [wanting, fetching, error, results.length]);
 
 	return {
 		/** A member's rows on the shown days. */
@@ -137,7 +139,8 @@ export function useMemberPages<Row>({
 		shownDays: shown,
 		more: shown.length < days.length,
 		fetching,
-		loadMore,
+		/** Tells whether the reader is near the last day shown. */
+		setNear,
 		error,
 		retry: () => {
 			for (const result of results) if (result.isError) result.refetch();

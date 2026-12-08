@@ -61,8 +61,8 @@ export function MemberDays<Row>({
 	empty: string;
 	/** Days remain past those shown: a note under the last one. */
 	more: ReactNode | null;
-	/** The reader nears the last day shown. */
-	onNearEnd: () => void;
+	/** Whether the reader is near the last day shown, as it changes. */
+	onNearEnd: (near: boolean) => void;
 }) {
 	const { i18n } = useTranslation();
 	const today = useToday();
@@ -144,25 +144,28 @@ export function MemberDays<Row>({
 		transform: `translateX(${-x}px)`,
 		width: colW ? n * colW + (n - 1) * GAP : undefined,
 	};
-	// Asks for more while the end is within two screens below the view; a
-	// new observer per day count asks again if it still is once they arrive.
+	// Says whether the end is within two screens below the view; whoever
+	// loads keeps going while it is, however many pages that takes.
 	const end = useRef<HTMLDivElement>(null);
 	const nearEnd = useRef(onNearEnd);
 	nearEnd.current = onNearEnd;
 	const hasMore = more !== null;
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-observe as days arrive
 	useEffect(() => {
 		const el = end.current;
 		if (!el || !hasMore) return;
 		const observer = new IntersectionObserver(
 			(records) => {
-				if (records.some((r) => r.isIntersecting)) nearEnd.current();
+				const last = records.at(-1);
+				if (last) nearEnd.current(last.isIntersecting);
 			},
 			{ rootMargin: "0px 0px 200% 0px" },
 		);
 		observer.observe(el);
-		return () => observer.disconnect();
-	}, [days.length, hasMore]);
+		return () => {
+			observer.disconnect();
+			nearEnd.current(false);
+		};
+	}, [hasMore]);
 	const headingsTop = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
 
 	return (
