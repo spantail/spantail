@@ -30,9 +30,11 @@ import {
 	listWorkEntryLinks,
 	listWorkEntryTags,
 	type MembershipRow,
+	sumWorkForGithubRefs,
 	updateWorkEntry,
 	WorkEntryOwnershipConflictError,
 	type WorkEntryRow,
+	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -108,6 +110,40 @@ function resolveSource(c: Context<AppEnv>): WorkEntrySource {
 	return "api";
 }
 
+/**
+ * Linked agent sessions must be the caller's own, in the entry's workspace.
+ * Reading a colleague's session (admins and project members can) is not
+ * enough: a link asserts "my work came with this session", so linking foreign
+ * sessions would misattribute their work. One uniform message — missing and
+ * foreign ids are indistinguishable, so the endpoint cannot be used to probe
+ * other users' session ids.
+ */
+async function requireOwnAgentSessions(
+	c: Context<AppEnv>,
+	userId: string,
+	workspaceId: string,
+	ids: string[],
+): Promise<void> {
+	if (ids.length === 0) return;
+	const own = await listOwnAgentSessionsByIds(c.var.db, {
+		userId,
+		workspaceId,
+		ids,
+	});
+	if (own.length !== ids.length) {
+		throw new AppError(
+			"bad_request",
+			"agentEntryIds contains an unknown or inaccessible agent entry",
+		);
+	}
+}
+
+async function serializeEntry(c: Context<AppEnv>, row: WorkEntryRow) {
+	const [entry] = await withGithubRefs(c.var.db, [row]);
+	if (!entry) throw new Error("withGithubRefs dropped the row");
+	return entry;
+}
+
 function requireAuthor(c: Context<AppEnv>, entry: WorkEntryRow): void {
 	const { user } = requireAuth(c);
 	if (entry.userId !== user.id) {
@@ -121,7 +157,12 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		const query = validate(listWorkEntriesQuerySchema, c.req.query());
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		const access = resolveEntryAccess(query.workspaceId, membership, user.id);
-		return c.json(await listWorkEntries(c.var.db, { ...query, access }));
+		return c.json(
+			await withGithubRefs(
+				c.var.db,
+				await listWorkEntries(c.var.db, { ...query, access }),
+			),
+		);
 	})
 	// Size- and rate-limited per credential (token, or user for sessions): a
 	// write credential must not flood the store.
@@ -137,26 +178,13 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		await requireProjectInWorkspace(c, input.projectId, input.workspaceId);
 		await requireProjectAccess(c, input.projectId, membership, user.id);
 
-		// Linked agent sessions must be the caller's own, in the same workspace.
-		// Reading a colleague's session (admins and project members can) is not
-		// enough: a link asserts "my work came from this session", so linking
-		// foreign sessions would misattribute their work. One uniform message —
-		// missing and foreign ids are indistinguishable, so the endpoint cannot
-		// be used to probe other users' session ids.
 		const agentSessionIds = [...new Set(input.agentEntryIds ?? [])];
-		if (agentSessionIds.length > 0) {
-			const own = await listOwnAgentSessionsByIds(c.var.db, {
-				userId: user.id,
-				workspaceId: input.workspaceId,
-				ids: agentSessionIds,
-			});
-			if (own.length !== agentSessionIds.length) {
-				throw new AppError(
-					"bad_request",
-					"agentEntryIds contains an unknown or inaccessible agent entry",
-				);
-			}
-		}
+		await requireOwnAgentSessions(
+			c,
+			user.id,
+			input.workspaceId,
+			agentSessionIds,
+		);
 		// The caller's current session, by contrast, links best-effort: an id
 		// with no matching session (not ingested yet, or recorded under another
 		// workspace) is not an error — the query's owner + workspace scope is
@@ -191,13 +219,13 @@ export const workEntryRoutes = new Hono<AppEnv>()
 				tags: input.tags,
 				source: resolveSource(c),
 			},
-			agentSessionIds,
+			{ agentSessionIds, githubRefs: input.githubRefs },
 		);
 		publishToWorkspace(c, {
 			type: "work-entry",
 			workspaceId: input.workspaceId,
 		});
-		return c.json(entry, 201);
+		return c.json(await serializeEntry(c, entry), 201);
 	})
 	// Bulk import for data migration: one workspace per request, all entries
 	// inserted atomically (one D1 batch), entryDate always explicit. An entry
@@ -359,7 +387,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	.get("/:id", async (c) => {
 		requireScope(c, "read");
 		const { entry } = await requireEntryAccess(c, c.req.param("id"));
-		return c.json(entry);
+		return c.json(await serializeEntry(c, entry));
 	})
 	// The agent sessions this entry was logged from (write-only provenance made
 	// readable). Requires read access to the entry, then filters linked sessions
@@ -378,6 +406,34 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			access,
 		});
 		return c.json(rows.map((row) => serializeAgentEntry(row, timezone)));
+	})
+	// The entry's issues and pull requests, each with the work logged on it
+	// across the workspace: only entries the viewer may read count, so a
+	// total never reveals hidden work.
+	.get("/:id/github-refs", async (c) => {
+		const { user } = requireScope(c, "read");
+		const { entry, membership } = await requireEntryAccess(
+			c,
+			c.req.param("id"),
+		);
+		const { githubRefs } = await serializeEntry(c, entry);
+		const totals = await sumWorkForGithubRefs(c.var.db, {
+			workspaceId: entry.workspaceId,
+			refs: githubRefs,
+			access: resolveEntryAccess(entry.workspaceId, membership, user.id),
+		});
+		return c.json(
+			githubRefs.map((ref) => {
+				const total = totals.find(
+					(t) => t.repo === ref.repo && t.number === ref.number,
+				);
+				return {
+					...ref,
+					totalMinutes: total?.totalMinutes ?? 0,
+					entryCount: total?.entryCount ?? 0,
+				};
+			}),
+		);
 	})
 	.patch("/:id", async (c) => {
 		const { user } = requireScope(c, "write");
@@ -402,21 +458,37 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			const { membership } = await requireWorkspaceAccess(c, entry.workspaceId);
 			await requireProjectAccess(c, input.projectId, membership, user.id);
 		}
-		const { startedAt, endedAt, ...rest } = input;
-		const updated = await updateWorkEntry(c.var.db, entry.id, {
-			...rest,
-			...(startedAt === undefined
-				? {}
-				: { startedAt: startedAt ? new Date(startedAt) : null }),
-			...(endedAt === undefined
-				? {}
-				: { endedAt: endedAt ? new Date(endedAt) : null }),
-		});
+		const { startedAt, endedAt, agentEntryIds, githubRefs, ...rest } = input;
+		// Links are replaced as a set; the author may only link their own
+		// sessions in the entry's workspace, as on create.
+		const agentSessionIds =
+			agentEntryIds === undefined ? undefined : [...new Set(agentEntryIds)];
+		await requireOwnAgentSessions(
+			c,
+			user.id,
+			entry.workspaceId,
+			agentSessionIds ?? [],
+		);
+		const updated = await updateWorkEntry(
+			c.var.db,
+			entry.id,
+			{
+				...rest,
+				...(startedAt === undefined
+					? {}
+					: { startedAt: startedAt ? new Date(startedAt) : null }),
+				...(endedAt === undefined
+					? {}
+					: { endedAt: endedAt ? new Date(endedAt) : null }),
+			},
+			{ agentSessionIds, githubRefs },
+		);
+		if (!updated) throw new AppError("not_found", "Work entry not found");
 		publishToWorkspace(c, {
 			type: "work-entry",
 			workspaceId: entry.workspaceId,
 		});
-		return c.json(updated);
+		return c.json(await serializeEntry(c, updated));
 	})
 	.delete("/:id", async (c) => {
 		requireScope(c, "write");
@@ -458,12 +530,6 @@ export const workEntryV2Routes = new Hono<AppEnv>()
 		return c.json(
 			links.map((link) => ({
 				workEntryId: link.workEntryId,
-				githubRef: link.githubRef
-					? {
-							fullName: link.githubRef.repoFullName,
-							number: link.githubRef.issueNumber,
-						}
-					: null,
 				agentSessions: link.agentSessions.flatMap((row) => {
 					const session = byId.get(row.id);
 					return session ? [session] : [];

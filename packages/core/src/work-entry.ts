@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { localDateSchema } from "./common";
 import { MAX_DURATION_MINUTES } from "./duration";
+import { githubRepoFullNameSchema } from "./github/repo";
 
 export const tagSchema = z
 	.string()
@@ -25,6 +26,32 @@ export const workEntrySources = ["web", "cli", "mcp", "api", "github"] as const;
 export const workEntrySourceSchema = z.enum(workEntrySources);
 export type WorkEntrySource = z.infer<typeof workEntrySourceSchema>;
 
+/**
+ * A GitHub issue or pull request a work entry carries. They share one number
+ * space per repository, so (repo, number) names either; the repo is stored and
+ * returned lowercased.
+ */
+export const workEntryGithubRefSchema = z.object({
+	repo: githubRepoFullNameSchema,
+	number: z.number().int().positive().max(999_999_999),
+});
+export type WorkEntryGithubRef = z.infer<typeof workEntryGithubRefSchema>;
+
+/**
+ * One of a work entry's issues or pull requests with the work logged on it:
+ * the time and number of the readable entries in the workspace that carry it.
+ */
+export const workEntryGithubRefTotalSchema = workEntryGithubRefSchema.extend({
+	totalMinutes: z.number().int().min(0),
+	entryCount: z.number().int().min(0),
+});
+export type WorkEntryGithubRefTotal = z.infer<
+	typeof workEntryGithubRefTotalSchema
+>;
+
+/** Issues and pull requests one work entry can carry (3 bound parameters each). */
+export const MAX_WORK_ENTRY_GITHUB_REFS = 20;
+
 export const workEntrySchema = z.object({
 	id: z.string(),
 	workspaceId: z.string(),
@@ -39,6 +66,8 @@ export const workEntrySchema = z.object({
 	note: z.string().max(MAX_WORK_ENTRY_NOTE_LENGTH).nullable(),
 	tags: z.array(tagSchema).max(20),
 	source: workEntrySourceSchema,
+	// The GitHub issues and pull requests the entry carries, separate from tags.
+	githubRefs: z.array(workEntryGithubRefSchema),
 	createdAt: z.string(),
 	updatedAt: z.string(),
 });
@@ -62,8 +91,14 @@ export const createWorkEntryInputSchema = z.object({
 	description: z.string().min(1).max(2000),
 	note: z.string().max(MAX_WORK_ENTRY_NOTE_LENGTH).optional(),
 	tags: z.array(tagSchema).max(20).default([]),
-	// Agent entries this work entry was logged from; must be the caller's own.
+	// Agent sessions (V2 `agent_sessions` ids) to link; must be the caller's
+	// own sessions in the workspace.
 	agentEntryIds: z.array(z.string()).max(MAX_LINKED_AGENT_ENTRIES).optional(),
+	// GitHub issues and pull requests the entry carries.
+	githubRefs: z
+		.array(workEntryGithubRefSchema)
+		.max(MAX_WORK_ENTRY_GITHUB_REFS)
+		.optional(),
 	// The caller's current agent session (an external session id, e.g. Claude
 	// Code's session_id — same bound as the ingest sessionId). Best-effort: the
 	// server links the caller's own agent entries whose sessionId matches; no
@@ -108,15 +143,20 @@ export const externalIdSchema = z
 	});
 
 // The single-create input minus workspaceId (lifted to the request top level)
-// and the agent-session linking fields (linking is a live-create concern, not
-// an import one), with entryDate required — a migration must state dates
+// and the linking fields (agent sessions, GitHub refs: linking is a
+// live-create concern, not an import one), with entryDate required — a migration must state dates
 // explicitly — and an
 // optional externalId as the idempotency key (same id ⇒ upsert, not duplicate).
 // `user` is the author's email; only instance admins may name someone other
 // than themselves (an admin importing a whole team at once). Non-admins have it
 // rejected — see the batch route. Lowercased so matching is case-insensitive.
 export const batchWorkEntryItemSchema = createWorkEntryInputSchema
-	.omit({ workspaceId: true, agentEntryIds: true, sessionId: true })
+	.omit({
+		workspaceId: true,
+		agentEntryIds: true,
+		sessionId: true,
+		githubRefs: true,
+	})
 	.extend({
 		entryDate: localDateSchema,
 		externalId: externalIdSchema.optional(),
@@ -159,6 +199,13 @@ export const updateWorkEntryInputSchema = z
 		description: z.string().min(1).max(2000),
 		note: z.string().max(MAX_WORK_ENTRY_NOTE_LENGTH).nullable(),
 		tags: z.array(tagSchema).max(20),
+		// Replace the entry's links when present: the full set of linked agent
+		// sessions (the caller's own, in the entry's workspace) and of GitHub
+		// issues and pull requests.
+		agentEntryIds: z.array(z.string()).max(MAX_LINKED_AGENT_ENTRIES),
+		githubRefs: z
+			.array(workEntryGithubRefSchema)
+			.max(MAX_WORK_ENTRY_GITHUB_REFS),
 	})
 	.partial();
 export type UpdateWorkEntryInput = z.infer<typeof updateWorkEntryInputSchema>;

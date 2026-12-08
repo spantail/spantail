@@ -11,7 +11,11 @@ import { useTranslation } from "react-i18next";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { EntryActions } from "@/components/entry-actions";
 import { useEntryDialog } from "@/components/entry-dialog";
-import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
+import {
+	distinctGithubRefs,
+	entryGithubRefs,
+	GithubRefChip,
+} from "@/components/github-refs";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
@@ -62,12 +66,11 @@ function linkedAgents(links: WorkEntryLinks | undefined): AiAgentSummary[] {
 	return [...agents.values()];
 }
 
-/** The entry's own GitHub issue first, then the linked sessions' refs. */
-function linkedGithubRefs(links: WorkEntryLinks | undefined) {
-	if (!links) return [];
+/** The entry's own GitHub issues first, then the linked sessions' refs. */
+function linkedGithubRefs(entry: WorkEntry, links: WorkEntryLinks | undefined) {
 	return distinctGithubRefs([
-		...(links.githubRef ? [links.githubRef] : []),
-		...links.agentSessions.flatMap((session) => session.refs ?? []),
+		...entryGithubRefs(entry),
+		...(links?.agentSessions ?? []).flatMap((session) => session.refs ?? []),
 	]);
 }
 
@@ -198,7 +201,7 @@ export function EntryTimeline({
 															className="text-muted-foreground text-xs"
 														/>
 													))}
-													{linkedGithubRefs(entryLinks).map((ref) => (
+													{linkedGithubRefs(entry, entryLinks).map((ref) => (
 														<GithubRefChip
 															key={`${ref.fullName}#${ref.number}`}
 															issue={ref}

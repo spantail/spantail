@@ -49,6 +49,12 @@ branch or pull request points at the issue are attached to the entry
 automatically, and the titles of the attached sessions — when they have
 one — are appended to the entry's note.
 
+The issue or pull request you commented on becomes one of the entry's GitHub
+issues and pull requests. The running total covers every entry in the repository's
+workspace that carries it — logged from GitHub or added by hand in the
+[entry dialog](/guides/logging-work/#create-an-entry), where you can also add
+more issues and pull requests, and change the linked agent activity, later.
+
 Get the grammar wrong and the bot says how to fix it. On a public repository it
 deliberately stays silent for anyone who is not an owner, member, or
 collaborator of the repository.

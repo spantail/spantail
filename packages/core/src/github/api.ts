@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { workEntrySchema } from "../work-entry";
+import { githubRepoFullNameSchema } from "./repo";
 
 /** Request/response shapes for the GitHub integration API surface. */
 
@@ -54,15 +55,6 @@ export const githubManifestInitInputSchema = z.object({
 export type GithubManifestInitInput = z.infer<
 	typeof githubManifestInitInputSchema
 >;
-
-export const githubRepoFullNameSchema = z
-	.string()
-	.min(3)
-	.max(140)
-	.regex(
-		/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/,
-		"must be an owner/repo full name",
-	);
 
 export const createGithubMappingInputSchema = z.object({
 	repoFullName: githubRepoFullNameSchema,

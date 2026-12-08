@@ -373,11 +373,11 @@ V2 replaces registered agents and their agent access tokens with
   sending the moment the instance is upgraded; activity it would have sent is not recorded.
 - **Work entries and reports are never lost.** Saved and sent reports keep the content they had
   when they were made.
-- **Work entries keep their linked sessions.** A work entry's detail panel still shows its
-  **agent activity** card with the linked sessions, token split, and pull requests.
+- **Work entries keep their linked sessions.** A work entry's detail panel still lists its
+  linked **agent activity**, each session with its input and output tokens.
 
-![A work entry's detail panel with its agent-activity card: the linked sessions,
-token split, and pull requests.](../../../assets/capturing-agents/02-entry-activity.png)
+![A work entry's detail panel listing its linked agent activity, each session with its
+input and output tokens.](../../../assets/capturing-agents/02-entry-activity.png)
 
 To keep capturing, on **every machine** that used an agent access token:
 

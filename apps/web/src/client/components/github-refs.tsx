@@ -2,6 +2,7 @@ import {
 	type GithubIssueRef,
 	parseGithubRef,
 	repoUrlFromFullName,
+	type WorkEntryGithubRef,
 } from "@spantail/core";
 import { ChevronRightIcon, GitPullRequestIcon } from "lucide-react";
 
@@ -27,6 +28,16 @@ export function distinctGithubRefs(
 		out.push(parsed);
 	}
 	return out;
+}
+
+/** The GitHub issues and pull requests a work entry carries. */
+export function entryGithubRefs(entry: {
+	githubRefs: WorkEntryGithubRef[];
+}): GithubIssueRef[] {
+	return entry.githubRefs.map((ref) => ({
+		fullName: ref.repo,
+		number: ref.number,
+	}));
 }
 
 /** An issue or pull request's page (GitHub redirects `/issues/N` for a PR). */

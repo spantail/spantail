@@ -73,6 +73,7 @@ spantail auth login
 
 ```bash
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
+spantail log "Reviewed the fix" --project website --duration 45m --github acme/website#316 --github acme/website#352
 spantail entries list --from 2026-06-01 --to 2026-06-30
 spantail report create --template <template-id> --range last-week
 spantail report view <report-id> > weekly.md
@@ -95,7 +96,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 
 | コマンド | 説明 |
 |---|---|
-| `spantail log <description>` | 作業記録を作成（`--project`、`--duration`、`--date`、`--note`、`--tag`）。 |
+| `spantail log <description>` | 作業記録を作成（`--project`、`--duration`、`--date`、`--note`、`--tag`、`--github`）。`--github` を繰り返すと GitHub の Issue・PR を複数付けられます（`owner/repo#123` または URL）。 |
 | `spantail entries list` | 最近の作業記録を一覧（`--project`、`--from`、`--to`、`--limit`）。 |
 | `spantail entries view <id>` | 作業記録 1 件の全項目を表示。 |
 | `spantail entries edit <id>` | 自分の作業記録を更新（渡したフラグだけが変わります）。 |

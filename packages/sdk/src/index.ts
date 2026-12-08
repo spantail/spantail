@@ -95,6 +95,7 @@ import type {
 	UpdateWorkspaceInput,
 	UserIngestToken,
 	WorkEntry,
+	WorkEntryGithubRefTotal,
 	WorkEntryLinks,
 	WorkEntryStats,
 	WorkEntryStatsQuery,
@@ -540,6 +541,14 @@ export class SpantailClient {
 		return this.request("GET", `/work-entries/${id}/agent-sessions`, {
 			version: "v2",
 		});
+	}
+
+	/**
+	 * A work entry's GitHub issues and pull requests, each with the work logged
+	 * on it in the workspace (only entries the caller may read count).
+	 */
+	listWorkEntryGithubRefTotals(id: string): Promise<WorkEntryGithubRefTotal[]> {
+		return this.request("GET", `/work-entries/${id}/github-refs`);
 	}
 
 	/**
@@ -1074,5 +1083,14 @@ export class SpantailClient {
 		return this.request("GET", `/agent-sessions/${encodeURIComponent(id)}`, {
 			version: "v2",
 		});
+	}
+
+	/** Work entries linked to an agent session, filtered to what the caller may read. */
+	listAgentSessionWorkEntries(id: string): Promise<WorkEntry[]> {
+		return this.request(
+			"GET",
+			`/agent-sessions/${encodeURIComponent(id)}/work-entries`,
+			{ version: "v2" },
+		);
 	}
 }

@@ -10,6 +10,7 @@ import {
 	todayInTimezone,
 	type WorkEntry,
 } from "@spantail/core";
+import { useQuery } from "@tanstack/react-query";
 import { FolderGitIcon, GitBranchIcon, HashIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,19 +21,18 @@ import { BotLabel } from "@/components/bot-label";
 import { useEntryDialog } from "@/components/entry-dialog";
 import {
 	distinctGithubRefs,
+	entryGithubRefs,
 	GithubRefCard,
 	GithubRefChip,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { ProjectIcon } from "@/components/project-icon";
 import { GitHubIcon } from "@/components/provider-icons";
-import {
-	useAgentSessionLinks,
-	useWorkEntryLinks,
-} from "@/hooks/use-activity-links";
 import { useProjects } from "@/hooks/use-projects";
 import { useToday } from "@/hooks/use-today";
+import { api } from "@/lib/api";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
+import { useWorkspace } from "@/lib/workspace";
 
 /**
  * Read-only body of one V2 agent session (its title is the panel heading):
@@ -57,20 +57,18 @@ export function AgentSessionDetail({
 	const totals = agentSessionTokenTotals(session.usage);
 	const projects = useProjects();
 	const projectById = new Map((projects.data ?? []).map((p) => [p.id, p]));
-	const linkedEntries =
-		useAgentSessionLinks(session.workspaceId, [session.id]).get(session.id)
-			?.workEntries ?? [];
-	const entryLinks = useWorkEntryLinks(
-		session.workspaceId,
-		linkedEntries.map((entry) => entry.id),
-	);
+	const { current } = useWorkspace();
+	// The linked entries the viewer may read, with their GitHub refs. Keyed
+	// under the workspace's work entries so logging or editing one refreshes it.
+	const linked = useQuery({
+		queryKey: ["work-entries", current?.id, "agent-session", session.id],
+		queryFn: () => api.listAgentSessionWorkEntries(session.id),
+	});
+	const linkedEntries = linked.data ?? [];
 	// The session's own refs, then the issues its linked entries were logged against.
 	const refs = distinctGithubRefs([
 		...(session.refs ?? []),
-		...linkedEntries.flatMap((entry) => {
-			const ref = entryLinks.get(entry.id)?.githubRef;
-			return ref ? [ref] : [];
-		}),
+		...linkedEntries.flatMap((entry) => entryGithubRefs(entry)),
 	]);
 	// Refs that are not GitHub issues stay visible, unlinked.
 	const otherRefs = (session.refs ?? []).filter((ref) => !parseGithubRef(ref));
@@ -251,7 +249,7 @@ export function AgentSessionDetail({
 											? projectById.get(entry.projectId)
 											: undefined
 									}
-									githubRef={entryLinks.get(entry.id)?.githubRef ?? null}
+									githubRefs={entryGithubRefs(entry)}
 									timezone={timezone}
 								/>
 							</li>
@@ -292,12 +290,12 @@ export function AgentSessionDetail({
 function LinkedEntry({
 	entry,
 	project,
-	githubRef,
+	githubRefs,
 	timezone,
 }: {
 	entry: WorkEntry;
 	project?: Project;
-	githubRef: GithubIssueRef | null;
+	githubRefs: GithubIssueRef[];
 	timezone: string;
 }) {
 	const { t, i18n } = useTranslation();
@@ -328,7 +326,9 @@ function LinkedEntry({
 					{project && <ProjectIcon project={project} size={12} />}
 					{project?.name ?? t("projects.unassigned")}
 				</span>
-				{githubRef && <GithubRefChip issue={githubRef} />}
+				{githubRefs.map((ref) => (
+					<GithubRefChip key={`${ref.fullName}#${ref.number}`} issue={ref} />
+				))}
 			</span>
 		</button>
 	);

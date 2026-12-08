@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Git remote URL normalization, shared by the server (UC2 remote matching)
  * and agent-activity ingest, which receives remotes as the hooks read them
@@ -74,3 +76,13 @@ export function matchRemoteToMapping(
 	}
 	return null;
 }
+
+/** A GitHub `owner/repo` full name. */
+export const githubRepoFullNameSchema = z
+	.string()
+	.min(3)
+	.max(140)
+	.regex(
+		/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/,
+		"must be an owner/repo full name",
+	);

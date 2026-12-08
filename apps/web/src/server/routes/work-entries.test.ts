@@ -1959,7 +1959,7 @@ it("does not narrow by agent through a session the caller cannot read", async ()
 	expect(await listIds(other)).toEqual([]);
 });
 
-it("reads a page of entries' GitHub issue and linked sessions, and sessions' entries", async () => {
+it("reads a page of entries' linked sessions, and sessions' entries", async () => {
 	const { admin, member, memberId, ws, project } = await setup();
 	const db = createDb(env.DB as D1Database);
 	await db.insert(schema.aiAgents).values({
@@ -1981,11 +1981,6 @@ it("reads a page of entries' GitHub issue and linked sessions, and sessions' ent
 	});
 	const linked = await createLinkedEntry(member, ws.id, project.id, ["s-1"]);
 	const plain = await createLinkedEntry(member, ws.id, project.id, []);
-	await db.insert(schema.workEntryGithubRefs).values({
-		workEntryId: plain,
-		repoFullName: "acme/app",
-		issueNumber: 7,
-	});
 	// An entry the member cannot read: the admin's, in a project the member
 	// is not in.
 	const other = (await (
@@ -2005,19 +2000,17 @@ it("reads a page of entries' GitHub issue and linked sessions, and sessions' ent
 		)
 	).json()) as Array<{
 		workEntryId: string;
-		githubRef: { fullName: string; number: number } | null;
 		agentSessions: Array<{ id: string; agent: { id: string } | null }>;
 	}>;
 	expect(
 		entryLinks.map((l) => [
 			l.workEntryId,
-			l.githubRef,
 			l.agentSessions.map((s) => [s.id, s.agent?.id]),
 		]),
 	).toEqual(
 		expect.arrayContaining([
-			[linked, null, [["s-1", "a-1"]]],
-			[plain, { fullName: "acme/app", number: 7 }, []],
+			[linked, [["s-1", "a-1"]]],
+			[plain, []],
 		]),
 	);
 	expect(entryLinks).toHaveLength(2);
@@ -2047,4 +2040,273 @@ it("reads a page of entries' GitHub issue and linked sessions, and sessions' ent
 			)
 		).status,
 	).toBe(400);
+});
+
+// --- GitHub issues and pull requests, and editing links (#323) ---
+
+it("carries several GitHub issues and pull requests, separate from tags", async () => {
+	const { admin, ws, project } = await setup();
+	const res = await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			entryDate: "2026-06-01",
+			durationMinutes: 30,
+			description: "review",
+			tags: ["api"],
+			githubRefs: [
+				{ repo: "Acme/Web", number: 12 },
+				{ repo: "acme/web", number: 7 },
+				{ repo: "acme/web", number: 12 },
+			],
+		},
+		admin,
+	);
+	expect(res.status).toBe(201);
+	const created = (await res.json()) as {
+		id: string;
+		tags: string[];
+		githubRefs: unknown;
+	};
+	// Lowercased, deduplicated, ordered by repo and number.
+	const refs = [
+		{ repo: "acme/web", number: 7 },
+		{ repo: "acme/web", number: 12 },
+	];
+	expect(created.githubRefs).toEqual(refs);
+	expect(created.tags).toEqual(["api"]);
+
+	const got = (await (
+		await apiGet(`/api/v1/work-entries/${created.id}`, admin)
+	).json()) as { githubRefs: unknown };
+	expect(got.githubRefs).toEqual(refs);
+	const listed = (await (
+		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, admin)
+	).json()) as Array<{ id: string; githubRefs: unknown }>;
+	expect(listed.find((e) => e.id === created.id)?.githubRefs).toEqual(refs);
+
+	const bad = await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			durationMinutes: 30,
+			description: "bad ref",
+			githubRefs: [{ repo: "not a repo", number: 1 }],
+		},
+		admin,
+	);
+	expect(bad.status).toBe(400);
+});
+
+it("lets the author change an entry's links after it is created", async () => {
+	const { admin, ws, project } = await setup();
+	const a = await insertV2Session(admin, { id: "edit-a", workspaceId: ws.id });
+	const b = await insertV2Session(admin, { id: "edit-b", workspaceId: ws.id });
+	const entryId = await createLinkedEntry(admin, ws.id, project.id, [a]);
+
+	// Only the description changes: the links stay as they are.
+	const plain = await apiJson(
+		"PATCH",
+		`/api/v1/work-entries/${entryId}`,
+		{ description: "renamed" },
+		admin,
+	);
+	expect(plain.status).toBe(200);
+	expect(await linkRowsFor(entryId)).toEqual([a]);
+
+	// Lists given are replaced as a whole.
+	const res = await apiJson(
+		"PATCH",
+		`/api/v1/work-entries/${entryId}`,
+		{
+			agentEntryIds: [b],
+			githubRefs: [{ repo: "acme/web", number: 3 }],
+		},
+		admin,
+	);
+	expect(res.status).toBe(200);
+	expect(((await res.json()) as { githubRefs: unknown }).githubRefs).toEqual([
+		{ repo: "acme/web", number: 3 },
+	]);
+	expect(await linkRowsFor(entryId)).toEqual([b]);
+
+	const cleared = await apiJson(
+		"PATCH",
+		`/api/v1/work-entries/${entryId}`,
+		{ agentEntryIds: [], githubRefs: [] },
+		admin,
+	);
+	expect(
+		((await cleared.json()) as { githubRefs: unknown }).githubRefs,
+	).toEqual([]);
+	expect(await linkRowsFor(entryId)).toEqual([]);
+});
+
+it("never lets an edit link someone else's session or touch another's entry", async () => {
+	const { admin, member, ws, project } = await setup();
+	const foreign = await insertV2Session(admin, {
+		id: "edit-foreign",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const own = await insertV2Session(member, {
+		id: "edit-own",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const entryId = await createLinkedEntry(member, ws.id, project.id, [own]);
+
+	// The author cannot link a session that is not theirs, even one they can
+	// read; nothing changes.
+	const res = await apiJson(
+		"PATCH",
+		`/api/v1/work-entries/${entryId}`,
+		{ agentEntryIds: [own, foreign] },
+		member,
+	);
+	expect(res.status).toBe(400);
+	expect(await linkRowsFor(entryId)).toEqual([own]);
+
+	// A workspace admin can read the entry but not change its links.
+	const asAdmin = await apiJson(
+		"PATCH",
+		`/api/v1/work-entries/${entryId}`,
+		{ githubRefs: [{ repo: "acme/web", number: 1 }] },
+		admin,
+	);
+	expect(asAdmin.status).toBe(403);
+});
+
+it("filters the session list to one user", async () => {
+	const { admin, member, ws, project } = await setup();
+	await insertV2Session(admin, {
+		id: "list-admin",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const mine = await insertV2Session(member, {
+		id: "list-member",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const memberId = (
+		(await (await apiGet("/api/v1/me", member)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	const res = await apiGet(
+		`/api/v2/agent-sessions?workspaceId=${ws.id}&userId=${memberId}`,
+		admin,
+	);
+	expect(res.status).toBe(200);
+	expect(
+		((await res.json()) as Array<{ id: string }>).map((r) => r.id),
+	).toEqual([mine]);
+});
+
+it("totals each of an entry's issues over the entries the viewer may read", async () => {
+	const { admin, member, ws, project } = await setup();
+	const log = (cookie: string, minutes: number, projectId: string | null) =>
+		apiJson(
+			"POST",
+			"/api/v1/work-entries",
+			{
+				workspaceId: ws.id,
+				projectId,
+				durationMinutes: minutes,
+				description: "work",
+				githubRefs: [{ repo: "acme/web", number: 316 }],
+			},
+			cookie,
+		);
+	const mine = (await (await log(member, 30, project.id)).json()) as {
+		id: string;
+	};
+	await log(admin, 90, project.id);
+	// An entry in a project the member is not in stays out of their total.
+	const hidden = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/projects`,
+			{ slug: "hidden", name: "Hidden" },
+			admin,
+		)
+	).json()) as { id: string };
+	await log(admin, 600, hidden.id);
+
+	const asMember = await apiGet(
+		`/api/v1/work-entries/${mine.id}/github-refs`,
+		member,
+	);
+	expect(asMember.status).toBe(200);
+	expect(await asMember.json()).toEqual([
+		{ repo: "acme/web", number: 316, totalMinutes: 120, entryCount: 2 },
+	]);
+	const asAdmin = await apiGet(
+		`/api/v1/work-entries/${mine.id}/github-refs`,
+		admin,
+	);
+	expect(await asAdmin.json()).toEqual([
+		{ repo: "acme/web", number: 316, totalMinutes: 720, entryCount: 3 },
+	]);
+});
+
+it("lists a session's linked work entries the viewer may read", async () => {
+	const { admin, member, ws, project } = await setup();
+	const session = await insertV2Session(member, {
+		id: "linked-to-entries",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const entryId = await createLinkedEntry(member, ws.id, project.id, [session]);
+
+	const res = await apiGet(
+		`/api/v2/agent-sessions/${session}/work-entries`,
+		admin,
+	);
+	expect(res.status).toBe(200);
+	const rows = (await res.json()) as Array<{ id: string; githubRefs: unknown }>;
+	expect(rows.map((r) => r.id)).toEqual([entryId]);
+	expect(rows[0]?.githubRefs).toEqual([]);
+
+	// A session the caller cannot read is not found.
+	const outsider = await signUpUser("Outsider", "outsider@example.com");
+	expect(
+		(await apiGet(`/api/v2/agent-sessions/${session}/work-entries`, outsider))
+			.status,
+	).toBe(404);
+});
+
+it("hides a session in Other's entries from workspaces its user has left", async () => {
+	const { member, memberId, ws, project } = await setup();
+	const session = await insertV2Session(member, {
+		id: "left-behind",
+		workspaceId: ws.id,
+		projectId: project.id,
+	});
+	const entryId = await createLinkedEntry(member, ws.id, project.id, [session]);
+	// The session moves to Other (as a re-ingest would after the user leaves).
+	await env.DB.prepare(
+		"UPDATE agent_sessions SET workspace_id = NULL, project_id = NULL WHERE id = ?",
+	)
+		.bind(session)
+		.run();
+	const list = async () =>
+		(
+			(await (
+				await apiGet(`/api/v2/agent-sessions/${session}/work-entries`, member)
+			).json()) as Array<{ id: string }>
+		).map((r) => r.id);
+	expect(await list()).toEqual([entryId]);
+
+	await env.DB.prepare(
+		"DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?",
+	)
+		.bind(ws.id, memberId)
+		.run();
+	expect(await list()).toEqual([]);
 });

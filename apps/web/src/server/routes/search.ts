@@ -1,5 +1,5 @@
 import { searchQuerySchema } from "@spantail/core";
-import { searchReports, searchWorkEntries } from "@spantail/db";
+import { searchReports, searchWorkEntries, withGithubRefs } from "@spantail/db";
 import { Hono } from "hono";
 
 import {
@@ -33,5 +33,8 @@ export const searchRoutes = new Hono<AppEnv>().get("/", async (c) => {
 		searchReports(c.var.db, { term: q, ownerUserId: user.id }),
 	]);
 
-	return c.json({ workEntries, reports });
+	return c.json({
+		workEntries: await withGithubRefs(c.var.db, workEntries),
+		reports,
+	});
 });

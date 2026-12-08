@@ -227,8 +227,6 @@
 		"editTitle": "Edit entry",
 		"newDescription": "Record what you worked on and for how long.",
 		"editDescription": "Update the details of this work entry.",
-		"fromSessions_one": "Creating from {{count}} selected agent session.",
-		"fromSessions_other": "Creating from {{count}} selected agent sessions.",
 		"project": "Project",
 		"selectProject": "Select a project",
 		"date": "Date",
@@ -250,8 +248,7 @@
 		"noNote": "No note for this entry.",
 		"agentSessions": {
 			"title": "Agent activity",
-			"untitled": "Untitled session",
-			"refs": "GitHub issues and pull requests"
+			"untitled": "Untitled session"
 		},
 		"tags": "Tags",
 		"tagsPlaceholder": "api, design",
@@ -270,14 +267,6 @@
 			"close": "Close panel",
 			"resize": "Drag to resize"
 		},
-		"source": "Logged via",
-		"sources": {
-			"web": "Web",
-			"cli": "CLI",
-			"mcp": "MCP",
-			"api": "API",
-			"github": "GitHub"
-		},
 		"empty": "No entries yet.",
 		"noProjects": "No active projects. Create one in workspace settings first.",
 		"noProject": "No project",
@@ -293,6 +282,23 @@
 			"created": "Work entry logged.",
 			"updated": "Entry updated.",
 			"deleted": "Entry deleted."
+		},
+		"links": {
+			"github": "GitHub issues and pull requests",
+			"githubPlaceholder": "owner/repo#123 or a GitHub URL",
+			"githubInvalid": "Enter owner/repo#123 or the URL of a GitHub issue or pull request.",
+			"removeGithub": "Remove {{ref}}",
+			"add": "Add",
+			"agentActivity": "Agent activity",
+			"onlyEntryDay": "Only this day",
+			"loading": "Loading…",
+			"noSessionsThatDay": "None of your agent activity in this workspace started on this day.",
+			"noSessions": "None of your agent activity is in this workspace.",
+			"moreSelected_one": "{{count}} more linked activity is not listed.",
+			"moreSelected_other": "{{count}} more linked activities are not listed.",
+			"githubSection": "GitHub",
+			"githubTotal_one": "{{duration}} logged in total · {{count}} entry",
+			"githubTotal_other": "{{duration}} logged in total · {{count}} entries"
 		}
 	},
 	"reports": {

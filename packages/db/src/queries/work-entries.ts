@@ -1,8 +1,20 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	getTableColumns,
+	gte,
+	inArray,
+	lte,
+	or,
+	sql,
+} from "drizzle-orm";
 
 import type { Database } from "../index";
 import { agentSessions, workEntryAgentEntries } from "../schema/agent-sessions";
-import { workEntries } from "../schema/domain";
+import { workEntries, workspaceMembers } from "../schema/domain";
+import { workEntryGithubLinks } from "../schema/github";
 import { scopeCondition } from "./agent-sessions";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
@@ -25,42 +37,254 @@ export type WorkEntryPatch = Partial<
 	>
 >;
 
+/** A GitHub issue or pull request a work entry carries. */
+export interface WorkEntryGithubRefValue {
+	repo: string;
+	number: number;
+}
+
 /**
- * Inserts a work entry, optionally linking the agent sessions it was logged
- * from. Entry and links go in one db.batch (D1's implicit transaction), so a
- * session deleted between the route's ownership pre-check and this insert
- * fails the FK and rolls back the entry too — nothing half-written. Callers
- * validate ownership of `agentSessionIds` and cap them at
- * MAX_LINKED_AGENT_ENTRIES (2 bound parameters per link row keeps one insert
- * statement under D1's 100-parameter cap).
+ * The links of a work entry: the agent sessions it is linked to and the
+ * GitHub issues and pull requests it carries. Callers validate ownership of
+ * `agentSessionIds` and cap both lists (MAX_LINKED_AGENT_ENTRIES at 2 bound
+ * parameters per row, MAX_WORK_ENTRY_GITHUB_REFS at 3) so each insert stays
+ * under D1's 100-parameter cap.
+ */
+export interface WorkEntryLinks {
+	agentSessionIds?: string[];
+	githubRefs?: WorkEntryGithubRefValue[];
+}
+
+/** Insert statements for an entry's links; empty lists insert nothing. */
+export function workEntryLinkInserts(
+	db: Database,
+	workEntryId: string,
+	links: WorkEntryLinks,
+) {
+	const statements = [];
+	const sessionIds = [...new Set(links.agentSessionIds ?? [])];
+	if (sessionIds.length > 0) {
+		statements.push(
+			db
+				.insert(workEntryAgentEntries)
+				.values(
+					sessionIds.map((agentSessionId) => ({ workEntryId, agentSessionId })),
+				),
+		);
+	}
+	const refs = new Map<string, WorkEntryGithubRefValue>();
+	for (const ref of links.githubRefs ?? []) {
+		const repo = ref.repo.toLowerCase();
+		refs.set(`${repo}#${ref.number}`, { repo, number: ref.number });
+	}
+	if (refs.size > 0) {
+		statements.push(
+			db.insert(workEntryGithubLinks).values(
+				[...refs.values()].map((ref) => ({
+					workEntryId,
+					repoFullName: ref.repo,
+					number: ref.number,
+				})),
+			),
+		);
+	}
+	return statements;
+}
+
+/**
+ * Inserts a work entry with its links in one db.batch (D1's implicit
+ * transaction), so a session deleted between the route's ownership pre-check
+ * and this insert fails the FK and rolls back the entry too — nothing
+ * half-written.
  */
 export async function createWorkEntry(
 	db: Database,
 	values: WorkEntryInsert,
-	agentSessionIds: string[] = [],
+	links: WorkEntryLinks = {},
 ): Promise<WorkEntryRow> {
 	const id = crypto.randomUUID();
-	const insertEntry = db
-		.insert(workEntries)
-		.values({ id, ...values })
-		.returning();
-	const rows =
-		agentSessionIds.length === 0
-			? await insertEntry
-			: (
-					await db.batch([
-						insertEntry,
-						db.insert(workEntryAgentEntries).values(
-							agentSessionIds.map((agentSessionId) => ({
-								workEntryId: id,
-								agentSessionId,
-							})),
-						),
-					])
-				)[0];
+	const [rows] = await db.batch([
+		db
+			.insert(workEntries)
+			.values({ id, ...values })
+			.returning(),
+		...workEntryLinkInserts(db, id, links),
+	]);
 	const row = rows[0];
 	if (!row) throw new Error("work entry insert returned no row");
 	return row;
+}
+
+// The ids of one `in (...)` lookup, under D1's 100-bound-parameter cap.
+const GITHUB_REF_LOOKUP_CHUNK = 100;
+
+/**
+ * The GitHub issues and pull requests each given entry carries, ordered by
+ * repo and number. Entries without any map to an empty list.
+ */
+export async function listGithubRefsForWorkEntries(
+	db: Database,
+	workEntryIds: string[],
+): Promise<Map<string, WorkEntryGithubRefValue[]>> {
+	const ids = [...new Set(workEntryIds)];
+	const refs = new Map<string, WorkEntryGithubRefValue[]>(
+		ids.map((id) => [id, []]),
+	);
+	for (let i = 0; i < ids.length; i += GITHUB_REF_LOOKUP_CHUNK) {
+		const rows = await db
+			.select()
+			.from(workEntryGithubLinks)
+			.where(
+				inArray(
+					workEntryGithubLinks.workEntryId,
+					ids.slice(i, i + GITHUB_REF_LOOKUP_CHUNK),
+				),
+			)
+			.orderBy(
+				asc(workEntryGithubLinks.repoFullName),
+				asc(workEntryGithubLinks.number),
+			);
+		for (const row of rows) {
+			refs
+				.get(row.workEntryId)
+				?.push({ repo: row.repoFullName, number: row.number });
+		}
+	}
+	return refs;
+}
+
+/** Work time logged on one GitHub issue or pull request. */
+export interface GithubRefWorkTotal extends WorkEntryGithubRefValue {
+	totalMinutes: number;
+	entryCount: number;
+}
+
+/**
+ * Per issue or pull request, the work time and number of the entries in a
+ * workspace that carry it, whoever logged them and whenever — counting only
+ * entries the caller may read, so a total never reveals hidden work. Refs
+ * carried by no readable entry are left out. Callers cap `refs` at
+ * MAX_WORK_ENTRY_GITHUB_REFS (2 bound parameters each).
+ */
+export async function sumWorkForGithubRefs(
+	db: Database,
+	query: {
+		workspaceId: string;
+		refs: WorkEntryGithubRefValue[];
+		access: EntryAccessScope;
+	},
+): Promise<GithubRefWorkTotal[]> {
+	if (query.refs.length === 0) return [];
+	const access = entryAccessCondition(
+		{
+			workspaceId: workEntries.workspaceId,
+			projectId: workEntries.projectId,
+			self: workEntries.userId,
+		},
+		query.access,
+		{ unassignedWorkspaceWide: true },
+	);
+	return db
+		.select({
+			repo: workEntryGithubLinks.repoFullName,
+			number: workEntryGithubLinks.number,
+			totalMinutes: sql<number>`sum(${workEntries.durationMinutes})`.mapWith(
+				Number,
+			),
+			entryCount: sql<number>`count(*)`.mapWith(Number),
+		})
+		.from(workEntryGithubLinks)
+		.innerJoin(
+			workEntries,
+			eq(workEntryGithubLinks.workEntryId, workEntries.id),
+		)
+		.where(
+			and(
+				eq(workEntries.workspaceId, query.workspaceId),
+				access,
+				or(
+					...query.refs.map((ref) =>
+						and(
+							eq(workEntryGithubLinks.repoFullName, ref.repo.toLowerCase()),
+							eq(workEntryGithubLinks.number, ref.number),
+						),
+					),
+				),
+			),
+		)
+		.groupBy(workEntryGithubLinks.repoFullName, workEntryGithubLinks.number);
+}
+
+/**
+ * The work entries linked to one agent session, newest first. A session in a
+ * workspace shows the linked entries of that workspace the caller may read; a
+ * session in Other — visible to its user alone — shows that user's own, in
+ * workspaces they still belong to.
+ */
+export async function listWorkEntriesForAgentSession(
+	db: Database,
+	query: {
+		agentSessionId: string;
+		scope:
+			| { kind: "workspace"; workspaceId: string; access: EntryAccessScope }
+			| { kind: "own"; userId: string };
+		limit: number;
+	},
+): Promise<WorkEntryRow[]> {
+	const scope =
+		query.scope.kind === "own"
+			? and(
+					eq(workEntries.userId, query.scope.userId),
+					// Authorship alone is not enough: an entry in a workspace the user
+					// has since left stays hidden, as it is everywhere else.
+					inArray(
+						workEntries.workspaceId,
+						db
+							.select({ workspaceId: workspaceMembers.workspaceId })
+							.from(workspaceMembers)
+							.where(eq(workspaceMembers.userId, query.scope.userId)),
+					),
+				)
+			: and(
+					eq(workEntries.workspaceId, query.scope.workspaceId),
+					entryAccessCondition(
+						{
+							workspaceId: workEntries.workspaceId,
+							projectId: workEntries.projectId,
+							self: workEntries.userId,
+						},
+						query.scope.access,
+						{ unassignedWorkspaceWide: true },
+					),
+				);
+	return db
+		.select(getTableColumns(workEntries))
+		.from(workEntries)
+		.innerJoin(
+			workEntryAgentEntries,
+			eq(workEntryAgentEntries.workEntryId, workEntries.id),
+		)
+		.where(
+			and(
+				eq(workEntryAgentEntries.agentSessionId, query.agentSessionId),
+				scope,
+			),
+		)
+		.orderBy(desc(workEntries.entryDate), desc(workEntries.createdAt))
+		.limit(query.limit);
+}
+
+/** Work entry rows with the GitHub issues and pull requests they carry. */
+export async function withGithubRefs<T extends { id: string }>(
+	db: Database,
+	rows: T[],
+): Promise<Array<T & { githubRefs: WorkEntryGithubRefValue[] }>> {
+	if (rows.length === 0) return [];
+	const refs = await listGithubRefsForWorkEntries(
+		db,
+		rows.map((row) => row.id),
+	);
+	return rows.map((row) => ({ ...row, githubRefs: refs.get(row.id) ?? [] }));
 }
 
 // D1 caps a query at 100 bound parameters; each work-entry row binds 12
@@ -373,16 +597,42 @@ export async function listWorkEntriesForReport(
 		.orderBy(asc(workEntries.entryDate), asc(workEntries.createdAt));
 }
 
+/**
+ * Updates an entry and, for each list given in `links`, replaces that set of
+ * links — all in one db.batch, so a failed link insert leaves the entry as it
+ * was.
+ */
 export async function updateWorkEntry(
 	db: Database,
 	id: string,
 	patch: WorkEntryPatch,
+	links: WorkEntryLinks = {},
 ): Promise<WorkEntryRow | undefined> {
-	const rows = await db
-		.update(workEntries)
-		.set(patch)
-		.where(eq(workEntries.id, id))
-		.returning();
+	const statements = [];
+	if (links.agentSessionIds) {
+		statements.push(
+			db
+				.delete(workEntryAgentEntries)
+				.where(eq(workEntryAgentEntries.workEntryId, id)),
+		);
+	}
+	if (links.githubRefs) {
+		statements.push(
+			db
+				.delete(workEntryGithubLinks)
+				.where(eq(workEntryGithubLinks.workEntryId, id)),
+		);
+	}
+	statements.push(...workEntryLinkInserts(db, id, links));
+	// An empty patch still bumps updatedAt, so a links-only edit shows as one.
+	const [rows] = await db.batch([
+		db
+			.update(workEntries)
+			.set(Object.keys(patch).length > 0 ? patch : { updatedAt: new Date() })
+			.where(eq(workEntries.id, id))
+			.returning(),
+		...statements,
+	]);
 	return rows[0];
 }
 

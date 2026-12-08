@@ -22,6 +22,9 @@ import {
 	listAgentSessionTokenFacts,
 	listAiAgentSummaries,
 	listOwnAgentSessionsForDelete,
+	listWorkEntriesForAgentSession,
+	type MembershipRow,
+	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -236,30 +239,64 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		});
 		return c.json(links);
 	})
-	// A session the caller cannot read answers 404, never 403, so session ids
-	// are not confirmed to exist.
 	.get("/:id", async (c) => {
-		const { user } = requireScope(c, "read");
-		const notFound = new AppError("not_found", "Agent session not found");
-		const row = await getAgentSessionById(c.var.db, c.req.param("id"));
-		if (!row) throw notFound;
-		if (row.workspaceId === null) {
-			if (row.userId !== user.id) throw notFound;
-			return c.json((await serializeAgentSessions(c, [row]))[0]);
-		}
-		let membership: Awaited<
-			ReturnType<typeof requireWorkspaceAccess>
-		>["membership"];
-		try {
-			({ membership } = await requireWorkspaceAccess(c, row.workspaceId));
-		} catch (error) {
-			throw error instanceof AppError ? notFound : error;
-		}
-		const readable =
-			isWorkspaceAdmin(membership.role) ||
-			row.userId === user.id ||
-			(row.projectId !== null &&
-				(await isProjectMember(c.var.db, row.projectId, user.id)));
-		if (!readable) throw notFound;
+		const { row } = await requireReadableSession(c, c.req.param("id"));
 		return c.json((await serializeAgentSessions(c, [row]))[0]);
+	})
+	// The work entries linked to the session that the caller may read — a
+	// link never widens visibility. With their GitHub refs, for the panel.
+	.get("/:id/work-entries", async (c) => {
+		const { user } = requireScope(c, "read");
+		const { row, membership } = await requireReadableSession(
+			c,
+			c.req.param("id"),
+		);
+		const rows = await listWorkEntriesForAgentSession(c.var.db, {
+			agentSessionId: row.id,
+			scope:
+				row.workspaceId === null || membership === null
+					? { kind: "own", userId: user.id }
+					: {
+							kind: "workspace",
+							workspaceId: row.workspaceId,
+							access: resolveEntryAccess(row.workspaceId, membership, user.id),
+						},
+			limit: MAX_LINKED_WORK_ENTRIES,
+		});
+		return c.json(await withGithubRefs(c.var.db, rows));
 	});
+
+/** Linked work entries one session's panel lists. */
+const MAX_LINKED_WORK_ENTRIES = 50;
+
+/**
+ * A session the caller may read, with their workspace membership (null for a
+ * session in Other, which only its user reads). One the caller cannot read
+ * answers 404, never 403, so session ids are not confirmed to exist.
+ */
+async function requireReadableSession(
+	c: Context<AppEnv>,
+	id: string,
+): Promise<{ row: AgentSessionRow; membership: MembershipRow | null }> {
+	const { user } = requireScope(c, "read");
+	const notFound = new AppError("not_found", "Agent session not found");
+	const row = await getAgentSessionById(c.var.db, id);
+	if (!row) throw notFound;
+	if (row.workspaceId === null) {
+		if (row.userId !== user.id) throw notFound;
+		return { row, membership: null };
+	}
+	let membership: MembershipRow;
+	try {
+		({ membership } = await requireWorkspaceAccess(c, row.workspaceId));
+	} catch (error) {
+		throw error instanceof AppError ? notFound : error;
+	}
+	const readable =
+		isWorkspaceAdmin(membership.role) ||
+		row.userId === user.id ||
+		(row.projectId !== null &&
+			(await isProjectMember(c.var.db, row.projectId, user.id)));
+	if (!readable) throw notFound;
+	return { row, membership };
+}

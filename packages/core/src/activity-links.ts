@@ -34,12 +34,11 @@ export const githubIssueRefSchema = z.object({
 export type GithubIssueRef = z.infer<typeof githubIssueRefSchema>;
 
 /**
- * A work entry's links: the GitHub issue or pull request it was logged
- * against (null: none), and the agent sessions it is linked to.
+ * A work entry's links: the agent sessions it is linked to. Its own GitHub
+ * issues and pull requests come with the entry (`githubRefs`).
  */
 export const workEntryLinksSchema = z.object({
 	workEntryId: z.string(),
-	githubRef: githubIssueRefSchema.nullable(),
 	agentSessions: z.array(agentSessionSchema),
 });
 export type WorkEntryLinks = z.infer<typeof workEntryLinksSchema>;

@@ -4,8 +4,10 @@ description: Record work entries in the web UI.
 ---
 
 A **work entry** is a record of something you did: a date, how long it took, a
-short description, and optional notes and tags. Entries appear on your workspace
-**timeline**, newest first.
+short description, and optional notes and tags. It can also carry GitHub issues
+and pull requests, and be linked to the [agent activity](/guides/capturing-agents/)
+that worked alongside you. Entries appear on your workspace **timeline**, newest
+first.
 
 ## The dashboard timeline
 
@@ -38,6 +40,15 @@ Fill in:
 - **Note** *(optional)* — longer free-form context, written in
   [Markdown](/guides/keyboard-shortcuts/#formatting-markdown).
 - **Tags** *(optional)* — labels you can later filter and report on.
+- **GitHub issues and pull requests** *(optional)* — type `owner/repo#123` or
+  paste the URL of an issue or pull request, then press <kbd>Enter</kbd> or
+  **Add**. An entry can carry several; they are separate from tags.
+- **Agent activity** *(optional)* — tick the agent activity that worked
+  alongside you. The list shows only your own agent activity in this workspace,
+  most recent first, and only what started on the entry's date unless you turn
+  off **Only this day**. Your time stays on the entry and the agent's time stays
+  on its activity: linking adds nothing up. A link never lets anyone see
+  activity they could not see before.
 
 Save to add the entry to the timeline.
 
@@ -46,7 +57,8 @@ Save to add the entry to the timeline.
 Turn on **Keep entering** in the dialog to log a batch without reopening it. When
 it's on, saving adds the entry and keeps the dialog open with the **project** and
 **date** preserved, clearing the duration, description, note, and tags for the next
-one. The toggle appears only when creating an entry, not when editing.
+one, along with its GitHub issues, pull requests, and linked agent activity. The
+toggle appears only when creating an entry, not when editing.
 
 ![The Log work dialog with the "Keep entering" toggle in the
 footer.](../../../assets/logging-work/03-keep-entering.png)
@@ -58,15 +70,39 @@ workspace-wide. Both show on the dashboard timeline — the project assignment
 only changes where else the entry appears and who can see it through project
 membership.
 
+## The entry panel
+
+Click an entry on the timeline to open it in a panel on the right. On a
+teammate's entry, the panel starts with who logged it. It then shows, in order:
+
+- The project, the date, and the work time, with the start and end times under it
+  when they were entered.
+- The tags and the note.
+- **GitHub** — the entry's issues and pull requests, each with a link to GitHub and
+  the work logged on it in total: the time and the number of entries, counting the
+  entries you can read in this workspace.
+- **Agent activity** — the linked agent activity you can read, one row per
+  session with its agent, when it started, and its tokens (input and output).
+
+The panel of an agent session lists the other way round: the **Work entries**
+linked to it that you can read.
+
 ## Edit or delete an entry
 
 You can edit and delete **your own** entries from the timeline. Teammates' and
 agents' entries are read-only to you. Workspace admins can read everyone's
 entries but do not edit them on your behalf.
 
+Editing an entry also changes its links: add or remove GitHub issues and pull
+requests, and tick or untick agent activity, at any time after the entry was
+created.
+
 ## Other ways to log work
 
 The web UI is one of several clients of the same API. You can also log work from:
 
 - The [CLI](/guides/tools/cli/): `spantail log "Fixed the build" --project website --duration 1h30m`
-- An AI client over [MCP](/guides/tools/mcp/) using the `log_work` tool.
+- An AI client over [MCP](/guides/tools/mcp/) using the `log_work` tool, which
+  can also take GitHub issues and pull requests.
+- A GitHub issue or pull request — see
+  [GitHub integration](/guides/tools/github-integration/).

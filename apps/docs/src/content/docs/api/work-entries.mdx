@@ -28,6 +28,7 @@ create, it defaults to today in the author's timezone. See
 | `description` | string | Short summary (1–2000 chars). |
 | `note` | string \| null | Optional long-form note (≤ 10000 chars). |
 | `tags` | string[] | Up to 20 tags (≤ 50 chars each). |
+| `githubRefs` | object[] | GitHub issues and pull requests the entry carries, separate from tags: `{ "repo": "owner/repo", "number": 42 }`, the repo lowercased, ordered by repo and number. An issue and a pull request share one number space per repository, so a ref names either. |
 | `source` | string | Channel it was created through: `web`, `cli`, `mcp`, or `api`. Server-set. |
 | `createdAt` | string | ISO 8601 creation instant. |
 | `updatedAt` | string | ISO 8601 last-update instant. |
@@ -76,6 +77,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
     "note": null,
     "tags": ["review"],
     "source": "web",
+    "githubRefs": [{ "repo": "acme/site", "number": 42 }],
     "createdAt": "2026-06-28T09:30:00.000Z",
     "updatedAt": "2026-06-28T09:30:00.000Z"
   }
@@ -104,7 +106,8 @@ have access to the target project. Rate-limited per credential.
 | `endedAt` | string | no | ISO 8601 end instant. |
 | `note` | string | no | Long-form note (≤ 10000 chars). |
 | `tags` | string[] | no | Up to 20 tags. Defaults to `[]`. |
-| `agentEntryIds` | string[] | no | Ids of [AI agent sessions](/api/agent-sessions/) (shown in the app as agent activity) to link to this entry. Each must be your own session in the entry's workspace. Only on the single-entry create, not the bulk one. |
+| `agentEntryIds` | string[] | no | Ids of [AI agent sessions](/api/agent-sessions/) (shown in the app as agent activity) to link to this entry, up to 50. Each must be your own session in the entry's workspace. Only on the single-entry create, not the bulk one. |
+| `githubRefs` | object[] | no | Up to 20 GitHub issues and pull requests, `{ "repo": "owner/repo", "number": 42 }`. Duplicates collapse. Only on the single-entry create, not the bulk one. |
 
 <Tabs>
 <TabItem label="curl">
@@ -136,6 +139,7 @@ curl -X POST "https://<your-instance>/api/v1/work-entries" \
   "note": null,
   "tags": ["review"],
   "source": "api",
+  "githubRefs": [],
   "createdAt": "2026-06-28T09:30:00.000Z",
   "updatedAt": "2026-06-28T09:30:00.000Z"
 }
@@ -249,12 +253,30 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
+## Get an entry's GitHub totals
+
+`GET /api/v1/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
+
+Returns the entry's GitHub issues and pull requests, each with the work logged on it in total:
+`{ repo, number, totalMinutes, entryCount }`. The totals count every work entry in the entry's
+workspace that carries the same issue or pull request and that you can read — whatever its date.
+Same read access as the entry itself.
+
+```bash
+curl "https://<your-instance>/api/v1/work-entries/we_01/github-refs" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
+
 ## Update a work entry
 
 `PATCH /api/v1/work-entries/:id` <Badge text="scope: write" variant="caution" />
 
 Only the author may edit an entry. All body fields are optional; send just what changes.
 Fields accept the same constraints as on create.
+
+`agentEntryIds` and `githubRefs` replace the entry's links as a whole when present (send `[]`
+to remove them all) and leave them as they are when omitted. As on create, each linked session
+must be your own in the entry's workspace.
 
 <Aside type="caution">
 You cannot unassign a live entry from its project (`projectId: null` is only accepted for an

@@ -15,6 +15,7 @@ import {
 	getGithubRepoMappingByFullName,
 	getProjectById,
 	listGithubInstallations,
+	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -187,9 +188,10 @@ export const githubRoutes = new Hono<AppEnv>().post(
 			workspaceId: mapping.workspaceId,
 		});
 
+		const [serialized] = await withGithubRefs(c.var.db, [entry]);
 		return c.json(
 			{
-				entry,
+				entry: serialized,
 				resolved: {
 					repo: mapping.repoFullName,
 					workspaceId: mapping.workspaceId,

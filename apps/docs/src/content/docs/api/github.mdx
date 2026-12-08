@@ -77,7 +77,8 @@ tags, at most 20), and its `note` carries the issue URL and the titles of the li
 **Issue enrichment.** The title and labels are fetched through the instance's GitHub App. Enrichment
 is best-effort: with no App configured, no installation covering the repository, or a failing
 GitHub API, the entry is still created with the bare `#N` description, no tags, `issue.title` set to
-`null`, and `degraded: true`. Logging never depends on GitHub being reachable.
+`null`, and `degraded: true`. Logging never depends on GitHub being reachable. Either way the issue
+is one of the entry's `githubRefs`, and the running total on it covers every entry that carries it.
 
 **Agent-session linking.** `linkedAgentEntryIds` lists the caller's own AI agent sessions in the mapped
 workspace that were linked to the entry. When `sessionId` is given, that session is linked whatever

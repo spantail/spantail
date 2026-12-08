@@ -1,4 +1,4 @@
-import type { Project, WorkEntry } from "@spantail/core";
+import type { Project, WorkEntry, WorkEntryGithubRef } from "@spantail/core";
 import {
 	formatDuration,
 	parseDuration,
@@ -7,10 +7,15 @@ import {
 	utcToZonedTime,
 	zonedDateTimeToUtc,
 } from "@spantail/core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import {
+	AgentSessionsField,
+	GithubRefsField,
+} from "@/components/entry-link-fields";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { ProjectIcon } from "@/components/project-icon";
 import { Button } from "@/components/ui/button";
@@ -163,11 +168,24 @@ export function EntryForm({
 	// Bumped per kept-open entry to remount the note editor (back on Write).
 	const [noteEditorKey, setNoteEditorKey] = useState(0);
 	const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
+	// The agent sessions an edited entry is linked to now (the server returns
+	// only what the viewer may read; the author's links are their own sessions).
+	const linkedSessions = useQuery({
+		queryKey: ["work-entry-agent-entries", workspaceId, initial?.id],
+		queryFn: () => api.listWorkEntryAgentSessions(initial?.id as string),
+		enabled: Boolean(initial),
+	});
 	// Held in state (not read from the prefill at submit) so the keep-entering
 	// reset can drop them: a second entry logged from the kept-open form must
-	// not re-link the same sessions.
-	const [agentEntryIds, setAgentEntryIds] = useState(
-		initial ? [] : (prefill?.agentEntryIds ?? []),
+	// not re-link the same sessions. When editing, null means "unchanged": the
+	// current links show, and the update leaves them alone.
+	const [agentEntryIdsEdit, setAgentEntryIds] = useState<string[] | null>(
+		initial ? null : (prefill?.agentEntryIds ?? []),
+	);
+	const agentEntryIds =
+		agentEntryIdsEdit ?? (linkedSessions.data ?? []).map((s) => s.id);
+	const [githubRefs, setGithubRefs] = useState<WorkEntryGithubRef[]>(
+		initial?.githubRefs ?? [],
 	);
 	const [error, setError] = useState<string | null>(null);
 	// Create mode only: keep the dialog open after logging to enter another entry,
@@ -244,6 +262,10 @@ export function EntryForm({
 						note: payload.note ?? null,
 						startedAt: startedAt ?? null,
 						endedAt: endedAt ?? null,
+						githubRefs,
+						...(agentEntryIdsEdit === null
+							? {}
+							: { agentEntryIds: agentEntryIdsEdit }),
 					})
 				: api.createWorkEntry({
 						workspaceId,
@@ -252,6 +274,7 @@ export function EntryForm({
 						startedAt,
 						endedAt,
 						agentEntryIds: agentEntryIds.length > 0 ? agentEntryIds : undefined,
+						githubRefs: githubRefs.length > 0 ? githubRefs : undefined,
 					});
 		},
 		onSuccess: () => {
@@ -268,6 +291,7 @@ export function EntryForm({
 				setNote("");
 				setNoteEditorKey((k) => k + 1);
 				setAgentEntryIds([]);
+				setGithubRefs([]);
 				setError(null);
 				// Land the cursor on description so the next entry starts there.
 				descriptionRef.current?.focus();
@@ -312,13 +336,6 @@ export function EntryForm({
 				}
 			}}
 		>
-			{/* Driven by the state (not the prefill prop) so it disappears once a
-			    keep-entering reset drops the links for the next entry. */}
-			{agentEntryIds.length > 0 && (
-				<p className="text-muted-foreground bg-muted rounded-md px-3 py-2 text-sm sm:col-span-2">
-					{t("entries.fromSessions", { count: agentEntryIds.length })}
-				</p>
-			)}
 			<div className="flex flex-col gap-2">
 				<Label>{t("entries.project")}</Label>
 				<Select value={projectId} onValueChange={setProjectId} required>
@@ -428,6 +445,22 @@ export function EntryForm({
 					placeholder={t("entries.tagsPlaceholder")}
 					value={tags}
 					onChange={(e) => setTags(e.target.value)}
+				/>
+			</div>
+			<div className="sm:col-span-2">
+				<GithubRefsField value={githubRefs} onChange={setGithubRefs} />
+			</div>
+			<div className="sm:col-span-2">
+				<AgentSessionsField
+					workspaceId={workspaceId}
+					timezone={timezone}
+					entryDate={entryDate}
+					value={agentEntryIds}
+					onChange={setAgentEntryIds}
+					linked={linkedSessions.data ?? []}
+					// Editing replaces the whole set, so changes wait for the
+					// current links: a pick made before they load would drop them.
+					disabled={Boolean(initial) && !linkedSessions.isSuccess}
 				/>
 			</div>
 			<div className="flex flex-col gap-2 sm:col-span-2">

@@ -204,6 +204,13 @@
       "when": 1796662581432,
       "tag": "0028_add_project_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1796691256461,
+      "tag": "0029_work_entry_github_links",
+      "breakpoints": true
     }
   ]
 }

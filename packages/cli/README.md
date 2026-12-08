@@ -56,6 +56,7 @@ spantail auth login
 
 ```bash
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
+spantail log "Reviewed the fix" --project website --duration 45m --github acme/website#316 --github acme/website#352
 spantail entries list
 spantail report create --template default --range last-week   # prints the new report's id
 spantail report view <report-id> > weekly.md
@@ -73,7 +74,7 @@ spantail report view <report-id> > weekly.md
 | `spantail auth logout` | Remove saved credentials (the token itself stays valid) |
 | `spantail workspaces list` | List the workspaces you belong to |
 | `spantail projects list` | List the projects in a workspace |
-| `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`) |
+| `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github` — repeatable, `owner/repo#123` or a URL) |
 | `spantail entries list` | List recent work entries (`--project`, `--from`, `--to`, `--limit`) |
 | `spantail entries <view\|edit\|delete\|stats\|tags\|import>` | Inspect, change, or bulk-import work entries |
 | `spantail report list` | List your saved reports with their ids |

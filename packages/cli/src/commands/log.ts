@@ -1,6 +1,13 @@
 import { parseArgs } from "node:util";
 
-import { formatDuration, localDateSchema, parseDuration } from "@spantail/core";
+import {
+	formatDuration,
+	localDateSchema,
+	MAX_WORK_ENTRY_GITHUB_REFS,
+	parseDuration,
+	parseGithubRefInput,
+	type WorkEntryGithubRef,
+} from "@spantail/core";
 
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
@@ -21,6 +28,8 @@ Options:
   --date <YYYY-MM-DD>  Entry date (default: today in the workspace timezone)
   --note <text>        Longer free-form note
   --tag <tag>          Tag; repeat the flag for multiple tags
+  --github <ref>       GitHub issue or pull request: owner/repo#123 or its URL;
+                       repeat the flag for several
   --workspace <slug>   Workspace (default: the configured default workspace)
   -h, --help           Show this help
 `;
@@ -37,6 +46,7 @@ export async function logCommand(
 			date: { type: "string" },
 			note: { type: "string" },
 			tag: { type: "string", multiple: true },
+			github: { type: "string", multiple: true },
 			workspace: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
@@ -66,6 +76,22 @@ export async function logCommand(
 		throw new UsageError(`invalid date "${values.date}"; use YYYY-MM-DD`);
 	}
 
+	const githubRefs: WorkEntryGithubRef[] = [];
+	for (const input of values.github ?? []) {
+		const ref = parseGithubRefInput(input);
+		if (!ref) {
+			throw new UsageError(
+				`invalid --github "${input}"; use owner/repo#123 or a GitHub issue or pull request URL`,
+			);
+		}
+		githubRefs.push(ref);
+	}
+	if (githubRefs.length > MAX_WORK_ENTRY_GITHUB_REFS) {
+		throw new UsageError(
+			`at most ${MAX_WORK_ENTRY_GITHUB_REFS} --github refs per entry`,
+		);
+	}
+
 	const client = createClient(ctx, requireConnection(ctx));
 	const workspace = await resolveWorkspace(
 		client,
@@ -83,6 +109,7 @@ export async function logCommand(
 		...(values.date ? { entryDate: values.date } : {}),
 		...(values.note ? { note: values.note } : {}),
 		...(values.tag?.length ? { tags: values.tag } : {}),
+		...(githubRefs.length ? { githubRefs } : {}),
 	});
 
 	ctx.stdout.write(

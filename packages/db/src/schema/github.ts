@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
 	index,
 	integer,
+	primaryKey,
 	sqliteTable,
 	text,
 	uniqueIndex,
@@ -125,11 +126,11 @@ export const githubIdentities = sqliteTable(
 );
 
 /**
- * (repo, issue#) provenance of a work entry logged from GitHub. One ref per
- * entry; many entries per issue back the "total on this issue" running sum.
- * The unique comment id makes webhook redelivery idempotent (null for
- * plugin-logged entries, which have no triggering comment). The full name is
- * denormalized — not an FK to the mapping — so totals survive mapping edits.
+ * (repo, issue#) provenance of a work entry logged from GitHub: one row per
+ * GitHub-logged entry. The unique comment id makes webhook redelivery
+ * idempotent (null for plugin-logged entries, which have no triggering
+ * comment). Which issues and pull requests an entry carries — including this
+ * one — lives in `work_entry_github_links`.
  */
 export const workEntryGithubRefs = sqliteTable(
 	"work_entry_github_refs",
@@ -147,6 +148,35 @@ export const workEntryGithubRefs = sqliteTable(
 		index("work_entry_github_refs_issue_idx").on(
 			table.repoFullName,
 			table.issueNumber,
+		),
+	],
+);
+
+/**
+ * The GitHub issues and pull requests a work entry carries, several per entry
+ * and separate from its tags. Issues and pull requests share one number space
+ * per repository, so (repo, number) names either; whether it is an issue or a
+ * pull request, its title and its state are GitHub's, not stored here. The
+ * full name is lowercased and denormalized — not an FK to the mapping — so
+ * per-issue totals survive mapping edits (a repo rename heals it).
+ */
+export const workEntryGithubLinks = sqliteTable(
+	"work_entry_github_links",
+	{
+		workEntryId: text("work_entry_id")
+			.notNull()
+			.references(() => workEntries.id, { onDelete: "cascade" }),
+		repoFullName: text("repo_full_name").notNull(),
+		number: integer("number").notNull(),
+		createdAt: createdAtMs(),
+	},
+	(table) => [
+		primaryKey({
+			columns: [table.workEntryId, table.repoFullName, table.number],
+		}),
+		index("work_entry_github_links_item_idx").on(
+			table.repoFullName,
+			table.number,
 		),
 	],
 );
