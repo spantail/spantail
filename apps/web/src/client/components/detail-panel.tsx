@@ -1,4 +1,5 @@
 import type { AgentSession, WorkEntry } from "@spantail/core";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +15,7 @@ import { EntryDetailPanel } from "@/components/entry-detail-panel";
 import { SortOther } from "@/components/sort-other";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
+import { api } from "@/lib/api";
 
 /** What a docked detail panel shows: a session or a work entry. */
 export type DetailItem =
@@ -60,7 +62,19 @@ export function DetailPanel({
 		// Opening the row's own item again is the way back.
 		setSub(next.kind === item.kind && nextId === itemId ? null : next);
 	};
-	const shown = sub ?? item;
+	// A work entry opened in the panel follows its edits: keyed under the
+	// workspace's work entries, which saving one invalidates.
+	const subEntry = sub?.kind === "entry" ? sub.entry : null;
+	const liveEntry = useQuery({
+		queryKey: ["work-entries", subEntry?.workspaceId, "entry", subEntry?.id],
+		queryFn: () => api.getWorkEntry(subEntry?.id as string),
+		enabled: subEntry !== null,
+		initialData: subEntry ?? undefined,
+	});
+	const shown =
+		subEntry && liveEntry.data
+			? { kind: "entry" as const, entry: liveEntry.data }
+			: (sub ?? item);
 	// The header moves through the caller's list, so it is named after its rows.
 	const labels =
 		item.kind === "session"
