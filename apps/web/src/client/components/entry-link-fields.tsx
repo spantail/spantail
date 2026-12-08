@@ -220,7 +220,7 @@ export function AgentSessionsField({
 										/>
 										<span className="flex min-w-0 flex-1 flex-col">
 											<span className="truncate text-sm">
-												{s.title?.trim() || t("entries.agentSessions.untitled")}
+												{s.title?.trim() || t("agentSessions.untitled")}
 											</span>
 											<span className="text-muted-foreground flex items-center gap-3 text-xs">
 												{s.agent ? (

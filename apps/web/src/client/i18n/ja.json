@@ -150,7 +150,7 @@
 			"projects": "プロジェクト",
 			"agents": "エージェント",
 			"bots": "ボット",
-			"sessions": "エージェント活動"
+			"sessions": "セッション"
 		},
 		"other": "その他",
 		"agent": "エージェント",
@@ -286,8 +286,7 @@
 		"note": "メモ",
 		"noNote": "この記録にメモはありません。",
 		"agentSessions": {
-			"title": "エージェント活動",
-			"untitled": "無題のセッション"
+			"title": "エージェント活動"
 		},
 		"tags": "タグ",
 		"tagsPlaceholder": "api, design",
@@ -795,8 +794,8 @@
 			"revoked": "失効済み",
 			"deleteSessionsAction": "セッションを削除",
 			"deleteSessionsTitle": "{{machine}} が送ったセッションを削除しますか？",
-			"deleteSessionsDescription_one": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースと未分類から完全に削除します。元に戻せません。",
-			"deleteSessionsDescription_other": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースと未分類から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_one": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_other": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
 			"deleteSessionsConfirm": "削除",
 			"cancel": "キャンセル",
 			"deletedToast_one": "{{count}}件のセッションを削除しました",

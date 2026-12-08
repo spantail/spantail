@@ -152,7 +152,7 @@
 			"projects": "Projects",
 			"agents": "Agents",
 			"bots": "Bots",
-			"sessions": "Agent activity"
+			"sessions": "Sessions"
 		},
 		"other": "Other",
 		"agent": "Agent",
@@ -288,8 +288,7 @@
 		"note": "Note",
 		"noNote": "No note for this entry.",
 		"agentSessions": {
-			"title": "Agent activity",
-			"untitled": "Untitled session"
+			"title": "Agent activity"
 		},
 		"tags": "Tags",
 		"tagsPlaceholder": "api, design",
@@ -799,8 +798,8 @@
 			"revoked": "Revoked",
 			"deleteSessionsAction": "Delete sessions",
 			"deleteSessionsTitle": "Delete the sessions {{machine}} sent?",
-			"deleteSessionsDescription_one": "This permanently deletes {{count}} agent session this device sent, in every workspace and unclassified. This cannot be undone.",
-			"deleteSessionsDescription_other": "This permanently deletes {{count}} agent sessions this device sent, in every workspace and unclassified. This cannot be undone.",
+			"deleteSessionsDescription_one": "This permanently deletes {{count}} agent session this device sent, in every workspace and Other. This cannot be undone.",
+			"deleteSessionsDescription_other": "This permanently deletes {{count}} agent sessions this device sent, in every workspace and Other. This cannot be undone.",
 			"deleteSessionsConfirm": "Delete",
 			"cancel": "Cancel",
 			"deletedToast_one": "Deleted {{count}} session",
