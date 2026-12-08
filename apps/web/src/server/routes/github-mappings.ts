@@ -1,10 +1,8 @@
 import { createGithubMappingInputSchema } from "@spantail/core";
 import {
-	createGithubRepoMapping,
 	deleteGithubRepoMapping,
 	getGithubAppConfig,
 	getGithubRepoMapping,
-	getGithubRepoMappingByFullName,
 	getProjectById,
 	listAllGithubRepoMappings,
 	listGithubInstallations,
@@ -15,6 +13,7 @@ import { Hono } from "hono";
 import { AppError } from "../lib/errors";
 import { listInstallationRepos } from "../lib/github/api";
 import { getInstallationToken } from "../lib/github/app-auth";
+import { createRepoMapping } from "../lib/github/repo-mapping";
 import { requireWorkspaceAccess } from "../lib/permissions";
 import { validate } from "../lib/validate";
 import { requireScope } from "../middleware/auth";
@@ -72,53 +71,11 @@ export const githubMappingRoutes = new Hono<AppEnv>()
 				"Project does not belong to this workspace",
 			);
 		}
-		const fullName = input.repoFullName.toLowerCase();
-		if (await getGithubRepoMappingByFullName(c.var.db, fullName)) {
-			throw new AppError(
-				"conflict",
-				"This repository is already mapped to a project",
-			);
-		}
-		// One create endpoint serves manual entry AND the unmapped-repos picker.
-		// When an installation covers the repo, resolve its identity server-side
-		// (never client-supplied): the repo id enables rename self-healing and
-		// the installation id keeps enrichment/PR-linking on the right
-		// installation in multi-installation instances. Best-effort — a GitHub
-		// failure just records a manual mapping.
-		let resolved: { repoId: number; installationId: number } | null = null;
-		const config = await getGithubAppConfig(c.var.db);
-		if (config) {
-			for (const installation of await listGithubInstallations(c.var.db)) {
-				if (installation.suspendedAt) continue;
-				try {
-					const token = await getInstallationToken(
-						c.env.BETTER_AUTH_SECRET,
-						config,
-						installation.installationId,
-					);
-					const repo = (await listInstallationRepos(token)).find(
-						(candidate) => candidate.full_name.toLowerCase() === fullName,
-					);
-					if (repo) {
-						resolved = {
-							repoId: repo.id,
-							installationId: installation.installationId,
-						};
-						break;
-					}
-				} catch (error) {
-					console.error("github mapping installation lookup failed", error);
-				}
-			}
-		}
-		const mapping = await createGithubRepoMapping(c.var.db, {
-			repoFullName: fullName,
-			repoId: resolved?.repoId ?? null,
-			projectId: project.id,
-			workspaceId,
-			source: resolved ? "installation" : "manual",
-			installationId: resolved?.installationId ?? null,
-		});
+		const mapping = await createRepoMapping(
+			c,
+			project,
+			input.repoFullName.toLowerCase(),
+		);
 		return c.json(
 			{
 				id: mapping.id,

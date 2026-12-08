@@ -1,10 +1,5 @@
-import {
-	createFileRoute,
-	Link,
-	Outlet,
-	redirect,
-} from "@tanstack/react-router";
-import { FileChartColumnIcon, PlusIcon } from "lucide-react";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { PlusIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { AppSidebar } from "@/components/app-sidebar";
@@ -12,6 +7,7 @@ import { AuthedRoot } from "@/components/authed-root";
 import { EntryDialogProvider, useEntryDialog } from "@/components/entry-dialog";
 import { NavInbox } from "@/components/nav-inbox";
 import { NavUser } from "@/components/nav-user";
+import { NavUserPages } from "@/components/nav-user-pages";
 import { SearchCommand } from "@/components/search-command";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,30 +41,13 @@ function AuthedLayout() {
 						<SidebarInset>
 							<header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
 								<SidebarTrigger className="-ml-1" />
-								{/* Top-right corner is the user-scoped zone: reports span
-								    workspaces, so they live here, not in the sidebar. */}
+								{/* Top-right corner is the user-scoped zone: agent activity
+								    and reports span workspaces, so they live here, not in
+								    the sidebar. */}
 								<div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
 									<SearchCommand />
 									<LogWorkButton />
-									<Button
-										asChild
-										variant="ghost"
-										size="sm"
-										className="h-8 text-muted-foreground text-xs"
-									>
-										<Link
-											to="/reports"
-											aria-label={t("nav.reports")}
-											activeProps={{
-												className: "bg-accent text-accent-foreground",
-											}}
-										>
-											<FileChartColumnIcon />
-											<span className="hidden sm:inline">
-												{t("nav.reports")}
-											</span>
-										</Link>
-									</Button>
+									<NavUserPages />
 									<NavInbox />
 									<NavUser user={me.user} />
 								</div>

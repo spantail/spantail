@@ -181,6 +181,88 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 </TabItem>
 </Tabs>
 
+## ワークスペースをまたいだ自分の活動
+
+`GET /api/v2/agent-activity?from=YYYY-MM-DD&to=YYYY-MM-DD`
+
+エージェント活動のページが使います。自分のセッション（その他と、自分がメンバーのワークスペースの
+もの）のうち、`from` から `to`（どちらも必須。自分のタイムゾーンでのローカル日付で、両端を含む）
+に始まったものだけを読み、記録先・プロジェクト・エージェント・ボット・開始したローカル日ごとの
+入力・出力トークンを返します。`workspaceId` が `null` ならその他、`projectId` が `null` なら
+プロジェクトなし、`botName` が `null` ならボットなしです。
+トークンはエージェントをまたいで合算しません。足すのは同じ `agentId` の行だけにしてください。
+行のどのセッションもトークンを報告していなければトークン数は `null`、一部が報告していなければ
+`unknownTokens` が `true` です（そのトークンは含めず、0 として足しません）。`agents` は行に出てくる
+エージェントの一覧です。
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "agents": [
+    { "id": "agt_1", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null }
+  ],
+  "rows": [
+    {
+      "workspaceId": null,
+      "projectId": null,
+      "agentId": "agt_1",
+      "botName": "docs-bot",
+      "date": "2026-12-03",
+      "inputTokens": 1200,
+      "outputTokens": 340,
+      "unknownTokens": false
+    }
+  ]
+}
+```
+</TabItem>
+</Tabs>
+
+### 自分のセッション
+
+`GET /api/v2/agent-activity/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD` <Badge text="scope: read" variant="note" />
+
+`from` から `to`（上と同じ）に始まった自分のセッションを、最近活動したものから、セッションの
+オブジェクトの一覧で返します。各オブジェクトには、自分の作業記録がそのセッションに紐づいているかを
+示す `hasWorkEntry` が加わります。`workspaceId`（自分のワークスペース）、`other=true`（その他だけ。
+`workspaceId` とは併用不可）、`agentId`、`botName` で絞り込めます。ワークスペースの中では、
+`projectId`（そのプロジェクト）か `noProject=true`（プロジェクトのないセッション。`projectId` とは
+併用不可）でも絞り込めます。ページ分けは `limit`（既定 50、最大 200）と `offset` です。
+
+## その他のセッションを振り分ける
+
+その他のセッションは本人にだけ見え、その他から動かせるのも本人だけです。どちらのエンドポイントも、
+自分のものでないセッションや、その他にないセッションには `404` を返します。
+
+### このセッションだけ割り当てる
+
+`POST /api/v2/agent-sessions/{id}/assign` <Badge text="scope: write" variant="caution" />
+
+このセッションだけを、自分がメンバーの（アーカイブされていない）ワークスペースに、任意でその
+ワークスペースのプロジェクトを指定して移します。取り込みで再び動くことはありません。`204` を返し、
+ワークスペースやプロジェクトに入れられない場合は `400` です。
+
+```json
+{ "workspaceId": "ws_1", "projectId": null }
+```
+
+### このリポジトリを紐付ける
+
+`POST /api/v2/agent-sessions/{id}/link-repository` <Badge text="scope: admin" variant="danger" />
+
+セッションの GitHub リポジトリをプロジェクトに対応付けます。
+[リポジトリの対応付けを作る](/ja/api/github/)のと同じで、必要な権限も同じです（インスタンスの
+管理者か、プロジェクトのワークスペースの管理者）。その他にある、そのリポジトリの自分の過去の
+セッションはプロジェクトに移ります（それぞれ自分がメンバーのワークスペースにだけ）。自分で記録先を
+指定したセッションと、ほかのユーザーのセッションは動きません。以降は全員のセッションが対応付けに
+従います。`200` で `{ "moved": <移したセッション数> }` を返します。セッションに GitHub
+リポジトリがなければ `400`、すでに対応付けられていれば `409 conflict` です。
+
+```json
+{ "projectId": "prj_1" }
+```
+
 ## セッションを取得する
 
 `GET /api/v2/agent-sessions/{id}`

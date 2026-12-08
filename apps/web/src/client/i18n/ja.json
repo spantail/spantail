@@ -83,7 +83,7 @@
 			"agents": "エージェント",
 			"noMatch": "条件に合うものはありません。",
 			"noEntries": "この期間の記録はありません。",
-			"captureGuide": "エージェントの活動を取り込む方法"
+			"captureGuide": "エージェント活動を取り込む方法"
 		},
 		"agents": {
 			"linkedWorkTime": "リンクした作業記録の作業時間"
@@ -95,8 +95,9 @@
 		"projects": "プロジェクト",
 		"projectsEmpty": "稼働中のプロジェクトはありません",
 		"copyProjectId": "プロジェクト ID をコピー",
-		"agentSessions": "エージェントセッション",
+		"agentSessions": "セッション",
 		"agentsEmpty": "エージェントの記録はまだありません",
+		"agentActivity": "エージェント活動",
 		"reports": "レポート",
 		"settings": "設定",
 		"account": "アカウント",
@@ -137,12 +138,51 @@
 			"numbered": "{{product}} {{ordinal}}"
 		}
 	},
+	"agentActivity": {
+		"title": "エージェント活動",
+		"rail": {
+			"close": "閉じる",
+			"showProjects": "{{name}} のプロジェクトを表示",
+			"hideProjects": "{{name}} のプロジェクトを隠す"
+		},
+		"sections": {
+			"workspaces": "ワークスペース",
+			"projects": "プロジェクト",
+			"agents": "エージェント",
+			"bots": "ボット",
+			"sessions": "セッション"
+		},
+		"other": "その他",
+		"agent": "エージェント",
+		"input": "入力トークン",
+		"output": "出力トークン",
+		"dashboard": "ダッシュボード",
+		"moreDestinations": "+{{count}}",
+		"tokensShort": "{{value}} tok",
+		"sort": {
+			"linkHint": "{{repo}} をワークスペースに紐付けると、このリポジトリのセッション（その他にある過去の分と、今後の分）が自動で振り分けられます。",
+			"link": "このリポジトリを紐付ける",
+			"linkDescription": "{{repo}} をプロジェクトに対応付けます。その他にある自分のセッションはそこへ移り、今後は全員のセッションが対応付けに従います。",
+			"assign": "このセッションだけ割り当てる",
+			"assignDescription": "このセッションだけを、自分がメンバーのワークスペースに移します。Spantail が再び動かすことはありません。",
+			"adminOnly": "リポジトリを紐付けられるのは、インスタンスの管理者かワークスペースの管理者です。管理者に頼むか、このセッションだけ割り当ててください。",
+			"noRepository": "このセッションには紐付けられる GitHub リポジトリがありません。",
+			"workspace": "ワークスペース",
+			"project": "プロジェクト",
+			"choose": "選択…",
+			"linked_one": "{{repo}} を紐付けました。{{count}} 件のセッションを移しました。",
+			"linked_other": "{{repo}} を紐付けました。{{count}} 件のセッションを移しました。",
+			"alreadyLinked": "{{repo}} はすでにプロジェクトに紐付いています。",
+			"assigned": "セッションを割り当てました。"
+		},
+		"hasWorkEntry": "記録あり"
+	},
 	"agentSessions": {
-		"title": "エージェントセッション",
+		"title": "セッション",
 		"untitled": "タイトルなし",
 		"unknown": "不明",
 		"bot": "ボット: {{name}}",
-		"empty": "この期間のエージェントセッションはありません。",
+		"empty": "この期間のセッションはありません。",
 		"agents": {
 			"claude_code": "Claude Code",
 			"codex": "Codex"
@@ -169,14 +209,13 @@
 		},
 		"detail": {
 			"project": "プロジェクト",
-			"unclassified": "未分類",
 			"noProject": "プロジェクトなし",
 			"agentTime": "エージェントの稼働時間",
 			"tokens": "トークン",
 			"input": "入力",
 			"output": "出力",
-			"cacheRead": "キャッシュ読み込み",
-			"cacheWrite": "キャッシュ書き込み",
+			"cacheRead": "キャッシュ読",
+			"cacheWrite": "キャッシュ書",
 			"references": "参照",
 			"details": "詳細",
 			"bot": "ボット",
@@ -203,6 +242,8 @@
 		}
 	},
 	"dashboard": {
+		"today": "今日",
+		"yesterday": "昨日",
 		"last30Days": "過去30日間",
 		"last7Days": "過去7日間",
 		"lastWeek": "先週",
@@ -245,8 +286,7 @@
 		"note": "メモ",
 		"noNote": "この記録にメモはありません。",
 		"agentSessions": {
-			"title": "エージェント活動",
-			"untitled": "無題のセッション"
+			"title": "エージェント活動"
 		},
 		"tags": "タグ",
 		"tagsPlaceholder": "api, design",
@@ -290,9 +330,9 @@
 			"agentActivity": "エージェント活動",
 			"onlyEntryDay": "この日だけ",
 			"loading": "読み込み中…",
-			"noSessionsThatDay": "このワークスペースで、この日に始まった自分のエージェント活動はありません。",
-			"noSessions": "このワークスペースに自分のエージェント活動はありません。",
-			"moreSelected_other": "一覧にない紐付け済みのエージェント活動が {{count}} 件あります。",
+			"noSessionsThatDay": "このワークスペースで、この日に始まった自分のセッションはありません。",
+			"noSessions": "このワークスペースに自分のセッションはありません。",
+			"moreSelected_other": "一覧にない紐付け済みのセッションが {{count}} 件あります。",
 			"githubSection": "GitHub",
 			"githubTotal_other": "累計 {{duration}} · {{count}}件"
 		}
@@ -754,8 +794,8 @@
 			"revoked": "失効済み",
 			"deleteSessionsAction": "セッションを削除",
 			"deleteSessionsTitle": "{{machine}} が送ったセッションを削除しますか？",
-			"deleteSessionsDescription_one": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースと未分類から完全に削除します。元に戻せません。",
-			"deleteSessionsDescription_other": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースと未分類から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_one": "この端末が送ったセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_other": "この端末が送ったセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
 			"deleteSessionsConfirm": "削除",
 			"cancel": "キャンセル",
 			"deletedToast_one": "{{count}}件のセッションを削除しました",
@@ -840,8 +880,8 @@
 			"themeDark": "ダーク",
 			"timezone": "タイムゾーン",
 			"timezoneHint": "IANA 名（例: Asia/Tokyo）。アプリ全体の日付・時刻がこのTZで表示されます。空欄で UTC を使用します。",
-			"agentSessionTitles": "エージェントセッションのタイトルを記録する",
-			"agentSessionTitlesHint": "エージェントセッションに 1 行のタイトル（200 文字まで）を残します。オフにすると、以降のタイトルは記録されません。記録済みのタイトルは残ります。"
+			"agentSessionTitles": "セッションのタイトルを記録する",
+			"agentSessionTitlesHint": "セッションに 1 行のタイトル（200 文字まで）を残します。オフにすると、以降のタイトルは記録されません。記録済みのタイトルは残ります。"
 		},
 		"users": {
 			"title": "ユーザー",

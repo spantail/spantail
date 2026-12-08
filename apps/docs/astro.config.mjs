@@ -18,8 +18,6 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: "Spantail docs",
-			// Site-wide V1 end-of-life notice on every page.
-			components: { Banner: "./src/components/EolBanner.astro" },
 			logo: { src: "./src/assets/spantail-mark.svg", alt: "Spantail" },
 			head: beaconToken
 				? [

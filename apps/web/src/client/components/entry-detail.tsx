@@ -184,8 +184,7 @@ export function EntryDetail({
 								<li key={session.id} className="flex flex-col gap-1 py-2">
 									<span className="flex items-start justify-between gap-3">
 										<span className="min-w-0 text-[13px] break-words">
-											{session.title?.trim() ||
-												t("entries.agentSessions.untitled")}
+											{session.title?.trim() || t("agentSessions.untitled")}
 										</span>
 										<span className="shrink-0 text-[13px] tabular-nums">
 											{totals

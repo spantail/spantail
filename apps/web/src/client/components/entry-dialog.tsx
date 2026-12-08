@@ -75,6 +75,11 @@ interface EntryDialogContextValue {
 
 const EntryDialogContext = createContext<EntryDialogContextValue | null>(null);
 
+/** The entry dialog where a provider is mounted, or null outside one. */
+export function useOptionalEntryDialog(): EntryDialogContextValue | null {
+	return useContext(EntryDialogContext);
+}
+
 export function useEntryDialog(): EntryDialogContextValue {
 	const value = useContext(EntryDialogContext);
 	if (!value)

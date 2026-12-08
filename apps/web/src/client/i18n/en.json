@@ -65,7 +65,7 @@
 			"days_other": "{{count}} days",
 			"connect": "Connect your computer to Spantail and Claude Code / Codex token usage shows up here.",
 			"connectGuide": "How to connect your computer",
-			"noSessions": "No agent sessions in this period.",
+			"noSessions": "No sessions in this period.",
 			"partlyUnknown": "Tokens of some activity are unknown and not included."
 		},
 		"daily": {
@@ -97,8 +97,9 @@
 		"projects": "Projects",
 		"projectsEmpty": "No active projects yet",
 		"copyProjectId": "Copy project ID",
-		"agentSessions": "Agent sessions",
+		"agentSessions": "Sessions",
 		"agentsEmpty": "No agent activity yet",
+		"agentActivity": "Agent activity",
 		"reports": "Reports",
 		"settings": "Settings",
 		"account": "Account",
@@ -139,12 +140,51 @@
 			"numbered": "{{product}} {{ordinal}}"
 		}
 	},
+	"agentActivity": {
+		"title": "Agent activity",
+		"rail": {
+			"close": "Close",
+			"showProjects": "Show the projects of {{name}}",
+			"hideProjects": "Hide the projects of {{name}}"
+		},
+		"sections": {
+			"workspaces": "Workspaces",
+			"projects": "Projects",
+			"agents": "Agents",
+			"bots": "Bots",
+			"sessions": "Sessions"
+		},
+		"other": "Other",
+		"agent": "Agent",
+		"input": "Input tokens",
+		"output": "Output tokens",
+		"dashboard": "Dashboard",
+		"moreDestinations": "+{{count}}",
+		"tokensShort": "{{value}} tok",
+		"sort": {
+			"linkHint": "Link {{repo}} to a workspace and your sessions of this repository — past ones in Other and future ones — are sorted automatically.",
+			"link": "Link this repository",
+			"linkDescription": "Map {{repo}} to a project. Your sessions of it in Other move there, and everyone's next sessions of it follow the mapping.",
+			"assign": "Assign only this session",
+			"assignDescription": "Move only this session to a workspace you are a member of. Spantail will not move it again.",
+			"adminOnly": "Only an instance admin or a workspace admin can link a repository. Ask one, or assign only this session.",
+			"noRepository": "This session has no GitHub repository to link.",
+			"workspace": "Workspace",
+			"project": "Project",
+			"choose": "Choose…",
+			"linked_one": "Linked {{repo}}. {{count}} session moved.",
+			"linked_other": "Linked {{repo}}. {{count}} sessions moved.",
+			"alreadyLinked": "{{repo}} is already linked to a project.",
+			"assigned": "Session assigned."
+		},
+		"hasWorkEntry": "Logged"
+	},
 	"agentSessions": {
-		"title": "Agent sessions",
+		"title": "Sessions",
 		"untitled": "Untitled session",
 		"unknown": "Unknown",
 		"bot": "Bot: {{name}}",
-		"empty": "No agent sessions in this range.",
+		"empty": "No sessions in this period.",
 		"agents": {
 			"claude_code": "Claude Code",
 			"codex": "Codex"
@@ -171,7 +211,6 @@
 		},
 		"detail": {
 			"project": "Project",
-			"unclassified": "Unclassified",
 			"noProject": "No project",
 			"agentTime": "Agent time",
 			"tokens": "Tokens",
@@ -205,6 +244,8 @@
 		}
 	},
 	"dashboard": {
+		"today": "Today",
+		"yesterday": "Yesterday",
 		"last30Days": "Last 30 days",
 		"last7Days": "Last 7 days",
 		"lastWeek": "Last week",
@@ -247,8 +288,7 @@
 		"note": "Note",
 		"noNote": "No note for this entry.",
 		"agentSessions": {
-			"title": "Agent activity",
-			"untitled": "Untitled session"
+			"title": "Agent activity"
 		},
 		"tags": "Tags",
 		"tagsPlaceholder": "api, design",
@@ -292,10 +332,10 @@
 			"agentActivity": "Agent activity",
 			"onlyEntryDay": "Only this day",
 			"loading": "Loading…",
-			"noSessionsThatDay": "None of your agent activity in this workspace started on this day.",
-			"noSessions": "None of your agent activity is in this workspace.",
-			"moreSelected_one": "{{count}} more linked activity is not listed.",
-			"moreSelected_other": "{{count}} more linked activities are not listed.",
+			"noSessionsThatDay": "None of your sessions in this workspace started on this day.",
+			"noSessions": "None of your sessions are in this workspace.",
+			"moreSelected_one": "{{count}} more linked session is not listed.",
+			"moreSelected_other": "{{count}} more linked sessions are not listed.",
 			"githubSection": "GitHub",
 			"githubTotal_one": "{{duration}} logged in total · {{count}} entry",
 			"githubTotal_other": "{{duration}} logged in total · {{count}} entries"
@@ -758,8 +798,8 @@
 			"revoked": "Revoked",
 			"deleteSessionsAction": "Delete sessions",
 			"deleteSessionsTitle": "Delete the sessions {{machine}} sent?",
-			"deleteSessionsDescription_one": "This permanently deletes {{count}} agent session this device sent, in every workspace and unclassified. This cannot be undone.",
-			"deleteSessionsDescription_other": "This permanently deletes {{count}} agent sessions this device sent, in every workspace and unclassified. This cannot be undone.",
+			"deleteSessionsDescription_one": "This permanently deletes {{count}} session this device sent, in every workspace and Other. This cannot be undone.",
+			"deleteSessionsDescription_other": "This permanently deletes {{count}} sessions this device sent, in every workspace and Other. This cannot be undone.",
 			"deleteSessionsConfirm": "Delete",
 			"cancel": "Cancel",
 			"deletedToast_one": "Deleted {{count}} session",
@@ -844,8 +884,8 @@
 			"themeDark": "Dark",
 			"timezone": "Timezone",
 			"timezoneHint": "IANA name (e.g. Asia/Tokyo). Your dates and times show in it across the app. Leave empty to use UTC.",
-			"agentSessionTitles": "Record agent session titles",
-			"agentSessionTitlesHint": "Keep a one-line title (up to 200 characters) on your agent sessions. Turning this off stops recording new titles; titles already recorded are kept."
+			"agentSessionTitles": "Record session titles",
+			"agentSessionTitlesHint": "Keep a one-line title (up to 200 characters) on your sessions. Turning this off stops recording new titles; titles already recorded are kept."
 		},
 		"users": {
 			"title": "Users",

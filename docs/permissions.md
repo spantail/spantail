@@ -211,9 +211,16 @@ Notes:
   it.
 - **Activity in Other is visible only to its user** — not to workspace admins or instance
   admins, and it counts in no workspace's aggregates or reports. Its title is visible only to the
-  user too. Whether a single session can be assigned to a workspace by hand is decided with the
-  Agent activity page; if it can, only to a workspace the user is a member of, after which it
-  follows that workspace's permissions.
+  user too. Only its user moves it out of Other: by a link file, by assigning only that session
+  to a workspace they are a live member of (`POST /api/v2/agent-sessions/:id/assign`), or by
+  linking its repository (`POST /api/v2/agent-sessions/:id/link-repository`), which creates the
+  repository mapping and so needs the mapping's write permission — instance admin or an admin of
+  the target workspace — and works only for a repository with no mapping yet. Linking moves only
+  the caller's own past sessions of that repository in Other (none with an explicit destination,
+  each only into a workspace they are a member of); other users' past sessions in Other stay.
+- **The Agent activity page reads only the caller's own sessions** (`GET /api/v2/agent-activity`,
+  `/sessions`, and `/sessions/:id/work-entries`) — in Other and in the workspaces they are a
+  member of — never another user's, admins included.
 - **A session is never placed in a workspace its user is not a member of**, whatever the
   repository mapping or an explicit destination says, nor in an archived workspace; it goes to
   Other instead (see [`data-model.md`](./data-model.md#destination-workspace-and-project)).

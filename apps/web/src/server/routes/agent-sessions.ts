@@ -1,19 +1,25 @@
 import {
 	type AgentSession,
 	type AiAgentSummary,
+	assignAgentSessionInputSchema,
 	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
+	type LinkAgentSessionRepositoryResult,
 	type ListAgentSessionsQuery,
+	linkAgentSessionRepositoryInputSchema,
 	linkLookupQuerySchema,
 	listAgentSessionsQuerySchema,
+	repoFullNameFromUrl,
 	resolveUserTimezone,
 } from "@spantail/core";
 import {
 	type AgentSessionFilter,
 	type AgentSessionRow,
+	assignOwnAgentSession,
 	deleteOwnAgentSessions,
 	getAgentSessionById,
 	getAgentSessionSummary,
+	getProjectById,
 	getUserIngestTokenById,
 	getWorkspaceById,
 	isProjectMember,
@@ -24,12 +30,14 @@ import {
 	listOwnAgentSessionsForDelete,
 	listWorkEntriesForAgentSession,
 	type MembershipRow,
+	moveOwnOtherSessionsToMapping,
 	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
+import { createRepoMapping } from "../lib/github/repo-mapping";
 import {
 	isWorkspaceAdmin,
 	requireWorkspaceAccess,
@@ -94,6 +102,18 @@ async function requireOwnIngestToken(
 	if (token?.userId !== userId) {
 		throw new AppError("not_found", "Ingest token not found");
 	}
+}
+
+/** The caller's own session in Other, or 404. */
+async function requireOwnOtherSession(
+	c: Context<AppEnv>,
+	userId: string,
+): Promise<AgentSessionRow> {
+	const row = await getAgentSessionById(c.var.db, c.req.param("id") ?? "");
+	if (!row || row.userId !== userId || row.workspaceId !== null) {
+		throw new AppError("not_found", "Agent session not found");
+	}
+	return row;
 }
 
 /**
@@ -225,6 +245,63 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			rows.map((row) => row.id),
 		);
 		return c.json({ count });
+	})
+	// Sorting Other (docs/data-model.md, Destination): the session's user
+	// assigns one of their own sessions in Other to a workspace they are a
+	// live member of, optionally to one of its projects. Ingest never moves an
+	// assigned session.
+	.post("/:id/assign", async (c) => {
+		const { user } = requireScope(c, "write");
+		const input = validate(assignAgentSessionInputSchema, await c.req.json());
+		const session = await requireOwnOtherSession(c, user.id);
+		const assigned = await assignOwnAgentSession(c.var.db, {
+			userId: user.id,
+			sessionId: session.id,
+			workspaceId: input.workspaceId,
+			projectId: input.projectId ?? null,
+		});
+		if (!assigned) {
+			throw new AppError(
+				"bad_request",
+				"The session cannot be assigned to this workspace or project",
+			);
+		}
+		return c.body(null, 204);
+	})
+	// Sorting Other by repository: maps the repository of one of the caller's
+	// own sessions in Other to a project, under the mapping's own permissions
+	// (instance admins and the workspace's admins; only a repository with no
+	// mapping yet), then moves the caller's own unresolved sessions of that
+	// repository out of Other. Other users' sessions are never moved: their
+	// Other is private to them, and they follow the mapping from their next
+	// session on.
+	.post("/:id/link-repository", async (c) => {
+		const { user } = requireScope(c, "admin");
+		const input = validate(
+			linkAgentSessionRepositoryInputSchema,
+			await c.req.json(),
+		);
+		const session = await requireOwnOtherSession(c, user.id);
+		const fullName = session.repositoryUrl
+			? repoFullNameFromUrl(session.repositoryUrl)
+			: null;
+		if (!fullName) {
+			throw new AppError(
+				"bad_request",
+				"The session has no GitHub repository to link",
+			);
+		}
+		const project = await getProjectById(c.var.db, input.projectId);
+		if (!project) throw new AppError("not_found", "Project not found");
+		await requireWorkspaceAccess(c, project.workspaceId, "admin", {
+			write: true,
+		});
+		await createRepoMapping(c, project, fullName);
+		const moved = await moveOwnOtherSessionsToMapping(c.var.db, {
+			userId: user.id,
+			repoFullName: fullName,
+		});
+		return c.json({ moved } satisfies LinkAgentSessionRepositoryResult);
 	})
 	// The linked work entries of a page of sessions, both sides filtered by the
 	// caller's access in the workspace. Registered before "/:id".

@@ -86,8 +86,7 @@ would (see [Where sessions go](#where-sessions-go)).
 3. Copy the token, which is shown only once, and store it as a secret in the environment.
 
 [Capturing agent activity in CI](/guides/capturing-ci/) shows how to send Claude Code's activity
-from GitHub Actions with it. Whether the GitHub App picks up the results of environments that
-cannot hold a token is decided in #320.
+from GitHub Actions with it.
 
 **Claude Code on the web is not captured.** A cloud environment can reach Spantail and hold an
 environment token, but the Claude Code it runs does not send its telemetry to a Spantail you
@@ -110,8 +109,7 @@ one Claude Code session, with the subagents it started counted in — with:
 
 - **Tokens** per model and kind: input, output, cache read, and cache write.
 - **Agent time**: the time Claude Code spent running tools and generating responses. Time you
-  spend typing is not counted. Whether time waiting for you to approve a tool is counted is not
-  yet confirmed.
+  spend typing, and time waiting for you to approve a tool, is not counted.
 - **Start and end**: the first and last activity Spantail received. Claude Code does not report
   a session's end, so a session ends at its last activity.
 - **The repository**, as its remote URL reduced to host and path — any credentials, query, or
@@ -142,7 +140,7 @@ from the name the session was given or its plan's title — Spantail infers noth
 multi-line text is not recorded at all, rather than cut. The title is visible wherever the
 session is: while a session is in **Other**, only you see it.
 
-To stop recording titles, turn off **Record agent activity titles** in **Settings → Preferences**.
+To stop recording titles, turn off **Record session titles** in **Settings → Preferences**.
 Sessions from then on are recorded without a title; titles already recorded are kept.
 
 ### When Spantail was unreachable
@@ -223,7 +221,8 @@ reports:
 A session that none of these places goes to **Other**. The decision is made when the
 session starts, and again once if its repository is reported only later. A session you have
 assigned yourself is never moved. A change to the mapping applies to sessions that start
-afterwards; it does not move earlier ones. If a workspace is archived, its sessions stay as they were and further activity for them is not recorded.
+afterwards; it does not move earlier ones, except your own sessions in Other when you
+[link the repository](#sort-a-session-in-other) yourself. If a workspace is archived, its sessions stay as they were and further activity for them is not recorded.
 
 ### Other
 
@@ -233,11 +232,28 @@ ran outside any repository. It is ordinary activity, not a state to fix:
 
 - **Only you can see it** — not workspace admins, not instance admins.
 - **It counts in no workspace.** No workspace's totals or reports include it; the
-  [Agent activity](#where-agent-activity-appears) page shows it next to your workspaces.
+  [Agent activity](#view-agent-activity) page shows it next to your workspaces.
 
-Where activity goes is meant to follow repository rules, not hand assignment. How a rule is set
-from Other, and whether a single session can be assigned, are decided when the Agent activity
-page is developed.
+To send a repository's future sessions to a workspace, name the destination in the repository
+(a link file, rule 1 above), or have its repository mapped to a project (rule 2) — from the
+session itself, below, or in the [GitHub integration](/admin/github-integration/) settings.
+
+### Sort a session in Other
+
+Open a session in Other on the [Agent activity](#view-agent-activity) page. Its panel
+offers two ways out:
+
+- **Link this repository** maps the session's repository to a project you pick. Your own past
+  sessions of that repository in Other move there, and from then on everyone's sessions of it
+  follow the mapping. Other people's past sessions in Other stay where they are, and sessions
+  that named their own destination are not moved. Only an instance admin or an admin of the
+  workspace can link a repository, and only one that is not mapped yet; anyone else sees why
+  instead of the button.
+- **Assign only this session** moves just this session to a workspace you are a member of, with
+  an optional project. Spantail does not move it again.
+
+![A session in Other open in its panel, with Link this repository and Assign only this session at
+the bottom.](../../../assets/agent-activity/04-other-panel.png)
 
 ## Bots
 
@@ -257,17 +273,56 @@ Sessions it ran show the bot's name next to the agent, to everyone who can see t
 - **To stop a bot**, revoke the token it sends with. Bots cannot be renamed; a bot that reports
   another name shows under that name.
 
-## Where agent activity appears
+## View agent activity
 
 Agent activity appears next to your work: on Home, on the project pages, and in the detail panel
-of any work entry it is linked to. The **Agent activity** page shows your own activity across
-workspaces — per workspace (Other included), per agent, and per bot. Activity is shown per agent,
-and tokens are not added up across agents. A value the agent has not reported reads
-**Unknown**, never 0.
+of any work entry it is linked to. Activity is shown per agent, and tokens are not added up across
+agents. A value the agent has not reported reads **Unknown**, never 0.
 
 Home shows your own activity in the current workspace — see
-[Projects & timeline](/guides/projects-timeline/#home). What the project pages (#316) and the
-Agent activity page show is decided as they are developed for V2.
+[Projects & timeline](/guides/projects-timeline/#home). What the project pages (#316) show is
+decided as they are developed for V2.
+
+The **Agent activity** page — **Agent activity** in the header, next to **Reports** — shows your
+own activity across workspaces for a period (the last 30 days unless you pick another). Only you
+see it; nobody else's activity is on it.
+
+- **Workspaces**: one card per workspace you were active in, with the projects you were active
+  in, and one for **Other**.
+- **Agents**: one card per agent you used, with the workspaces it was active in.
+- **Bots**: one card per bot that ran sessions for you, with the workspaces it was active in.
+
+An agent or bot card names the workspaces (and **Other**) with the most tokens first, and folds
+the rest into a count.
+
+![The Agent activity dashboard: the sidebar, and cards per workspace, agent, and
+bot.](../../../assets/agent-activity/01-dashboard.png)
+
+Each card shows one agent's input and output tokens for the period and their daily trend. A card
+that more than one agent contributed to has a picker to switch between them. Tokens of activity
+whose usage is unknown are left out.
+
+The sidebar's heading carries a **Close** button that returns to your workspace's home, as in
+Reports and Inbox. The sidebar lists the dashboard, each of your workspaces and **Other**, each of your agents, and
+each bot active in the period. Each opens a page of its own, with its cards and a list of the
+sessions behind them — title, project, time, agent, bot, branch or pull request, whether you
+logged a work entry from it, and tokens.
+
+A workspace's page starts with one card per project you were active in, most tokens first, and a
+**No project** card when some sessions have no project; each opens the project's own page, also
+listed under its workspace in the sidebar, with its agent and bot cards and its sessions. On a
+workspace's page, the agent and bot cards name the projects they were active in instead of
+workspaces (and **No project**); on a project's page and **Other**'s page they name none.
+
+![A workspace's page: its project cards, its agent and bot cards naming the projects, and the
+list of its sessions.](../../../assets/agent-activity/02-drill-down.png)
+
+Open a session to see its details in a panel, and step to the previous or next one: its agent,
+tokens per model, repository, branch, agent time, the work entries you logged from
+it, and the GitHub issues and pull requests it references, by number.
+
+![A session's detail panel beside the list: its agent, tokens per model, references, and the work
+entry logged from it.](../../../assets/agent-activity/03-session-panel.png)
 
 ## Configure OpenTelemetry by hand
 

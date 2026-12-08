@@ -180,6 +180,87 @@ Agents come most tokens (input + output) first.
 </TabItem>
 </Tabs>
 
+## Your activity across workspaces
+
+`GET /api/v2/agent-activity?from=YYYY-MM-DD&to=YYYY-MM-DD`
+
+Backs the Agent activity page. Reads only your own sessions — in Other and in the workspaces you
+are a member of — that started between `from` and `to` (both required, inclusive local dates in
+your timezone), and returns their input and output tokens per destination, project, agent,
+bot, and the local day each started on. `workspaceId` is `null` for Other, `projectId` is `null`
+without a project, and `botName` is `null` without a bot. Tokens are never added up across agents: add up rows of the same `agentId` only. A token
+count is `null` when no session in the row reported its tokens, and `unknownTokens` is `true`
+when some session in it did not (its tokens are left out, never added as 0). `agents` lists the
+agents the rows name.
+
+<Tabs>
+<TabItem label="Response (200)">
+```json
+{
+  "agents": [
+    { "id": "agt_1", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null }
+  ],
+  "rows": [
+    {
+      "workspaceId": null,
+      "projectId": null,
+      "agentId": "agt_1",
+      "botName": "docs-bot",
+      "date": "2026-12-03",
+      "inputTokens": 1200,
+      "outputTokens": 340,
+      "unknownTokens": false
+    }
+  ]
+}
+```
+</TabItem>
+</Tabs>
+
+### Your sessions
+
+`GET /api/v2/agent-activity/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD` <Badge text="scope: read" variant="note" />
+
+Lists your own sessions that started between `from` and `to` (as above), most recently active
+first, as session objects with one more field, `hasWorkEntry`: whether a work entry of yours is
+linked to the session. Narrow them with `workspaceId` (one of your workspaces), `other=true`
+(Other only; not with `workspaceId`), `agentId`, or `botName`, and within a workspace by
+`projectId` (one of its projects) or `noProject=true` (sessions without a project; not with
+`projectId`). Pages with `limit` (default 50, up to 200) and `offset`.
+
+## Sort a session in Other
+
+A session in Other is visible only to its user, and only its user can move it out. Both endpoints
+answer `404` for a session that is not yours or not in Other.
+
+### Assign only this session
+
+`POST /api/v2/agent-sessions/{id}/assign` <Badge text="scope: write" variant="caution" />
+
+Moves this one session to a workspace you are a member of (not archived), with an optional
+project of that workspace. Ingest never moves it again. Answers `204`, or `400` when the
+workspace or project cannot take it.
+
+```json
+{ "workspaceId": "ws_1", "projectId": null }
+```
+
+### Link this repository
+
+`POST /api/v2/agent-sessions/{id}/link-repository` <Badge text="scope: admin" variant="danger" />
+
+Maps the session's GitHub repository to a project, as
+[creating a repository mapping](/api/github/) does, and needs the same permission: an instance
+admin, or an admin of the project's workspace. Your own past sessions of that repository in Other
+move to the project, each only into a workspace you are a member of; sessions that named their
+own destination, and other users' sessions, are not moved. Everyone's later sessions of it
+follow the mapping. Answers `200` with `{ "moved": <sessions moved> }`; `400` when the session
+has no GitHub repository, and `409 conflict` when the repository is already mapped.
+
+```json
+{ "projectId": "prj_1" }
+```
+
 ## Get a session
 
 `GET /api/v2/agent-sessions/{id}`
