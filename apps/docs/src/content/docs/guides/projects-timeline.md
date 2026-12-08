@@ -28,8 +28,8 @@ workspace — is not shown or counted (see it on the **Agent activity** page).
   logged, and the tokens of each of your agents (input and output), each with a small line of its
   day-by-day trend. Tokens are shown per agent and never added up across agents; an agent whose
   usage was not reported reads **Unknown**, never 0.
-- **Daily** — work time per day, or switch to **Tokens** for one bar per agent (grouped by week
-  over longer periods).
+- **Daily** — work time per day, or switch to **Tokens** for one bar per agent (grouped into
+  weeks from Monday when daily bars would be too many to read).
 - **By project** — your work time per project, or pick an agent to see its tokens per project.
 - **Timeline** — your work entries grouped by day, each naming the agents whose activity it is
   linked to and its GitHub issues and pull requests. Switch to **Agents** for one column per agent

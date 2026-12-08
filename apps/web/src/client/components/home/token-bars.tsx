@@ -21,8 +21,9 @@ export interface AgentTokenSeries {
 	byDate: Map<string, number>;
 }
 
-// Longer periods are bucketed by week so each agent's bar stays readable.
-const MAX_DAILY_BUCKETS = 14;
+// Past this many bars (days × agents) the chart groups by week (from Monday)
+// so each agent's bar stays readable.
+const MAX_DAILY_BARS = 40;
 
 interface Bucket {
 	from: string;
@@ -36,13 +37,13 @@ function buildBuckets(
 	from: string,
 	to: string,
 ): { buckets: Bucket[]; weekly: boolean } {
-	const days = daysInclusive(from, to);
-	const weekly = days > MAX_DAILY_BUCKETS;
-	const size = weekly ? 7 : 1;
+	const weekly = daysInclusive(from, to) * series.length > MAX_DAILY_BARS;
 	const buckets: Bucket[] = [];
-	for (let start = 0; start < days; start += size) {
-		const bucketFrom = shiftDays(from, start);
-		const bucketTo = shiftDays(from, Math.min(start + size, days) - 1);
+	for (let bucketFrom = from; bucketFrom <= to; ) {
+		// A week bucket runs to Sunday, clipped to the period's ends.
+		const toSunday = (7 - new Date(`${bucketFrom}T00:00:00Z`).getUTCDay()) % 7;
+		const end = weekly ? shiftDays(bucketFrom, toSunday) : bucketFrom;
+		const bucketTo = end < to ? end : to;
 		buckets.push({
 			from: bucketFrom,
 			to: bucketTo,
@@ -55,6 +56,7 @@ function buildBuckets(
 				return sum;
 			}),
 		});
+		bucketFrom = shiftDays(bucketTo, 1);
 	}
 	return { buckets, weekly };
 }
@@ -113,7 +115,12 @@ export function TokenBars({
 					</div>
 				) : (
 					<>
-						<div className="flex min-h-[104px] flex-1 items-end gap-2">
+						<div
+							className={cn(
+								"flex min-h-[104px] flex-1 items-end",
+								weekly ? "gap-2" : "gap-[3px]",
+							)}
+						>
 							{buckets.map((bucket) => (
 								<Tooltip key={bucket.from}>
 									<TooltipTrigger asChild>
@@ -158,18 +165,19 @@ export function TokenBars({
 								</Tooltip>
 							))}
 						</div>
-						<div className="mt-1.5 flex gap-2">
-							{buckets.map((bucket, i) => (
+						<div className={cn("mt-1.5 flex", weekly ? "gap-2" : "gap-[3px]")}>
+							{buckets.map((bucket) => (
 								<div
 									key={bucket.from}
-									className="text-muted-foreground flex-1 truncate text-center text-[10px] tabular-nums"
+									className="text-muted-foreground flex-1 text-center text-[10px] whitespace-nowrap tabular-nums"
 								>
 									{weekly
 										? formatDay(bucket.from, i18n.language, {
 												now: today,
 												weekday: "none",
 											})
-										: i % 2 === 0
+										: // Odd days only, like the work time chart.
+											Number(bucket.from.slice(8)) % 2 === 1
 											? Number(bucket.from.slice(8))
 											: ""}
 								</div>
