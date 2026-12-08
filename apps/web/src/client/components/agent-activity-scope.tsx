@@ -8,7 +8,7 @@ import {
 } from "@spantail/core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { BotIcon, NotebookPenIcon, ShapesIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentActivityPanel } from "@/components/agent-activity-panel";
@@ -29,6 +29,7 @@ import { BotLabel } from "@/components/bot-label";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectIcon } from "@/components/project-icon";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -236,6 +237,35 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 	const [viewingId, setViewingId] = useState<string | null>(null);
 	const index = list.findIndex((s) => s.id === viewingId);
 	const viewing = index >= 0 ? list[index] : undefined;
+	// The panel's session drives the highlight while it is open; otherwise
+	// j/k move a local highlight, as on the sessions page.
+	const listRef = useRef<HTMLUListElement>(null);
+	const [localActive, setLocalActive] = useState(-1);
+	const panelDrivesList = index >= 0;
+	const active = panelDrivesList ? index : localActive;
+	useEffect(() => {
+		if (panelDrivesList) setLocalActive(index);
+	}, [panelDrivesList, index]);
+	useListKeyboardNav({
+		length: list.length,
+		index: active,
+		arrowKeys: panelDrivesList,
+		onMove: (next) => {
+			const session = list[next];
+			if (!session) return;
+			if (panelDrivesList) setViewingId(session.id);
+			else setLocalActive(next);
+		},
+		onOpen: () => {
+			const session = list[active];
+			if (session) setViewingId(session.id);
+		},
+		onReachEnd: () => {
+			if (sessions.hasNextPage && !sessions.isFetchingNextPage)
+				sessions.fetchNextPage();
+		},
+		containerRef: listRef,
+	});
 	const unknown = t("agentSessions.unknown");
 
 	return (
@@ -252,8 +282,8 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 					{t("agentActivity.empty")}
 				</p>
 			) : (
-				<ul className="flex flex-col">
-					{list.map((session) => {
+				<ul ref={listRef} className="flex flex-col">
+					{list.map((session, i) => {
 						const project = session.projectId
 							? projectById.get(session.projectId)
 							: undefined;
@@ -264,11 +294,11 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 							new Date(session.startedAt),
 						);
 						return (
-							<li key={session.id}>
+							<li key={session.id} data-nav-index={i}>
 								<button
 									type="button"
 									onClick={() => setViewingId(session.id)}
-									data-active={session.id === viewingId ? "" : undefined}
+									data-active={active === i ? "" : undefined}
 									className="hover:bg-muted/60 data-[active]:bg-muted flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left"
 								>
 									<AgentTypeIcon
