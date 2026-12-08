@@ -1190,6 +1190,8 @@
 			"output": "出力"
 		},
 		"noSessionsThisDay": "この日のセッションはありません",
-		"plusUnknown": "＋不明 {{count}} 件"
+		"plusUnknown": "＋不明 {{count}} 件",
+		"unknownSessions_one": "トークン数が不明なセッションが {{count}} 件あります",
+		"unknownSessions_other": "トークン数が不明なセッションが {{count}} 件あります"
 	}
 }

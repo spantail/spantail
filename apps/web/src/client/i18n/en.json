@@ -1194,6 +1194,8 @@
 			"output": "output"
 		},
 		"noSessionsThisDay": "No sessions this day",
-		"plusUnknown": "+ {{count}} unknown"
+		"plusUnknown": "+ {{count}} unknown",
+		"unknownSessions_one": "{{count}} session has unknown tokens",
+		"unknownSessions_other": "{{count}} sessions have unknown tokens"
 	}
 }
