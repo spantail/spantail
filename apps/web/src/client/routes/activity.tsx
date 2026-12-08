@@ -142,13 +142,20 @@ function ActivitySidebar() {
 			<SidebarMenu>{children}</SidebarMenu>
 		</SidebarGroup>
 	);
-	const bots = botNames(rows, i18n.language);
-	// The project page being viewed stays in the rail even when the period
-	// has no activity in it.
+	// The project or bot page being viewed stays in the rail even when the
+	// period has no activity in it.
 	const viewing = useParams({ strict: false }) as {
 		workspaceId?: string;
 		projectId?: string;
+		botName?: string;
 	};
+	const activeBots = botNames(rows, i18n.language);
+	const bots =
+		viewing.botName && !activeBots.includes(viewing.botName)
+			? [...activeBots, viewing.botName].sort((a, b) =>
+					a.localeCompare(b, i18n.language),
+				)
+			: activeBots;
 	const onNoProject = Boolean(
 		viewing.workspaceId &&
 			matchRoute({

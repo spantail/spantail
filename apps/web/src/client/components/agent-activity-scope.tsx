@@ -347,7 +347,8 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 											{session.agent && scope.kind !== "agent" && (
 												<AiAgentLabel agent={session.agent} />
 											)}
-											{session.botName && (
+											{/* Nor would a bot's page its bot. */}
+											{session.botName && scope.kind !== "bot" && (
 												<BotLabel
 													name={session.botName}
 													className="bg-background rounded border px-1.5 py-0.5"
