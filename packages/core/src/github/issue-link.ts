@@ -1,3 +1,5 @@
+import { githubRepoFullNameSchema } from "./repo";
+
 /**
  * Heuristics for linking agent sessions to a GitHub issue at log time
  * (issue #159). These are the pure predicates; the candidate query and the
@@ -63,4 +65,26 @@ export function parseGithubRef(
 	const number = match?.[2];
 	if (fullName === undefined || number === undefined) return null;
 	return { fullName, number: Number(number) };
+}
+
+/**
+ * Parses what a user types to name a GitHub issue or pull request — an
+ * `owner/repo#N` ref or its github.com URL (`/issues/N` or `/pull/N`, with any
+ * trailing path, query, or fragment) — into a lowercased full name and its
+ * number, or null.
+ */
+export function parseGithubRefInput(
+	input: string,
+): { repo: string; number: number } | null {
+	const text = input.trim();
+	const match =
+		/^([^/#\s]+\/[^/#\s]+)#([0-9]{1,9})$/.exec(text) ??
+		/^https?:\/\/(?:www\.)?github\.com\/([^/#?\s]+\/[^/#?\s]+)\/(?:issues|pull)\/([0-9]{1,9})(?:[/?#]\S*)?$/i.exec(
+			text,
+		);
+	const repo = match?.[1];
+	const number = Number(match?.[2]);
+	if (!repo || !githubRepoFullNameSchema.safeParse(repo).success) return null;
+	if (!Number.isInteger(number) || number < 1) return null;
+	return { repo: repo.toLowerCase(), number };
 }

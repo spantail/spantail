@@ -195,6 +195,14 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 作業記録を読める必要があり、返るのは、そのワークスペースで自分が読めるセッションだけです。
 紐付けを通じて、読めないセッションが見えることはありません。読めない作業記録には `404` を返します。
 
+## セッションに紐づく作業記録を取得する
+
+`GET /api/v2/agent-sessions/{id}/work-entries` <Badge text="scope: read" variant="note" />
+
+セッションに紐づく[作業記録](/ja/api/work-entries/#作業記録オブジェクト)を、新しいものから最大 50 件返します。
+セッションを読める必要があり、返るのは自分が読める作業記録だけです。読めないセッションには
+`404` を返します。
+
 ## 一覧のページ分の紐付けを取得する
 
 `GET /api/v2/work-entries/links` <Badge text="scope: read" variant="note" />
@@ -204,14 +212,13 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 （カンマ区切り、50 件まで）が必須です。そのワークスペースで読めない ID は結果に含まれず、読めない紐付け先も含まれません。
 紐付けを通じて、読めないものが見えることはありません。
 
-作業記録では、行ごとに、記録したときの GitHub の Issue またはプルリクエスト（なければ `null`）と、
-紐づくセッションを最近活動したものからセッションのオブジェクトで返します。
+作業記録では、行ごとに、紐づくセッションを最近活動したものからセッションのオブジェクトで返します
+（作業記録自身の GitHub の Issue・プルリクエストは、作業記録の `githubRefs` に入っています）。
 
 ```json
 [
   {
     "workEntryId": "we_01",
-    "githubRef": { "fullName": "acme/site", "number": 42 },
     "agentSessions": [{ "id": "as_01", "...": "..." }]
   }
 ]

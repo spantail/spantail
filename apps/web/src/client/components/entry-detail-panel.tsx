@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { DockedPanel } from "@/components/docked-panel";
 import { EntryDetail } from "@/components/entry-detail";
+import { PersonAvatar } from "@/components/person-avatar";
 import { Button } from "@/components/ui/button";
 import { useDeleteWorkEntry } from "@/hooks/use-delete-work-entry";
 import { useProjects } from "@/hooks/use-projects";
@@ -73,8 +74,8 @@ export function EntryDetailPanel({
 
 	const isOwn = entry.userId === session.user.id;
 
-	// Author byline (and the member lookup it needs) only applies to entries the
-	// viewer doesn't own.
+	// The owner line above the title (and the member lookup it needs) only
+	// applies to entries the viewer doesn't own.
 	const members = useQuery({
 		queryKey: ["members", current?.id],
 		queryFn: () => api.listMembers(current?.id as string),
@@ -86,6 +87,12 @@ export function EntryDetailPanel({
 		queryKey: ["work-entry-agent-entries", current?.id, entry.id],
 		queryFn: () => api.listWorkEntryAgentSessions(entry.id),
 		enabled: Boolean(current),
+	});
+	// The entry's issues and pull requests, each with the work logged on it.
+	const githubTotals = useQuery({
+		queryKey: ["work-entry-github-refs", current?.id, entry.id],
+		queryFn: () => api.listWorkEntryGithubRefTotals(entry.id),
+		enabled: Boolean(current) && entry.githubRefs.length > 0,
 	});
 
 	const project = entry.projectId
@@ -99,14 +106,25 @@ export function EntryDetailPanel({
 		entry.startedAt && entry.endedAt
 			? `${utcToZonedTime(entry.startedAt, timezone)}–${utcToZonedTime(entry.endedAt, timezone)}`
 			: null;
-	const authorName = isOwn
-		? null
-		: ((members.data ?? []).find((m) => m.userId === entry.userId)?.name ??
-			null);
+	const author = isOwn
+		? undefined
+		: (members.data ?? []).find((m) => m.userId === entry.userId);
 
 	return (
 		<DockedPanel
 			title={entry.description}
+			eyebrow={
+				author && (
+					<span className="text-muted-foreground flex items-center gap-2 text-xs">
+						<PersonAvatar
+							name={author.name}
+							imageUrl={author.imageUrl}
+							size={20}
+						/>
+						{author.name}
+					</span>
+				)
+			}
 			index={index}
 			total={total}
 			onPrev={onPrev}
@@ -149,8 +167,9 @@ export function EntryDetailPanel({
 				project={project ?? null}
 				dateLabel={dateLabel}
 				timeRange={timeRange}
-				authorName={authorName}
+				githubTotals={githubTotals.data ?? null}
 				agentSessions={linkedSessions.data ?? []}
+				timezone={timezone}
 			/>
 		</DockedPanel>
 	);

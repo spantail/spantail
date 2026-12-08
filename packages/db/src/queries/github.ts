@@ -1,16 +1,20 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
-import { workEntryAgentEntries } from "../schema/agent-sessions";
 import { workEntries } from "../schema/domain";
 import {
 	githubAppConfig,
 	githubIdentities,
 	githubInstallations,
 	githubRepoMappings,
+	workEntryGithubLinks,
 	workEntryGithubRefs,
 } from "../schema/github";
-import type { WorkEntryInsert, WorkEntryRow } from "./work-entries";
+import {
+	type WorkEntryInsert,
+	type WorkEntryRow,
+	workEntryLinkInserts,
+} from "./work-entries";
 
 export type GithubAppConfigRow = typeof githubAppConfig.$inferSelect;
 export type GithubInstallationRow = typeof githubInstallations.$inferSelect;
@@ -227,6 +231,24 @@ export async function getGithubRepoMappingForRepo(
 					.update(workEntryGithubRefs)
 					.set({ repoFullName: fullName })
 					.where(eq(workEntryGithubRefs.repoFullName, byId.repoFullName)),
+				// An entry may already carry the same number under the new name
+				// (added by hand before this heal): drop the old-name duplicate
+				// so the rename cannot collide on the primary key.
+				db.delete(workEntryGithubLinks).where(
+					and(
+						eq(workEntryGithubLinks.repoFullName, byId.repoFullName),
+						sql`exists (
+							select 1 from ${workEntryGithubLinks} as renamed
+							where renamed.work_entry_id = ${workEntryGithubLinks.workEntryId}
+							and renamed.repo_full_name = ${fullName}
+							and renamed.number = ${workEntryGithubLinks.number}
+						)`,
+					),
+				),
+				db
+					.update(workEntryGithubLinks)
+					.set({ repoFullName: fullName })
+					.where(eq(workEntryGithubLinks.repoFullName, byId.repoFullName)),
 			]);
 			return healed[0] ?? byId;
 		}
@@ -305,10 +327,10 @@ export async function deleteGithubIdentityByUserId(
 }
 
 /**
- * Inserts a work entry together with its (repo, issue#) ref in one db.batch,
- * so a duplicate comment id (webhook redelivery racing the pre-check) rolls
- * back the entry too — nothing half-written. Mirrors createWorkEntry's
- * pattern, plus optional agent-session links.
+ * Inserts a work entry together with its (repo, issue#) provenance and links
+ * in one db.batch, so a duplicate comment id (webhook redelivery racing the
+ * pre-check) rolls back the entry too — nothing half-written. The issue is
+ * also one of the entry's GitHub refs.
  */
 export async function createWorkEntryWithGithubRef(
 	db: Database,
@@ -317,31 +339,22 @@ export async function createWorkEntryWithGithubRef(
 	agentSessionIds: string[] = [],
 ): Promise<WorkEntryRow> {
 	const id = crypto.randomUUID();
-	const insertEntry = db
-		.insert(workEntries)
-		.values({ id, ...values })
-		.returning();
-	const insertRef = db.insert(workEntryGithubRefs).values({
-		workEntryId: id,
-		repoFullName: ref.repoFullName.toLowerCase(),
-		issueNumber: ref.issueNumber,
-		commentId: ref.commentId,
-	});
-	const rows =
-		agentSessionIds.length === 0
-			? (await db.batch([insertEntry, insertRef]))[0]
-			: (
-					await db.batch([
-						insertEntry,
-						insertRef,
-						db.insert(workEntryAgentEntries).values(
-							agentSessionIds.map((agentSessionId) => ({
-								workEntryId: id,
-								agentSessionId,
-							})),
-						),
-					])
-				)[0];
+	const [rows] = await db.batch([
+		db
+			.insert(workEntries)
+			.values({ id, ...values })
+			.returning(),
+		db.insert(workEntryGithubRefs).values({
+			workEntryId: id,
+			repoFullName: ref.repoFullName.toLowerCase(),
+			issueNumber: ref.issueNumber,
+			commentId: ref.commentId,
+		}),
+		...workEntryLinkInserts(db, id, {
+			agentSessionIds,
+			githubRefs: [{ repo: ref.repoFullName, number: ref.issueNumber }],
+		}),
+	]);
 	const row = rows[0];
 	if (!row) throw new Error("work entry insert returned no row");
 	return row;
@@ -358,9 +371,13 @@ export async function getWorkEntryGithubRefByCommentId(
 		.get();
 }
 
-/** Total logged minutes across all work entries referencing (repo, issue#). */
+/**
+ * Total logged minutes across all work entries carrying (repo, issue#) —
+ * logged from GitHub or linked by hand.
+ */
 export async function sumWorkEntryMinutesForGithubIssue(
 	db: Database,
+	workspaceId: string,
 	repoFullName: string,
 	issueNumber: number,
 ): Promise<number> {
@@ -368,12 +385,16 @@ export async function sumWorkEntryMinutesForGithubIssue(
 		.select({
 			total: sql<number>`coalesce(sum(${workEntries.durationMinutes}), 0)`,
 		})
-		.from(workEntryGithubRefs)
-		.innerJoin(workEntries, eq(workEntryGithubRefs.workEntryId, workEntries.id))
+		.from(workEntryGithubLinks)
+		.innerJoin(
+			workEntries,
+			eq(workEntryGithubLinks.workEntryId, workEntries.id),
+		)
 		.where(
 			and(
-				eq(workEntryGithubRefs.repoFullName, repoFullName.toLowerCase()),
-				eq(workEntryGithubRefs.issueNumber, issueNumber),
+				eq(workEntries.workspaceId, workspaceId),
+				eq(workEntryGithubLinks.repoFullName, repoFullName.toLowerCase()),
+				eq(workEntryGithubLinks.number, issueNumber),
 			),
 		)
 		.get();

@@ -27,6 +27,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `description` | string | 短い要約（1〜2000 文字）。 |
 | `note` | string \| null | 任意の長文ノート（10000 文字以下）。 |
 | `tags` | string[] | 最大 20 件のタグ（各 50 文字以下）。 |
+| `githubRefs` | object[] | 作業記録が持つ GitHub の Issue・PR（タグとは別）。`{ "repo": "owner/repo", "number": 42 }` の形で、repo は小文字、repo と番号の順に並びます。Issue と PR はリポジトリごとに番号を共有するので、どちらもこの形で表します。 |
 | `source` | string | 作成チャネル: `web`、`cli`、`mcp`、`api`。サーバーが設定。 |
 | `createdAt` | string | ISO 8601 の作成時刻。 |
 | `updatedAt` | string | ISO 8601 の最終更新時刻。 |
@@ -74,6 +75,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
     "description": "Reviewed onboarding flow",
     "note": null,
     "tags": ["review"],
+    "githubRefs": [{ "repo": "acme/site", "number": 42 }],
     "source": "web",
     "createdAt": "2026-06-28T09:30:00.000Z",
     "updatedAt": "2026-06-28T09:30:00.000Z"
@@ -103,7 +105,8 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
 | `endedAt` | string | いいえ | ISO 8601 終了時刻。 |
 | `note` | string | いいえ | 長文ノート（10000 文字以下）。 |
 | `tags` | string[] | いいえ | 最大 20 件のタグ。既定は `[]`。 |
-| `agentEntryIds` | string[] | いいえ | このエントリに紐づける [AI エージェントセッション](/ja/api/agent-sessions/)の ID。それぞれ、エントリのワークスペースにある自分のセッションである必要があります。単一作成のみで、一括作成では使えません。 |
+| `agentEntryIds` | string[] | いいえ | このエントリに紐づける [AI エージェントセッション](/ja/api/agent-sessions/)の ID（最大 50 件）。それぞれ、エントリのワークスペースにある自分のセッションである必要があります。単一作成のみで、一括作成では使えません。 |
+| `githubRefs` | object[] | いいえ | 最大 20 件の GitHub の Issue・PR。`{ "repo": "owner/repo", "number": 42 }` の形。重複はまとめられます。単一作成のみで、一括作成では使えません。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -135,6 +138,7 @@ curl -X POST "https://<your-instance>/api/v1/work-entries" \
   "note": null,
   "tags": ["review"],
   "source": "api",
+  "githubRefs": [],
   "createdAt": "2026-06-28T09:30:00.000Z",
   "updatedAt": "2026-06-28T09:30:00.000Z"
 }
@@ -249,12 +253,30 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
+## 作業記録の GitHub 累計の取得
+
+`GET /api/v1/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
+
+作業記録の GitHub の Issue・PR を、それぞれに記録された作業の累計とともに返します:
+`{ repo, number, totalMinutes, entryCount }`。累計は、同じ Issue・PR を持つ、その作業記録の
+ワークスペースの作業記録のうち、自分が読めるものを日付を問わず数えます。読み取りアクセスは
+作業記録本体と同じです。
+
+```bash
+curl "https://<your-instance>/api/v1/work-entries/we_01/github-refs" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
+
 ## 作業記録の更新
 
 `PATCH /api/v1/work-entries/:id` <Badge text="scope: write" variant="caution" />
 
 エントリを編集できるのは作成者だけです。ボディの各フィールドは任意で、変更分だけを送ります。
 制約は作成時と同じです。
+
+`agentEntryIds` と `githubRefs` は、指定するとエントリの紐付けを丸ごと置き換え（`[]` ですべて
+外れます）、省略するとそのまま残ります。作成時と同じく、紐付けるセッションはそれぞれ、エントリの
+ワークスペースにある自分のセッションである必要があります。
 
 <Aside type="caution">
 稼働中のエントリをプロジェクトから外すことはできません（`projectId: null` は、削除済みプロジェクトに

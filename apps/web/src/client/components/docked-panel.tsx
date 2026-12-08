@@ -30,6 +30,8 @@ export interface DockedPanelLabels {
 interface DockedPanelProps {
 	/** Rendered as an `<h2>` at the top of the scrollable body. */
 	title: ReactNode;
+	/** Optional line above the title (e.g. who the item belongs to). */
+	eyebrow?: ReactNode;
 	/** Position in the caller's list, or -1 when the item isn't a row in it. */
 	index: number;
 	/** Size of the caller's list. The counter/hint show only when `index >= 0`. */
@@ -53,6 +55,7 @@ interface DockedPanelProps {
  */
 export function DockedPanel({
 	title,
+	eyebrow,
 	index,
 	total,
 	onPrev,
@@ -201,6 +204,7 @@ export function DockedPanel({
 			</div>
 
 			<div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+				{eyebrow && <div className="mb-2">{eyebrow}</div>}
 				<h2
 					id="docked-panel-title"
 					className="font-heading mb-4 text-base leading-snug font-semibold"

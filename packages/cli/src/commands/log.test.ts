@@ -164,3 +164,45 @@ it("lists available project slugs on a miss", async () => {
 	expect(stderr.text()).toContain('unknown project "nope" in workspace "acme"');
 	expect(stderr.text()).toContain("api");
 });
+
+it("attaches several GitHub issues and pull requests", async () => {
+	const stub = api();
+	const { ctx, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+	const code = await runCli(
+		[
+			"log",
+			"x",
+			"--project",
+			"api",
+			"--duration",
+			"15",
+			"--github",
+			"Acme/Web#12",
+			"--github",
+			"https://github.com/acme/web/pull/13",
+		],
+		ctx,
+	);
+	expect(code).toBe(0);
+	const post = stub.calls.find((call) => call.method === "POST");
+	expect(post?.body).toMatchObject({
+		githubRefs: [
+			{ repo: "acme/web", number: 12 },
+			{ repo: "acme/web", number: 13 },
+		],
+	});
+});
+
+it("rejects a malformed --github ref before calling the API", async () => {
+	const stub = api();
+	const { ctx, stderr, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+	const code = await runCli(
+		["log", "x", "--project", "api", "--duration", "15", "--github", "#12"],
+		ctx,
+	);
+	expect(code).toBe(2);
+	expect(stderr.text()).toContain('invalid --github "#12"');
+	expect(stub.calls.some((call) => call.method === "POST")).toBe(false);
+});

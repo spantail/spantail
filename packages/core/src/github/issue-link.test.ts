@@ -1,8 +1,9 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
 	branchMatchesIssue,
 	parseGithubRef,
+	parseGithubRefInput,
 	refsMatchIssue,
 } from "./issue-link";
 
@@ -63,4 +64,38 @@ it("rejects non-github, malformed, or non-numeric refs", () => {
 	expect(parseGithubRef("prefix github:acme/repo#5")).toBeNull(); // not anchored
 	// The number is capped at 9 digits so it never overflows a safe integer.
 	expect(parseGithubRef(`github:acme/repo#${"9".repeat(10)}`)).toBeNull();
+});
+
+describe("parseGithubRefInput", () => {
+	it("parses owner/repo#N and lowercases the repo", () => {
+		expect(parseGithubRefInput(" Acme/Web#42 ")).toEqual({
+			repo: "acme/web",
+			number: 42,
+		});
+	});
+
+	it("parses issue and pull request URLs", () => {
+		expect(
+			parseGithubRefInput(
+				"https://github.com/acme/web/issues/7#issuecomment-1",
+			),
+		).toEqual({ repo: "acme/web", number: 7 });
+		expect(
+			parseGithubRefInput("https://github.com/acme/web/pull/8/files"),
+		).toEqual({ repo: "acme/web", number: 8 });
+	});
+
+	it("rejects anything else", () => {
+		for (const input of [
+			"#42",
+			"acme/web",
+			"acme/web#0",
+			"acme/web#x",
+			"https://gitlab.com/acme/web/issues/1",
+			"https://github.com/acme/web/commit/1",
+			"a b/c#1",
+		]) {
+			expect(parseGithubRefInput(input)).toBeNull();
+		}
+	});
 });

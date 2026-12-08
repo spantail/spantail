@@ -249,6 +249,7 @@ export async function handleIssueCommentCreated(opts: {
 
 		const totalMinutes = await sumWorkEntryMinutesForGithubIssue(
 			db,
+			mapping.workspaceId,
 			mapping.repoFullName,
 			issueNumber,
 		);

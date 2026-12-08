@@ -76,6 +76,7 @@ The token is saved to `~/.config/spantail/config.json` (mode `0600`).
 
 ```bash
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
+spantail log "Reviewed the fix" --project website --duration 45m --github acme/website#316 --github acme/website#352
 spantail entries list --from 2026-06-01 --to 2026-06-30
 spantail report create --template <template-id> --range last-week
 spantail report view <report-id> > weekly.md
@@ -98,7 +99,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 
 | Command | Description |
 |---|---|
-| `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`). |
+| `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github`). Repeat `--github` to attach several GitHub issues and pull requests, each as `owner/repo#123` or its URL. |
 | `spantail entries list` | List recent work entries (`--project`, `--from`, `--to`, `--limit`). |
 | `spantail entries view <id>` | Print one work entry in full. |
 | `spantail entries edit <id>` | Update fields of one of your entries; only the passed flags change. |

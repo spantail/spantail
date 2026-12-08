@@ -303,14 +303,20 @@ here so they are not mistaken for divergence:
   in Other — and list them first (`?ingestTokenId=`), to clean up after a lost or stolen
   machine. Another user's ingest token is not found, admins included.
 - **Work-entry → agent-entry links assert provenance, not visibility.** When a work entry is
-  created from AI agent sessions (`agentEntryIds` on `POST /api/v1/work-entries`), every linked entry
-  must be the caller's **own** — being able to *read* a colleague's session (admin or project
-  member) is not enough, since a link claims "my work came from this session". The read side is
+  created or edited with linked AI agent sessions (`agentEntryIds` on `POST` or `PATCH
+  /api/v1/work-entries`), every linked session must be the caller's **own**, in the entry's
+  workspace — being able to *read* a colleague's session (admin or project member) is not
+  enough, since a link claims "my work came with this session". Only the entry's author changes
+  its links (and its GitHub issues and pull requests), like any other field. The read side is
   the reverse and does not widen visibility: `GET /api/v1/work-entries/:id/agent-entries` (the
   entry dialog's session summary) requires read access to the work entry, then filters the linked
   sessions by the **same** private-by-default agent-entry ACL as `GET /api/v1/agent-entries`, so a
   viewer sees only the subset of linked sessions they could already read directly (a non-owner may
   get an empty list).
+  The other direction is symmetric: `GET /api/v2/agent-sessions/:id/work-entries` requires read
+  access to the session, then returns only the linked work entries the viewer could read (an Other
+  session, readable only by its owner, lists only the owner's entries). The per-issue totals of
+  `GET /api/v1/work-entries/:id/github-refs` likewise count only entries the viewer could read.
 - **Off-boarding is future work.** Admins never *write* user-scoped resources (see
   [Self-service](#self-service)); acting on a departed user's data will be a dedicated, audited
   admin API when the need arrives.

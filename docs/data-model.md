@@ -65,7 +65,7 @@ flowchart TB
 | Scope | Resources that live here |
 |---|---|
 | **Instance** | `user`, `verification`, `instance_settings`, `user_invitations`, `report_templates`, `github_app_config`, `github_installations` |
-| **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level AI agent sessions / events, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` (both follow their parents) |
+| **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level AI agent sessions / events, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` / `work_entry_github_links` (all follow their parents) |
 | **Project** | `project_members`, project-assigned `work_entries` / AI agent sessions |
 | **User** | `session`, `account`, `api_tokens`, ingest tokens, agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
 | **Report** | `report_shares`, `report_comments`, `report_reactions` |
@@ -163,7 +163,7 @@ erDiagram
 | `workspace_members` | Workspace | Membership and role: `owner` / `admin` / `member`. PK (workspaceId, userId). | joins `workspaces` and `user` |
 | `projects` | Workspace | A workspace subdivision. Status `active` / `archived`; slug unique per workspace. Told apart by its icon: the uploaded image (`iconUrl`, stored in R2 like the workspace logo), or else the name's initial on the project color (`hue`), which charts also use for the project. `symbol` is a legacy shape marker the app no longer shows; the API keeps it. | belongs to `workspaces` (cascade) |
 | `project_members` | Project | Binary membership (no per-project role), managed by workspace admins. | joins `projects` and `user` |
-| `work_entries` | Project / Workspace | Human-logged work: `entryDate`, `durationMinutes`, description, tags, `source`. | author `user`; denormalized `workspaceId`; optional `projectId` (set null on project delete) |
+| `work_entries` | Project / Workspace | Human-logged work: `entryDate`, `durationMinutes`, description, tags, `source`, plus any number of GitHub issues and pull requests (`work_entry_github_links`, separate from tags) and linked AI agent sessions (`work_entry_agent_entries`). Only its author edits or deletes it, links included. | author `user`; denormalized `workspaceId`; optional `projectId` (set null on project delete) |
 
 ## Domain: Agent activity
 
@@ -211,7 +211,7 @@ erDiagram
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | Ingest token (`user_ingest_tokens`) | User | A write-only credential for sending agent activity; it cannot read anything. There is one kind, issued in two ways (`kind`): when the user [signs in on a machine](#ingest-paths-and-who-a-session-belongs-to) (`machine`) — one per machine, shared by every agent on it, labelled with the name the client reports (`machineName`), and without expiry — or, for an environment where nobody can sign in such as CI, by the user in Settings (`environment`, an **environment token**): labelled by the user (stored in `machineName`), it expires after 30, 90 (the default), or 365 days, or never (`expiresAt`), and an expired one is rejected like a revoked one. Its plaintext is shown once at issue. The user's **signed-in devices** list both so they can be revoked; revoking stops one at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. An environment token is independent of bots. | `user`; recorded on every AI agent session and event it carried |
 | Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. The ingest token is minted when the client polls the approved request, so its plaintext is never stored; the request is consumed at that point. | approving `user`; optional ingest token it replaces |
-| `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions (`agentSessionId`; migration `0025` repointed it from V1's `agent_entries`). A link is the user's own: only their own sessions in the entry's workspace can be linked, and reading the links never shows a session the viewer could not read otherwise. Whether links can be changed after a work entry is created is decided in #323. | joins `work_entries` and `agent_sessions` (cascade on both sides) |
+| `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions (`agentSessionId`; migration `0025` repointed it from V1's `agent_entries`). A link is the user's own: only their own sessions in the entry's workspace can be linked, and reading the links never shows a session the viewer could not read otherwise. The entry's author changes them at any time after the entry is created, as a whole set on update; anyone else only reads them. | joins `work_entries` and `agent_sessions` (cascade on both sides) |
 
 ### Ingest paths and who a session belongs to
 
@@ -566,6 +566,7 @@ erDiagram
     workspaces ||--o{ github_repo_mappings : "denormalized scope"
     user ||--o| github_identities : "linked GitHub account"
     work_entries ||--o| work_entry_github_refs : "logged from (repo, issue#)"
+    work_entries ||--o{ work_entry_github_links : "carries issues and PRs"
 ```
 
 | Entity | Scope | Purpose | Key relationships |
@@ -574,16 +575,17 @@ erDiagram
 | `github_installations` | Instance | Where the App is installed (account login/type, suspended state). Maintained solely by `installation` webhooks; installed repos are **not mirrored** — the settings UI lists them live from the GitHub API. | keyed by GitHub's `installationId` |
 | `github_repo_mappings` | Workspace | repo → project: the single source of truth for project resolution (clients hold no project id) — for GitHub-logged work and, in V2, for an AI agent session's [destination](#destination-workspace-and-project). Keyed by the lowercased `repoFullName` (unique instance-wide); the numeric `repoId` (present for installation-sourced rows) self-heals the cached name across renames. Survives App/installation removal — that is degraded mode. | `projects` / `workspaces` (cascade) |
 | `github_identities` | User | GitHub account ↔ Spantail user, 1:1 both ways, keyed by the immutable numeric GitHub user id (login is a display cache). Established via the App's user-authorization OAuth flow, so ownership is verified. Attribution-only — never a sign-in method. | `user` (cascade) |
-| `work_entry_github_refs` | Workspace (via parent) | (repo, issue#) provenance of a GitHub-logged entry; backs the "total on this issue" running sum and, via the unique `commentId`, webhook redelivery idempotency (`commentId` is null for plugin-logged entries). Today it holds one issue per entry. | `work_entries` (cascade, PK) |
+| `work_entry_github_refs` | Workspace (via parent) | (repo, issue#) provenance of a GitHub-logged entry, one row per such entry; via the unique `commentId`, webhook redelivery idempotency (`commentId` is null for plugin-logged entries). The issue is also written to `work_entry_github_links`. | `work_entries` (cascade, PK) |
+| `work_entry_github_links` | Workspace (via parent) | The GitHub issues and pull requests a work entry carries, several per entry, separate from tags: (`repoFullName` lowercased, `number`). Issues and pull requests share one number space per repository, so the pair names either; whether it is an issue or a pull request, its title and its state are GitHub's and are not stored. Written by the entry dialog, the API, MCP's `log_work`, and every GitHub-logged entry (migration `0029` copied each `work_entry_github_refs` row); backs the "total on this issue" running sum, which counts only entries in the mapping's workspace. The full name is denormalized — not an FK to the mapping — and heals with the mapping on a repository rename. | `work_entries` (cascade); PK (entry, repo, number); indexed by (repo, number) |
 
 **V2 core.** A work entry can carry **several** GitHub issues and pull requests, separate from its
-tags, and both work entries and AI agent sessions link to them, so each issue or pull request can
-show its work time and tokens. How issues and pull requests are stored, and what their totals
-cover, are decided in #316.
+tags (`work_entry_github_links`), and both work entries and AI agent sessions link to them, so each
+issue or pull request can show its work time and tokens. What the totals of an issue or pull
+request cover, and where its title and state come from, are decided in #316.
 
 AI agent sessions are linked to a work entry logged from GitHub when the entry is created
-(candidates matched by `context.repositories` + refs/branch heuristics). Whether links can be
-changed afterwards is decided in #323.
+(candidates matched by the session's repository + refs/branch heuristics). The entry's author can
+change the links afterwards, like any other entry's.
 
 ## Domain: Reports & distribution
 
@@ -721,13 +723,11 @@ This page fixes the V2 core concepts only. The details below are decided as each
 developed, by the issue named. Open points about access are listed in
 [`permissions.md`](./permissions.md#open-points-v2).
 
-- **Issues and pull requests** (#316): how they are stored, what their totals cover, how activity
+- **Issues and pull requests** (#316): what their totals cover, how activity
   the viewer cannot read is treated, and whether the GitHub App's events supply their titles and
   states.
 - **Results of environments that cannot hold a token** (#320): whether the GitHub App picks them
   up.
-- **Links between work entries and agent activity** (#323): whether they can be changed after the
-  entry is created.
 - **The Agent activity page** (no issue yet): its drill-down and detail panel — the granularity
   and owner of a repository rule set from Other, and assigning a single session.
 - **After V2, if needed**: telling several API keys apart by a label the user gives them.

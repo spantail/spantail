@@ -55,7 +55,7 @@ token as a Bearer credential instead.
 |---|---|
 | `list_workspaces` | List your workspaces (call first to resolve ids). |
 | `list_projects` | List the projects in a workspace. |
-| `log_work` | Create a work entry. |
+| `log_work` | Create a work entry, optionally with GitHub issues and pull requests. |
 | `log_work_batch` | Create up to 100 work entries in one atomic request (all or none). Entries with an `externalId` upsert instead of duplicating. |
 | `list_entries` | List work entries, with optional filters. |
 | `update_entry` | Update one of your work entries. |

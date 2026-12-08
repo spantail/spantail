@@ -354,6 +354,12 @@ it("creates a github-sourced entry with title, labels, ref, and reply", async ()
 	expect(refs).toMatchObject([
 		{ repoFullName: "acme/spantail", issueNumber: 5, commentId: 9001 },
 	]);
+	// The issue is also one of the entry's GitHub refs.
+	expect(
+		await db().select().from(schema.workEntryGithubLinks).all(),
+	).toMatchObject([
+		{ workEntryId: entry?.id, repoFullName: "acme/spantail", number: 5 },
+	]);
 
 	const reply = recorded.find(
 		(call) => call.method === "POST" && call.url.endsWith("/issues/5/comments"),

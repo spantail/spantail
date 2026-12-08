@@ -51,7 +51,7 @@ claude mcp add spantail -- spantail mcp
 |---|---|
 | `list_workspaces` | ワークスペースを一覧（ID を解決するため最初に呼びます）。 |
 | `list_projects` | ワークスペース内のプロジェクトを一覧。 |
-| `log_work` | 作業記録を作成。 |
+| `log_work` | 作業記録を作成（GitHub の Issue・PR も付けられる）。 |
 | `log_work_batch` | 最大 100 件の作業記録を 1 回のアトミックなリクエストで作成（全件か 0 件か）。`externalId` 付きのエントリは重複せずアップサートされます。 |
 | `list_entries` | 作業記録を一覧（任意のフィルタ付き）。 |
 | `update_entry` | 自分の作業記録を更新。 |

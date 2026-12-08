@@ -224,7 +224,6 @@
 		"newTitle": "作業を記録",
 		"editTitle": "記録を編集",
 		"newDescription": "取り組んだ作業とその時間を記録します。",
-		"fromSessions_other": "選択した{{count}}件のエージェントセッションから作成します。",
 		"editDescription": "この作業記録の内容を更新します。",
 		"project": "プロジェクト",
 		"selectProject": "プロジェクトを選択",
@@ -246,9 +245,8 @@
 		"note": "メモ",
 		"noNote": "この記録にメモはありません。",
 		"agentSessions": {
-			"title": "エージェントの活動",
-			"untitled": "無題のセッション",
-			"refs": "GitHub の Issue・プルリクエスト"
+			"title": "エージェント活動",
+			"untitled": "無題のセッション"
 		},
 		"tags": "タグ",
 		"tagsPlaceholder": "api, design",
@@ -267,14 +265,6 @@
 			"close": "パネルを閉じる",
 			"resize": "ドラッグでサイズ変更"
 		},
-		"source": "登録元",
-		"sources": {
-			"web": "Web",
-			"cli": "CLI",
-			"mcp": "MCP",
-			"api": "API",
-			"github": "GitHub"
-		},
 		"empty": "まだ記録がありません。",
 		"noProjects": "稼働中のプロジェクトがありません。先にワークスペース設定で作成してください。",
 		"noProject": "プロジェクトなし",
@@ -290,6 +280,21 @@
 			"created": "作業を記録しました。",
 			"updated": "記録を更新しました。",
 			"deleted": "記録を削除しました。"
+		},
+		"links": {
+			"github": "GitHub の Issue・PR",
+			"githubPlaceholder": "owner/repo#123 または GitHub の URL",
+			"githubInvalid": "owner/repo#123、または GitHub の Issue・PR の URL を入力してください。",
+			"removeGithub": "{{ref}} を外す",
+			"add": "追加",
+			"agentActivity": "エージェント活動",
+			"onlyEntryDay": "この日だけ",
+			"loading": "読み込み中…",
+			"noSessionsThatDay": "このワークスペースで、この日に始まった自分のエージェント活動はありません。",
+			"noSessions": "このワークスペースに自分のエージェント活動はありません。",
+			"moreSelected_other": "一覧にない紐付け済みのエージェント活動が {{count}} 件あります。",
+			"githubSection": "GitHub",
+			"githubTotal_other": "累計 {{duration}} · {{count}}件"
 		}
 	},
 	"reports": {

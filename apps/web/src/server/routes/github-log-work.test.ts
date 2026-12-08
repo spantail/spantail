@@ -1,5 +1,10 @@
 import { env } from "cloudflare:workers";
-import { createDb, schema } from "@spantail/db";
+import {
+	createDb,
+	getGithubRepoMappingForRepo,
+	schema,
+	sumWorkEntryMinutesForGithubIssue,
+} from "@spantail/db";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import {
@@ -189,6 +194,7 @@ it("logs work against a mapped repo with issue enrichment", async () => {
 		description: "Fix auth bug (#5)",
 		tags: ["bug"],
 		source: "mcp",
+		githubRefs: [{ repo: "acme/spantail", number: 5 }],
 	});
 	expect(resolved).toMatchObject({
 		repo: "acme/spantail",
@@ -203,6 +209,120 @@ it("logs work against a mapped repo with issue enrichment", async () => {
 	const refs = await db().select().from(schema.workEntryGithubRefs).all();
 	expect(refs).toMatchObject([
 		{ repoFullName: "acme/spantail", issueNumber: 5, commentId: null },
+	]);
+});
+
+it("totals an issue over entries logged from GitHub and linked by hand", async () => {
+	const ctx = await setup();
+	await logWork(ctx.token, { remotes: REMOTES, issueNumber: 5, args: "1h" });
+	const res = await appFetch("/api/v1/work-entries", {
+		method: "POST",
+		headers: {
+			authorization: `Bearer ${ctx.token}`,
+			"content-type": "application/json",
+		},
+		body: JSON.stringify({
+			workspaceId: ctx.ws.id,
+			projectId: ctx.project.id,
+			durationMinutes: 30,
+			description: "pairing on the fix",
+			githubRefs: [
+				{ repo: "Acme/Spantail", number: 5 },
+				{ repo: "acme/spantail", number: 6 },
+			],
+		}),
+	});
+	expect(res.status).toBe(201);
+	expect(
+		await sumWorkEntryMinutesForGithubIssue(
+			db(),
+			ctx.ws.id,
+			"acme/spantail",
+			5,
+		),
+	).toBe(90);
+	expect(
+		await sumWorkEntryMinutesForGithubIssue(
+			db(),
+			ctx.ws.id,
+			"acme/spantail",
+			6,
+		),
+	).toBe(30);
+});
+
+it("totals an issue only over entries in the mapped workspace", async () => {
+	const ctx = await setup();
+	await logWork(ctx.token, { remotes: REMOTES, issueNumber: 5, args: "1h" });
+	const other = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/workspaces",
+			{ slug: "elsewhere", name: "Elsewhere" },
+			ctx.admin,
+		)
+	).json()) as { id: string };
+	const otherProject = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${other.id}/projects`,
+			{ slug: "misc", name: "Misc" },
+			ctx.admin,
+		)
+	).json()) as { id: string };
+	const res = await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: other.id,
+			projectId: otherProject.id,
+			durationMinutes: 600,
+			description: "unrelated work naming the same issue",
+			githubRefs: [{ repo: "acme/spantail", number: 5 }],
+		},
+		ctx.admin,
+	);
+	expect(res.status).toBe(201);
+	expect(
+		await sumWorkEntryMinutesForGithubIssue(
+			db(),
+			ctx.ws.id,
+			"acme/spantail",
+			5,
+		),
+	).toBe(60);
+});
+
+it("heals a renamed repo's links without colliding on an entry carrying both names", async () => {
+	const ctx = await setup();
+	const res = await appFetch("/api/v1/work-entries", {
+		method: "POST",
+		headers: {
+			authorization: `Bearer ${ctx.token}`,
+			"content-type": "application/json",
+		},
+		body: JSON.stringify({
+			workspaceId: ctx.ws.id,
+			projectId: ctx.project.id,
+			durationMinutes: 30,
+			description: "both names",
+			githubRefs: [
+				{ repo: "acme/spantail", number: 5 },
+				{ repo: "acme/renamed", number: 5 },
+				{ repo: "acme/spantail", number: 6 },
+			],
+		}),
+	});
+	expect(res.status).toBe(201);
+	const mapping = await getGithubRepoMappingForRepo(db(), {
+		repoId: 1010,
+		fullName: "Acme/Renamed",
+	});
+	expect(mapping?.repoFullName).toBe("acme/renamed");
+	const links = await db().select().from(schema.workEntryGithubLinks).all();
+	expect(links.map((l) => `${l.repoFullName}#${l.number}`).sort()).toEqual([
+		"acme/renamed#5",
+		"acme/renamed#6",
 	]);
 });
 

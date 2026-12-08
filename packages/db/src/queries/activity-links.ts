@@ -3,7 +3,6 @@ import { and, desc, eq, getTableColumns, inArray } from "drizzle-orm";
 import type { Database } from "../index";
 import { agentSessions, workEntryAgentEntries } from "../schema/agent-sessions";
 import { workEntries } from "../schema/domain";
-import { workEntryGithubRefs } from "../schema/github";
 import { type AgentSessionRow, scopeCondition } from "./agent-sessions";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 import type { WorkEntryRow } from "./work-entries";
@@ -30,8 +29,8 @@ const sessionAccess = (workspaceId: string, access: EntryAccessScope) =>
 	scopeCondition({ kind: "workspace", workspaceId, access });
 
 /**
- * For each readable work entry among `ids`: the GitHub issue it was logged
- * against, if any, and its readable linked sessions, most recent first.
+ * For each readable work entry among `ids`: its readable linked sessions, most
+ * recent first.
  */
 export async function listWorkEntryLinks(
 	db: Database,
@@ -43,7 +42,6 @@ export async function listWorkEntryLinks(
 ): Promise<
 	Array<{
 		workEntryId: string;
-		githubRef: { repoFullName: string; issueNumber: number } | null;
 		agentSessions: AgentSessionRow[];
 	}>
 > {
@@ -59,46 +57,29 @@ export async function listWorkEntryLinks(
 		);
 	const entryIds = readable.map((row) => row.id);
 	if (entryIds.length === 0) return [];
-	const [refs, sessions] = await Promise.all([
-		db
-			.select({
-				workEntryId: workEntryGithubRefs.workEntryId,
-				repoFullName: workEntryGithubRefs.repoFullName,
-				issueNumber: workEntryGithubRefs.issueNumber,
-			})
-			.from(workEntryGithubRefs)
-			.where(inArray(workEntryGithubRefs.workEntryId, entryIds)),
-		db
-			.select({
-				workEntryId: workEntryAgentEntries.workEntryId,
-				session: getTableColumns(agentSessions),
-			})
-			.from(workEntryAgentEntries)
-			.innerJoin(
-				agentSessions,
-				eq(agentSessions.id, workEntryAgentEntries.agentSessionId),
-			)
-			.where(
-				and(
-					inArray(workEntryAgentEntries.workEntryId, entryIds),
-					sessionAccess(workspaceId, access),
-				),
-			)
-			.orderBy(desc(agentSessions.startedAt), desc(agentSessions.id)),
-	]);
-	const refById = new Map(refs.map((ref) => [ref.workEntryId, ref]));
-	return entryIds.map((workEntryId) => {
-		const ref = refById.get(workEntryId);
-		return {
-			workEntryId,
-			githubRef: ref
-				? { repoFullName: ref.repoFullName, issueNumber: ref.issueNumber }
-				: null,
-			agentSessions: sessions
-				.filter((row) => row.workEntryId === workEntryId)
-				.map((row) => row.session),
-		};
-	});
+	const sessions = await db
+		.select({
+			workEntryId: workEntryAgentEntries.workEntryId,
+			session: getTableColumns(agentSessions),
+		})
+		.from(workEntryAgentEntries)
+		.innerJoin(
+			agentSessions,
+			eq(agentSessions.id, workEntryAgentEntries.agentSessionId),
+		)
+		.where(
+			and(
+				inArray(workEntryAgentEntries.workEntryId, entryIds),
+				sessionAccess(workspaceId, access),
+			),
+		)
+		.orderBy(desc(agentSessions.startedAt), desc(agentSessions.id));
+	return entryIds.map((workEntryId) => ({
+		workEntryId,
+		agentSessions: sessions
+			.filter((row) => row.workEntryId === workEntryId)
+			.map((row) => row.session),
+	}));
 }
 
 /**

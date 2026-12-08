@@ -24,6 +24,12 @@ export function invalidateWorkEntryData(
 	// Entries' links and the work time on linked agent-activity rows.
 	client.invalidateQueries({ queryKey: ["work-entry-links", workspaceId] });
 	client.invalidateQueries({ queryKey: ["agent-session-links", workspaceId] });
+	client.invalidateQueries({
+		queryKey: ["work-entry-agent-entries", workspaceId],
+	});
+	client.invalidateQueries({
+		queryKey: ["work-entry-github-refs", workspaceId],
+	});
 }
 
 /**

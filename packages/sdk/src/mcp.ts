@@ -5,10 +5,12 @@ import {
 	dateRangePresetSchema,
 	localDateSchema,
 	MAX_WORK_ENTRIES_PER_BATCH,
+	MAX_WORK_ENTRY_GITHUB_REFS,
 	mailFolderSchema,
 	mailScopeSchema,
 	reactionEmojiSchema,
 	tagSchema,
+	workEntryGithubRefSchema,
 } from "@spantail/core";
 import { z } from "zod";
 
@@ -211,6 +213,13 @@ export function registerSpantailTools(
 					),
 				note: z.string().max(10000).optional().describe("Optional longer note"),
 				tags: z.array(tagSchema).max(20).optional().describe("Optional tags"),
+				githubRefs: z
+					.array(workEntryGithubRefSchema)
+					.max(MAX_WORK_ENTRY_GITHUB_REFS)
+					.optional()
+					.describe(
+						'Optional GitHub issues and pull requests the work belongs to, e.g. [{ "repo": "owner/repo", "number": 42 }]',
+					),
 				sessionId: z
 					.string()
 					.min(1)
