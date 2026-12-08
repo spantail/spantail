@@ -224,8 +224,24 @@ it("lists by the period and the filter, totals stay whole", async () => {
 	expect(adminOnly.map((x) => x.number)).toEqual([1]);
 });
 
+// The workspace's mapping of a repository to the project.
+const mapRepo = (
+	db: ReturnType<typeof createDb>,
+	repo: string,
+	ws: { id: string },
+	project: { id: string },
+) =>
+	db.insert(schema.githubRepoMappings).values({
+		id: `m-${repo}`,
+		repoFullName: repo,
+		projectId: project.id,
+		workspaceId: ws.id,
+		source: "manual",
+	});
+
 it("shows GitHub's facts when known", async () => {
-	const { admin, project, db } = await seed();
+	const { admin, project, db, ws } = await seed();
+	await mapRepo(db, "acme/app", ws, project);
 	await upsertGithubItem(db, {
 		repoFullName: "Acme/App",
 		number: 2,
@@ -322,4 +338,55 @@ it("answers 404 for a project outside the caller's workspaces", async () => {
 		stranger,
 	);
 	expect([403, 404]).toContain(res.status);
+});
+
+it("tells nothing of a repository the workspace has not mapped", async () => {
+	const { admin, member, project, db, ws } = await seed();
+	// Another workspace's private repository, its facts in the cache.
+	const other = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/workspaces",
+			{ slug: "other", name: "Other" },
+			admin,
+		)
+	).json()) as { id: string };
+	const otherProject = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${other.id}/projects`,
+			{ slug: "secret", name: "Secret" },
+			admin,
+		)
+	).json()) as { id: string };
+	await mapRepo(db, "other/private", other, otherProject);
+	await upsertGithubItem(db, {
+		repoFullName: "other/private",
+		number: 1,
+		kind: "issue",
+		title: "Private plans",
+		state: "open",
+	});
+	// A reference anyone may put on their own entry grants nothing.
+	await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			entryDate: "2026-12-04",
+			durationMinutes: 15,
+			description: "Probe",
+			githubRefs: [{ repo: "other/private", number: 1 }],
+		},
+		member,
+	);
+	const items = await list(member, project.id);
+	expect(items.find((x) => x.repo === "other/private")?.item).toBeNull();
+	const res = await apiGet(
+		`/api/v2/projects/${project.id}/github/item?repo=other/private&number=1`,
+		member,
+	);
+	expect(res.status).toBe(200);
+	expect(((await res.json()) as ProjectGithubItemDetail).item).toBeNull();
 });

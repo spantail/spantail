@@ -15,6 +15,7 @@ import {
 	getProjectById,
 	listAgentSessionsWithRefs,
 	listGithubItems,
+	listGithubRepoMappingsByWorkspace,
 	listProjectGithubRefEntries,
 	listProjectGithubWork,
 	withGithubRefs,
@@ -64,11 +65,24 @@ async function resolveProject(c: Context<AppEnv>) {
 	};
 }
 
-/** GitHub's facts for the keys: cached ones, the rest fetched once. */
+/**
+ * GitHub's facts for the keys: cached ones, the rest fetched once. Only for
+ * repositories mapped to the project's workspace: anyone may put any
+ * reference on their own work entry, so a reference grants nothing, and
+ * another workspace's repository stays named by its number.
+ */
 async function itemFacts(
 	c: Context<AppEnv>,
-	refs: { repo: string; number: number }[],
+	workspaceId: string,
+	allRefs: { repo: string; number: number }[],
 ): Promise<Map<string, GithubItemFacts>> {
+	const mapped = new Set(
+		(await listGithubRepoMappingsByWorkspace(c.var.db, workspaceId)).map((m) =>
+			m.repoFullName.toLowerCase(),
+		),
+	);
+	const refs = allRefs.filter((ref) => mapped.has(ref.repo.toLowerCase()));
+	if (refs.length === 0) return new Map();
 	const cached = await listGithubItems(c.var.db, refs);
 	const known = new Set(
 		cached.map((row) => keyOf(row.repoFullName, row.number)),
@@ -178,7 +192,7 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 			const at = key.lastIndexOf("#");
 			return { repo: key.slice(0, at), number: Number(key.slice(at + 1)) };
 		});
-		const facts = await itemFacts(c, refs);
+		const facts = await itemFacts(c, project.workspaceId, refs);
 		const items: ProjectGithubItem[] = refs.map(({ repo, number }) => {
 			const key = keyOf(repo, number);
 			return {
@@ -227,7 +241,7 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 		if (entries.length === 0 && onItem.length === 0) {
 			throw new AppError("not_found", "Issue or pull request not found");
 		}
-		const facts = await itemFacts(c, [
+		const facts = await itemFacts(c, project.workspaceId, [
 			{ repo: query.repo.toLowerCase(), number: query.number },
 		]);
 		return c.json({
