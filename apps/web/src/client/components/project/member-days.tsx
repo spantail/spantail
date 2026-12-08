@@ -122,10 +122,13 @@ export function MemberDays<Row>({
 		if (Math.abs(dx) < Math.abs(point.clientY - start.y)) return;
 		slideTo(start.from - dx);
 	};
+	// Only the columns slide; the day bands' dates stay put at the left.
 	const grid = {
 		gridTemplateColumns: colW
 			? `repeat(${n}, ${colW}px)`
 			: `repeat(${n}, minmax(0, 1fr))`,
+		transform: `translateX(${-x}px)`,
+		width: colW ? n * colW + (n - 1) * GAP : undefined,
 	};
 	const days = [...new Set(columns.flatMap((c) => c.rows.map(dayOf)))].sort(
 		(a, b) => (a < b ? 1 : a > b ? -1 : 0),
@@ -145,15 +148,12 @@ export function MemberDays<Row>({
 			className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"
 		>
 			<div
-				className="transition-transform duration-100"
-				style={{
-					transform: `translateX(${-x}px)`,
-					width: colW ? n * colW + (n - 1) * GAP : undefined,
-				}}
+				className="bg-background sticky z-10 -mx-2 h-11 px-2"
+				style={{ top: headingsTop }}
 			>
 				<div
-					className="bg-background sticky z-10 -mx-2 grid h-11 items-end gap-x-6 px-2"
-					style={{ ...grid, top: headingsTop }}
+					className="grid h-full items-end gap-x-6 transition-transform duration-100"
+					style={grid}
 				>
 					{columns.map((column) => (
 						<div
@@ -172,27 +172,27 @@ export function MemberDays<Row>({
 						</div>
 					))}
 				</div>
-				{days.map((day) => {
-					const byColumn = columns.map((c) =>
-						c.rows.filter((row) => dayOf(row) === day),
-					);
-					return (
-						<div key={day} className="pt-4">
-							<div
-								className="bg-background sticky z-[5] -mx-2 px-2 pt-1 pb-1"
-								style={{ top: headingsTop + HEADINGS_HEIGHT }}
-							>
-								{/* A warm tint, so a band never reads as a selected row. */}
+			</div>
+			{days.map((day) => {
+				const byColumn = columns.map((c) =>
+					c.rows.filter((row) => dayOf(row) === day),
+				);
+				return (
+					<div key={day} className="pt-4">
+						<div
+							className="bg-background sticky z-[5] -mx-2 px-2 pt-1 pb-1"
+							style={{ top: headingsTop + HEADINGS_HEIGHT }}
+						>
+							{/* A warm tint, so a band never reads as a selected row. */}
+							<div className="relative overflow-x-clip border-b bg-[oklch(0.975_0.012_85)] py-1.5 dark:bg-[oklch(0.25_0.012_85)]">
+								{/* Fades out on its right, over a column's amount sliding under it. */}
+								<h4 className="absolute inset-y-0 left-0 z-[1] flex items-center bg-[linear-gradient(to_right,oklch(0.975_0.012_85)_calc(100%-1.5rem),transparent)] pr-8 pl-2 text-sm font-semibold whitespace-nowrap dark:bg-[linear-gradient(to_right,oklch(0.25_0.012_85)_calc(100%-1.5rem),transparent)]">
+									{formatDay(day, i18n.language, { now: today })}
+								</h4>
 								<div
-									className="relative grid gap-x-6 border-b bg-[oklch(0.975_0.012_85)] py-1.5 dark:bg-[oklch(0.25_0.012_85)]"
+									className="grid gap-x-6 transition-transform duration-100"
 									style={grid}
 								>
-									<h4
-										className="absolute top-1/2 z-[1] -translate-y-1/2 rounded bg-[oklch(0.975_0.012_85)] px-1.5 text-sm font-semibold whitespace-nowrap dark:bg-[oklch(0.25_0.012_85)]"
-										style={{ left: x + 2 }}
-									>
-										{formatDay(day, i18n.language, { now: today })}
-									</h4>
 									{byColumn.map((rows, i) => (
 										<div
 											key={columns[i]?.userId}
@@ -207,28 +207,31 @@ export function MemberDays<Row>({
 									))}
 								</div>
 							</div>
-							<div className="grid gap-x-6" style={grid}>
-								{byColumn.map((rows, i) => (
-									<ul
-										key={columns[i]?.userId}
-										data-column={i}
-										className="flex min-w-0 flex-col gap-1 pt-1"
-										aria-label={columns[i]?.name}
-									>
-										{rows.length ? (
-											rows.map((row) => <li key={keyOf(row)}>{item(row)}</li>)
-										) : (
-											<li className="text-muted-foreground py-2 text-xs">
-												{empty}
-											</li>
-										)}
-									</ul>
-								))}
-							</div>
 						</div>
-					);
-				})}
-			</div>
+						<div
+							className="grid gap-x-6 transition-transform duration-100"
+							style={grid}
+						>
+							{byColumn.map((rows, i) => (
+								<ul
+									key={columns[i]?.userId}
+									data-column={i}
+									className="flex min-w-0 flex-col gap-1 pt-1"
+									aria-label={columns[i]?.name}
+								>
+									{rows.length ? (
+										rows.map((row) => <li key={keyOf(row)}>{item(row)}</li>)
+									) : (
+										<li className="text-muted-foreground py-2 text-xs">
+											{empty}
+										</li>
+									)}
+								</ul>
+							))}
+						</div>
+					</div>
+				);
+			})}
 			{sliding && x < maxX - 1 && (
 				<div
 					aria-hidden
