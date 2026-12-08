@@ -212,10 +212,13 @@
 		"detail": {
 			"project": "プロジェクト",
 			"noProject": "プロジェクトなし",
-			"agentTime": "エージェントの稼働時間",
+			"none": "なし",
+			"agentTime": "稼働時間",
 			"tokens": "トークン",
 			"input": "入力",
 			"output": "出力",
+			"in": "入力",
+			"out": "出力",
 			"cacheRead": "キャッシュ読",
 			"cacheWrite": "キャッシュ書",
 			"references": "参照",
@@ -224,9 +227,14 @@
 			"repository": "リポジトリ",
 			"branch": "ブランチ",
 			"when": "日時",
-			"byModel": "モデル別のトークン",
+			"byModel": "モデル別トークン",
 			"model": "モデル",
+			"total": "合計",
 			"workEntries": "作業記録"
+		},
+		"panel": {
+			"backToSession": "セッションに戻る",
+			"backToEntry": "作業記録に戻る"
 		}
 	},
 	"workspace": {

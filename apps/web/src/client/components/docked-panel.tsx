@@ -1,4 +1,9 @@
-import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	ChevronDownIcon,
+	ChevronUpIcon,
+	XIcon,
+} from "lucide-react";
 import {
 	type ComponentType,
 	type ReactNode,
@@ -27,11 +32,16 @@ export interface DockedPanelLabels {
 	moveHint: string;
 }
 
-interface DockedPanelProps {
+export interface DockedPanelProps {
 	/** Rendered as an `<h2>` at the top of the scrollable body. */
 	title: ReactNode;
 	/** Optional line above the title (e.g. who the item belongs to). */
 	eyebrow?: ReactNode;
+	/**
+	 * A way back to the item this one was opened from (a work entry opened from
+	 * a session, or the other way round), shown above everything else.
+	 */
+	back?: { label: string; onClick: () => void };
 	/** Position in the caller's list, or -1 when the item isn't a row in it. */
 	index: number;
 	/** Size of the caller's list. The counter/hint show only when `index >= 0`. */
@@ -56,6 +66,7 @@ interface DockedPanelProps {
 export function DockedPanel({
 	title,
 	eyebrow,
+	back,
 	index,
 	total,
 	onPrev,
@@ -204,7 +215,17 @@ export function DockedPanel({
 			</div>
 
 			<div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-				{eyebrow && <div className="mb-2">{eyebrow}</div>}
+				{back && (
+					<button
+						type="button"
+						onClick={back.onClick}
+						className="text-muted-foreground hover:text-foreground mb-3 inline-flex items-center gap-1 text-xs font-medium"
+					>
+						<ArrowLeftIcon className="size-3.5" />
+						{back.label}
+					</button>
+				)}
+				{eyebrow && <div className="mb-1">{eyebrow}</div>}
 				<h2
 					id="docked-panel-title"
 					className="font-heading mb-4 text-base leading-snug font-semibold"

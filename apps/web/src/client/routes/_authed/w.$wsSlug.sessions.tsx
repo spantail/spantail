@@ -15,14 +15,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { AgentSessionDetail } from "@/components/agent-session-detail";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
 import {
 	type DashboardPeriod,
 	PeriodSelector,
 } from "@/components/dashboard/period-selector";
-import { DockedPanel } from "@/components/docked-panel";
+import { DetailPanel } from "@/components/detail-panel";
+import { useEntryDialog } from "@/components/entry-dialog";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectIcon } from "@/components/project-icon";
 import {
@@ -63,6 +63,7 @@ export const Route = createFileRoute("/_authed/w/$wsSlug/sessions")({
  */
 function AgentSessionsPage() {
 	const { t, i18n } = useTranslation();
+	const { openEdit } = useEntryDialog();
 	const { current } = useWorkspace();
 	const workspaceId = current?.id;
 	const timezone = useUserTimezone();
@@ -332,8 +333,8 @@ function AgentSessionsPage() {
 			)}
 
 			{viewing && (
-				<DockedPanel
-					title={viewing.title ?? t("agentSessions.untitled")}
+				<DetailPanel
+					item={{ kind: "session", session: viewing }}
 					index={panelIndex}
 					total={list.length}
 					onPrev={
@@ -347,22 +348,8 @@ function AgentSessionsPage() {
 							: undefined
 					}
 					onClose={() => setViewing(null)}
-					labels={{
-						prev: t("agents.panel.prevSession"),
-						next: t("agents.panel.nextSession"),
-						close: t("agents.panel.close"),
-						resize: t("agents.panel.resize"),
-						moveHint: t("agents.panel.moveHint"),
-					}}
-				>
-					<AgentSessionDetail
-						session={viewing}
-						project={
-							viewing.projectId ? projectById.get(viewing.projectId) : undefined
-						}
-						timezone={timezone}
-					/>
-				</DockedPanel>
+					onEditEntry={openEdit}
+				/>
 			)}
 		</div>
 	);

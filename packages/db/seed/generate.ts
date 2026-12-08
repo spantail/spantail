@@ -147,6 +147,43 @@ function cadenceActive(
 	return h % 6 === 0; // occasional — a few days a month
 }
 
+interface SeedModelUsage {
+	model: string;
+	inputTokens: number;
+	outputTokens: number;
+	cacheReadTokens: number;
+	cacheCreationTokens: number;
+}
+
+/**
+ * A session's usage, with a fifth of each kind moved to a subagent's smaller
+ * model when `subagent` is set; the session's totals stay the same.
+ */
+function splitSubagentModel(
+	main: SeedModelUsage,
+	subagent: boolean,
+): SeedModelUsage[] {
+	if (!subagent) return [main];
+	const share = (n: number) => Math.round(n / 5);
+	const sub: SeedModelUsage = {
+		model: "claude-haiku-4-5",
+		inputTokens: share(main.inputTokens),
+		outputTokens: share(main.outputTokens),
+		cacheReadTokens: share(main.cacheReadTokens),
+		cacheCreationTokens: share(main.cacheCreationTokens),
+	};
+	return [
+		{
+			model: main.model,
+			inputTokens: main.inputTokens - sub.inputTokens,
+			outputTokens: main.outputTokens - sub.outputTokens,
+			cacheReadTokens: main.cacheReadTokens - sub.cacheReadTokens,
+			cacheCreationTokens: main.cacheCreationTokens - sub.cacheCreationTokens,
+		},
+		sub,
+	];
+}
+
 function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
 	const existing = map.get(key);
 	if (existing) existing.push(value);
@@ -1285,7 +1322,7 @@ export async function generateDataset(
 					providerAccount: run.agent.facts,
 					usage: unknownUsage
 						? null
-						: [
+						: splitSubagentModel(
 								{
 									model,
 									inputTokens:
@@ -1297,7 +1334,11 @@ export async function generateDataset(
 									cacheCreationTokens:
 										scale * (roll(`cc:${run.slot}`) % 20_000),
 								},
-							],
+								// A third of the Claude Code sessions ran a subagent on a
+								// smaller model, so the panel's per-model table has a total.
+								run.agent.product === "claude_code" &&
+									roll(`sub:${run.slot}`) % 3 === 0,
+							),
 					agentTimeMs: unknownUsage ? null : minutes * 45_000,
 					startedAt: new Date(startMs),
 					endedAt: new Date(startMs + minutes * 60_000),

@@ -11,8 +11,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { BotIcon, NotebookPenIcon, ShapesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { AgentActivityPanel } from "@/components/agent-activity-panel";
 import {
 	ActivityBody,
 	ActivityHeading,
@@ -27,6 +25,7 @@ import {
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
+import { DetailPanel } from "@/components/detail-panel";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { ProjectIcon } from "@/components/project-icon";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
@@ -382,11 +381,8 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 				fetchNextPage={sessions.fetchNextPage}
 			/>
 			{viewing && (
-				<AgentActivityPanel
-					session={viewing}
-					project={
-						viewing.projectId ? projectById.get(viewing.projectId) : undefined
-					}
+				<DetailPanel
+					item={{ kind: "session", session: viewing }}
 					index={index}
 					total={list.length}
 					onPrev={

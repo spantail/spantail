@@ -13,7 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { EntryDetailPanel } from "@/components/entry-detail-panel";
+import { DetailPanel } from "@/components/detail-panel";
 import { type EntryCreatePrefill, EntryForm } from "@/components/entry-form";
 import {
 	Dialog,
@@ -74,11 +74,6 @@ interface EntryDialogContextValue {
 }
 
 const EntryDialogContext = createContext<EntryDialogContextValue | null>(null);
-
-/** The entry dialog where a provider is mounted, or null outside one. */
-export function useOptionalEntryDialog(): EntryDialogContextValue | null {
-	return useContext(EntryDialogContext);
-}
 
 export function useEntryDialog(): EntryDialogContextValue {
 	const value = useContext(EntryDialogContext);
@@ -287,8 +282,8 @@ export function EntryDialogProvider({
 		<EntryDialogContext.Provider value={value}>
 			{children}
 			{current && viewEntry && (
-				<EntryDetailPanel
-					entry={viewEntry}
+				<DetailPanel
+					item={{ kind: "entry", entry: viewEntry }}
 					index={navIndex}
 					total={navEntries.length}
 					onPrev={navIndex > 0 ? () => goRelative(-1) : undefined}
@@ -297,9 +292,9 @@ export function EntryDialogProvider({
 							? () => goRelative(1)
 							: undefined
 					}
-					onEdit={() => openEdit(viewEntry)}
+					onEditEntry={openEdit}
 					onClose={closePanel}
-					onDeleted={handleDeleted}
+					onEntryDeleted={handleDeleted}
 				/>
 			)}
 			{current && (

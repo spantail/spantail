@@ -214,10 +214,13 @@
 		"detail": {
 			"project": "Project",
 			"noProject": "No project",
+			"none": "None",
 			"agentTime": "Agent time",
 			"tokens": "Tokens",
 			"input": "Input",
 			"output": "Output",
+			"in": "In",
+			"out": "Out",
 			"cacheRead": "Cache read",
 			"cacheWrite": "Cache write",
 			"references": "References",
@@ -228,7 +231,12 @@
 			"when": "When",
 			"byModel": "Tokens by model",
 			"model": "Model",
+			"total": "Total",
 			"workEntries": "Work entries"
+		},
+		"panel": {
+			"backToSession": "Back to session",
+			"backToEntry": "Back to work entry"
 		}
 	},
 	"workspace": {

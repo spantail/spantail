@@ -1,9 +1,6 @@
 import {
 	type AgentSession,
-	formatDuration,
-	type Project,
 	repoFullNameFromUrl,
-	todayInTimezone,
 	type WorkspaceWithRole,
 } from "@spantail/core";
 import { SpantailApiError } from "@spantail/sdk";
@@ -13,8 +10,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { AgentSessionDetail } from "@/components/agent-session-detail";
-import { DockedPanel } from "@/components/docked-panel";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -32,77 +27,15 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
-import { formatDay } from "@/lib/format";
 import { useWorkspace } from "@/lib/workspace";
-
-/**
- * The detail panel of one of the caller's own sessions on the Agent activity
- * page: the session (with the work entries linked to it) and — for a session
- * in Other — the ways to sort it into a workspace.
- */
-export function AgentActivityPanel({
-	session,
-	project,
-	index,
-	total,
-	onPrev,
-	onNext,
-	onClose,
-}: {
-	session: AgentSession;
-	project?: Project;
-	index: number;
-	total: number;
-	onPrev?: () => void;
-	onNext?: () => void;
-	onClose: () => void;
-}) {
-	const { t } = useTranslation();
-	const timezone = useUserTimezone();
-	return (
-		<DockedPanel
-			title={session.title ?? t("agentSessions.untitled")}
-			index={index}
-			total={total}
-			onPrev={onPrev}
-			onNext={onNext}
-			onClose={onClose}
-			labels={{
-				prev: t("agents.panel.prevSession"),
-				next: t("agents.panel.nextSession"),
-				close: t("agents.panel.close"),
-				resize: t("agents.panel.resize"),
-				moveHint: t("agents.panel.moveHint"),
-			}}
-		>
-			<div className="flex flex-col gap-5">
-				<AgentSessionDetail
-					session={session}
-					project={project}
-					timezone={timezone}
-				/>
-				{session.workspaceId === null && <SortOther session={session} />}
-			</div>
-		</DockedPanel>
-	);
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-	return (
-		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
-			{children}
-		</p>
-	);
-}
 
 /**
  * Sorting a session in Other: link its repository to a project (under the
  * repository mapping's permissions, which sorts the caller's past and future
  * sessions of it), or assign only this session.
  */
-function SortOther({ session }: { session: AgentSession }) {
+export function SortOther({ session }: { session: AgentSession }) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { workspaces } = useWorkspace();
