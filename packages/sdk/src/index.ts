@@ -3,6 +3,10 @@ import type {
 	AddProjectMemberInput,
 	AddWorkspaceMemberInputData,
 	Agent,
+	AgentActivity,
+	AgentActivityQuery,
+	AgentActivitySession,
+	AgentActivitySessionsQueryData,
 	AgentEntry,
 	AgentEntryStats,
 	AgentEntryStatsQuery,
@@ -14,6 +18,7 @@ import type {
 	AgentTokenStats,
 	AiAgent,
 	ApiToken,
+	AssignAgentSessionInput,
 	AuthProviders,
 	AuthUser,
 	Comment,
@@ -48,6 +53,8 @@ import type {
 	InstanceVersion,
 	Invitation,
 	InvitationPreview,
+	LinkAgentSessionRepositoryInput,
+	LinkAgentSessionRepositoryResult,
 	LinkLookupQueryData,
 	ListAgentEntriesQueryData,
 	ListAgentSessionsQueryData,
@@ -1063,6 +1070,51 @@ export class SpantailClient {
 			body: input,
 			version: "v2",
 		});
+	}
+
+	/**
+	 * The caller's own tokens per destination (workspace or Other), agent,
+	 * bot, and day, for the Agent activity page.
+	 */
+	getAgentActivity(query: AgentActivityQuery): Promise<AgentActivity> {
+		return this.request("GET", "/agent-activity", { query, version: "v2" });
+	}
+
+	/** The caller's own sessions behind a card of the Agent activity page. */
+	listAgentActivitySessions(
+		query: AgentActivitySessionsQueryData,
+	): Promise<AgentActivitySession[]> {
+		return this.request("GET", "/agent-activity/sessions", {
+			query,
+			version: "v2",
+		});
+	}
+
+	/** Assigns one of the caller's own sessions in Other to a workspace. */
+	assignAgentSession(
+		id: string,
+		input: AssignAgentSessionInput,
+	): Promise<void> {
+		return this.request(
+			"POST",
+			`/agent-sessions/${encodeURIComponent(id)}/assign`,
+			{ body: input, version: "v2" },
+		);
+	}
+
+	/**
+	 * Maps the repository of one of the caller's own sessions in Other to a
+	 * project, moving their own sessions of it out of Other.
+	 */
+	linkAgentSessionRepository(
+		id: string,
+		input: LinkAgentSessionRepositoryInput,
+	): Promise<LinkAgentSessionRepositoryResult> {
+		return this.request(
+			"POST",
+			`/agent-sessions/${encodeURIComponent(id)}/link-repository`,
+			{ body: input, version: "v2" },
+		);
 	}
 
 	/** The caller's own agents, with their accounts' details. */

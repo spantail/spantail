@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
@@ -21,6 +22,8 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAccountRouteImport } from './routes/_authed/account'
 import { Route as AuthedEntriesRouteImport } from './routes/_authed/entries'
 import { Route as AuthedTemplatesRouteImport } from './routes/_authed/templates'
+import { Route as ActivityIndexRouteImport } from './routes/activity/index'
+import { Route as ActivityOtherRouteImport } from './routes/activity/other'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as MessagesIndexRouteImport } from './routes/messages/index'
 import { Route as MessagesFolderRouteImport } from './routes/messages/$folder'
@@ -44,6 +47,9 @@ import { Route as SettingsTemplatesRouteImport } from './routes/settings/templat
 import { Route as SettingsTokensRouteImport } from './routes/settings/tokens'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as AuthedWWsSlugRouteImport } from './routes/_authed/w.$wsSlug'
+import { Route as ActivityAgentsAgentIdRouteImport } from './routes/activity/agents.$agentId'
+import { Route as ActivityBotsBotNameRouteImport } from './routes/activity/bots.$botName'
+import { Route as ActivityWWorkspaceIdRouteImport } from './routes/activity/w.$workspaceId'
 import { Route as MessagesFolderIndexRouteImport } from './routes/messages/$folder/index'
 import { Route as MessagesFolderMessageIdRouteImport } from './routes/messages/$folder/$messageId'
 import { Route as ReportsTabIndexRouteImport } from './routes/reports/$tab/index'
@@ -58,6 +64,11 @@ import { Route as AuthedWWsSlugProjectsProjectSlugRouteImport } from './routes/_
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectRoute = ConnectRouteImport.update({
@@ -114,6 +125,16 @@ const AuthedTemplatesRoute = AuthedTemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
   getParentRoute: () => AuthedRoute,
+} as any)
+const ActivityIndexRoute = ActivityIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ActivityRoute,
+} as any)
+const ActivityOtherRoute = ActivityOtherRouteImport.update({
+  id: '/other',
+  path: '/other',
+  getParentRoute: () => ActivityRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
@@ -229,6 +250,21 @@ const AuthedWWsSlugRoute = AuthedWWsSlugRouteImport.update({
   path: '/w/$wsSlug',
   getParentRoute: () => AuthedRoute,
 } as any)
+const ActivityAgentsAgentIdRoute = ActivityAgentsAgentIdRouteImport.update({
+  id: '/agents/$agentId',
+  path: '/agents/$agentId',
+  getParentRoute: () => ActivityRoute,
+} as any)
+const ActivityBotsBotNameRoute = ActivityBotsBotNameRouteImport.update({
+  id: '/bots/$botName',
+  path: '/bots/$botName',
+  getParentRoute: () => ActivityRoute,
+} as any)
+const ActivityWWorkspaceIdRoute = ActivityWWorkspaceIdRouteImport.update({
+  id: '/w/$workspaceId',
+  path: '/w/$workspaceId',
+  getParentRoute: () => ActivityRoute,
+} as any)
 const MessagesFolderIndexRoute = MessagesFolderIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -292,6 +328,7 @@ const AuthedWWsSlugProjectsProjectSlugRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
+  '/activity': typeof ActivityRouteWithChildren
   '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -302,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthedAccountRoute
   '/entries': typeof AuthedEntriesRoute
   '/templates': typeof AuthedTemplatesRoute
+  '/activity/other': typeof ActivityOtherRoute
   '/invite/$token': typeof InviteTokenRoute
   '/messages/$folder': typeof MessagesFolderRouteWithChildren
   '/reports/$tab': typeof ReportsTabRouteWithChildren
@@ -320,10 +358,14 @@ export interface FileRoutesByFullPath {
   '/settings/templates': typeof SettingsTemplatesRoute
   '/settings/tokens': typeof SettingsTokensRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/activity/': typeof ActivityIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/reports/': typeof ReportsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/w/$wsSlug': typeof AuthedWWsSlugRouteWithChildren
+  '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
+  '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
+  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
   '/settings/general': typeof SettingsWorkspaceGeneralRoute
@@ -344,6 +386,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthedAccountRoute
   '/entries': typeof AuthedEntriesRoute
   '/templates': typeof AuthedTemplatesRoute
+  '/activity/other': typeof ActivityOtherRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/settings': typeof SettingsIndexRoute
@@ -362,8 +405,12 @@ export interface FileRoutesByTo {
   '/settings/tokens': typeof SettingsTokensRoute
   '/settings/users': typeof SettingsUsersRoute
   '/': typeof AuthedIndexRoute
+  '/activity': typeof ActivityIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/reports': typeof ReportsIndexRoute
+  '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
+  '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
+  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
   '/settings/general': typeof SettingsWorkspaceGeneralRoute
@@ -379,6 +426,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
+  '/activity': typeof ActivityRouteWithChildren
   '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -389,6 +437,7 @@ export interface FileRoutesById {
   '/_authed/account': typeof AuthedAccountRoute
   '/_authed/entries': typeof AuthedEntriesRoute
   '/_authed/templates': typeof AuthedTemplatesRoute
+  '/activity/other': typeof ActivityOtherRoute
   '/invite/$token': typeof InviteTokenRoute
   '/messages/$folder': typeof MessagesFolderRouteWithChildren
   '/reports/$tab': typeof ReportsTabRouteWithChildren
@@ -409,10 +458,14 @@ export interface FileRoutesById {
   '/settings/tokens': typeof SettingsTokensRoute
   '/settings/users': typeof SettingsUsersRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/activity/': typeof ActivityIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/reports/': typeof ReportsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/_authed/w/$wsSlug': typeof AuthedWWsSlugRouteWithChildren
+  '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
+  '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
+  '/activity/w/$workspaceId': typeof ActivityWWorkspaceIdRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
   '/settings/_workspace/general': typeof SettingsWorkspaceGeneralRoute
@@ -429,6 +482,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/activity'
     | '/connect'
     | '/forgot-password'
     | '/login'
@@ -439,6 +493,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/entries'
     | '/templates'
+    | '/activity/other'
     | '/invite/$token'
     | '/messages/$folder'
     | '/reports/$tab'
@@ -457,10 +512,14 @@ export interface FileRouteTypes {
     | '/settings/templates'
     | '/settings/tokens'
     | '/settings/users'
+    | '/activity/'
     | '/messages/'
     | '/reports/'
     | '/settings/'
     | '/w/$wsSlug'
+    | '/activity/agents/$agentId'
+    | '/activity/bots/$botName'
+    | '/activity/w/$workspaceId'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
     | '/settings/general'
@@ -481,6 +540,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/entries'
     | '/templates'
+    | '/activity/other'
     | '/invite/$token'
     | '/reset-password/$token'
     | '/settings'
@@ -499,8 +559,12 @@ export interface FileRouteTypes {
     | '/settings/tokens'
     | '/settings/users'
     | '/'
+    | '/activity'
     | '/messages'
     | '/reports'
+    | '/activity/agents/$agentId'
+    | '/activity/bots/$botName'
+    | '/activity/w/$workspaceId'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
     | '/settings/general'
@@ -515,6 +579,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authed'
+    | '/activity'
     | '/connect'
     | '/forgot-password'
     | '/login'
@@ -525,6 +590,7 @@ export interface FileRouteTypes {
     | '/_authed/account'
     | '/_authed/entries'
     | '/_authed/templates'
+    | '/activity/other'
     | '/invite/$token'
     | '/messages/$folder'
     | '/reports/$tab'
@@ -545,10 +611,14 @@ export interface FileRouteTypes {
     | '/settings/tokens'
     | '/settings/users'
     | '/_authed/'
+    | '/activity/'
     | '/messages/'
     | '/reports/'
     | '/settings/'
     | '/_authed/w/$wsSlug'
+    | '/activity/agents/$agentId'
+    | '/activity/bots/$botName'
+    | '/activity/w/$workspaceId'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
     | '/settings/_workspace/general'
@@ -564,6 +634,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
+  ActivityRoute: typeof ActivityRouteWithChildren
   ConnectRoute: typeof ConnectRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
@@ -582,6 +653,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connect': {
@@ -660,6 +738,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/templates'
       preLoaderRoute: typeof AuthedTemplatesRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/activity/': {
+      id: '/activity/'
+      path: '/'
+      fullPath: '/activity/'
+      preLoaderRoute: typeof ActivityIndexRouteImport
+      parentRoute: typeof ActivityRoute
+    }
+    '/activity/other': {
+      id: '/activity/other'
+      path: '/other'
+      fullPath: '/activity/other'
+      preLoaderRoute: typeof ActivityOtherRouteImport
+      parentRoute: typeof ActivityRoute
     }
     '/invite/$token': {
       id: '/invite/$token'
@@ -822,6 +914,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWsSlugRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/activity/agents/$agentId': {
+      id: '/activity/agents/$agentId'
+      path: '/agents/$agentId'
+      fullPath: '/activity/agents/$agentId'
+      preLoaderRoute: typeof ActivityAgentsAgentIdRouteImport
+      parentRoute: typeof ActivityRoute
+    }
+    '/activity/bots/$botName': {
+      id: '/activity/bots/$botName'
+      path: '/bots/$botName'
+      fullPath: '/activity/bots/$botName'
+      preLoaderRoute: typeof ActivityBotsBotNameRouteImport
+      parentRoute: typeof ActivityRoute
+    }
+    '/activity/w/$workspaceId': {
+      id: '/activity/w/$workspaceId'
+      path: '/w/$workspaceId'
+      fullPath: '/activity/w/$workspaceId'
+      preLoaderRoute: typeof ActivityWWorkspaceIdRouteImport
+      parentRoute: typeof ActivityRoute
+    }
     '/messages/$folder/': {
       id: '/messages/$folder/'
       path: '/'
@@ -936,6 +1049,26 @@ const AuthedRouteChildren: AuthedRouteChildren = {
 
 const AuthedRouteWithChildren =
   AuthedRoute._addFileChildren(AuthedRouteChildren)
+
+interface ActivityRouteChildren {
+  ActivityOtherRoute: typeof ActivityOtherRoute
+  ActivityIndexRoute: typeof ActivityIndexRoute
+  ActivityAgentsAgentIdRoute: typeof ActivityAgentsAgentIdRoute
+  ActivityBotsBotNameRoute: typeof ActivityBotsBotNameRoute
+  ActivityWWorkspaceIdRoute: typeof ActivityWWorkspaceIdRoute
+}
+
+const ActivityRouteChildren: ActivityRouteChildren = {
+  ActivityOtherRoute: ActivityOtherRoute,
+  ActivityIndexRoute: ActivityIndexRoute,
+  ActivityAgentsAgentIdRoute: ActivityAgentsAgentIdRoute,
+  ActivityBotsBotNameRoute: ActivityBotsBotNameRoute,
+  ActivityWWorkspaceIdRoute: ActivityWWorkspaceIdRoute,
+}
+
+const ActivityRouteWithChildren = ActivityRoute._addFileChildren(
+  ActivityRouteChildren,
+)
 
 interface MessagesFolderRouteChildren {
   MessagesFolderMessageIdRoute: typeof MessagesFolderMessageIdRoute
@@ -1053,6 +1186,7 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
+  ActivityRoute: ActivityRouteWithChildren,
   ConnectRoute: ConnectRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,

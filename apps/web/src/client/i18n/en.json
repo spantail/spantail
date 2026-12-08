@@ -99,6 +99,7 @@
 		"copyProjectId": "Copy project ID",
 		"agentSessions": "Agent sessions",
 		"agentsEmpty": "No agent activity yet",
+		"agentActivity": "Agent activity",
 		"reports": "Reports",
 		"settings": "Settings",
 		"account": "Account",
@@ -138,6 +139,47 @@
 			"unknown": "{{product}} - Unknown",
 			"numbered": "{{product}} {{ordinal}}"
 		}
+	},
+	"agentActivity": {
+		"title": "Agent activity",
+		"rail": {
+			"close": "Close"
+		},
+		"sections": {
+			"workspaces": "Workspaces",
+			"agents": "Agents",
+			"bots": "Bots",
+			"sessions": "Agent activity"
+		},
+		"other": "Other",
+		"agent": "Agent",
+		"input": "Input tokens",
+		"output": "Output tokens",
+		"empty": "No agent activity in this period.",
+		"guide": "How to capture agent activity",
+		"dashboard": "Dashboard",
+		"moreDestinations": "+{{count}}",
+		"tokensShort": "{{value}} tok",
+		"panel": {
+			"workEntries": "Work entries"
+		},
+		"sort": {
+			"linkHint": "Link {{repo}} to a workspace and your sessions of this repository — past ones in Other and future ones — are sorted automatically.",
+			"link": "Link this repository",
+			"linkDescription": "Map {{repo}} to a project. Your sessions of it in Other move there, and everyone's next sessions of it follow the mapping.",
+			"assign": "Assign only this session",
+			"assignDescription": "Move only this session to a workspace you are a member of. Spantail will not move it again.",
+			"adminOnly": "Only an instance admin or a workspace admin can link a repository. Ask one, or assign only this session.",
+			"noRepository": "This session has no GitHub repository to link.",
+			"workspace": "Workspace",
+			"project": "Project",
+			"choose": "Choose…",
+			"linked_one": "Linked {{repo}}. {{count}} session moved.",
+			"linked_other": "Linked {{repo}}. {{count}} sessions moved.",
+			"alreadyLinked": "{{repo}} is already linked to a project.",
+			"assigned": "Session assigned."
+		},
+		"hasWorkEntry": "Logged"
 	},
 	"agentSessions": {
 		"title": "Agent sessions",
@@ -205,6 +247,8 @@
 		}
 	},
 	"dashboard": {
+		"today": "Today",
+		"yesterday": "Yesterday",
 		"last30Days": "Last 30 days",
 		"last7Days": "Last 7 days",
 		"lastWeek": "Last week",

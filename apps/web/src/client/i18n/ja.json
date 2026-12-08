@@ -97,6 +97,7 @@
 		"copyProjectId": "プロジェクト ID をコピー",
 		"agentSessions": "エージェントセッション",
 		"agentsEmpty": "エージェントの記録はまだありません",
+		"agentActivity": "エージェント活動",
 		"reports": "レポート",
 		"settings": "設定",
 		"account": "アカウント",
@@ -137,6 +138,47 @@
 			"numbered": "{{product}} {{ordinal}}"
 		}
 	},
+	"agentActivity": {
+		"title": "エージェント活動",
+		"rail": {
+			"close": "閉じる"
+		},
+		"sections": {
+			"workspaces": "ワークスペース",
+			"agents": "エージェント",
+			"bots": "ボット",
+			"sessions": "エージェント活動"
+		},
+		"other": "その他",
+		"agent": "エージェント",
+		"input": "入力トークン",
+		"output": "出力トークン",
+		"empty": "この期間のエージェント活動はありません。",
+		"guide": "エージェント活動を記録するには",
+		"dashboard": "ダッシュボード",
+		"moreDestinations": "+{{count}}",
+		"tokensShort": "{{value}} tok",
+		"panel": {
+			"workEntries": "作業記録"
+		},
+		"sort": {
+			"linkHint": "{{repo}} をワークスペースに紐付けると、このリポジトリのセッション（その他にある過去の分と、今後の分）が自動で振り分けられます。",
+			"link": "このリポジトリを紐付ける",
+			"linkDescription": "{{repo}} をプロジェクトに対応付けます。その他にある自分のセッションはそこへ移り、今後は全員のセッションが対応付けに従います。",
+			"assign": "このセッションだけ割り当てる",
+			"assignDescription": "このセッションだけを、自分がメンバーのワークスペースに移します。Spantail が再び動かすことはありません。",
+			"adminOnly": "リポジトリを紐付けられるのは、インスタンスの管理者かワークスペースの管理者です。管理者に頼むか、このセッションだけ割り当ててください。",
+			"noRepository": "このセッションには紐付けられる GitHub リポジトリがありません。",
+			"workspace": "ワークスペース",
+			"project": "プロジェクト",
+			"choose": "選択…",
+			"linked_one": "{{repo}} を紐付けました。{{count}} 件のセッションを移しました。",
+			"linked_other": "{{repo}} を紐付けました。{{count}} 件のセッションを移しました。",
+			"alreadyLinked": "{{repo}} はすでにプロジェクトに紐付いています。",
+			"assigned": "セッションを割り当てました。"
+		},
+		"hasWorkEntry": "記録あり"
+	},
 	"agentSessions": {
 		"title": "エージェントセッション",
 		"untitled": "タイトルなし",
@@ -175,8 +217,8 @@
 			"tokens": "トークン",
 			"input": "入力",
 			"output": "出力",
-			"cacheRead": "キャッシュ読み込み",
-			"cacheWrite": "キャッシュ書き込み",
+			"cacheRead": "キャッシュ読",
+			"cacheWrite": "キャッシュ書",
 			"references": "参照",
 			"details": "詳細",
 			"bot": "ボット",
@@ -203,6 +245,8 @@
 		}
 	},
 	"dashboard": {
+		"today": "今日",
+		"yesterday": "昨日",
 		"last30Days": "過去30日間",
 		"last7Days": "過去7日間",
 		"lastWeek": "先週",

@@ -1,5 +1,6 @@
 export * from "./activity-links";
 export * from "./agent";
+export * from "./agent-activity";
 export * from "./agent-events";
 export * from "./agent-session";
 export * from "./agent-session-ingest";

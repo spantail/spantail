@@ -1,0 +1,466 @@
+import {
+	type AbsoluteDateRange,
+	type AgentActivityRow,
+	type AiAgentSummary,
+	type Project,
+	resolveDateRange,
+	todayInTimezone,
+} from "@spantail/core";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { BotIcon, ShapesIcon, SparklesIcon } from "lucide-react";
+import { createContext, useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import {
+	AgentActivityCard,
+	tokensByAgent,
+} from "@/components/agent-activity-card";
+import { AiAgentLabel } from "@/components/ai-agent-label";
+import {
+	type DashboardPeriod,
+	type HomePeriod,
+	PeriodSelector,
+} from "@/components/dashboard/period-selector";
+import { ProjectIcon } from "@/components/project-icon";
+import { WorkspaceAvatar } from "@/components/workspace-avatar";
+import { useUserTimezone } from "@/hooks/use-user-timezone";
+import { api } from "@/lib/api";
+import { formatDay } from "@/lib/format";
+import { useWorkspace } from "@/lib/workspace";
+
+interface PeriodState {
+	period: DashboardPeriod;
+	setPeriod: (period: DashboardPeriod) => void;
+}
+
+const PeriodContext = createContext<PeriodState | null>(null);
+
+/**
+ * The Agent activity shell's period, kept while moving between its pages
+ * (the dashboard and the drill-downs).
+ */
+export function ActivityPeriodProvider({
+	children,
+}: {
+	children: React.ReactNode;
+}) {
+	const [period, setPeriod] = useState<DashboardPeriod>("last_30_days");
+	return (
+		<PeriodContext.Provider value={{ period, setPeriod }}>
+			{children}
+		</PeriodContext.Provider>
+	);
+}
+
+/** The shell's period, resolved in the viewer's timezone. */
+export function useActivityPeriod(): PeriodState & {
+	range: AbsoluteDateRange;
+} {
+	const state = useContext(PeriodContext);
+	if (!state) throw new Error("useActivityPeriod needs ActivityPeriodProvider");
+	const timezone = useUserTimezone();
+	return { ...state, range: resolveDateRange(state.period, timezone) };
+}
+
+/** The caller's own token rows for the shell's period, with their agents. */
+export function useAgentActivity() {
+	const { range } = useActivityPeriod();
+	const timezone = useUserTimezone();
+	const query = useQuery({
+		queryKey: ["agent-activity", range, timezone],
+		queryFn: () => api.getAgentActivity(range),
+	});
+	const agents = new Map<string, AiAgentSummary>(
+		(query.data?.agents ?? []).map((agent) => [agent.id, agent]),
+	);
+	return { query, agents, rows: query.data?.rows ?? [], range };
+}
+
+/** A workspace's name, or "Other" for null. */
+export function useDestinationName() {
+	const { t } = useTranslation();
+	const { workspaces } = useWorkspace();
+	return (id: string | null) =>
+		id === null
+			? t("agentActivity.other")
+			: (workspaces.find((ws) => ws.id === id)?.name ?? id);
+}
+
+/** The projects of the given workspaces, by id. */
+export function useProjectsById(workspaceIds: string[]): Map<string, Project> {
+	const results = useQueries({
+		queries: [...new Set(workspaceIds)].map((id) => ({
+			queryKey: ["projects", id],
+			queryFn: () => api.listProjects(id),
+		})),
+	});
+	return new Map(
+		results
+			.flatMap((r) => r.data ?? [])
+			.map((project) => [project.id, project]),
+	);
+}
+
+const chip = "bg-muted text-foreground rounded px-1.5 py-0.5";
+
+// A chip with a faint wash of its project's or workspace's color: `--tint-h`
+// is the hue and `--tint-c` the color's chroma, so a neutral workspace (and
+// Other, which keeps `chip`) stays grey. Light in the light theme, dark in the
+// dark one, so the text keeps its contrast.
+const tintedChip =
+	"text-foreground rounded px-1.5 py-0.5 bg-[oklch(0.975_calc(var(--tint-c)*0.12)_var(--tint-h))] dark:bg-[oklch(0.27_calc(var(--tint-c)*0.18)_var(--tint-h))]";
+
+/** Tint variables for a project's hue (the chroma of its marker color). */
+const projectTint = (hue: number) =>
+	({ "--tint-h": hue, "--tint-c": 0.17 }) as React.CSSProperties;
+
+// A workspace chip takes its accent through [data-accent], which sets `--th`
+// and `--brand-c` on the chip itself.
+const workspaceTint = {
+	"--tint-h": "var(--th)",
+	"--tint-c": "var(--brand-c)",
+} as React.CSSProperties;
+
+interface SectionProps {
+	rows: AgentActivityRow[];
+	agents: Map<string, AiAgentSummary>;
+	range: AbsoluteDateRange;
+	/** Off on a workspace's or Other's page, where they would only repeat it. */
+	showDestinations?: boolean;
+}
+
+function Section({
+	title,
+	children,
+}: {
+	title: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<section className="flex flex-col gap-3">
+			<h2 className="font-heading text-base font-semibold tracking-tight">
+				{title}
+			</h2>
+			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+		</section>
+	);
+}
+
+// The title link covers its whole card (a stretched link), so the card is the
+// drill-down target while the agent picker above it stays usable.
+const titleLink =
+	"flex min-w-0 items-center gap-2 underline-offset-4 hover:underline after:absolute after:inset-0 after:rounded-xl after:content-['']";
+
+/**
+ * One card per workspace the rows were active in (membership order), then
+ * Other; each title leads to that workspace's drill-down.
+ */
+export function WorkspaceCards({ rows, agents, range }: SectionProps) {
+	const { t } = useTranslation();
+	const { workspaces } = useWorkspace();
+	const projectById = useProjectsById(
+		rows.flatMap((row) => (row.workspaceId ? [row.workspaceId] : [])),
+	);
+	// The projects a workspace was active in, in the order of its projects.
+	const projectsFooter = (wsRows: AgentActivityRow[]): React.ReactNode => {
+		const ids = new Set(wsRows.map((row) => row.projectId));
+		const active = [...projectById.values()].filter((p) => ids.has(p.id));
+		return (
+			active.length > 0 &&
+			active.map((project) => (
+				<span
+					key={project.id}
+					className={`${tintedChip} flex items-center gap-1`}
+					style={projectTint(project.hue)}
+				>
+					<ProjectIcon project={project} size={12} />
+					{project.name}
+				</span>
+			))
+		);
+	};
+	const cards = [
+		...workspaces.map((ws) => ({
+			key: ws.id,
+			title: (
+				<Link
+					to="/activity/w/$workspaceId"
+					params={{ workspaceId: ws.id }}
+					className={titleLink}
+				>
+					<WorkspaceAvatar
+						name={ws.name}
+						logoUrl={ws.logoUrl}
+						className="size-5 rounded text-[10px]"
+					/>
+					<span className="truncate">{ws.name}</span>
+				</Link>
+			),
+			rows: rows.filter((row) => row.workspaceId === ws.id),
+			footer: projectsFooter(rows.filter((row) => row.workspaceId === ws.id)),
+		})),
+		{
+			key: "other",
+			title: (
+				<Link to="/activity/other" className={titleLink}>
+					<ShapesIcon aria-hidden className="text-muted-foreground size-4" />
+					<span className="truncate">{t("agentActivity.other")}</span>
+				</Link>
+			),
+			rows: rows.filter((row) => row.workspaceId === null),
+			footer: null,
+		},
+	].filter((card) => card.rows.length > 0);
+	if (cards.length === 0) return null;
+	return (
+		<Section title={t("agentActivity.sections.workspaces")}>
+			{cards.map((card) => (
+				<AgentActivityCard
+					key={card.key}
+					title={card.title}
+					tokens={tokensByAgent(card.rows, agents)}
+					footer={card.footer}
+					from={range.from}
+					to={range.to}
+				/>
+			))}
+		</Section>
+	);
+}
+
+// Chips a card's footer fits on one line before folding the rest into "+N".
+const MAX_DESTINATION_CHIPS = 3;
+
+/**
+ * The workspaces (and Other) the rows were active in, most tokens first, the
+ * rest folded into "+N". Tells apart agents and bots by where they work —
+ * for example a seat added per workspace.
+ */
+function DestinationChips({ rows }: { rows: AgentActivityRow[] }) {
+	const { t } = useTranslation();
+	const { workspaces } = useWorkspace();
+	const destinationName = useDestinationName();
+	const tokens = new Map<string | null, number>();
+	for (const row of rows) {
+		const sum = (row.inputTokens ?? 0) + (row.outputTokens ?? 0);
+		tokens.set(row.workspaceId, (tokens.get(row.workspaceId) ?? 0) + sum);
+	}
+	const ordered = [...tokens.entries()]
+		.sort(([, a], [, b]) => b - a)
+		.map(([id]) => id);
+	const shown = ordered.slice(0, MAX_DESTINATION_CHIPS);
+	const rest = ordered.length - shown.length;
+	return (
+		<>
+			{shown.map((id) => {
+				const ws = id ? workspaces.find((w) => w.id === id) : undefined;
+				return (
+					<span
+						key={id ?? "other"}
+						data-accent={
+							id === null ? undefined : (ws?.accentColor ?? "neutral")
+						}
+						className={`${id === null ? chip : tintedChip} flex max-w-40 items-center gap-1`}
+						style={id === null ? undefined : workspaceTint}
+					>
+						{id === null ? (
+							<ShapesIcon
+								aria-hidden
+								className="text-muted-foreground size-3 shrink-0"
+							/>
+						) : (
+							<WorkspaceAvatar
+								name={ws?.name ?? id}
+								logoUrl={ws?.logoUrl}
+								className="size-3.5 shrink-0 rounded-sm text-[8px]"
+							/>
+						)}
+						<span className="truncate">{destinationName(id)}</span>
+					</span>
+				);
+			})}
+			{rest > 0 && (
+				<span className={chip}>
+					{t("agentActivity.moreDestinations", { count: rest })}
+				</span>
+			)}
+		</>
+	);
+}
+
+/**
+ * One card per agent, with the workspaces it was active in (Other included);
+ * each leads to that agent's drill-down.
+ */
+export function AgentCards({
+	rows,
+	agents,
+	range,
+	showDestinations = true,
+}: SectionProps) {
+	const { t } = useTranslation();
+	const entries = tokensByAgent(rows, agents);
+	if (entries.length === 0) return null;
+	return (
+		<Section title={t("agentActivity.sections.agents")}>
+			{entries.map((entry) => (
+				<AgentActivityCard
+					key={entry.agent.id}
+					title={
+						<Link
+							to="/activity/agents/$agentId"
+							params={{ agentId: entry.agent.id }}
+							className={titleLink}
+						>
+							<AiAgentLabel agent={entry.agent} />
+						</Link>
+					}
+					tokens={[entry]}
+					showAgent={false}
+					footer={
+						showDestinations && (
+							<DestinationChips
+								rows={rows.filter((row) => row.agentId === entry.agent.id)}
+							/>
+						)
+					}
+					from={range.from}
+					to={range.to}
+				/>
+			))}
+		</Section>
+	);
+}
+
+/** The bots the rows name, in name order. */
+export function botNames(rows: AgentActivityRow[], locale: string): string[] {
+	return [
+		...new Set(rows.flatMap((row) => (row.botName ? [row.botName] : []))),
+	].sort((a, b) => a.localeCompare(b, locale));
+}
+
+/**
+ * One card per bot, with the workspaces it was active in (Other included);
+ * each leads to that bot's drill-down.
+ */
+export function BotCards({
+	rows,
+	agents,
+	range,
+	showDestinations = true,
+}: SectionProps) {
+	const { t, i18n } = useTranslation();
+	const names = botNames(rows, i18n.language);
+	if (names.length === 0) return null;
+	return (
+		<Section title={t("agentActivity.sections.bots")}>
+			{names.map((name) => {
+				const botRows = rows.filter((row) => row.botName === name);
+				return (
+					<AgentActivityCard
+						key={name}
+						title={
+							<Link
+								to="/activity/bots/$botName"
+								params={{ botName: name }}
+								className={titleLink}
+							>
+								<BotIcon aria-hidden className="text-muted-foreground size-4" />
+								<span className="truncate">{name}</span>
+							</Link>
+						}
+						tokens={tokensByAgent(botRows, agents)}
+						footer={showDestinations && <DestinationChips rows={botRows} />}
+						from={range.from}
+						to={range.to}
+					/>
+				);
+			})}
+		</Section>
+	);
+}
+
+// The 30-day default first, then the single days, then calendar weeks and months.
+const ACTIVITY_PERIODS: readonly HomePeriod[] = [
+	"last_30_days",
+	"today",
+	"yesterday",
+	"this_week",
+	"last_week",
+	"this_month",
+	"last_month",
+];
+
+/** A page title with the shell's period picker. */
+export function ActivityHeading({ title }: { title: React.ReactNode }) {
+	const { i18n } = useTranslation();
+	const { period, setPeriod } = useActivityPeriod();
+	const today = todayInTimezone(useUserTimezone());
+	return (
+		<div className="flex flex-wrap items-start justify-between gap-3">
+			<div className="flex min-w-0 flex-col gap-1">
+				<h1 className="font-heading flex min-w-0 items-center gap-2 text-xl font-semibold tracking-tight">
+					{title}
+				</h1>
+				<p className="text-muted-foreground text-sm">
+					{formatDay(today, i18n.language, { now: today })}
+				</p>
+			</div>
+			<PeriodSelector
+				value={period}
+				onChange={setPeriod}
+				presets={ACTIVITY_PERIODS}
+			/>
+		</div>
+	);
+}
+
+/** Loading, error, and empty states around a page's sections. */
+export function ActivityBody({
+	query,
+	empty,
+	children,
+}: {
+	query: { isPending: boolean; isError: boolean };
+	empty: boolean;
+	children: React.ReactNode;
+}) {
+	const { t, i18n } = useTranslation();
+	if (query.isPending) {
+		return (
+			<p className="text-muted-foreground p-4 text-center text-sm">
+				{t("app.loading")}
+			</p>
+		);
+	}
+	if (query.isError) {
+		return (
+			<p className="text-destructive p-4 text-center text-sm">
+				{t("errors.generic")}
+			</p>
+		);
+	}
+	if (empty) {
+		const guideUrl = i18n.language.startsWith("ja")
+			? "https://docs.spantail.com/ja/guides/capturing-agents/"
+			: "https://docs.spantail.com/guides/capturing-agents/";
+		return (
+			<div className="text-muted-foreground flex flex-col items-center gap-3 px-5 py-16 text-center">
+				<span className="bg-muted flex size-12 items-center justify-center rounded-full">
+					<SparklesIcon className="size-5" />
+				</span>
+				<p className="text-sm">{t("agentActivity.empty")}</p>
+				<a
+					href={guideUrl}
+					target="_blank"
+					rel="noreferrer"
+					className="text-foreground text-sm underline underline-offset-4"
+				>
+					{t("agentActivity.guide")}
+				</a>
+			</div>
+		);
+	}
+	return children;
+}

@@ -1,4 +1,5 @@
 import {
+	type AgentActivityRow,
 	type AgentProviderAccountFacts,
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
@@ -10,6 +11,7 @@ import {
 	CODEX_OTEL_REQUEST_ID_PREFIX,
 	repoFullNameFromUrl,
 	shiftDays,
+	todayInTimezone,
 	zonedDateTimeToUtc,
 } from "@spantail/core";
 import {
@@ -20,8 +22,10 @@ import {
 	getTableColumns,
 	gte,
 	inArray,
+	isNotNull,
 	isNull,
 	lt,
+	or,
 	type SQL,
 	sql,
 } from "drizzle-orm";
@@ -35,7 +39,12 @@ import {
 	workEntryAgentEntries,
 } from "../schema/agent-sessions";
 import { agentEntries, agentEvents } from "../schema/agents";
-import { projects, workspaceMembers, workspaces } from "../schema/domain";
+import {
+	projects,
+	workEntries,
+	workspaceMembers,
+	workspaces,
+} from "../schema/domain";
 import { githubRepoMappings } from "../schema/github";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
@@ -488,7 +497,11 @@ function supersedeCodexOtelEvents(sessionId: string): SQL {
 export type AgentSessionReadScope =
 	| { kind: "workspace"; workspaceId: string; access: EntryAccessScope }
 	| { kind: "unclassified"; userId: string }
-	| { kind: "ingestToken"; userId: string; ingestTokenId: string };
+	| { kind: "ingestToken"; userId: string; ingestTokenId: string }
+	// The user's own sessions on the Agent activity page: in Other or in a
+	// workspace they are a member of — in one of them (`workspaceId`), in
+	// Other (null), or anywhere (undefined).
+	| { kind: "own"; userId: string; workspaceId?: string | null };
 
 export interface AgentSessionFilter {
 	scope: AgentSessionReadScope;
@@ -496,11 +509,17 @@ export interface AgentSessionFilter {
 	product?: AgentSessionProduct;
 	agentId?: string;
 	userId?: string;
+	/** The bot that ran the session, by its claimed name. */
+	botName?: string;
 	/** Inclusive local dates in `timezone`, matched against `startedAt`. */
 	from?: string;
 	to?: string;
 	timezone: string;
 }
+
+/** The workspaces a user is a member of, as a subquery. */
+const memberWorkspaceIds = (userId: string) =>
+	sql`(select ${workspaceMembers.workspaceId} from ${workspaceMembers} where ${workspaceMembers.userId} = ${userId})`;
 
 /** The sessions a read scope may see (see AgentSessionReadScope). */
 export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
@@ -511,6 +530,20 @@ export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
 			eq(agentSessions.ingestTokenId, scope.ingestTokenId),
 			eq(agentSessions.userId, scope.userId),
 		);
+	}
+	if (scope.kind === "own") {
+		const own = eq(agentSessions.userId, scope.userId);
+		if (scope.workspaceId === null) {
+			return and(own, isNull(agentSessions.workspaceId));
+		}
+		const member = inArray(
+			agentSessions.workspaceId,
+			memberWorkspaceIds(scope.userId),
+		);
+		if (scope.workspaceId) {
+			return and(own, eq(agentSessions.workspaceId, scope.workspaceId), member);
+		}
+		return and(own, or(isNull(agentSessions.workspaceId), member));
 	}
 	if (scope.kind === "unclassified") {
 		return and(
@@ -548,6 +581,8 @@ function agentSessionConditions(filter: AgentSessionFilter): SQL[] {
 	if (filter.agentId)
 		conditions.push(eq(agentSessions.agentId, filter.agentId));
 	if (filter.userId) conditions.push(eq(agentSessions.userId, filter.userId));
+	if (filter.botName)
+		conditions.push(eq(agentSessions.claimedBotName, filter.botName));
 	// A half-open [from 00:00, to+1 00:00) instant range in the viewer's
 	// timezone: a session's calendar day is derived from its start at read time.
 	if (filter.from) {
@@ -894,4 +929,286 @@ async function deleteV1Copies(
 			and ${agentEntries.sessionId} = ${agentEvents.sessionId})`,
 	);
 	await db.delete(agentEntries).where(v1);
+}
+
+// Every real timezone's offset is a whole multiple of 15 minutes, so a
+// 15-minute bucket of UTC time never straddles a local midnight.
+const ACTIVITY_BUCKET_MS = 15 * 60_000;
+
+const addKnown = (a: number | null, b: number | null) =>
+	a === null ? b : b === null ? a : a + b;
+
+/**
+ * The Agent activity page's rows: the user's own sessions started within
+ * [from, to] (inclusive local dates in `timezone`), in Other or in a workspace
+ * they are a member of, grouped by destination, agent, bot, and the local day
+ * each started on. Tokens are summed in SQL from `usage` per 15-minute bucket,
+ * then the buckets are folded into local days. A session whose usage is
+ * unknown adds nothing and marks its group instead (unknown is never 0).
+ */
+export async function listOwnAgentActivity(
+	db: Database,
+	filter: { userId: string; from: string; to: string; timezone: string },
+): Promise<AgentActivityRow[]> {
+	// A session whose usage is unknown keeps one row through the left join, so
+	// it is still counted as unknown; a known empty usage adds 0.
+	const tokens = (key: string) =>
+		sql<
+			number | null
+		>`sum(case when ${agentSessions.usage} is null then null else coalesce(json_extract(u.value, ${`$.${key}`}), 0) end)`;
+	// Inlined, not bound: a bound number may arrive as a REAL, which would
+	// turn the integer division into a fractional one.
+	const bucket = sql<number>`${agentSessions.startedAt} / ${sql.raw(String(ACTIVITY_BUCKET_MS))}`;
+	const rows = await db
+		.select({
+			workspaceId: agentSessions.workspaceId,
+			projectId: agentSessions.projectId,
+			agentId: agentSessions.agentId,
+			botName: agentSessions.claimedBotName,
+			bucket,
+			inputTokens: tokens("inputTokens"),
+			outputTokens: tokens("outputTokens"),
+			unknownTokens: sql<number>`max(${agentSessions.usage} is null)`,
+		})
+		.from(agentSessions)
+		.leftJoin(sql`json_each(${agentSessions.usage}) as u`, sql`true`)
+		.where(
+			and(
+				eq(agentSessions.userId, filter.userId),
+				// Ingest always sets the agent; the column is nullable only for
+				// D1's sake (see the schema).
+				isNotNull(agentSessions.agentId),
+				gte(
+					agentSessions.startedAt,
+					new Date(zonedDateTimeToUtc(filter.from, "00:00", filter.timezone)),
+				),
+				lt(
+					agentSessions.startedAt,
+					new Date(
+						zonedDateTimeToUtc(
+							shiftDays(filter.to, 1),
+							"00:00",
+							filter.timezone,
+						),
+					),
+				),
+				or(
+					isNull(agentSessions.workspaceId),
+					inArray(agentSessions.workspaceId, memberWorkspaceIds(filter.userId)),
+				),
+			),
+		)
+		.groupBy(
+			agentSessions.workspaceId,
+			agentSessions.projectId,
+			agentSessions.agentId,
+			agentSessions.claimedBotName,
+			bucket,
+		);
+
+	const days = new Map<string, AgentActivityRow>();
+	for (const row of rows) {
+		const date = todayInTimezone(
+			filter.timezone,
+			new Date(Number(row.bucket) * ACTIVITY_BUCKET_MS),
+		);
+		const inputTokens =
+			row.inputTokens === null ? null : Number(row.inputTokens);
+		const outputTokens =
+			row.outputTokens === null ? null : Number(row.outputTokens);
+		const unknownTokens = Number(row.unknownTokens) === 1;
+		const key = JSON.stringify([
+			row.workspaceId,
+			row.projectId,
+			row.agentId,
+			row.botName,
+			date,
+		]);
+		const day = days.get(key);
+		if (day) {
+			day.inputTokens = addKnown(day.inputTokens, inputTokens);
+			day.outputTokens = addKnown(day.outputTokens, outputTokens);
+			day.unknownTokens ||= unknownTokens;
+		} else {
+			days.set(key, {
+				workspaceId: row.workspaceId,
+				projectId: row.projectId,
+				agentId: row.agentId as string,
+				botName: row.botName,
+				date,
+				inputTokens,
+				outputTokens,
+				unknownTokens,
+			});
+		}
+	}
+	return [...days.values()];
+}
+
+/**
+ * Moves the sessions that still match `movable` to a destination and keeps
+ * their events' denormalized workspace in step; returns how many moved. The
+ * caller's eligibility check ran in an earlier read, so it is repeated in the
+ * update: a session assigned or resolved by ingest in between is left alone,
+ * and its events take the workspace their session ends up with.
+ */
+async function moveAgentSessions(
+	db: Database,
+	ids: string[],
+	destination: AgentSessionDestination,
+	movable: SQL | undefined,
+): Promise<number> {
+	let moved = 0;
+	for (let i = 0; i < ids.length; i += SESSION_ID_CHUNK) {
+		const chunk = ids.slice(i, i + SESSION_ID_CHUNK);
+		const [updated] = await db.batch([
+			db
+				.update(agentSessions)
+				.set(destination)
+				.where(and(inArray(agentSessions.id, chunk), movable))
+				.returning({ id: agentSessions.id }),
+			db
+				.update(agentSessionEvents)
+				.set({
+					workspaceId: sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${agentSessionEvents.agentSessionId})`,
+				})
+				.where(inArray(agentSessionEvents.agentSessionId, chunk)),
+		]);
+		moved += updated.length;
+	}
+	return moved;
+}
+
+/** A user's own session in Other. */
+function ownOther(userId: string): SQL | undefined {
+	return and(
+		eq(agentSessions.userId, userId),
+		isNull(agentSessions.workspaceId),
+	);
+}
+
+/**
+ * Assigns one of the user's own sessions in Other to a workspace they are a
+ * live member of (docs/data-model.md, Destination), optionally to one of its
+ * projects. Ingest never moves an assigned session. Returns false when the
+ * session is not the user's, is not in Other, or the workspace or project
+ * does not qualify.
+ */
+export async function assignOwnAgentSession(
+	db: Database,
+	input: {
+		userId: string;
+		sessionId: string;
+		workspaceId: string;
+		projectId: string | null;
+	},
+): Promise<boolean> {
+	const { userId, sessionId, workspaceId, projectId } = input;
+	if (!(await canPlaceInWorkspace(db, userId, workspaceId))) return false;
+	if (projectId) {
+		const project = await db
+			.select({ id: projects.id })
+			.from(projects)
+			.where(
+				and(eq(projects.id, projectId), eq(projects.workspaceId, workspaceId)),
+			)
+			.get();
+		if (!project) return false;
+	}
+	const moved = await moveAgentSessions(
+		db,
+		[sessionId],
+		{ workspaceId, projectId, destinationSource: "assigned" },
+		ownOther(userId),
+	);
+	return moved === 1;
+}
+
+/**
+ * After a repository mapping is created from the Agent activity page, moves
+ * the user's own sessions of that repository that are still unresolved in
+ * Other into the mapping's project — as ingest would have placed them — when
+ * the user may be placed there. Sessions in Other by an explicit destination
+ * stay (the client chose otherwise), and other users' sessions are never
+ * moved: their Other is private to them. Returns how many moved.
+ */
+export async function moveOwnOtherSessionsToMapping(
+	db: Database,
+	input: { userId: string; repoFullName: string },
+): Promise<number> {
+	const { userId, repoFullName } = input;
+	const destination = await resolveAgentSessionDestination(db, {
+		userId,
+		repositoryUrl: `https://github.com/${repoFullName}`,
+	});
+	if (!destination?.workspaceId) return 0;
+	const unresolved = and(
+		ownOther(userId),
+		isNull(agentSessions.destinationSource),
+	);
+	const candidates = await db
+		.select({
+			id: agentSessions.id,
+			repositoryUrl: agentSessions.repositoryUrl,
+		})
+		.from(agentSessions)
+		.where(and(unresolved, isNotNull(agentSessions.repositoryUrl)));
+	const ids = candidates
+		.filter(
+			(row) =>
+				row.repositoryUrl &&
+				repoFullNameFromUrl(row.repositoryUrl) === repoFullName,
+		)
+		.map((row) => row.id);
+	return moveAgentSessions(db, ids, destination, unresolved);
+}
+
+/**
+ * Links from the user's own sessions to their own work entries. A link is only
+ * ever made by the session's user, so the entries are theirs. Like the rest of
+ * the Agent activity page, it reads only sessions and entries in Other or a
+ * workspace the user is still a member of.
+ */
+function ownSessionWorkEntryLinks(db: Database, userId: string, where: SQL) {
+	return db
+		.select()
+		.from(workEntryAgentEntries)
+		.innerJoin(
+			workEntries,
+			eq(workEntries.id, workEntryAgentEntries.workEntryId),
+		)
+		.innerJoin(
+			agentSessions,
+			eq(agentSessions.id, workEntryAgentEntries.agentSessionId),
+		)
+		.where(
+			and(
+				where,
+				scopeCondition({ kind: "own", userId }),
+				eq(workEntries.userId, userId),
+				inArray(workEntries.workspaceId, memberWorkspaceIds(userId)),
+			),
+		)
+		.$dynamic();
+}
+
+/**
+ * Which of the user's sessions have a work entry of theirs linked, in one
+ * query (the ids go as one JSON parameter, so a page of any size fits D1's
+ * bound-parameter limit).
+ */
+export async function ownAgentSessionsWithWorkEntries(
+	db: Database,
+	userId: string,
+	sessionIds: string[],
+): Promise<Set<string>> {
+	if (sessionIds.length === 0) return new Set();
+	const rows = await ownSessionWorkEntryLinks(
+		db,
+		userId,
+		sql`${workEntryAgentEntries.agentSessionId} in (select value from json_each(${JSON.stringify(sessionIds)}))`,
+	);
+	return new Set(
+		rows.map((row) => row.work_entry_agent_entries.agentSessionId),
+	);
 }

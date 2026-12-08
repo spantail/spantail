@@ -203,7 +203,7 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| Agent (`ai_agents`) | User | What a user has work done through. An agent is **registered from one of the user's AI provider accounts for one product** — the two are distinct, like a class and its instance — belongs to the user, not to a workspace, and is used across workspaces. Agent activity is filtered and totalled per agent, and **tokens are never summed across agents**, except on a project's daily and per-member charts, which show trends. An agent's name and product are visible to everyone who can see its activity. It is unique per (user, product, account): each subscription seat becomes its own agent per product; API-key use (Bedrock and Vertex included) is one agent per product, kept apart from seats, however many keys are used. Each user has one **unknown agent** per product, which takes activity whose account is not known, including the sessions carried over from V1; a session moves from it to a better-known agent (an API-key agent, then a seat) once its account becomes known, never back. Codex logins sharing a ChatGPT workspace share its account id and are one agent. Only the name its user gives it is stored (`name`, null when none); otherwise its name is built for display from the product and the kind, in English in every locale — "Claude Code" for a seat ("Claude Code 2" for a later seat of the same product, by registration), "Claude Code - API" for API-key use, "Claude Code - Unknown" for the unknown agent — and never shows anything about the account, the plan included. Its color is picked from its id, so nothing is stored. Its user renames it under Settings → Agents, where the account's details are shown; no token total is shown there, and seats are never totalled across products. | `user`; its AI provider account |
+| Agent (`ai_agents`) | User | What a user has work done through. An agent is **registered from one of the user's AI provider accounts for one product** — the two are distinct, like a class and its instance — belongs to the user, not to a workspace, and is used across workspaces. Agent activity is filtered and totalled per agent, and **tokens are never summed across agents**, except on a project's daily and per-member charts, which show trends. An agent's name and product are visible to everyone who can see its activity. It is unique per (user, product, account): each subscription seat becomes its own agent per product; API-key use (Bedrock and Vertex included) is one agent per product, kept apart from seats, however many keys are used: neither OTel nor the agents' local records report which API key was used, so there is no data to tell several keys apart. Each user has one **unknown agent** per product, which takes activity whose account is not known, including the sessions carried over from V1; a session moves from it to a better-known agent (an API-key agent, then a seat) once its account becomes known, never back. Codex logins sharing a ChatGPT workspace share its account id and are one agent. Only the name its user gives it is stored (`name`, null when none); otherwise its name is built for display from the product and the kind, in English in every locale — "Claude Code" for a seat ("Claude Code 2" for a later seat of the same product, by registration), "Claude Code - API" for API-key use, "Claude Code - Unknown" for the unknown agent — and never shows anything about the account, the plan included. Its color is picked from its id, so nothing is stored. Its user renames it under Settings → Agents, where the account's details are shown; no token total is shown there, and seats are never totalled across products. | `user`; its AI provider account |
 | AI provider account | User | The contract an agent runs on — a subscription seat or an API key. **Recognized from the activity that arrives and registered automatically**; users never add one. Belongs to a user, not a workspace. It is not a table of its own: it is the agent's `account_key` — `seat:<account id>`, `api_key`, or `unknown` — and the facts each session reports (`agent_sessions.provider_account`). The plan is not part of the key; it is kept per session, and the account's details (account id, plan, organization) are visible only to its user. The app never calls it an "account". Confirmed with real data: a Claude Code subscription reports its account uuid and plan over OTel, and its transcript the account uuid; a Codex ChatGPT sign-in reports its workspace's account id over OTel, and its session files the same id and the plan. API-key, Bedrock, Vertex, and Console sign-in use could not be checked; they are keyed by rule — Claude Code activity with account facts but no account uuid, and Codex activity whose auth mode is an API key, go to the API-key agent. | `user` |
 | Product | none (an attribute) | The AI coding tool — Claude Code, Codex. An attribute of each AI agent session (`agent_sessions.product`), not a record; an agent is fixed to one product, so all its sessions share it. | named by every AI agent session and agent |
 | Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. Bots with no user (team bots) are not part of V2. **A bot is recognized by the name it claims** when its session is reported through the hooks endpoint (`botName`, kept on the session as `agent_sessions.claimed_bot_name`), and is its user's (user, name). It is not a table of its own: a bot has nothing to store beyond its name, since there is no rename and stopping a bot means revoking the ingest token it sends with. Activity that arrives only over OTel cannot claim a bot. A bot names its destination with the same explicit destination hooks send (`workspaceId` / `projectId`). Everyone who can see a session sees its bot name. | `user` (through its sessions) |
@@ -326,7 +326,7 @@ known gap until Claude Code exports from the cloud.
 The destination is decided **on the server**. The client only reports facts — which repository
 the agent ran in (remote URL, branch) — and the session keeps those facts, so a destination can
 be corrected later. Destinations follow these rules automatically; assigning a session by hand
-is not the main path.
+(from Other only) is the exception.
 
 1. **Explicit choice wins.** A link file in the repository or a launch-time setting (such as an
    environment variable) names the workspace (and project). This is how a repository without a
@@ -347,9 +347,18 @@ is not the main path.
    from the mapping, a repository mapped to a workspace the user is not a member of, and a
    session outside any repository all go to **Other**: ordinary activity outside any workspace,
    not a state to fix. It is visible only to its user, counted in no workspace's aggregates or
-   reports, and shown next to the user's workspaces on the Agent activity page. How a repository
-   rule is set from Other — its granularity and who owns it — and whether a single session can
-   be assigned are decided with the Agent activity page.
+   reports, and shown next to the user's workspaces on the Agent activity page. A session leaves
+   Other in three ways, all from its user:
+   - **A link file** its user adds, for sessions that start afterwards.
+   - **Linking its repository** from the session (Agent activity page): this creates the
+     repository mapping (rule 2), under the mapping's permissions — an instance admin or an admin
+     of the workspace it maps into, and only for a repository with no mapping yet. The setter's
+     own past sessions of that repository that are in Other with no explicit destination move
+     with it, each only into a workspace they are a member of (rule 3); no other user's past
+     sessions move. Every member's later sessions of it follow the mapping at ingest.
+   - **Assigning only this session**: its user moves one of their own sessions in Other to a
+     workspace they are a live member of, with an optional project of that workspace
+     (`destinationSource = assigned`). Ingest never moves it again.
 
 Repository facts can arrive after the session does — Codex reports them only through a hook and
 the re-read — so a session with no explicit destination stays in Other until they arrive,
@@ -361,7 +370,8 @@ decided). Each session records how its destination was decided (`destinationSour
 mapping, or assigned by its user); ingest never moves a session its user assigned. A re-sent or
 backfilled batch does not resolve a session again, so a change to the mapping applies to sessions
 created afterwards only, and someone else's mapping change never moves a user's activity out of
-Other. A session whose workspace is archived after it was placed
+Other. The one exception is a mapping created by linking a repository from Other, which also moves
+the setter's own past sessions of it (rule 4). A session whose workspace is archived after it was placed
 stays as it was: what arrives for it is dropped (accepted, so the exporter does not retry, but
 not stored), since an archived workspace is read-only.
 
@@ -385,6 +395,13 @@ repository; its sessions are sent and resolved like any other.
   or the re-read of its session files — Codex's export has no per-session time. A Codex turn's
   duration is its wall time from start to completion (`task_complete`'s `duration_ms`), so it
   includes time spent waiting for approval: a known Codex limitation.
+  Validated (Claude Code 2.1.336, interactive session, local OTel only):
+  `claude_code.active_time.total` with `type=cli` does not include time spent waiting for a
+  permission prompt (a ~58 s wait added no data point), and parallel subagents are counted once,
+  not overlapping: in each export interval the reported time stays below the interval's
+  wall-clock length while two subagents' model calls overlapped. The value runs lower than the
+  summed model-call durations, so agent time is the metric as reported and reads as a lower bound
+  of the agent's working time.
 - **Agent time is stored in milliseconds** (`agentTimeMs`) — unlike other durations, which are
   integer minutes — because a session's agent time is often seconds, and is unknown (null) until
   the agent reports it.
@@ -395,7 +412,11 @@ repository; its sessions are sent and resolved like any other.
   export, for example) is unknown (null), and aggregates never add it as 0.
 - **Totals stay per agent.** Tokens are never summed across agents, except on a project's daily
   and per-member charts, which show trends. Session counts are not shown. What each screen totals
-  is decided as it is developed (#322, #316, and the Agent activity page).
+  is decided as it is developed (#322, #316). The Agent activity page shows one agent's
+  input and output tokens at a time, per workspace (Other included), per agent, and per bot, with
+  a picker where several agents contributed; a session's day is the local day it started on in
+  the viewer's timezone. Its drill-downs list the sessions behind each card, each with its own
+  tokens.
 - **No money and no quota usage.** `costUsd` is removed; Spantail core carries no currency (see
   [`open-core.md`](./open-core.md)). Usage as a percentage of a plan's quota is not recorded
   either — token totals per agent are shown instead.
@@ -728,15 +749,7 @@ developed, by the issue named. Open points about access are listed in
   states.
 - **Results of environments that cannot hold a token** (#320): whether the GitHub App picks them
   up.
-- **The Agent activity page** (no issue yet): its drill-down and detail panel — the granularity
-  and owner of a repository rule set from Other, and assigning a single session.
 - **After V2, if needed**: telling several API keys apart by a label the user gives them.
-
-Still to be validated before a feature relies on it:
-
-- Whether Claude Code's `claude_code.active_time.total` with `type=cli` includes time waiting for
-  a permission prompt, and whether parallel subagents are counted once or overlapping. Until
-  validated in an interactive session, agent time is the metric as reported.
 
 ## See also
 
