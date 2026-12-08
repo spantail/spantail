@@ -83,7 +83,7 @@
 			"agents": "エージェント",
 			"noMatch": "条件に合うものはありません。",
 			"noEntries": "この期間の記録はありません。",
-			"captureGuide": "エージェントの活動を取り込む方法"
+			"captureGuide": "エージェント活動を取り込む方法"
 		},
 		"agents": {
 			"linkedWorkTime": "リンクした作業記録の作業時間"
@@ -95,7 +95,7 @@
 		"projects": "プロジェクト",
 		"projectsEmpty": "稼働中のプロジェクトはありません",
 		"copyProjectId": "プロジェクト ID をコピー",
-		"agentSessions": "エージェントセッション",
+		"agentSessions": "セッション",
 		"agentsEmpty": "エージェントの記録はまだありません",
 		"agentActivity": "エージェント活動",
 		"reports": "レポート",
@@ -178,11 +178,11 @@
 		"hasWorkEntry": "記録あり"
 	},
 	"agentSessions": {
-		"title": "エージェントセッション",
+		"title": "セッション",
 		"untitled": "タイトルなし",
 		"unknown": "不明",
 		"bot": "ボット: {{name}}",
-		"empty": "この期間のエージェントセッションはありません。",
+		"empty": "この期間のセッションはありません。",
 		"agents": {
 			"claude_code": "Claude Code",
 			"codex": "Codex"
@@ -330,9 +330,9 @@
 			"agentActivity": "エージェント活動",
 			"onlyEntryDay": "この日だけ",
 			"loading": "読み込み中…",
-			"noSessionsThatDay": "このワークスペースで、この日に始まった自分のエージェント活動はありません。",
-			"noSessions": "このワークスペースに自分のエージェント活動はありません。",
-			"moreSelected_other": "一覧にない紐付け済みのエージェント活動が {{count}} 件あります。",
+			"noSessionsThatDay": "このワークスペースで、この日に始まった自分のセッションはありません。",
+			"noSessions": "このワークスペースに自分のセッションはありません。",
+			"moreSelected_other": "一覧にない紐付け済みのセッションが {{count}} 件あります。",
 			"githubSection": "GitHub",
 			"githubTotal_other": "累計 {{duration}} · {{count}}件"
 		}
@@ -794,8 +794,8 @@
 			"revoked": "失効済み",
 			"deleteSessionsAction": "セッションを削除",
 			"deleteSessionsTitle": "{{machine}} が送ったセッションを削除しますか？",
-			"deleteSessionsDescription_one": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
-			"deleteSessionsDescription_other": "この端末が送ったエージェントセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_one": "この端末が送ったセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
+			"deleteSessionsDescription_other": "この端末が送ったセッション {{count}} 件を、すべてのワークスペースとその他から完全に削除します。元に戻せません。",
 			"deleteSessionsConfirm": "削除",
 			"cancel": "キャンセル",
 			"deletedToast_one": "{{count}}件のセッションを削除しました",
@@ -880,8 +880,8 @@
 			"themeDark": "ダーク",
 			"timezone": "タイムゾーン",
 			"timezoneHint": "IANA 名（例: Asia/Tokyo）。アプリ全体の日付・時刻がこのTZで表示されます。空欄で UTC を使用します。",
-			"agentSessionTitles": "エージェントセッションのタイトルを記録する",
-			"agentSessionTitlesHint": "エージェントセッションに 1 行のタイトル（200 文字まで）を残します。オフにすると、以降のタイトルは記録されません。記録済みのタイトルは残ります。"
+			"agentSessionTitles": "セッションのタイトルを記録する",
+			"agentSessionTitlesHint": "セッションに 1 行のタイトル（200 文字まで）を残します。オフにすると、以降のタイトルは記録されません。記録済みのタイトルは残ります。"
 		},
 		"users": {
 			"title": "ユーザー",

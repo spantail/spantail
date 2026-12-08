@@ -65,7 +65,7 @@
 			"days_other": "{{count}} days",
 			"connect": "Connect your computer to Spantail and Claude Code / Codex token usage shows up here.",
 			"connectGuide": "How to connect your computer",
-			"noSessions": "No agent sessions in this period.",
+			"noSessions": "No sessions in this period.",
 			"partlyUnknown": "Tokens of some activity are unknown and not included."
 		},
 		"daily": {
@@ -97,7 +97,7 @@
 		"projects": "Projects",
 		"projectsEmpty": "No active projects yet",
 		"copyProjectId": "Copy project ID",
-		"agentSessions": "Agent sessions",
+		"agentSessions": "Sessions",
 		"agentsEmpty": "No agent activity yet",
 		"agentActivity": "Agent activity",
 		"reports": "Reports",
@@ -180,11 +180,11 @@
 		"hasWorkEntry": "Logged"
 	},
 	"agentSessions": {
-		"title": "Agent sessions",
+		"title": "Sessions",
 		"untitled": "Untitled session",
 		"unknown": "Unknown",
 		"bot": "Bot: {{name}}",
-		"empty": "No agent sessions in this range.",
+		"empty": "No sessions in this period.",
 		"agents": {
 			"claude_code": "Claude Code",
 			"codex": "Codex"
@@ -332,10 +332,10 @@
 			"agentActivity": "Agent activity",
 			"onlyEntryDay": "Only this day",
 			"loading": "Loading…",
-			"noSessionsThatDay": "None of your agent activity in this workspace started on this day.",
-			"noSessions": "None of your agent activity is in this workspace.",
-			"moreSelected_one": "{{count}} more linked activity is not listed.",
-			"moreSelected_other": "{{count}} more linked activities are not listed.",
+			"noSessionsThatDay": "None of your sessions in this workspace started on this day.",
+			"noSessions": "None of your sessions are in this workspace.",
+			"moreSelected_one": "{{count}} more linked session is not listed.",
+			"moreSelected_other": "{{count}} more linked sessions are not listed.",
 			"githubSection": "GitHub",
 			"githubTotal_one": "{{duration}} logged in total · {{count}} entry",
 			"githubTotal_other": "{{duration}} logged in total · {{count}} entries"
@@ -798,8 +798,8 @@
 			"revoked": "Revoked",
 			"deleteSessionsAction": "Delete sessions",
 			"deleteSessionsTitle": "Delete the sessions {{machine}} sent?",
-			"deleteSessionsDescription_one": "This permanently deletes {{count}} agent session this device sent, in every workspace and Other. This cannot be undone.",
-			"deleteSessionsDescription_other": "This permanently deletes {{count}} agent sessions this device sent, in every workspace and Other. This cannot be undone.",
+			"deleteSessionsDescription_one": "This permanently deletes {{count}} session this device sent, in every workspace and Other. This cannot be undone.",
+			"deleteSessionsDescription_other": "This permanently deletes {{count}} sessions this device sent, in every workspace and Other. This cannot be undone.",
 			"deleteSessionsConfirm": "Delete",
 			"cancel": "Cancel",
 			"deletedToast_one": "Deleted {{count}} session",
@@ -884,8 +884,8 @@
 			"themeDark": "Dark",
 			"timezone": "Timezone",
 			"timezoneHint": "IANA name (e.g. Asia/Tokyo). Your dates and times show in it across the app. Leave empty to use UTC.",
-			"agentSessionTitles": "Record agent session titles",
-			"agentSessionTitlesHint": "Keep a one-line title (up to 200 characters) on your agent sessions. Turning this off stops recording new titles; titles already recorded are kept."
+			"agentSessionTitles": "Record session titles",
+			"agentSessionTitlesHint": "Keep a one-line title (up to 200 characters) on your sessions. Turning this off stops recording new titles; titles already recorded are kept."
 		},
 		"users": {
 			"title": "Users",
