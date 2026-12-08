@@ -110,6 +110,7 @@ export function ActivityScopePage({ scope }: { scope: ActivityScope }) {
 				: scope.kind === "other" || scope.kind === "project"
 					? ("none" as const)
 					: ("destinations" as const),
+		showAgent: scope.kind !== "agent",
 	};
 	return (
 		<>
@@ -318,24 +319,34 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 											{session.title ?? t("agentSessions.untitled")}
 										</span>
 										<span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-											{/* Other and a project's page have no project to name. */}
-											{scope.kind !== "other" && scope.kind !== "project" && (
-												<span className="text-foreground flex items-center gap-1.5">
-													{project && (
-														<ProjectIcon project={project} size={12} />
-													)}
-													{project?.name ??
-														(scope.kind === "workspace"
-															? t("agentSessions.detail.noProject")
-															: destinationName(session.workspaceId))}
+											{/* Pages spanning workspaces (an agent's, a bot's) name
+											    the workspace first, as the design does. */}
+											{(scope.kind === "agent" || scope.kind === "bot") && (
+												<span className="font-medium">
+													{destinationName(session.workspaceId)}
 												</span>
 											)}
+											{/* A session in Other, and a project's page, have no
+											    project to name. */}
+											{session.workspaceId !== null &&
+												scope.kind !== "project" && (
+													<span className="text-foreground flex items-center gap-1.5">
+														{project && (
+															<ProjectIcon project={project} size={12} />
+														)}
+														{project?.name ??
+															t("agentSessions.detail.noProject")}
+													</span>
+												)}
 											<span className="tabular-nums">
 												{startedOn === today
 													? formatClock(session.startedAt, timezone)
 													: `${formatDay(startedOn, i18n.language, { now: today })} ${formatClock(session.startedAt, timezone)}`}
 											</span>
-											{session.agent && <AiAgentLabel agent={session.agent} />}
+											{/* An agent's page would only repeat its agent. */}
+											{session.agent && scope.kind !== "agent" && (
+												<AiAgentLabel agent={session.agent} />
+											)}
 											{session.botName && (
 												<BotLabel
 													name={session.botName}
