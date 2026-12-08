@@ -74,24 +74,42 @@ export async function fillGithubItems(
 	db: Database,
 	refs: { repo: string; number: number }[],
 ): Promise<GithubItemRow[]> {
+	// One token per repository; an unmapped one, or one without the App,
+	// drops out before the limit, so it never takes a fillable item's place.
+	const tokens = new Map<string, string | null>();
+	for (const repo of new Set(refs.map((ref) => ref.repo))) {
+		try {
+			const mapping = await getGithubRepoMappingByFullName(db, repo);
+			tokens.set(
+				repo,
+				mapping
+					? await installationTokenForRepo(authSecret, db, mapping)
+					: null,
+			);
+		} catch (error) {
+			if (!(error instanceof GithubApiError)) {
+				console.error("github installation token failed", error);
+			}
+			tokens.set(repo, null);
+		}
+	}
+	// A random few of the rest: an item that keeps failing cannot hold back
+	// the others on every visit.
+	const fillable = refs
+		.filter((ref) => tokens.get(ref.repo))
+		.map((ref) => ({ ref, order: Math.random() }))
+		.sort((a, b) => a.order - b.order)
+		.slice(0, FILL_LIMIT)
+		.map(({ ref }) => ref);
 	const filled: GithubItemRow[] = [];
-	const tokens = new Map<string, Promise<string | null>>();
 	await Promise.all(
-		refs.slice(0, FILL_LIMIT).map(async (ref) => {
+		fillable.map(async (ref) => {
 			try {
-				if (!tokens.has(ref.repo)) {
-					tokens.set(
-						ref.repo,
-						getGithubRepoMappingByFullName(db, ref.repo).then((mapping) =>
-							mapping
-								? installationTokenForRepo(authSecret, db, mapping)
-								: null,
-						),
-					);
-				}
-				const token = await tokens.get(ref.repo);
-				if (!token) return;
-				const issue: GithubIssue = await getIssue(token, ref.repo, ref.number);
+				const issue: GithubIssue = await getIssue(
+					tokens.get(ref.repo) as string,
+					ref.repo,
+					ref.number,
+				);
 				const item = {
 					repoFullName: ref.repo,
 					number: ref.number,
