@@ -3,6 +3,7 @@ import {
 	type AgentActivitySessionsQueryData,
 	type AgentSession,
 	agentSessionTokenTotals,
+	headlineTokens,
 	parseGithubRef,
 	todayInTimezone,
 } from "@spantail/core";
@@ -353,7 +354,7 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 									<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
 										{totals
 											? t("agentActivity.tokensShort", {
-													value: formatCompactNumber(totals.totalTokens),
+													value: formatCompactNumber(headlineTokens(totals)),
 												})
 											: unknown}
 									</span>
