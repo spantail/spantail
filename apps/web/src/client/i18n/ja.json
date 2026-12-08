@@ -145,6 +145,7 @@
 		},
 		"sections": {
 			"workspaces": "ワークスペース",
+			"projects": "プロジェクト",
 			"agents": "エージェント",
 			"bots": "ボット",
 			"sessions": "エージェント活動"
@@ -174,7 +175,8 @@
 			"alreadyLinked": "{{repo}} はすでにプロジェクトに紐付いています。",
 			"assigned": "セッションを割り当てました。"
 		},
-		"hasWorkEntry": "記録あり"
+		"hasWorkEntry": "記録あり",
+		"clearProject": "プロジェクトの絞り込みを解除"
 	},
 	"agentSessions": {
 		"title": "エージェントセッション",

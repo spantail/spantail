@@ -215,6 +215,97 @@ export function WorkspaceCards({ rows, agents, range }: SectionProps) {
 	);
 }
 
+/** A project filter on a workspace's page: a project, or null for none. */
+export type ProjectFilter = string | null;
+
+/**
+ * One card per project of the workspace the rows were active in, most tokens
+ * first (an order only; tokens are shown per agent), then "No project" when
+ * some sessions have none. A card filters the session list below to its
+ * project; pressing it again clears the filter.
+ */
+export function ProjectCards({
+	workspaceId,
+	rows,
+	agents,
+	range,
+	filter,
+	onFilter,
+}: SectionProps & {
+	workspaceId: string;
+	/** The applied filter; undefined when none. */
+	filter: ProjectFilter | undefined;
+	onFilter: (filter: ProjectFilter | undefined) => void;
+}) {
+	const { t } = useTranslation();
+	const projectById = useProjectsById([workspaceId]);
+	const tokens = new Map<string | null, number>();
+	for (const row of rows) {
+		const sum = (row.inputTokens ?? 0) + (row.outputTokens ?? 0);
+		tokens.set(row.projectId, (tokens.get(row.projectId) ?? 0) + sum);
+	}
+	const projectIds = [...tokens.keys()]
+		.filter((id): id is string => id !== null && projectById.has(id))
+		.sort((a, b) => (tokens.get(b) ?? 0) - (tokens.get(a) ?? 0));
+	const cards = [
+		...projectIds.map((id) => {
+			const project = projectById.get(id) as Project;
+			return {
+				key: id as ProjectFilter,
+				label: (
+					<>
+						<ProjectIcon project={project} size={16} />
+						<span className="truncate">{project.name}</span>
+					</>
+				),
+			};
+		}),
+		...(tokens.has(null)
+			? [
+					{
+						key: null as ProjectFilter,
+						label: (
+							<span className="truncate">
+								{t("agentSessions.detail.noProject")}
+							</span>
+						),
+					},
+				]
+			: []),
+	];
+	if (cards.length === 0) return null;
+	return (
+		<Section title={t("agentActivity.sections.projects")}>
+			{cards.map((card) => {
+				const selected = filter !== undefined && filter === card.key;
+				return (
+					<AgentActivityCard
+						key={card.key ?? "none"}
+						active={selected}
+						title={
+							<button
+								type="button"
+								data-card-target=""
+								aria-pressed={selected}
+								onClick={() => onFilter(selected ? undefined : card.key)}
+								className={`${titleLink} text-left`}
+							>
+								{card.label}
+							</button>
+						}
+						tokens={tokensByAgent(
+							rows.filter((row) => row.projectId === card.key),
+							agents,
+						)}
+						from={range.from}
+						to={range.to}
+					/>
+				);
+			})}
+		</Section>
+	);
+}
+
 // Chips a card's footer fits on one line before folding the rest into "+N".
 const MAX_DESTINATION_CHIPS = 3;
 

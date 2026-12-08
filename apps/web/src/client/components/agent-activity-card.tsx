@@ -79,6 +79,7 @@ export function AgentActivityCard({
 	to,
 	showAgent = true,
 	footer,
+	active = false,
 }: {
 	title?: React.ReactNode;
 	tokens: AgentTokens[];
@@ -87,6 +88,8 @@ export function AgentActivityCard({
 	/** Off on an agent's own card, whose title is the agent. */
 	showAgent?: boolean;
 	footer?: React.ReactNode;
+	/** Marks the card whose filter is applied below it. */
+	active?: boolean;
 }) {
 	const { t } = useTranslation();
 	const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -97,7 +100,10 @@ export function AgentActivityCard({
 	const sum = addKnown(selected.inputTokens, selected.outputTokens);
 
 	return (
-		<section className="bg-card has-[a:hover]:bg-muted/40 relative flex min-w-0 flex-col gap-3 rounded-xl border p-4 transition-colors">
+		<section
+			data-active={active ? "" : undefined}
+			className="bg-card has-[a:hover]:bg-muted/40 has-[[data-card-target]:hover]:bg-muted/40 data-[active]:border-primary data-[active]:ring-primary/30 relative flex min-w-0 flex-col gap-3 rounded-xl border p-4 transition-colors data-[active]:ring-2"
+		>
 			<div className="flex min-h-8 items-center justify-between gap-2">
 				{title && (
 					<div className="flex min-w-0 items-center gap-2 font-medium">

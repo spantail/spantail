@@ -64,6 +64,12 @@ export const agentActivitySessionsQuerySchema = z
 			.optional(),
 		agentId: z.string().min(1).optional(),
 		botName: z.string().min(1).optional(),
+		// Within a workspace: one of its projects, or its sessions without one.
+		projectId: z.string().min(1).optional(),
+		noProject: z
+			.enum(["true", "false"])
+			.transform((v) => v === "true")
+			.optional(),
 		limit: z.coerce.number().int().min(1).max(200).default(50),
 		offset: z.coerce.number().int().min(0).default(0),
 	})
@@ -74,6 +80,14 @@ export const agentActivitySessionsQuerySchema = z
 	.refine((q) => !(q.workspaceId && q.other), {
 		message: "Pass workspaceId or other=true, not both",
 		path: ["workspaceId"],
+	})
+	.refine((q) => !((q.projectId || q.noProject) && !q.workspaceId), {
+		message: "projectId and noProject=true need workspaceId",
+		path: ["projectId"],
+	})
+	.refine((q) => !(q.projectId && q.noProject), {
+		message: "Pass projectId or noProject=true, not both",
+		path: ["projectId"],
 	});
 /**
  * A session of the caller's on the Agent activity page, with whether a work
@@ -86,8 +100,8 @@ export type AgentActivitySession = z.infer<typeof agentActivitySessionSchema>;
 
 export type AgentActivitySessionsQueryData = Omit<
 	z.input<typeof agentActivitySessionsQuerySchema>,
-	"other" | "limit" | "offset"
-> & { other?: boolean; limit?: number; offset?: number };
+	"other" | "noProject" | "limit" | "offset"
+> & { other?: boolean; noProject?: boolean; limit?: number; offset?: number };
 
 /**
  * Assigns one of the caller's own sessions in Other to a workspace they are a

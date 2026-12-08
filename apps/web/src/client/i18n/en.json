@@ -147,6 +147,7 @@
 		},
 		"sections": {
 			"workspaces": "Workspaces",
+			"projects": "Projects",
 			"agents": "Agents",
 			"bots": "Bots",
 			"sessions": "Agent activity"
@@ -176,7 +177,8 @@
 			"alreadyLinked": "{{repo}} is already linked to a project.",
 			"assigned": "Session assigned."
 		},
-		"hasWorkEntry": "Logged"
+		"hasWorkEntry": "Logged",
+		"clearProject": "Clear the project filter"
 	},
 	"agentSessions": {
 		"title": "Agent sessions",
