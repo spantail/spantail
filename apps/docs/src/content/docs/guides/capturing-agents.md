@@ -140,7 +140,7 @@ from the name the session was given or its plan's title — Spantail infers noth
 multi-line text is not recorded at all, rather than cut. The title is visible wherever the
 session is: while a session is in **Other**, only you see it.
 
-To stop recording titles, turn off **Record agent activity titles** in **Settings → Preferences**.
+To stop recording titles, turn off **Record session titles** in **Settings → Preferences**.
 Sessions from then on are recorded without a title; titles already recorded are kept.
 
 ### When Spantail was unreachable

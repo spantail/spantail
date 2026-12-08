@@ -84,7 +84,7 @@ teammate's entry, the panel starts with who logged it. It then shows, in order:
 - **Agent activity** — the linked agent activity you can read, one row per
   session with its agent, when it started, and its tokens (input and output).
 
-The panel of an agent session lists the other way round: the **Work entries**
+The panel of a session lists the other way round: the **Work entries**
 linked to it that you can read.
 
 ## Edit or delete an entry
