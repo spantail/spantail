@@ -494,10 +494,24 @@ function ProjectView({
 			],
 		};
 	};
-	const loaded =
-		workEver.isSuccess &&
-		tokensEver.isSuccess &&
-		(!narrowed || (workPeriodAll.isSuccess && tokensPeriodAll.isSuccess));
+	// The cards and blank states speak only once every query they read has
+	// answered; a failed one says so rather than passing for an empty period.
+	const statQueries = [
+		...(isBot ? [] : [workQueryResult]),
+		tokens,
+		workEver,
+		tokensEver,
+		...(narrowed
+			? [
+					...(isBot ? [] : [workMemberEver]),
+					tokensMemberEver,
+					workPeriodAll,
+					tokensPeriodAll,
+				]
+			: []),
+	];
+	const failed = statQueries.some((q) => q.isError);
+	const loaded = statQueries.every((q) => q.isSuccess);
 
 	// The work-entry tab: one column per member active in the period, most work
 	// time first (the donut's order); newest first within a column.
@@ -671,74 +685,80 @@ function ProjectView({
 				</p>
 			)}
 
-			<div className="grid gap-4 lg:grid-cols-2">
-				<DailyBars
-					className="lg:col-span-2"
-					title={t("home.daily.title")}
-					daily={dailyTokens ? tokenDaily : workDaily}
-					total={
-						dailyTokens
-							? tokenDaily.reduce((sum, d) => sum + d.minutes, 0)
-							: workTotal
-					}
-					formatValue={dailyTokens ? formatCompactNumber : formatDuration}
-					periodLabel={periodLabel}
-					summaryInHeader
-					action={
-						<Tabs
-							value={dailyMode}
-							onValueChange={(v) => setDailyMode(v as "time" | "tokens")}
-						>
-							<TabsList className="h-7">
-								<TabsTrigger value="time" className="px-2 text-xs">
-									{t("home.summary.workTime")}
-								</TabsTrigger>
-								<TabsTrigger value="tokens" className="px-2 text-xs">
-									{t("home.summary.tokens")}
-								</TabsTrigger>
-							</TabsList>
-						</Tabs>
-					}
-					empty={loaded && dailyEmpty ? dailyBlank() : undefined}
-				/>
-				<Donut
-					title={t("home.summary.workTime")}
-					periodLabel={periodLabel}
-					items={workByMember}
-					total={workTotal}
-					formatValue={formatDuration}
-					centerCaption={t("projectPage.workTimeCaption")}
-					totalOnly
-					empty={
-						loaded ? (
-							<ProjectBlank size="card" {...blankCopy("work", "card")} />
-						) : null
-					}
-				/>
-				<div className="flex flex-col gap-2">
-					<Donut
-						className="flex-1"
-						title={t("home.summary.tokens")}
+			{failed ? (
+				<p className="text-muted-foreground rounded-xl border p-5 text-sm">
+					{t("errors.generic")}
+				</p>
+			) : (
+				<div className="grid gap-4 lg:grid-cols-2">
+					<DailyBars
+						className="lg:col-span-2"
+						title={t("home.daily.title")}
+						daily={dailyTokens ? tokenDaily : workDaily}
+						total={
+							dailyTokens
+								? tokenDaily.reduce((sum, d) => sum + d.minutes, 0)
+								: workTotal
+						}
+						formatValue={dailyTokens ? formatCompactNumber : formatDuration}
 						periodLabel={periodLabel}
-						items={tokensByMember}
-						total={tokenTotal}
-						formatValue={formatCompactNumber}
-						formatTotal={formatCompactNumber}
-						centerCaption={t("projectPage.tokensCaption")}
+						summaryInHeader
+						action={
+							<Tabs
+								value={dailyMode}
+								onValueChange={(v) => setDailyMode(v as "time" | "tokens")}
+							>
+								<TabsList className="h-7">
+									<TabsTrigger value="time" className="px-2 text-xs">
+										{t("home.summary.workTime")}
+									</TabsTrigger>
+									<TabsTrigger value="tokens" className="px-2 text-xs">
+										{t("home.summary.tokens")}
+									</TabsTrigger>
+								</TabsList>
+							</Tabs>
+						}
+						empty={loaded && dailyEmpty ? dailyBlank() : undefined}
+					/>
+					<Donut
+						title={t("home.summary.workTime")}
+						periodLabel={periodLabel}
+						items={workByMember}
+						total={workTotal}
+						formatValue={formatDuration}
+						centerCaption={t("projectPage.workTimeCaption")}
 						totalOnly
 						empty={
 							loaded ? (
-								<ProjectBlank size="card" {...blankCopy("ai", "card")} />
+								<ProjectBlank size="card" {...blankCopy("work", "card")} />
 							) : null
 						}
 					/>
-					{tokensPartlyUnknown && (
-						<p className="text-muted-foreground text-xs">
-							{t("home.summary.partlyUnknown")}
-						</p>
-					)}
+					<div className="flex flex-col gap-2">
+						<Donut
+							className="flex-1"
+							title={t("home.summary.tokens")}
+							periodLabel={periodLabel}
+							items={tokensByMember}
+							total={tokenTotal}
+							formatValue={formatCompactNumber}
+							formatTotal={formatCompactNumber}
+							centerCaption={t("projectPage.tokensCaption")}
+							totalOnly
+							empty={
+								loaded ? (
+									<ProjectBlank size="card" {...blankCopy("ai", "card")} />
+								) : null
+							}
+						/>
+						{tokensPartlyUnknown && (
+							<p className="text-muted-foreground text-xs">
+								{t("home.summary.partlyUnknown")}
+							</p>
+						)}
+					</div>
 				</div>
-			</div>
+			)}
 
 			<section className="flex flex-col gap-3">
 				<div
@@ -759,6 +779,10 @@ function ProjectView({
 					{!isBot && entries.isPending ? (
 						<p className="text-muted-foreground p-4 text-center text-sm">
 							{t("app.loading")}
+						</p>
+					) : entries.isError ? (
+						<p className="text-muted-foreground p-4 text-center text-sm">
+							{t("errors.generic")}
 						</p>
 					) : columns.length === 0 ? (
 						loaded && <ProjectBlank {...blankCopy("work", "tab")} />
