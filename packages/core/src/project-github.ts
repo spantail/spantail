@@ -4,7 +4,6 @@ import {
 	agentSessionSchema,
 	agentSessionTokenTotalsSchema,
 } from "./agent-session";
-import { aiAgentSummarySchema } from "./ai-agent";
 import { localDateSchema } from "./common";
 import { workEntrySchema } from "./work-entry";
 
@@ -33,21 +32,13 @@ export const projectGithubQuerySchema = z.object({
 });
 export type ProjectGithubQuery = z.infer<typeof projectGithubQuerySchema>;
 
-/** One agent's tokens on an issue or pull request, never across agents. */
-const githubItemAgentTokensSchema = z.object({
-	agent: aiAgentSummarySchema,
-	userId: z.string().nullable(),
-	// Known usage summed; null when none of its sessions reported usage.
-	tokens: agentSessionTokenTotalsSchema.nullable(),
-	partlyUnknown: z.boolean(),
-});
-
 /**
  * One issue or pull request of a project. The period and the filter only
  * pick which are listed: `lastActivityDate` is the newest day of the
- * period's matching work entries and sessions on it, while `workMinutes` and
- * `agents` are its whole total in the project — any date, any member — over
- * what the caller may read.
+ * period's matching work entries and sessions on it, while `workMinutes`,
+ * `tokens`, and `unknownSessions` are its whole total in the project — any
+ * date, any member — over what the caller may read. `tokens` adds up every
+ * member's agents, as `workMinutes` adds up every member: the item's figure.
  */
 export const projectGithubItemSchema = z.object({
 	repo: z.string(),
@@ -56,7 +47,10 @@ export const projectGithubItemSchema = z.object({
 	lastActivityDate: localDateSchema,
 	// Null when no readable work entry carries it.
 	workMinutes: z.number().int().min(0).nullable(),
-	agents: z.array(githubItemAgentTokensSchema),
+	// Known usage of the sessions on it, summed; null when none is known.
+	tokens: agentSessionTokenTotalsSchema.nullable(),
+	// Sessions on it whose usage is unknown: left out, never counted as 0.
+	unknownSessions: z.number().int().min(0),
 });
 export type ProjectGithubItem = z.infer<typeof projectGithubItemSchema>;
 

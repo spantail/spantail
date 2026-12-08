@@ -254,9 +254,9 @@ curl -X DELETE "https://<your-instance>/api/v1/projects/prj_site/members/usr_ana
 各項目には `repo` と `number`、`item`（GitHub App から得た `kind`（`issue` または `pull_request`）・
 `title`・`state`（`open`・`closed`・`merged`）。GitHub から届くまでは `null`）、`lastActivityDate`
 （期間内に当てはまる活動のいちばん新しい日）、`workMinutes`（記録された作業時間。読める作業記録が
-参照していなければ `null`）、`agents`（エージェントごとのトークン。エージェントをまたいで合算しません。
-エージェントの `userId`、`tokens`（どのセッションも使用量を報告していなければ `null`）、
-`partlyUnknown`）が入ります。
+参照していなければ `null`）、`tokens`（セッションの使用量のうち分かっている分。`workMinutes` が全メンバーの
+合計であるのと同じく、全メンバーの全エージェントの合計です。1 つも分かっていなければ `null`）、
+`unknownSessions`（使用量が不明なセッションの数。`tokens` には含めず、0 としても数えません）が入ります。
 
 ## プロジェクトの Issue・PR を 1 件取得する
 

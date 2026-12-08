@@ -14,7 +14,6 @@ import {
 	type GithubItemRow,
 	getProjectById,
 	listAgentSessionsWithRefs,
-	listAiAgentSummaries,
 	listGithubItems,
 	listProjectGithubRefEntries,
 	listProjectGithubWork,
@@ -90,8 +89,8 @@ async function itemFacts(
 /**
  * A project's GitHub issues and pull requests (docs/data-model.md, Domain:
  * GitHub integration): what its work entries and agent sessions point at,
- * with the work time and each agent's tokens on each — never added up
- * across agents — over what the caller may read.
+ * with the work time and the tokens on each (every member's agents
+ * together, the item's figure) over what the caller may read.
  */
 export const projectGithubRoutes = new Hono<AppEnv>()
 	.get("/:id/github", async (c) => {
@@ -144,47 +143,36 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 			if (last.has(key))
 				minutes.set(key, (minutes.get(key) ?? 0) + row.durationMinutes);
 		}
-		interface AgentAcc {
-			userId: string | null;
-			tokens: AgentSessionTokenTotals | null;
-			partlyUnknown: boolean;
-		}
-		const byAgent = new Map<string, Map<string, AgentAcc>>();
+		// Tokens: every member's agents together, the item's figure (as its
+		// work time is every member's); unknown usage counted, not added as 0.
+		const tokens = new Map<
+			string,
+			{ known: AgentSessionTokenTotals | null; unknown: number }
+		>();
 		for (const session of sessions) {
-			if (!session.agentId) continue;
 			for (const key of sessionKeys(session)) {
 				if (!last.has(key)) continue;
-				const agents = byAgent.get(key) ?? new Map<string, AgentAcc>();
-				byAgent.set(key, agents);
-				const acc = agents.get(session.agentId) ?? {
-					userId: session.userId,
-					tokens: null,
-					partlyUnknown: false,
-				};
-				agents.set(session.agentId, acc);
+				const acc = tokens.get(key) ?? { known: null, unknown: 0 };
+				tokens.set(key, acc);
 				const totals = agentSessionTokenTotals(session.usage);
 				if (!totals) {
-					acc.partlyUnknown = true;
+					acc.unknown += 1;
 					continue;
 				}
-				acc.tokens ??= {
+				acc.known ??= {
 					inputTokens: 0,
 					outputTokens: 0,
 					cacheReadTokens: 0,
 					cacheCreationTokens: 0,
 					totalTokens: 0,
 				};
-				acc.tokens.inputTokens += totals.inputTokens;
-				acc.tokens.outputTokens += totals.outputTokens;
-				acc.tokens.cacheReadTokens += totals.cacheReadTokens;
-				acc.tokens.cacheCreationTokens += totals.cacheCreationTokens;
-				acc.tokens.totalTokens += totals.totalTokens;
+				acc.known.inputTokens += totals.inputTokens;
+				acc.known.outputTokens += totals.outputTokens;
+				acc.known.cacheReadTokens += totals.cacheReadTokens;
+				acc.known.cacheCreationTokens += totals.cacheCreationTokens;
+				acc.known.totalTokens += totals.totalTokens;
 			}
 		}
-		const summaries = await listAiAgentSummaries(
-			c.var.db,
-			[...byAgent.values()].flatMap((agents) => [...agents.keys()]),
-		);
 
 		const refs = [...last.keys()].map((key) => {
 			const at = key.lastIndexOf("#");
@@ -193,27 +181,14 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 		const facts = await itemFacts(c, refs);
 		const items: ProjectGithubItem[] = refs.map(({ repo, number }) => {
 			const key = keyOf(repo, number);
-			const headline = (acc: AgentAcc) =>
-				acc.tokens ? acc.tokens.inputTokens + acc.tokens.outputTokens : -1;
 			return {
 				repo,
 				number,
 				item: facts.get(key) ?? null,
 				lastActivityDate: last.get(key) as string,
 				workMinutes: minutes.get(key) ?? null,
-				agents: [...(byAgent.get(key) ?? [])]
-					.flatMap(([agentId, acc]) => {
-						const agent = summaries.get(agentId);
-						return agent ? [{ agent, ...acc }] : [];
-					})
-					.sort((a, b) => headline(b) - headline(a))
-					.map(({ agent, userId, tokens, partlyUnknown }) => ({
-						agent,
-						userId,
-						tokens,
-						// Partly unknown only when some usage is known.
-						partlyUnknown: tokens !== null && partlyUnknown,
-					})),
+				tokens: tokens.get(key)?.known ?? null,
+				unknownSessions: tokens.get(key)?.unknown ?? 0,
 			};
 		});
 		// Most recently worked on first; on the same day, more work time first.

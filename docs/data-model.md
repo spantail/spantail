@@ -607,7 +607,9 @@ issue or pull request can show its work time and tokens. What the totals of an i
 request cover, and where its title and state come from, were decided in #316: on a project page
 an issue or pull request is listed when a work entry or session of the period points at it, and
 its numbers are its whole total in the project — every date and member — over what the viewer may
-read, with tokens per agent, never added up across agents. A session counts on the day it
+read. Its tokens add up every member's agents, as its work time adds up every member (the
+item's figure; the owner's decision in #316), with unknown usage counted rather than added as 0;
+its panel still shows each agent's. A session counts on the day it
 started in the viewer's timezone. Its kind, title, and state come from the GitHub App
 (`github_items`); without the App, or before GitHub has said, it is named by its number.
 

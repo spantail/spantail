@@ -1,5 +1,6 @@
 import {
 	formatDuration,
+	headlineTokens,
 	type ProjectGithubItem,
 	shiftDays,
 	todayInTimezone,
@@ -11,8 +12,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DetailPanel } from "@/components/detail-panel";
+import { TokenSplit } from "@/components/home/token-split";
 import {
-	AgentTokenLines,
 	ExternalMark,
 	GithubStateBadge,
 	githubItemLabel,
@@ -27,7 +28,7 @@ import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useToday } from "@/hooks/use-today";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
-import { formatDay } from "@/lib/format";
+import { formatCompactNumber, formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // The table's headings pin under the title row and the tab row.
@@ -364,12 +365,36 @@ function GithubRow({
 				)}
 			</td>
 			<td className="px-3 py-2.5 text-right align-middle whitespace-nowrap">
-				{row.agents.length ? (
-					<AgentTokenLines agents={row.agents} compact />
-				) : (
-					<span className="text-muted-foreground">—</span>
-				)}
+				<RowTokens row={row} />
 			</td>
 		</tr>
+	);
+}
+
+/**
+ * A row's tokens: every member's agents together (input + output, with the
+ * split), like its work time. Unknown usage is counted, never added as 0.
+ */
+function RowTokens({ row }: { row: ProjectGithubItem }) {
+	const { t } = useTranslation();
+	if (!row.tokens) {
+		return (
+			<span className="text-muted-foreground">
+				{row.unknownSessions > 0 ? t("agentSessions.unknown") : "—"}
+			</span>
+		);
+	}
+	return (
+		<span className="flex flex-col items-end gap-0.5 tabular-nums">
+			<span>
+				{formatCompactNumber(headlineTokens(row.tokens))}
+				{row.unknownSessions > 0 && (
+					<span className="text-muted-foreground ml-1 text-xs">
+						{t("projectPage.plusUnknown", { count: row.unknownSessions })}
+					</span>
+				)}
+			</span>
+			<TokenSplit totals={row.tokens} className="text-[11px]" />
+		</span>
 	);
 }

@@ -176,8 +176,8 @@ async function list(
 	return (await res.json()) as ProjectGithubItem[];
 }
 
-it("lists the period's issues and pull requests with their whole totals, per agent", async () => {
-	const { admin, project, ids } = await seed();
+it("lists the period's issues and pull requests with their whole totals", async () => {
+	const { admin, project } = await seed();
 	const items = await list(admin, project.id);
 	expect(items.map((x) => [x.repo, x.number, x.lastActivityDate])).toEqual([
 		["acme/app", 1, "2026-12-06"],
@@ -187,19 +187,16 @@ it("lists the period's issues and pull requests with their whole totals, per age
 	const [first, second, third] = items;
 	// Every entry on #1, whatever its date or author.
 	expect(first?.workMinutes).toBe(105);
-	// One row per agent, never added up across them; unknown is null.
-	expect(
-		first?.agents.map((a) => [
-			a.agent.id,
-			a.userId,
-			a.tokens?.inputTokens ?? null,
-		]),
-	).toEqual([
-		["a-seat", ids.member, 110],
-		["a-codex", ids.member, null],
+	// Every agent's sessions on it together, like its work time; the one of
+	// unknown usage is counted, not added as 0.
+	expect([first?.tokens?.inputTokens, first?.tokens?.outputTokens]).toEqual([
+		110, 22,
 	]);
-	expect(second?.agents).toEqual([]);
+	expect(first?.unknownSessions).toBe(1);
+	expect([second?.tokens, second?.unknownSessions]).toEqual([null, 0]);
 	expect(third?.workMinutes).toBeNull();
+	// Only unknown usage: unknown, not 0.
+	expect([third?.tokens, third?.unknownSessions]).toEqual([null, 1]);
 	// Without the App, GitHub's facts are unknown.
 	expect(first?.item).toBeNull();
 });
@@ -314,7 +311,7 @@ it("counts a session once on an item its refs name twice", async () => {
 		startedAt: new Date("2026-12-03T10:00:00Z"),
 	});
 	const [item] = await list(admin, project.id);
-	expect(item?.agents[0]?.tokens?.inputTokens).toBe(5);
+	expect(item?.tokens?.inputTokens).toBe(5);
 });
 
 it("answers 404 for a project outside the caller's workspaces", async () => {
