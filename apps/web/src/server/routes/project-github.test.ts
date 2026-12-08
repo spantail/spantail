@@ -270,6 +270,53 @@ it("returns one issue's entries and sessions, any date", async () => {
 	]);
 });
 
+it("hides an item the caller can read nothing on", async () => {
+	const { outsider, admin, project, db } = await seed();
+	await upsertGithubItem(db, {
+		repoFullName: "acme/app",
+		number: 1,
+		kind: "issue",
+		title: "Private plans",
+		state: "open",
+	});
+	// The outsider reads none of the project's activity on #1.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/projects/${project.id}/github/item?repo=acme/app&number=1`,
+				outsider,
+			)
+		).status,
+	).toBe(404);
+	// Nor anything on an item the project never pointed at.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/projects/${project.id}/github/item?repo=other/secret&number=9`,
+				admin,
+			)
+		).status,
+	).toBe(404);
+});
+
+it("counts a session once on an item its refs name twice", async () => {
+	const { admin, project, ws, ids, db } = await setup();
+	await db.insert(schema.agentSessions).values({
+		id: "s-twice",
+		userId: ids.member,
+		product: "claude_code",
+		agentId: "a-seat",
+		externalSessionId: "s-twice",
+		workspaceId: ws.id,
+		projectId: project.id,
+		refs: ["github:Acme/App#1", "github:acme/app#1"],
+		usage: usage(5, 1),
+		startedAt: new Date("2026-12-03T10:00:00Z"),
+	});
+	const [item] = await list(admin, project.id);
+	expect(item?.agents[0]?.tokens?.inputTokens).toBe(5);
+});
+
 it("answers 404 for a project outside the caller's workspaces", async () => {
 	const { project } = await seed();
 	const stranger = await signUpUser("Stranger", "stranger@example.com");

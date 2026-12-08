@@ -37,10 +37,15 @@ const keyOf = (repo: string, number: number) =>
 
 /** The issues and pull requests a session names, as keys. */
 function sessionKeys(session: AgentSessionRow): string[] {
-	return (session.refs ?? []).flatMap((ref) => {
-		const parsed = parseGithubRef(ref);
-		return parsed ? [keyOf(parsed.fullName, parsed.number)] : [];
-	});
+	// Refs differing only in case name one item: counted once.
+	return [
+		...new Set(
+			(session.refs ?? []).flatMap((ref) => {
+				const parsed = parseGithubRef(ref);
+				return parsed ? [keyOf(parsed.fullName, parsed.number)] : [];
+			}),
+		),
+	];
 }
 
 /**
@@ -239,6 +244,14 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 				timezone,
 			}),
 		]);
+		const onItem = sessions.filter((session) =>
+			sessionKeys(session).includes(key),
+		);
+		// Only an item the caller can read activity on: GitHub's facts about
+		// anything else (another project's, another workspace's) stay hidden.
+		if (entries.length === 0 && onItem.length === 0) {
+			throw new AppError("not_found", "Issue or pull request not found");
+		}
 		const facts = await itemFacts(c, [
 			{ repo: query.repo.toLowerCase(), number: query.number },
 		]);
@@ -247,9 +260,6 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 			number: query.number,
 			item: facts.get(key) ?? null,
 			workEntries: await withGithubRefs(c.var.db, entries),
-			agentSessions: await serializeAgentSessions(
-				c,
-				sessions.filter((session) => sessionKeys(session).includes(key)),
-			),
+			agentSessions: await serializeAgentSessions(c, onItem),
 		});
 	});
