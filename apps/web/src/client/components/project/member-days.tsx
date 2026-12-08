@@ -78,17 +78,28 @@ export function MemberDays<Row>({
 	const maxX = Math.max(0, n * step - GAP - inner);
 	const x = Math.min(freeX, maxX);
 
+	// Brings column `i` into view.
+	const reveal = (i: number) => {
+		if (i * step < x) setFreeX(i * step);
+		else if (i * step + colW > x + inner)
+			setFreeX(Math.min(maxX, i * step + colW - inner));
+	};
 	// Keep the selected row's column in view (↑/↓ walks the columns in turn).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the selection only
 	useEffect(() => {
 		const i = columns.findIndex((c) =>
 			c.rows.some((row) => keyOf(row) === selectedKey),
 		);
-		if (i < 0) return;
-		if (i * step < x) setFreeX(i * step);
-		else if (i * step + colW > x + inner)
-			setFreeX(Math.min(maxX, i * step + colW - inner));
+		if (i >= 0) reveal(i);
 	}, [selectedKey]);
+	// And the column of whatever takes the focus (Tab), which clipping hides
+	// from the browser's own scrolling.
+	const onFocus = (e: React.FocusEvent) => {
+		const column = (e.target as HTMLElement)
+			.closest("[data-column]")
+			?.getAttribute("data-column");
+		if (column != null) reveal(Number(column));
+	};
 
 	const slideTo = (next: number) => setFreeX(Math.max(0, Math.min(maxX, next)));
 	const onWheel = (e: React.WheelEvent) => {
@@ -122,11 +133,13 @@ export function MemberDays<Row>({
 	const headingsTop = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
 
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: slides the columns for the rows' own wheel, touch, and focus; the rows are buttons
 		<div
 			ref={ref}
 			onWheel={onWheel}
 			onTouchStart={onTouchStart}
 			onTouchMove={onTouchMove}
+			onFocus={onFocus}
 			// Sized by the page, never by the columns inside: `contain` keeps their
 			// width out of the layout (a scroll box would unpin the headings).
 			className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"
@@ -198,6 +211,7 @@ export function MemberDays<Row>({
 								{byColumn.map((rows, i) => (
 									<ul
 										key={columns[i]?.userId}
+										data-column={i}
 										className="flex min-w-0 flex-col gap-1 pt-1"
 										aria-label={columns[i]?.name}
 									>
