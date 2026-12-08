@@ -537,11 +537,14 @@ function ProjectView({
 	// ↑/↓ and the panel walk the columns one after another.
 	const navEntries = columns.flatMap((c) => c.rows);
 	const listRef = useRef<HTMLDivElement>(null);
-	const loadMore = () => {
-		if (entries.hasNextPage && !entries.isFetchingNextPage)
-			entries.fetchNextPage();
-	};
-	const { activeIndex } = useEntryRowNav(navEntries, listRef, loadMore);
+	// The whole period loads before the columns show: their member and day
+	// totals sum the rows, so a partly loaded period would understate them.
+	const { hasNextPage, isFetchingNextPage, fetchNextPage } = entries;
+	useEffect(() => {
+		if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+	}, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+	const entriesLoading = !isBot && (entries.isPending || hasNextPage);
+	const { activeIndex } = useEntryRowNav(navEntries, listRef);
 	const selectedKey = navEntries[activeIndex]?.id ?? null;
 
 	// The title row pins at the top once scrolled past (a sentinel above it).
@@ -788,7 +791,7 @@ function ProjectView({
 					</button>
 				</div>
 				<div ref={listRef}>
-					{!isBot && entries.isPending ? (
+					{entriesLoading ? (
 						<p className="text-muted-foreground p-4 text-center text-sm">
 							{t("app.loading")}
 						</p>
@@ -827,17 +830,6 @@ function ProjectView({
 						/>
 					)}
 				</div>
-				{entries.hasNextPage && (
-					<Button
-						variant="outline"
-						size="sm"
-						className="self-center"
-						disabled={entries.isFetchingNextPage}
-						onClick={loadMore}
-					>
-						{t("projectPage.loadMore")}
-					</Button>
-				)}
 			</section>
 		</div>
 	);
