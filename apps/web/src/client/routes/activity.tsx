@@ -265,68 +265,71 @@ function ActivitySidebar() {
 						)}
 					</SidebarMenu>
 				</SidebarGroup>
-				{group(t("agentActivity.sections.workspaces"), [
-					...workspaces
-						.filter((ws) => ws.role !== null && !ws.archivedAt)
-						.map((ws) => {
-							const projects = projectsOf(ws.id);
-							const open = isOpen(ws.id);
-							return item(
-								ws.id,
-								Boolean(
-									matchRoute({
-										to: "/activity/w/$workspaceId",
-										params: { workspaceId: ws.id },
-									}),
-								),
-								ws.name,
-								<Link
-									to="/activity/w/$workspaceId"
-									params={{ workspaceId: ws.id }}
-								>
-									<WorkspaceAvatar
-										name={ws.name}
-										logoUrl={ws.logoUrl}
-										className="size-4 rounded text-[8px]"
-									/>
-									<span>{ws.name}</span>
-								</Link>,
-								projects && (
-									<SidebarMenuAction
-										aria-expanded={open}
-										aria-label={t(
-											open
-												? "agentActivity.rail.hideProjects"
-												: "agentActivity.rail.showProjects",
-											{ name: ws.name },
-										)}
-										onClick={() =>
-											setToggled((prev) => ({ ...prev, [ws.id]: !open }))
-										}
-										className="top-2"
+				{/* No workspaces before the caller's first agent: the dashboard is
+				    the way in. */}
+				{agents.data?.length !== 0 &&
+					group(t("agentActivity.sections.workspaces"), [
+						...workspaces
+							.filter((ws) => ws.role !== null && !ws.archivedAt)
+							.map((ws) => {
+								const projects = projectsOf(ws.id);
+								const open = isOpen(ws.id);
+								return item(
+									ws.id,
+									Boolean(
+										matchRoute({
+											to: "/activity/w/$workspaceId",
+											params: { workspaceId: ws.id },
+										}),
+									),
+									ws.name,
+									<Link
+										to="/activity/w/$workspaceId"
+										params={{ workspaceId: ws.id }}
 									>
-										<ChevronRightIcon
-											className={
-												open
-													? "rotate-90 transition-transform"
-													: "transition-transform"
-											}
+										<WorkspaceAvatar
+											name={ws.name}
+											logoUrl={ws.logoUrl}
+											className="size-4 rounded text-[8px]"
 										/>
-									</SidebarMenuAction>
-								),
-								open && projects,
-							);
-						}),
-					item(
-						"other",
-						Boolean(matchRoute({ to: "/activity/other" })),
-						t("agentActivity.other"),
-						<Link to="/activity/other">
-							<ShapesIcon />
-							<span>{t("agentActivity.other")}</span>
-						</Link>,
-					),
-				])}
+										<span>{ws.name}</span>
+									</Link>,
+									projects && (
+										<SidebarMenuAction
+											aria-expanded={open}
+											aria-label={t(
+												open
+													? "agentActivity.rail.hideProjects"
+													: "agentActivity.rail.showProjects",
+												{ name: ws.name },
+											)}
+											onClick={() =>
+												setToggled((prev) => ({ ...prev, [ws.id]: !open }))
+											}
+											className="top-2"
+										>
+											<ChevronRightIcon
+												className={
+													open
+														? "rotate-90 transition-transform"
+														: "transition-transform"
+												}
+											/>
+										</SidebarMenuAction>
+									),
+									open && projects,
+								);
+							}),
+						item(
+							"other",
+							Boolean(matchRoute({ to: "/activity/other" })),
+							t("agentActivity.other"),
+							<Link to="/activity/other">
+								<ShapesIcon />
+								<span>{t("agentActivity.other")}</span>
+							</Link>,
+						),
+					])}
 				{(agents.data?.length ?? 0) > 0 &&
 					group(
 						t("agentActivity.sections.agents"),
