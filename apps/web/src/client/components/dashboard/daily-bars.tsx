@@ -28,6 +28,15 @@ interface DailyBarsProps {
 	action?: ReactNode;
 	/** Series name shown as a legend under the bars (omitted when unset). */
 	legend?: string;
+	/** Formats a day's value, the average, and the total; a duration by default. */
+	formatValue?: (value: number) => string;
+	/**
+	 * The project page's header: the average (a dashed swatch) and the total sit
+	 * beside the action, and the average line carries no label of its own.
+	 */
+	summaryInHeader?: boolean;
+	/** A note over the empty bars, when the period has nothing to show. */
+	empty?: ReactNode;
 	className?: string;
 }
 
@@ -45,6 +54,9 @@ export function DailyBars({
 	title,
 	action,
 	legend,
+	formatValue = formatDuration,
+	summaryInHeader = false,
+	empty,
 	className,
 }: DailyBarsProps) {
 	const { t, i18n } = useTranslation();
@@ -68,13 +80,28 @@ export function DailyBars({
 						{title ?? t("dashboard.dailyFocus")}
 					</CardTitle>
 					<span className="text-muted-foreground text-xs tabular-nums">
-						{action ? `${formatDuration(total)} · ${periodLabel}` : periodLabel}
+						{action && !summaryInHeader
+							? `${formatValue(total)} · ${periodLabel}`
+							: periodLabel}
 					</span>
 				</div>
-				{action ?? (
-					<span className="text-muted-foreground text-sm tabular-nums">
-						{formatDuration(total)}
+				{summaryInHeader ? (
+					<span className="text-muted-foreground flex items-center gap-3 text-sm tabular-nums">
+						{avg > 0 && (
+							<span className="inline-flex items-center gap-1.5 text-xs">
+								<span className="border-foreground/40 w-3 border-t border-dashed" />
+								{t("dashboard.avgLabel", { value: formatValue(avg) })}
+							</span>
+						)}
+						{formatValue(total)}
+						{action}
 					</span>
+				) : (
+					(action ?? (
+						<span className="text-muted-foreground text-sm tabular-nums">
+							{formatValue(total)}
+						</span>
+					))
 				)}
 			</CardHeader>
 			<CardContent className="flex flex-1 flex-col">
@@ -85,7 +112,7 @@ export function DailyBars({
 								<TooltipTrigger asChild>
 									<button
 										type="button"
-										aria-label={`${formatDay(day.date, i18n.language, { now: today })} · ${formatDuration(day.minutes)}`}
+										aria-label={`${formatDay(day.date, i18n.language, { now: today })} · ${formatValue(day.minutes)}`}
 										className="flex h-full flex-1 flex-col justify-end"
 										onMouseEnter={() => setHover(i)}
 										onMouseLeave={() => setHover(null)}
@@ -119,7 +146,7 @@ export function DailyBars({
 								</TooltipTrigger>
 								<TooltipContent>
 									{formatDay(day.date, i18n.language, { now: today })} ·{" "}
-									{formatDuration(day.minutes)}
+									{formatValue(day.minutes)}
 								</TooltipContent>
 							</Tooltip>
 						))}
@@ -129,9 +156,18 @@ export function DailyBars({
 							className="border-foreground/30 pointer-events-none absolute inset-x-0 border-t border-dashed"
 							style={{ bottom: `${(avg / max) * 100}%` }}
 						>
-							<span className="bg-card text-muted-foreground absolute -top-2 right-0 px-1 text-[10px]">
-								{t("dashboard.avgLabel", { value: formatDuration(avg) })}
-							</span>
+							{!summaryInHeader && (
+								<span className="bg-card text-muted-foreground absolute -top-2 right-0 px-1 text-[10px]">
+									{t("dashboard.avgLabel", { value: formatValue(avg) })}
+								</span>
+							)}
+						</div>
+					)}
+					{empty && (
+						<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+							<div className="bg-card pointer-events-auto rounded-lg px-4 py-2">
+								{empty}
+							</div>
 						</div>
 					)}
 				</div>

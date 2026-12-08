@@ -1,0 +1,207 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { PersonAvatar } from "@/components/person-avatar";
+import { useToday } from "@/hooks/use-today";
+import { formatDay } from "@/lib/format";
+
+/** One member's column: who, and their rows newest first. */
+export interface MemberColumn<Row> {
+	userId: string;
+	name: string;
+	imageUrl: string | null;
+	rows: Row[];
+}
+
+const GAP = 24;
+const MIN_COL = 300;
+// Room for the rows' hover fill, which bleeds 0.5rem past a column.
+const PAD = 8;
+// The project page's pinned title row and tab row above the columns.
+export const PROJECT_TITLE_HEIGHT = 72;
+const TABS_HEIGHT = 44;
+const HEADINGS_HEIGHT = 44;
+
+/**
+ * The project page's tabs of work entries and agent activity: one column per
+ * member (at least 300px wide). Days run across every column: a band with the
+ * date and each member's amount that day, over the members' rows that day.
+ * The member headings pin under the tab row and the band of the day in view
+ * under them. Columns that do not fit slide sideways (trackpad or a sideways
+ * wheel); the content moves rather than a scroll box, so the pinned rows keep
+ * working.
+ */
+export function MemberDays<Row>({
+	columns,
+	dayOf,
+	keyOf,
+	total,
+	item,
+	selectedKey,
+	empty,
+}: {
+	columns: MemberColumn<Row>[];
+	dayOf: (row: Row) => string;
+	keyOf: (row: Row) => string;
+	/** The amount of some rows: level 1 a member's heading, 2 a day band. */
+	total: (rows: Row[], level: 1 | 2) => ReactNode;
+	item: (row: Row) => ReactNode;
+	selectedKey: string | null;
+	/** The note in a member's column on a day they have nothing. */
+	empty: string;
+}) {
+	const { i18n } = useTranslation();
+	const today = useToday();
+	const ref = useRef<HTMLDivElement>(null);
+	const [inner, setInner] = useState(0);
+	const [freeX, setFreeX] = useState(0);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		const measure = () => setInner(el.clientWidth - 2 * PAD);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
+
+	const n = columns.length;
+	const perView = Math.max(
+		1,
+		Math.min(n, Math.floor((inner + GAP) / (MIN_COL + GAP))),
+	);
+	const sliding = n > perView;
+	// A peek of the next column says there is more to the side.
+	const peek = sliding ? 48 : 0;
+	const colW = inner > 0 ? (inner - GAP * (perView - 1) - peek) / perView : 0;
+	const step = colW + GAP;
+	const maxX = Math.max(0, n * step - GAP - inner);
+	const x = Math.min(freeX, maxX);
+
+	// Keep the selected row's column in view (↑/↓ walks the columns in turn).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the selection only
+	useEffect(() => {
+		const i = columns.findIndex((c) =>
+			c.rows.some((row) => keyOf(row) === selectedKey),
+		);
+		if (i < 0) return;
+		if (i * step < x) setFreeX(i * step);
+		else if (i * step + colW > x + inner)
+			setFreeX(Math.min(maxX, i * step + colW - inner));
+	}, [selectedKey]);
+
+	const onWheel = (e: React.WheelEvent) => {
+		if (!sliding || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+		setFreeX((v) => Math.max(0, Math.min(maxX, Math.min(v, maxX) + e.deltaX)));
+	};
+	const grid = {
+		gridTemplateColumns: colW
+			? `repeat(${n}, ${colW}px)`
+			: `repeat(${n}, minmax(0, 1fr))`,
+	};
+	const days = [...new Set(columns.flatMap((c) => c.rows.map(dayOf)))].sort(
+		(a, b) => (a < b ? 1 : a > b ? -1 : 0),
+	);
+	const headingsTop = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
+
+	return (
+		<div
+			ref={ref}
+			onWheel={onWheel}
+			// Sized by the page, never by the columns inside: `contain` keeps their
+			// width out of the layout (a scroll box would unpin the headings).
+			className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"
+		>
+			<div
+				className="transition-transform duration-100"
+				style={{
+					transform: `translateX(${-x}px)`,
+					width: colW ? n * colW + (n - 1) * GAP : undefined,
+				}}
+			>
+				<div
+					className="bg-background sticky z-10 -mx-2 grid h-11 items-end gap-x-6 px-2"
+					style={{ ...grid, top: headingsTop }}
+				>
+					{columns.map((column) => (
+						<div
+							key={column.userId}
+							className="flex min-w-0 items-center justify-between gap-3 border-b pb-2"
+						>
+							<span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold">
+								<PersonAvatar
+									name={column.name}
+									imageUrl={column.imageUrl}
+									size={20}
+								/>
+								<span className="truncate">{column.name}</span>
+							</span>
+							{total(column.rows, 1)}
+						</div>
+					))}
+				</div>
+				{days.map((day) => {
+					const byColumn = columns.map((c) =>
+						c.rows.filter((row) => dayOf(row) === day),
+					);
+					return (
+						<div key={day} className="pt-4">
+							<div
+								className="bg-background sticky z-[5] -mx-2 px-2 pt-1 pb-1"
+								style={{ top: headingsTop + HEADINGS_HEIGHT }}
+							>
+								{/* A warm tint, so a band never reads as a selected row. */}
+								<div
+									className="relative grid gap-x-6 border-b bg-[oklch(0.975_0.012_85)] py-1.5 dark:bg-[oklch(0.25_0.012_85)]"
+									style={grid}
+								>
+									<h4
+										className="absolute top-1/2 z-[1] -translate-y-1/2 rounded bg-[oklch(0.975_0.012_85)] px-1.5 text-sm font-semibold whitespace-nowrap dark:bg-[oklch(0.25_0.012_85)]"
+										style={{ left: x + 2 }}
+									>
+										{formatDay(day, i18n.language, { now: today })}
+									</h4>
+									{byColumn.map((rows, i) => (
+										<div
+											key={columns[i]?.userId}
+											className="flex justify-end pr-2"
+										>
+											{rows.length ? (
+												total(rows, 2)
+											) : (
+												<span className="text-muted-foreground text-sm">—</span>
+											)}
+										</div>
+									))}
+								</div>
+							</div>
+							<div className="grid gap-x-6" style={grid}>
+								{byColumn.map((rows, i) => (
+									<ul
+										key={columns[i]?.userId}
+										className="flex min-w-0 flex-col gap-1 pt-1"
+										aria-label={columns[i]?.name}
+									>
+										{rows.length ? (
+											rows.map((row) => <li key={keyOf(row)}>{item(row)}</li>)
+										) : (
+											<li className="text-muted-foreground py-2 text-xs">
+												{empty}
+											</li>
+										)}
+									</ul>
+								))}
+							</div>
+						</div>
+					);
+				})}
+			</div>
+			{sliding && x < maxX - 1 && (
+				<div
+					aria-hidden
+					className="from-background pointer-events-none absolute top-0 right-0 bottom-0 z-20 w-6 bg-gradient-to-l to-transparent"
+				/>
+			)}
+		</div>
+	);
+}

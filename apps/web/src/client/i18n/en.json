@@ -121,7 +121,6 @@
 	"projects": {
 		"notFound": "Project not found in this workspace.",
 		"backHome": "Back to home",
-		"entriesTitle": "Entries",
 		"unassigned": "No project"
 	},
 	"agents": {
@@ -266,7 +265,6 @@
 		"dailyFocus": "Daily focus",
 		"avgLabel": "avg {{value}}",
 		"byProject": "By project",
-		"byUser": "By member",
 		"noData": "No activity in this period."
 	},
 	"timeline": {
@@ -323,10 +321,7 @@
 		"goToSettings": "Open settings",
 		"filter": {
 			"member": "Member",
-			"allMembers": "All members",
-			"tag": "Tag",
-			"allTags": "All tags",
-			"empty": "No entries match these filters."
+			"allMembers": "All members"
 		},
 		"toast": {
 			"created": "Work entry logged.",
@@ -1132,5 +1127,47 @@
 		"approved": "The machine is connected. You can return to the terminal.",
 		"denied": "The connection was denied. Nothing was connected.",
 		"notFound": "This request was not found or has expired. Start connecting again from the terminal."
+	},
+	"projectPage": {
+		"settings": "Settings",
+		"archivedNote": "Archived: no new work entries, and agent activity no longer lands here. Its records stay readable.",
+		"botOption": "{{bot}} ({{owner}}'s bot)",
+		"workTimeCaption": "work time",
+		"tokensCaption": "input + output",
+		"tabs": {
+			"work": "Work entries"
+		},
+		"noEntriesThisDay": "No entries this day",
+		"loadMore": "Load more",
+		"inPeriod": {
+			"today": "today",
+			"yesterday": "yesterday",
+			"last_7_days": "in the last 7 days",
+			"last_30_days": "in the last 30 days",
+			"this_week": "this week",
+			"last_week": "last week",
+			"this_month": "this month",
+			"last_month": "last month",
+			"range": "in {{range}}"
+		},
+		"blank": {
+			"workNoun": "work entries",
+			"aiNoun": "agent activity",
+			"archivedNever": "Archived before any {{noun}} came in.",
+			"workNeverCard": "No work entries yet.",
+			"aiNeverCard": "No agent activity yet.",
+			"workNever": "No work entries yet",
+			"workNeverText": "When members log their work on this project, it lines up here, one column per member.",
+			"manageMembers": "Manage members",
+			"botsNoWork": "Bots don't log work.",
+			"member": "No {{noun}} from {{member}} {{period}}.",
+			"memberNever": "No {{noun}} from {{member}} in this project yet.",
+			"period": "No {{noun}} {{period}}.",
+			"lastOn": "The last one is on {{date}}.",
+			"someOn": "There are some on {{date}}.",
+			"archivedEnded": " Archived, so nothing newer comes in.",
+			"jump": "Show the 30 days to {{date}}",
+			"clearFilter": "Clear the filter"
+		}
 	}
 }
