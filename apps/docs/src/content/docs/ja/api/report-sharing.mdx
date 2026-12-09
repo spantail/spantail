@@ -258,40 +258,6 @@ curl -X POST "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments" 
 
 作成者のみ。`204 No Content` を返します。
 
-### バージョン本文へのリアクション
-
-`PUT /api/v2/report-contents/:id/reactions` <Badge text="scope: write" variant="caution" />
-
-参加者のみ。バージョンが共有済みである必要があります。指定された絵文字での呼び出し元のリアクションを
-バージョン本文にトグルします（同じ絵文字で再度呼ぶと解除）。本文の更新後のリアクション集計を返します。
-
-**リクエストボディ**
-
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `emoji` | string | はい | リアクションキーのいずれか（`+1`、`-1`、`laugh`、`hooray`、`confused`、`heart`、`rocket`、`eyes`）。 |
-
-```bash
-curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
-  -H "Content-Type: application/json" \
-  -d '{ "emoji": "rocket" }'
-```
-
-### コメントへのリアクション
-
-`PUT /api/v2/report-contents/:id/comments/:commentId/reactions` <Badge text="scope: write" variant="caution" />
-
-参加者のみ。単一コメント（そのバージョンに属することを検証）への呼び出し元のリアクションをトグル
-します。そのコメントの更新後のリアクション集計を返します。
-
-```bash
-curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments/cmt_7x/reactions" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
-  -H "Content-Type: application/json" \
-  -d '{ "emoji": "heart" }'
-```
-
 ### リアクションの追加・削除
 
 `PUT /api/v2/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
@@ -299,12 +265,13 @@ curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments/cm
 `PUT /api/v2/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
 `DELETE /api/v2/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
 
-上記のトグルを、状態を明示する形にしたものです。リトライするクライアント向けで、`PUT` は呼び出し元の
-リアクションを追加し、`DELETE` は削除します。どちらも繰り返し呼んでも結果は変わりません（すでに付いて
-いるリアクションの追加はそのまま残り、付いていないリアクションの削除も成功します）。`:emoji` は
-リアクションキーのいずれかで、`+1` は `%2B1` と URL エンコードします。リクエストボディはありません。
-アクセス条件はトグルと同じで、参加者のみ、バージョンが共有済みであること、コメントがそのバージョンに
-属することが必要です。対象の更新後のリアクション集計を返します。
+バージョン本文またはそのコメントへの、呼び出し元のリアクションを明示した状態にします。`PUT` は追加し、
+`DELETE` は削除します。どちらも繰り返し呼んでも結果は変わらない（すでに付いているリアクションの追加は
+そのまま残り、付いていないリアクションの削除も成功する）ので、安全にリトライできます。`:emoji` は
+リアクションキー（`+1`、`-1`、`laugh`、`hooray`、`confused`、`heart`、`rocket`、`eyes`）のいずれかで、
+`+1` は `%2B1` と URL エンコードします。リクエストボディはありません。参加者のみで、バージョンが共有済みで
+あること、コメントがそのバージョンに属することが必要です。対象の更新後のリアクション集計を返します。
+リアクションを切り替えるには、先にディスカッションの `reactedByMe` を読みます。
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions/%2B1" \

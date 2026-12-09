@@ -7,7 +7,7 @@ import { SpantailApiError, type SpantailClient } from "@spantail/sdk";
 import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
-import { UsageError } from "../errors";
+import { CliError, UsageError } from "../errors";
 
 /**
  * Discussion threads are keyed by content version, while the CLI keeps report
@@ -238,9 +238,27 @@ export async function reportReact(
 
 	const client = createClient(ctx, requireConnection(ctx));
 	const contentId = await resolveReportContentId(client, id);
+	// The API sets a reaction to an explicit state; reacting flips the
+	// caller's current one.
+	const discussion = await client.getReportDiscussion(contentId);
+	const current = values.comment
+		? discussion.comments.find((comment) => comment.id === values.comment)
+				?.reactions
+		: discussion.reactions;
+	if (current === undefined) {
+		throw new CliError(`comment "${values.comment}" not found on this report`);
+	}
+	const reacted = !current.some(
+		(reaction) => reaction.emoji === emoji && reaction.reactedByMe,
+	);
 	const reactions = values.comment
-		? await client.toggleReportCommentReaction(contentId, values.comment, emoji)
-		: await client.toggleReportReaction(contentId, emoji);
+		? await client.setReportCommentReaction(
+				contentId,
+				values.comment,
+				emoji,
+				reacted,
+			)
+		: await client.setReportReaction(contentId, emoji, reacted);
 	const mine = reactions.find(
 		(reaction) => reaction.emoji === emoji && reaction.reactedByMe,
 	);

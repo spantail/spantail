@@ -185,12 +185,33 @@ it("rejects --edit combined with --delete", async () => {
 	expect(stderr.text()).toContain("mutually exclusive");
 });
 
-it("toggles a reaction on the report body", async () => {
+// The discussion as the caller sees it before reacting: a heart of theirs
+// on the body, and a thumbs-down of theirs on comment com-1.
+const reactedDiscussion = {
+	path: "/report-contents/rep-1-v1/discussion",
+	body: {
+		shared: true,
+		reactions: [
+			{ emoji: "heart", count: 1, reactedByMe: true, userNames: ["Me"] },
+		],
+		comments: [
+			{
+				id: "com-1",
+				reactions: [
+					{ emoji: "-1", count: 1, reactedByMe: true, userNames: ["Me"] },
+				],
+			},
+		],
+	},
+};
+
+it("adds a reaction on the report body that the caller has not given", async () => {
 	const api = fakeApi([
 		reportLookup,
+		reactedDiscussion,
 		{
 			method: "PUT",
-			path: "/report-contents/rep-1-v1/reactions",
+			path: "/report-contents/rep-1-v1/reactions/rocket",
 			body: [
 				{ emoji: "rocket", count: 1, reactedByMe: true, userNames: ["Me"] },
 			],
@@ -200,17 +221,17 @@ it("toggles a reaction on the report body", async () => {
 	loggedIn(configDir);
 
 	expect(await runCli(["report", "react", "rep-1", "rocket"], ctx)).toBe(0);
-	const put = api.calls.find((call) => call.method === "PUT");
-	expect(put?.body).toEqual({ emoji: "rocket" });
+	expect(api.calls.some((call) => call.method === "PUT")).toBe(true);
 	expect(stdout.text()).toBe("Added rocket (now x1)\n");
 });
 
-it("maps thumbs-down to -1 and targets a comment", async () => {
+it("removes a reaction the caller already gave on a comment", async () => {
 	const api = fakeApi([
 		reportLookup,
+		reactedDiscussion,
 		{
-			method: "PUT",
-			path: "/report-contents/rep-1-v1/comments/com-1/reactions",
+			method: "DELETE",
+			path: "/report-contents/rep-1-v1/comments/com-1/reactions/-1",
 			body: [],
 		},
 	]);
@@ -223,8 +244,7 @@ it("maps thumbs-down to -1 and targets a comment", async () => {
 			ctx,
 		),
 	).toBe(0);
-	const put = api.calls.find((call) => call.method === "PUT");
-	expect(put?.body).toEqual({ emoji: "-1" });
+	expect(api.calls.some((call) => call.method === "DELETE")).toBe(true);
 	expect(stdout.text()).toBe("Removed -1\n");
 });
 

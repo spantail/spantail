@@ -271,20 +271,3 @@ export async function addReportReaction(
 		.values({ id: crypto.randomUUID(), ...target })
 		.onConflictDoNothing();
 }
-
-/**
- * Toggles one emoji for a user on a target. Returns true if it was added,
- * false if it was removed.
- *
- * Delete-then-insert (rather than select-then-write) keeps it tolerant of
- * concurrent requests: two tabs adding the same emoji both delete nothing and
- * both insert, but the second insert is ignored by addReportReaction.
- */
-export async function toggleReportReaction(
-	db: Database,
-	values: ReactionTarget & { userName: string },
-): Promise<boolean> {
-	if (await removeReportReaction(db, values)) return false;
-	await addReportReaction(db, values);
-	return true;
-}
