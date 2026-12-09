@@ -1136,7 +1136,7 @@
 		"tabs": {
 			"work": "Work entries"
 		},
-		"noEntriesThisDay": "No entries this day",
+		"noEntriesThisDay": "No work entries this day",
 		"inPeriod": {
 			"today": "today",
 			"yesterday": "yesterday",
