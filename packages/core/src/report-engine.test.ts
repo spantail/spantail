@@ -32,6 +32,21 @@ _No work entries in this period._
 _Generated {{ generated_date | format_date: 'year' }}_
 `;
 
+const seat = {
+	id: "a1",
+	product: "claude_code" as const,
+	kind: "seat" as const,
+	name: null,
+	ordinal: null,
+};
+const codex = {
+	id: "a2",
+	product: "codex" as const,
+	kind: "seat" as const,
+	name: "Night shift",
+	ordinal: null,
+};
+
 const fixture: ReportContextInput = {
 	report: {
 		name: "Team weekly",
@@ -78,43 +93,59 @@ const fixture: ReportContextInput = {
 			"docs",
 		]),
 	],
-	agents: [
-		{ id: "a1", name: "Claude Code", type: "claude_code" },
-		{ id: "a2", name: "Cursor", type: "claude_code" },
-	],
-	agentEntries: [
-		// Idle-excluded active minutes below the wall-clock span.
-		agentEntry(
-			"ae1",
-			"a1",
-			"p1",
-			"u1",
-			"2026-05-25",
-			40,
-			{
-				totalTokens: 1000,
-				inputTokens: 600,
-				outputTokens: 300,
-			},
-			25,
-		),
-		agentEntry("ae2", "a1", "p1", "u1", "2026-05-26", 20, {
-			totalTokens: 500,
-			inputTokens: 300,
-			outputTokens: 200,
-		}),
-		// Null usage (a source that can't expose tokens, e.g. Cursor): 0 tokens.
-		agentEntry("ae3", "a2", "p3", "u2", "2026-05-27", 60, null),
-		// No project (ON DELETE SET NULL), with cost/model on its usage.
-		agentEntry("ae4", "a1", null, "u1", "2026-05-28", 15, {
-			totalTokens: 200,
-			inputTokens: 100,
-			outputTokens: 100,
-			costUsd: 0.05,
-			model: "claude-opus-4-8",
-		}),
+	agentSessions: [
+		agentSession("s1", seat, "p1", "u1", "2026-05-25", 25 * 60_000, [
+			usage("claude-opus-4-8", 600, 300),
+			usage("claude-haiku-4-5", 100, 50),
+		]),
+		agentSession("s2", seat, "p1", "u1", "2026-05-26", 20 * 60_000, [
+			usage("claude-opus-4-8", 300, 200),
+		]),
+		// Usage and agent time the agent did not report: unknown, never 0.
+		agentSession("s3", codex, "p3", "u2", "2026-05-27", null, null),
+		// No project (ON DELETE SET NULL), and a session not tied to an agent.
+		agentSession("s4", null, null, "u1", "2026-05-28", 15 * 60_000, [
+			usage("claude-opus-4-8", 100, 100),
+		]),
 	],
 };
+
+function usage(model: string, inputTokens: number, outputTokens: number) {
+	return {
+		model,
+		inputTokens,
+		outputTokens,
+		cacheReadTokens: 1000,
+		cacheCreationTokens: 0,
+	};
+}
+
+function agentSession(
+	id: string,
+	agent: typeof seat | typeof codex | null,
+	projectId: string | null,
+	userId: string,
+	date: string,
+	agentTimeMs: number | null,
+	modelUsage: ReturnType<typeof usage>[] | null,
+) {
+	return {
+		id,
+		workspaceId: projectId === "p3" ? "ws2" : "ws1",
+		projectId,
+		userId,
+		agent,
+		product: agent?.product ?? ("claude_code" as const),
+		botName: null,
+		title: `Session ${id}`,
+		date,
+		startedAt: `${date}T00:00:00.000Z`,
+		endedAt: null,
+		agentTimeMs,
+		usage: modelUsage,
+		refs: id === "s1" ? ["github:acme/spantail#5"] : null,
+	};
+}
 
 function entry(
 	id: string,
@@ -135,40 +166,6 @@ function entry(
 		description,
 		note: null,
 		tags,
-	};
-}
-
-function agentEntry(
-	id: string,
-	agentId: string,
-	projectId: string | null,
-	ownerUserId: string,
-	entryDate: string,
-	durationMinutes: number,
-	usage: {
-		totalTokens: number;
-		inputTokens?: number;
-		outputTokens?: number;
-		cacheCreationTokens?: number;
-		cacheReadTokens?: number;
-		costUsd?: number;
-		model?: string;
-	} | null,
-	activeDurationMinutes: number | null = null,
-) {
-	return {
-		id,
-		workspaceId: projectId === "p3" ? "ws2" : "ws1",
-		projectId,
-		ownerUserId,
-		agentId,
-		entryDate,
-		durationMinutes,
-		activeDurationMinutes,
-		usage,
-		description: null,
-		startedAt: `${entryDate}T00:00:00.000Z`,
-		endedAt: null,
 	};
 }
 
@@ -243,7 +240,7 @@ it("computes totals and group ordering in the context", () => {
 		};
 		entries: Array<{ project_name: string; user_name: string }>;
 	};
-	// Work totals stay human-only; agent rollups live under `totals.agents`.
+	// Work totals stay human-only: agent activity is never added to them.
 	expect(context.totals).toMatchObject({
 		minutes: 750,
 		hours: 12.5,
@@ -327,7 +324,7 @@ it("renders name/note templates with a scope-only context (no entries)", async (
 	const scopeOnly: ReportContextInput = {
 		...fixture,
 		entries: [],
-		agentEntries: [],
+		agentSessions: [],
 	};
 	expect(
 		await renderReport(
@@ -337,92 +334,73 @@ it("renders name/note templates with a scope-only context (no entries)", async (
 	).toBe("Acme Alice");
 });
 
-it("exposes agent totals, groups, and flattened token buckets", () => {
+it("exposes agent sessions with unknown quantities kept null", () => {
 	const context = buildReportContext(fixture) as {
-		totals: {
-			agents: {
-				sessions: number;
-				minutes: number;
-				hours: number;
-				tokens: number;
-				input_tokens: number;
-				output_tokens: number;
-			};
-		};
-		agent_entries: Array<{
-			id: string;
-			agent_name: string;
-			total_tokens: number;
-			cost_usd: number | null;
-			model: string | null;
-		}>;
-		agent_groups: {
-			by_agent: Array<{
-				name?: string;
-				session_count: number;
-				total_minutes: number;
-				total_tokens: number;
-			}>;
-		};
+		agent_sessions: Array<Record<string, unknown>>;
 	};
-	// input+output (1000+600) is less than total tokens (1700): buckets are
-	// optional per agent, so the sums are independent.
-	expect(context.totals.agents).toEqual({
-		sessions: 4,
-		minutes: 135,
-		hours: 2.25,
-		tokens: 1700,
-		input_tokens: 1000,
-		output_tokens: 600,
+	const [s1, , s3, s4] = context.agent_sessions;
+	// Tokens sum the session's models; agent time is in minutes.
+	expect(s1).toMatchObject({
+		agent_name: "Claude Code",
+		product: "claude_code",
+		project_name: "Spantail",
+		agent_time_minutes: 25,
+		input_tokens: 700,
+		output_tokens: 350,
+		cache_read_tokens: 2000,
+		models: ["claude-opus-4-8", "claude-haiku-4-5"],
+		refs: ["github:acme/spantail#5"],
 	});
-	// A null-usage session contributes 0 tokens and no cost/model.
-	const cursor = context.agent_entries.find((e) => e.id === "ae3");
-	expect(cursor?.total_tokens).toBe(0);
-	expect(cursor?.cost_usd).toBeNull();
-	expect(cursor?.model).toBeNull();
-	// Cost/model flatten through from usage when present.
-	const orphan = context.agent_entries.find((e) => e.id === "ae4");
-	expect(orphan?.cost_usd).toBe(0.05);
-	expect(orphan?.model).toBe("claude-opus-4-8");
-	// by_agent groups sorted by name, with per-group rollups.
-	expect(context.agent_groups.by_agent.map((g) => g.name)).toEqual([
-		"Claude Code",
-		"Cursor",
-	]);
-	expect(
-		context.agent_groups.by_agent.find((g) => g.name === "Claude Code"),
-	).toMatchObject({ session_count: 3, total_minutes: 75, total_tokens: 1700 });
+	expect(s3).toMatchObject({
+		agent_name: "Night shift",
+		agent_time_minutes: null,
+		input_tokens: null,
+		output_tokens: null,
+		models: [],
+	});
+	// No agent: its product's unknown agent. No project: the placeholder.
+	expect(s4).toMatchObject({
+		agent_id: "unknown:claude_code",
+		agent_name: "Claude Code - Unknown",
+		project_id: "",
+		project_name: "(no project)",
+	});
 });
 
-it("exposes active_duration_minutes with a template-side fallback to the span", async () => {
-	// ae1 carries an idle-excluded value; ae3 (summary path, no events) is nil
-	// and falls back to the wall-clock span via Liquid's default filter.
-	const body = `{% for s in agent_entries %}{{ s.id }}:{{ s.active_duration_minutes | default: s.duration_minutes }}{% unless forloop.last %} {% endunless %}{% endfor %}`;
-	expect(await renderReport(body, fixture)).toBe("ae1:25 ae2:20 ae3:60 ae4:15");
-});
-
-it("places a no-project agent session under the no-project placeholder", () => {
-	const context = buildReportContext(fixture) as {
-		agent_entries: Array<{
-			id: string;
-			project_id: string;
-			project_name: string;
-		}>;
-		agent_groups: { by_project: Array<{ name?: string }> };
+it("groups sessions per agent without counts or cross-agent sums", () => {
+	const context = buildReportContext(fixture) as Record<string, unknown> & {
+		agent_groups: { by_agent: Array<Record<string, unknown>> };
 	};
-	const orphan = context.agent_entries.find((e) => e.id === "ae4");
-	expect(orphan?.project_id).toBe("");
-	expect(orphan?.project_name).toBe("(no project)");
-	expect(context.agent_groups.by_project.map((g) => g.name)).toContain(
-		"(no project)",
-	);
+	expect(context.agent_groups.by_agent).toEqual([
+		expect.objectContaining({
+			name: "Claude Code",
+			input_tokens: 1000,
+			output_tokens: 550,
+			unknown_tokens: false,
+			agent_time_minutes: 45,
+			unknown_agent_time: false,
+		}),
+		expect.objectContaining({ name: "Claude Code - Unknown" }),
+		expect.objectContaining({
+			name: "Night shift",
+			product: "codex",
+			input_tokens: null,
+			output_tokens: null,
+			unknown_tokens: true,
+			agent_time_minutes: null,
+			unknown_agent_time: true,
+		}),
+	]);
+	// Nothing adds agents up, and the V1 rollups are gone.
+	expect(context.totals).not.toHaveProperty("agents");
+	expect(context).not.toHaveProperty("agent_entries");
 });
 
 it("renders agent activity in a template", async () => {
 	const body =
-		"Sessions: {{ totals.agents.sessions }}, Tokens: {{ totals.agents.tokens }}{% for g in agent_groups.by_agent %} | {{ g.name }}: {{ g.total_minutes | format_duration }} ({{ g.total_tokens }} tok){% endfor %}";
+		"{% for g in agent_groups.by_agent %}{{ g.name }}: {% if g.input_tokens == nil %}unknown{% else %}{{ g.input_tokens }}/{{ g.output_tokens }}{% endif %}{% unless forloop.last %} | {% endunless %}{% endfor %}";
 	const rendered = await renderReport(body, fixture);
 	expect(rendered).toBe(
-		"Sessions: 4, Tokens: 1700 | Claude Code: 1h 15m (1700 tok) | Cursor: 1h (0 tok)",
+		"Claude Code: 1000/550 | Claude Code - Unknown: 100/100 | Night shift: unknown",
 	);
 });

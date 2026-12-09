@@ -183,6 +183,12 @@ these additions.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
   deployed, the old one fails on the dropped agent-token table and agents switch. Workers Builds
   runs both steps in one build; by hand, deploy right after migrating.
+- **Report templates read V2 agent activity.** The agent fields of report templates change
+  (see [`report-templates.md`](./report-templates.md#available-data)): `agents`, `agent_entries`,
+  `totals.agents`, and the V1 groups are gone, replaced by `agent_sessions` and per-agent
+  `agent_groups.by_agent`. `0031` updates the starter templates (Daily, Weekly, Monthly) an admin
+  has not edited. An edited starter, or a template of your own, that uses the old fields leaves
+  its agent section out until it is changed. Saved and sent reports keep their content.
 - **Tell your users to sign in again.** The V1 Claude Code plugin stops sending the moment the
   instance is upgraded. Each user updates the plugin and signs in on each machine (see
   [Upgrading from V1](https://docs.spantail.com/guides/capturing-agents/#upgrading-from-v1)).

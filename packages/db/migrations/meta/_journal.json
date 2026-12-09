@@ -218,6 +218,13 @@
       "when": 1796741504524,
       "tag": "0030_github_items",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1796796208495,
+      "tag": "0031_starter_templates_v2_agent_activity",
+      "breakpoints": true
     }
   ]
 }

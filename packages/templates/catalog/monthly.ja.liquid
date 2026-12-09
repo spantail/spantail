@@ -21,11 +21,12 @@ _この期間の稼働記録はありません。_
 {% endfor %}
 {% endfor -%}
 {% endif -%}
-{% if totals.agents.sessions > 0 -%}
-## エージェント稼働
+{% if agent_groups.by_agent.size > 0 -%}
+## エージェント活動
 
-{{ totals.agents.sessions }}セッション · {{ totals.agents.minutes | format_duration }} · {{ totals.agents.tokens }}トークン
-
+{% for group in agent_groups.by_agent -%}
+- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %}（一部不明）{% endif %}{% endif %}
+{% endfor %}
 {% endif -%}
 {% if report.note -%}
 ## 備考

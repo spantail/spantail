@@ -1,6 +1,11 @@
 import { Liquid } from "liquidjs";
 
-import type { AgentUsage } from "./agent";
+import type { AgentSessionModelUsage } from "./agent-session";
+import {
+	type AgentSessionProduct,
+	type AiAgentSummary,
+	aiAgentDisplayName,
+} from "./ai-agent";
 import { todayInTimezone } from "./common";
 import { formatDay, type YearMode } from "./datetime-format";
 import { formatDuration } from "./duration";
@@ -44,24 +49,24 @@ export interface ReportContextInput {
 		note: string | null;
 		tags: string[];
 	}>;
-	// Registered agents whose sessions appear in `agentEntries`, for name lookup.
-	agents: Array<{ id: string; name: string; type: string }>;
-	// AI-agent sessions in scope. `entryDate` is the local date of `startedAt` in
-	// the report timezone, derived by the caller (agent entries store no date).
-	agentEntries: Array<{
+	// Agent sessions in the report's workspaces. `date` is the local date of
+	// `startedAt` in the report timezone, derived by the caller (sessions store
+	// no date). A quantity the agent did not report is null, never 0.
+	agentSessions: Array<{
 		id: string;
 		workspaceId: string;
 		projectId: string | null;
-		ownerUserId: string;
-		agentId: string;
-		entryDate: string;
-		durationMinutes: number;
-		// Idle-excluded active time; null on summary-path sessions (no events).
-		activeDurationMinutes: number | null;
-		usage: AgentUsage | null;
-		description: string | null;
-		startedAt: string | null;
+		userId: string | null;
+		agent: AiAgentSummary | null;
+		product: AgentSessionProduct;
+		botName: string | null;
+		title: string | null;
+		date: string;
+		startedAt: string;
 		endedAt: string | null;
+		agentTimeMs: number | null;
+		usage: AgentSessionModelUsage[] | null;
+		refs: string[] | null;
 	}>;
 }
 
@@ -87,7 +92,7 @@ type EntryGroup = {
 	total_minutes: number;
 };
 
-type ContextAgentEntry = {
+type ContextAgentSession = {
 	id: string;
 	workspace_id: string;
 	workspace_name: string;
@@ -97,34 +102,35 @@ type ContextAgentEntry = {
 	user_name: string;
 	agent_id: string;
 	agent_name: string;
-	entry_date: string;
-	duration_minutes: number;
-	// Idle-excluded active minutes; null on summary-path sessions (no events),
-	// where templates fall back to `duration_minutes`.
-	active_duration_minutes: number | null;
-	// Token buckets flattened from `usage`; 0 when the source exposes no usage.
-	// `input_tokens + output_tokens` can be less than `total_tokens` (buckets are
-	// optional per agent), so never derive one from the others.
-	total_tokens: number;
-	input_tokens: number;
-	output_tokens: number;
-	cache_creation_tokens: number;
-	cache_read_tokens: number;
-	// Null when the source provides no cost / model.
-	cost_usd: number | null;
-	model: string | null;
-	description: string | null;
-	started_at: string | null;
+	product: AgentSessionProduct;
+	bot_name: string | null;
+	title: string | null;
+	date: string;
+	started_at: string;
 	ended_at: string | null;
+	// Null when the agent did not report it: unknown, never 0.
+	agent_time_minutes: number | null;
+	input_tokens: number | null;
+	output_tokens: number | null;
+	cache_read_tokens: number | null;
+	cache_creation_tokens: number | null;
+	models: string[];
+	refs: string[];
 };
 
-type AgentEntryGroup = {
+// One agent's sessions. Tokens and agent time sum the sessions that reported
+// them (null when none did); `unknown_*` says some session did not. Nothing
+// is added up across agents, and no session count is given.
+type AgentGroup = {
 	key: string;
-	name?: string;
-	entries: ContextAgentEntry[];
-	total_minutes: number;
-	total_tokens: number;
-	session_count: number;
+	name: string;
+	product: AgentSessionProduct;
+	sessions: ContextAgentSession[];
+	input_tokens: number | null;
+	output_tokens: number | null;
+	unknown_tokens: boolean;
+	agent_time_minutes: number | null;
+	unknown_agent_time: boolean;
 };
 
 const DISABLED_TAGS = ["include", "render", "layout", "block"];
@@ -227,33 +233,47 @@ function groupEntries(
 	return [...groups.values()];
 }
 
-function groupAgentEntries(
-	entries: ContextAgentEntry[],
-	keyOf: (entry: ContextAgentEntry) => string,
-	nameOf?: (entry: ContextAgentEntry) => string,
-): AgentEntryGroup[] {
-	const groups = new Map<string, AgentEntryGroup>();
-	for (const entry of entries) {
-		const key = keyOf(entry);
-		let group = groups.get(key);
+const sumKnown = (values: Array<number | null>): number | null =>
+	values.some((v) => v !== null)
+		? values.reduce<number>((acc, v) => acc + (v ?? 0), 0)
+		: null;
+
+function groupByAgent(sessions: ContextAgentSession[]): AgentGroup[] {
+	const groups = new Map<string, AgentGroup>();
+	for (const session of sessions) {
+		let group = groups.get(session.agent_id);
 		if (!group) {
 			group = {
-				key,
-				entries: [],
-				total_minutes: 0,
-				total_tokens: 0,
-				session_count: 0,
+				key: session.agent_id,
+				name: session.agent_name,
+				product: session.product,
+				sessions: [],
+				input_tokens: null,
+				output_tokens: null,
+				unknown_tokens: false,
+				agent_time_minutes: null,
+				unknown_agent_time: false,
 			};
-			if (nameOf) group.name = nameOf(entry);
-			groups.set(key, group);
+			groups.set(session.agent_id, group);
 		}
-		group.entries.push(entry);
-		group.total_minutes += entry.duration_minutes;
-		group.total_tokens += entry.total_tokens;
-		group.session_count += 1;
+		group.sessions.push(session);
 	}
-	return [...groups.values()];
+	for (const group of groups.values()) {
+		const s = group.sessions;
+		group.input_tokens = sumKnown(s.map((x) => x.input_tokens));
+		group.output_tokens = sumKnown(s.map((x) => x.output_tokens));
+		group.unknown_tokens = s.some((x) => x.input_tokens === null);
+		group.agent_time_minutes = sumKnown(s.map((x) => x.agent_time_minutes));
+		group.unknown_agent_time = s.some((x) => x.agent_time_minutes === null);
+	}
+	return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+const sumUsage = (
+	usage: AgentSessionModelUsage[] | null,
+	bucket: Exclude<keyof AgentSessionModelUsage, "model">,
+): number | null =>
+	usage ? usage.reduce((acc, model) => acc + model[bucket], 0) : null;
 
 export function buildReportContext(
 	input: ReportContextInput,
@@ -261,7 +281,6 @@ export function buildReportContext(
 	const workspaceNames = new Map(input.workspaces.map((w) => [w.id, w.name]));
 	const projectNames = new Map(input.projects.map((p) => [p.id, p.name]));
 	const userNames = new Map(input.users.map((u) => [u.id, u.name]));
-	const agentNames = new Map(input.agents.map((a) => [a.id, a.name]));
 	const named = (map: Map<string, string>, id: string) =>
 		map.get(id) ?? "(unknown)";
 
@@ -302,66 +321,48 @@ export function buildReportContext(
 
 	const minutes = entries.reduce((acc, e) => acc + e.duration_minutes, 0);
 
-	const agentEntries: ContextAgentEntry[] = input.agentEntries.map((entry) => ({
-		id: entry.id,
-		workspace_id: entry.workspaceId,
-		workspace_name: named(workspaceNames, entry.workspaceId),
-		project_id: entry.projectId ?? "",
-		project_name: entry.projectId
-			? named(projectNames, entry.projectId)
-			: "(no project)",
-		user_id: entry.ownerUserId,
-		user_name: named(userNames, entry.ownerUserId),
-		agent_id: entry.agentId,
-		agent_name: named(agentNames, entry.agentId),
-		entry_date: entry.entryDate,
-		duration_minutes: entry.durationMinutes,
-		active_duration_minutes: entry.activeDurationMinutes,
-		total_tokens: entry.usage?.totalTokens ?? 0,
-		input_tokens: entry.usage?.inputTokens ?? 0,
-		output_tokens: entry.usage?.outputTokens ?? 0,
-		cache_creation_tokens: entry.usage?.cacheCreationTokens ?? 0,
-		cache_read_tokens: entry.usage?.cacheReadTokens ?? 0,
-		cost_usd: entry.usage?.costUsd ?? null,
-		model: entry.usage?.model ?? null,
-		description: entry.description,
-		started_at: entry.startedAt,
-		ended_at: entry.endedAt,
-	}));
-
-	const byAgentName = (a: AgentEntryGroup, b: AgentEntryGroup) =>
-		(a.name ?? "").localeCompare(b.name ?? "");
-	const agentByDate = groupAgentEntries(agentEntries, (e) => e.entry_date).sort(
-		(a, b) => a.key.localeCompare(b.key),
-	);
-	const agentByProject = groupAgentEntries(
-		agentEntries,
-		(e) => e.project_id,
-		(e) => e.project_name,
-	).sort(byAgentName);
-	const agentByUser = groupAgentEntries(
-		agentEntries,
-		(e) => e.user_id,
-		(e) => e.user_name,
-	).sort(byAgentName);
-	const agentByAgent = groupAgentEntries(
-		agentEntries,
-		(e) => e.agent_id,
-		(e) => e.agent_name,
-	).sort(byAgentName);
-
-	const agentMinutes = agentEntries.reduce(
-		(acc, e) => acc + e.duration_minutes,
-		0,
-	);
-	const agentTokens = agentEntries.reduce((acc, e) => acc + e.total_tokens, 0);
-	const agentInputTokens = agentEntries.reduce(
-		(acc, e) => acc + e.input_tokens,
-		0,
-	);
-	const agentOutputTokens = agentEntries.reduce(
-		(acc, e) => acc + e.output_tokens,
-		0,
+	const agentSessions: ContextAgentSession[] = input.agentSessions.map(
+		(session) => ({
+			id: session.id,
+			workspace_id: session.workspaceId,
+			workspace_name: named(workspaceNames, session.workspaceId),
+			project_id: session.projectId ?? "",
+			project_name: session.projectId
+				? named(projectNames, session.projectId)
+				: "(no project)",
+			user_id: session.userId ?? "",
+			user_name: session.userId
+				? named(userNames, session.userId)
+				: "(unknown)",
+			// A session not yet tied to an agent goes under its product's
+			// unknown agent.
+			agent_id: session.agent?.id ?? `unknown:${session.product}`,
+			agent_name: aiAgentDisplayName(
+				session.agent ?? {
+					id: "",
+					product: session.product,
+					kind: "unknown",
+					name: null,
+					ordinal: null,
+				},
+			),
+			product: session.product,
+			bot_name: session.botName,
+			title: session.title,
+			date: session.date,
+			started_at: session.startedAt,
+			ended_at: session.endedAt,
+			agent_time_minutes:
+				session.agentTimeMs === null
+					? null
+					: Math.round(session.agentTimeMs / 60_000),
+			input_tokens: sumUsage(session.usage, "inputTokens"),
+			output_tokens: sumUsage(session.usage, "outputTokens"),
+			cache_read_tokens: sumUsage(session.usage, "cacheReadTokens"),
+			cache_creation_tokens: sumUsage(session.usage, "cacheCreationTokens"),
+			models: (session.usage ?? []).map((u) => u.model),
+			refs: session.refs ?? [],
+		}),
 	);
 
 	return {
@@ -394,30 +395,14 @@ export function buildReportContext(
 			workspace_id: p.workspaceId,
 		})),
 		users: input.users.map((u) => ({ id: u.id, name: u.name })),
-		agents: input.agents.map((a) => ({ id: a.id, name: a.name, type: a.type })),
 		entries,
-		agent_entries: agentEntries,
+		agent_sessions: agentSessions,
 		groups: { by_date: byDate, by_project: byProject, by_user: byUser },
-		agent_groups: {
-			by_date: agentByDate,
-			by_project: agentByProject,
-			by_user: agentByUser,
-			by_agent: agentByAgent,
-		},
+		agent_groups: { by_agent: groupByAgent(agentSessions) },
 		totals: {
 			minutes,
 			hours: Math.round((minutes / 60) * 100) / 100,
 			entries: entries.length,
-			// Agent activity is additive: work totals above stay human-only, and
-			// `totals.agents` gathers the agent-session rollup in one place.
-			agents: {
-				sessions: agentEntries.length,
-				minutes: agentMinutes,
-				hours: Math.round((agentMinutes / 60) * 100) / 100,
-				tokens: agentTokens,
-				input_tokens: agentInputTokens,
-				output_tokens: agentOutputTokens,
-			},
 		},
 	};
 }

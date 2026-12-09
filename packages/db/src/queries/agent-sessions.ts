@@ -17,6 +17,7 @@ import {
 import {
 	type AnyColumn,
 	and,
+	asc,
 	desc,
 	eq,
 	getTableColumns,
@@ -632,6 +633,60 @@ export async function listAgentSessions(
 		)
 		.limit(filter.limit)
 		.offset(filter.offset);
+}
+
+/**
+ * The sessions a report covers: in its workspaces (never Other), started in
+ * the period in `timezone`, narrowed to projects and users, and filtered by
+ * the runner's access across those workspaces (`access`, as for entries).
+ */
+export async function listAgentSessionsForReport(
+	db: Database,
+	query: {
+		workspaceIds: string[];
+		projectIds?: string[];
+		userIds?: string[];
+		from: string;
+		to: string;
+		timezone: string;
+		access: EntryAccessScope;
+	},
+): Promise<AgentSessionRow[]> {
+	if (query.workspaceIds.length === 0) return [];
+	const conditions: SQL[] = [
+		inArray(agentSessions.workspaceId, query.workspaceIds),
+		gte(
+			agentSessions.startedAt,
+			new Date(zonedDateTimeToUtc(query.from, "00:00", query.timezone)),
+		),
+		lt(
+			agentSessions.startedAt,
+			new Date(
+				zonedDateTimeToUtc(shiftDays(query.to, 1), "00:00", query.timezone),
+			),
+		),
+	];
+	if (query.projectIds?.length)
+		conditions.push(inArray(agentSessions.projectId, query.projectIds));
+	if (query.userIds?.length)
+		conditions.push(inArray(agentSessions.userId, query.userIds));
+	// Like a workspace's sessions, one without a project is private to its
+	// user (and the workspace's admins).
+	const access = entryAccessCondition(
+		{
+			workspaceId: agentSessions.workspaceId,
+			projectId: agentSessions.projectId,
+			self: agentSessions.userId,
+		},
+		query.access,
+		{ unassignedWorkspaceWide: false },
+	);
+	if (access) conditions.push(access);
+	return db
+		.select()
+		.from(agentSessions)
+		.where(and(...conditions))
+		.orderBy(asc(agentSessions.startedAt), asc(agentSessions.id));
 }
 
 /**

@@ -8,11 +8,10 @@
 - **Labs / Research** — Benchmarked D1 queries（3h、Alice）
 - **Acme / Spantail** — Wired the run endpoint（1h、Bob）
 
-## エージェント稼働
+## エージェント活動
 
-2セッション · 1h 05m · 1500トークン
-
-- Claude Code — 2セッション、1h 05m、1500トークン
+- Claude Code — 入力 600 / 出力 300 トークン（一部不明） · 稼働時間 40m（一部不明）
+- Codex — トークン不明 · 稼働時間 25m
 
 ## 備考
 
