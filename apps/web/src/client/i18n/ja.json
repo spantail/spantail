@@ -294,7 +294,7 @@
 		"note": "メモ",
 		"noNote": "この記録にメモはありません。",
 		"agentSessions": {
-			"title": "エージェント活動"
+			"title": "セッション"
 		},
 		"tags": "タグ",
 		"tagsPlaceholder": "api, design",

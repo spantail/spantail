@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { AiAgentLabel } from "@/components/ai-agent-label";
+import { aiAgentName } from "@/components/ai-agent-label";
 import { entryGithubRefs, GithubRefList } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { MarkdownView } from "@/components/markdown-view";
@@ -192,7 +192,7 @@ function SessionRow({
 				<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5">
 					<AgentTypeIcon type={session.product} className="size-3 shrink-0" />
 					{session.agent ? (
-						<AiAgentLabel agent={session.agent} />
+						<span className="truncate">{aiAgentName(t, session.agent)}</span>
 					) : (
 						t(`agentSessions.agents.${session.product}`)
 					)}

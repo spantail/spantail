@@ -296,7 +296,7 @@
 		"note": "Note",
 		"noNote": "No note for this entry.",
 		"agentSessions": {
-			"title": "Agent activity"
+			"title": "Sessions"
 		},
 		"tags": "Tags",
 		"tagsPlaceholder": "api, design",
