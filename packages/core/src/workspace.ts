@@ -33,14 +33,14 @@ export const workspaceSchema = z.object({
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 
-export const createWorkspaceInputSchema = z.object({
+export const createWorkspaceInputSchema = z.strictObject({
 	slug: slugSchema,
 	name: z.string().min(1).max(100),
 });
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInputSchema>;
 
 export const updateWorkspaceInputSchema = z
-	.object({
+	.strictObject({
 		slug: slugSchema,
 		name: z.string().min(1).max(100),
 		accentColor: workspaceAccentColorSchema,
@@ -61,7 +61,7 @@ export const workspaceMemberSchema = z.object({
 });
 export type WorkspaceMember = z.infer<typeof workspaceMemberSchema>;
 
-export const addWorkspaceMemberInputSchema = z.object({
+export const addWorkspaceMemberInputSchema = z.strictObject({
 	email: z.email(),
 	role: workspaceRoleSchema.exclude(["owner"]).default("member"),
 });

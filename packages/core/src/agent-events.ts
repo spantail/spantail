@@ -150,7 +150,7 @@ export type AgentEventInput = z.infer<typeof agentEventSchema>;
  * safely re-post the whole cumulative transcript on every turn.
  * workspaceId/projectId default to the agent token's binding when omitted.
  */
-export const ingestAgentEventsInputSchema = z.object({
+export const ingestAgentEventsInputSchema = z.strictObject({
 	workspaceId: z.string().optional(),
 	// Reject an empty/whitespace projectId at the boundary (mirrors agent-entries).
 	projectId: z.string().trim().min(1).optional(),

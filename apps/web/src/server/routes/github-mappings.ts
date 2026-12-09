@@ -61,7 +61,7 @@ export const githubMappingRoutes = new Hono<AppEnv>()
 		const workspaceId = c.req.param("id") ?? "";
 		// PAT callers need the admin scope, like other workspace-admin writes.
 		requireScope(c, "admin");
-		await requireWorkspaceAccess(c, workspaceId, "admin");
+		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
 		const input = validate(createGithubMappingInputSchema, await c.req.json());
 
 		const project = await getProjectById(c.var.db, input.projectId);
@@ -91,7 +91,7 @@ export const githubMappingRoutes = new Hono<AppEnv>()
 	.delete("/:mappingId", async (c) => {
 		const workspaceId = c.req.param("id") ?? "";
 		requireScope(c, "admin");
-		await requireWorkspaceAccess(c, workspaceId, "admin");
+		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
 		const mapping = await getGithubRepoMapping(
 			c.var.db,
 			c.req.param("mappingId") ?? "",

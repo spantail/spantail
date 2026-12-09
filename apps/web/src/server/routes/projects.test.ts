@@ -313,11 +313,11 @@ it("uploads, serves, and removes a project icon", async () => {
 		403,
 	);
 	expect((await putIcon(project.id, "x", "image/svg+xml", admin)).status).toBe(
-		400,
+		415,
 	);
 	const tooBig = new Uint8Array(1024 * 1024 + 1);
 	expect((await putIcon(project.id, tooBig, "image/png", admin)).status).toBe(
-		400,
+		413,
 	);
 
 	const uploaded = await putIcon(project.id, bytes, "image/png", admin);
@@ -343,10 +343,16 @@ it("uploads, serves, and removes a project icon", async () => {
 		undefined,
 		admin,
 	);
-	expect(removed.status).toBe(200);
-	expect(((await removed.json()) as { iconUrl: string | null }).iconUrl).toBe(
-		null,
-	);
+	expect(removed.status).toBe(204);
+	expect(
+		(
+			(await (
+				await apiGet(`/api/v2/projects/${project.id}`, admin)
+			).json()) as {
+				iconUrl: string | null;
+			}
+		).iconUrl,
+	).toBeNull();
 	expect(
 		(await apiGet(`/api/v2/projects/${project.id}/icon`, admin)).status,
 	).toBe(404);
@@ -393,4 +399,55 @@ it("deletes a project's icon with the project and with its workspace", async () 
 	);
 	expect(wsDeleted.status).toBe(204);
 	expect(await env.UPLOADS.head(`projects/${second.id}/icon`)).toBeNull();
+});
+
+it("requires the admin token scope for a workspace admin's project writes", async () => {
+	const { admin, ws } = await setup();
+	// A write-scope (non-admin) token of the workspace admin: the role alone is
+	// not enough, as for other workspace-admin writes.
+	const { token } = (await (
+		await apiJson(
+			"POST",
+			"/api/v2/tokens",
+			{ name: "rw", scopes: ["read", "write"] },
+			admin,
+		)
+	).json()) as { token: string };
+	const res = await appFetch(`/api/v2/workspaces/${ws.id}/projects`, {
+		method: "POST",
+		headers: {
+			authorization: `Bearer ${token}`,
+			"content-type": "application/json",
+		},
+		body: JSON.stringify({ slug: "app", name: "App" }),
+	});
+	expect(res.status).toBe(403);
+	expect(await res.json()).toMatchObject({
+		error: { code: "insufficient_scope" },
+	});
+});
+
+it("keeps an archived workspace's linked repositories read-only", async () => {
+	const { admin, ws } = await setup();
+	const project = (await (
+		await apiJson(
+			"POST",
+			`/api/v2/workspaces/${ws.id}/projects`,
+			{ slug: "app", name: "App" },
+			admin,
+		)
+	).json()) as { id: string };
+	await apiJson(
+		"PATCH",
+		`/api/v2/workspaces/${ws.id}`,
+		{ archived: true },
+		admin,
+	);
+	const res = await apiJson(
+		"POST",
+		`/api/v2/workspaces/${ws.id}/linked-repositories`,
+		{ repoFullName: "acme/app", projectId: project.id },
+		admin,
+	);
+	expect(res.status).toBe(409);
 });

@@ -8,6 +8,8 @@ export const errorCodeSchema = z.enum([
 	"not_found",
 	"conflict",
 	"gone",
+	"payload_too_large",
+	"unsupported_media_type",
 	"rate_limited",
 	"internal",
 ]);

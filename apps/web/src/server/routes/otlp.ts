@@ -102,7 +102,7 @@ function exportHandler<Payload>(
 			return c.json(
 				{
 					error: {
-						code: "bad_request",
+						code: "unsupported_media_type",
 						message:
 							"Content-Type must be application/json or application/x-protobuf",
 					},

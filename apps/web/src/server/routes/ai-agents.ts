@@ -27,5 +27,6 @@ export const aiAgentRoutes = new Hono<AppEnv>()
 			name,
 		);
 		if (!renamed) throw new AppError("not_found", "Agent not found");
-		return c.body(null, 204);
+		const agents = await listOwnAiAgents(c.var.db, user.id);
+		return c.json(agents.find((a) => a.id === c.req.param("id")));
 	});

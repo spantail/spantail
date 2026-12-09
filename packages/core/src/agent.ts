@@ -50,14 +50,14 @@ export type AgentWithToken = z.infer<typeof agentWithTokenSchema>;
  * Creating an agent also issues its access token. Where a session lands is not
  * part of the agent: each ingest payload carries its own workspaceId.
  */
-export const createAgentInputSchema = z.object({
+export const createAgentInputSchema = z.strictObject({
 	type: agentTypeSchema,
 	name: z.string().min(1).max(100),
 	expiresInDays: z.number().int().min(1).max(3650).optional(),
 });
 export type CreateAgentInput = z.infer<typeof createAgentInputSchema>;
 
-export const updateAgentInputSchema = z.object({
+export const updateAgentInputSchema = z.strictObject({
 	disabled: z.boolean(),
 });
 export type UpdateAgentInput = z.infer<typeof updateAgentInputSchema>;
@@ -182,7 +182,7 @@ export function computeActiveDurationMinutes(
  * answer with a targeted error instead of a generic validation failure).
  */
 export const ingestAgentEntryInputSchema = z
-	.object({
+	.strictObject({
 		workspaceId: z.string().optional(),
 		// Reject an empty/whitespace projectId at the boundary: a falsy-but-present
 		// value would otherwise skip the FK check and 500 on insert instead of 400.
@@ -230,7 +230,7 @@ export type IngestAgentEntryInputData = z.input<
  * (events arrived first); finalizing an unknown session is a 404 the client
  * may ignore, since SessionEnd is best-effort anyway.
  */
-export const finalizeAgentSessionInputSchema = z.object({
+export const finalizeAgentSessionInputSchema = z.strictObject({
 	workspaceId: z.string().optional(),
 	sessionId: z.string().min(1).max(200),
 	// Bounded like the summary path's timestamps: a leaked write-only token
@@ -256,7 +256,7 @@ export type FinalizeAgentSessionInput = z.infer<
  * shared with work-entry linking so both fit D1's bound-parameter budget in a
  * single statement.
  */
-export const deleteAgentEntriesInputSchema = z.object({
+export const deleteAgentEntriesInputSchema = z.strictObject({
 	workspaceId: z.string(),
 	ids: z.array(z.string()).min(1).max(MAX_LINKED_AGENT_SESSIONS),
 });
@@ -264,7 +264,7 @@ export type DeleteAgentEntriesInput = z.infer<
 	typeof deleteAgentEntriesInputSchema
 >;
 
-export const listAgentEntriesQuerySchema = z.object({
+export const listAgentEntriesQuerySchema = z.strictObject({
 	workspaceId: z.string(),
 	agentId: z.string().optional(),
 	from: localDateSchema.optional(),

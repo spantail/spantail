@@ -104,7 +104,7 @@ export const reportShareSchema = z.object({
 });
 export type ReportShare = z.infer<typeof reportShareSchema>;
 
-export const createReportShareInputSchema = z.object({
+export const createReportShareInputSchema = z.strictObject({
 	expiresInDays: z.number().int().min(1).max(365).optional(),
 	passcode: z.string().min(4).max(128).optional(),
 });

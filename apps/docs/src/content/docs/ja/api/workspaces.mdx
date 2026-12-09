@@ -197,5 +197,5 @@ curl -X PUT "https://<your-instance>/api/v2/workspaces/wrk_demo/logo" \
 
 `DELETE /api/v2/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
 
-ロゴを削除します。ワークスペース管理者のみ。`logoUrl` を `null` にした更新後のワークスペース
-オブジェクトを返します。
+ロゴを削除し、ワークスペースの `logoUrl` は `null` になります。ワークスペース管理者のみ。
+`204 No Content` を返します。

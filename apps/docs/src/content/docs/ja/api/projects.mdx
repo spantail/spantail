@@ -64,7 +64,7 @@ curl "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
 
 ## プロジェクトの作成
 
-`POST /api/v2/workspaces/:id/projects` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/workspaces/:id/projects` <Badge text="scope: admin" variant="danger" />
 
 ワークスペースにプロジェクトを作成します。ワークスペース管理者のみ。`slug` はワークスペース内で
 一意である必要があり、重複すると `409 conflict` を返します。`memberUserIds` の各 ID は、既に
@@ -152,7 +152,7 @@ curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
 
 ## プロジェクトの更新
 
-`PATCH /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/projects/:id` <Badge text="scope: admin" variant="danger" />
 
 プロジェクトのフィールドを更新します。ワークスペース管理者のみ。ボディの各フィールドは任意で、
 変更分だけを送ります。`slug` をワークスペース内で既に使われているものに変更すると `409 conflict` を
@@ -179,7 +179,7 @@ curl -X PATCH "https://<your-instance>/api/v2/projects/prj_site" \
 
 ## プロジェクトの削除
 
-`DELETE /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id` <Badge text="scope: admin" variant="danger" />
 
 プロジェクトを完全に削除します。ワークスペース管理者のみ。`204 No Content` を返します。
 
@@ -205,7 +205,7 @@ curl -X PATCH "https://<your-instance>/api/v2/projects/prj_site" \
 
 ## プロジェクトメンバーの追加
 
-`POST /api/v2/projects/:id/members` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/projects/:id/members` <Badge text="scope: admin" variant="danger" />
 
 ユーザーをプロジェクトに追加します。ワークスペース管理者のみ。対象ユーザーは、プロジェクトの
 ワークスペースのメンバーである必要があります。そうでない場合は `400 bad_request` を返します。
@@ -227,7 +227,7 @@ curl -X POST "https://<your-instance>/api/v2/projects/prj_site/members" \
 
 ## プロジェクトメンバーの削除
 
-`DELETE /api/v2/projects/:id/members/:userId` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id/members/:userId` <Badge text="scope: admin" variant="danger" />
 
 ユーザーをプロジェクトから削除します。ワークスペース管理者のみ。`204 No Content` を返します。
 

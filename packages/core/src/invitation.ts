@@ -16,7 +16,7 @@ export const invitationSchema = z.object({
 export type Invitation = z.infer<typeof invitationSchema>;
 
 /** Instance admin invites a user by email (email delivery on path). */
-export const createInvitationInputSchema = z.object({
+export const createInvitationInputSchema = z.strictObject({
 	// Lowercased so the stored invitation matches the email Better Auth records
 	// (it lowercases every account email); a Google/GitHub sign-in then resolves
 	// its standing invitation reliably regardless of how it was typed.
@@ -37,7 +37,7 @@ export const invitationPreviewSchema = z.object({
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
 /** The invitee sets their own name and password when accepting. */
-export const acceptInvitationInputSchema = z.object({
+export const acceptInvitationInputSchema = z.strictObject({
 	name: z.string().min(1).max(100),
 	password: passwordSchema,
 });

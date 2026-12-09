@@ -174,7 +174,7 @@ it("pushes a workspace write to every member's connection", async () => {
 		await apiJson(
 			"POST",
 			"/api/v2/workspaces",
-			{ slug: "acme", name: "Acme", timezone: "Asia/Tokyo" },
+			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };

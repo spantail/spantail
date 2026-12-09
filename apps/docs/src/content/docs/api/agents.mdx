@@ -64,14 +64,14 @@ Returns your agents that have run at least one session, by product and then regi
 `PATCH /api/v2/agents/{id}`
 
 Body: `{ "name": string | null }` — at most 50 characters after trimming. `null` or an empty name
-removes the name you gave it. Answers `204`, or `404` when the agent is not yours.
+removes the name you gave it. Returns the renamed agent, or `404` when the agent is not yours.
 
 ## Registered agents (V1)
 
 <Aside type="caution">
-V1's registered agents and their **Agent Access Tokens (AAT)** were retired in Spantail v2. Every
-`/api/v2/agents` endpoint answers `410 gone`, and so does any request that presents an Agent
-Access Token.
+V1's registered agents and their **Agent Access Tokens (AAT)** were retired in Spantail v2. Their
+`/api/v1/agents` endpoints answer `410 gone` (like every `/api/v1` path), and so does any request
+that presents an Agent Access Token.
 </Aside>
 
 In V1, a user registered each AI coding agent and gave it an Agent Access Token to send its

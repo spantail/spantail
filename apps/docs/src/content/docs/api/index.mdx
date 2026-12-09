@@ -90,6 +90,12 @@ List endpoints accept resource-specific query parameters — typically `workspac
 (required), plus optional `projectId`, `userId`, `tag`, and a `from`/`to` date range. The
 exact parameters are documented on each resource page.
 
+## Unknown fields
+
+A request body field or query parameter the endpoint does not know is rejected with `400
+bad_request`, rather than ignored. A client that sends a field only a newer server knows learns
+so at once instead of having it silently dropped.
+
 ## Errors
 
 Errors are returned with the appropriate HTTP status and a structured JSON body. Stack
@@ -111,8 +117,11 @@ traces are never exposed.
 | `forbidden` | 403 | Authenticated but not allowed to perform the action. |
 | `insufficient_scope` | 403 | The Personal Access Token lacks the required scope. |
 | `not_found` | 404 | The resource does not exist, or is hidden from the caller. |
-| `conflict` | 409 | The request conflicts with current state (e.g. duplicate slug). |
-| `rate_limited` | 429 | Too many requests for this credential. Back off and retry. |
+| `conflict` | 409 | The request conflicts with current state (e.g. duplicate slug), or writes to an archived workspace. |
+| `gone` | 410 | The endpoint was retired (for example any `/api/v1` path). |
+| `payload_too_large` | 413 | The request body is larger than the endpoint accepts. |
+| `unsupported_media_type` | 415 | The body's `Content-Type` is not one the endpoint accepts. |
+| `rate_limited` | 429 | Too many requests for this credential. Wait the `Retry-After` seconds and retry. |
 | `internal` | 500 | Unexpected server error. |
 
 <Aside type="note">
@@ -124,7 +133,8 @@ not revealed.
 
 Write-heavy and ingest endpoints — creating work entries, ingesting agent activity — are
 rate-limited per credential (per token, or per user for sessions). Exceeding the limit
-returns `429` with code `rate_limited`. Back off and retry.
+returns `429` with code `rate_limited` and a `Retry-After` header: wait that many seconds before
+retrying.
 
 ## Health check
 

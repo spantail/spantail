@@ -3,7 +3,7 @@ import { z } from "zod";
 import { workEntrySchema } from "./work-entry";
 
 /** Max query length keeps the LIKE scan bounded and the input sane. */
-export const searchQuerySchema = z.object({
+export const searchQuerySchema = z.strictObject({
 	q: z.string().trim().min(1).max(100),
 });
 export type SearchQuery = z.infer<typeof searchQuerySchema>;

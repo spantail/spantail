@@ -10,7 +10,7 @@ const PNG_BYTES = new Uint8Array([
 
 function uploadAvatar(cookie: string, contentType: string, body: BodyInit) {
 	return appFetch("/api/v2/me/avatar", {
-		method: "POST",
+		method: "PUT",
 		headers: { "content-type": contentType, cookie },
 		body,
 	});
@@ -44,8 +44,10 @@ it("uploads, serves, and removes the caller's avatar", async () => {
 		method: "DELETE",
 		headers: { cookie },
 	});
-	expect(removed.status).toBe(200);
-	const after = (await removed.json()) as { user: { imageUrl: string | null } };
+	expect(removed.status).toBe(204);
+	const after = (await (await apiGet("/api/v2/me", cookie)).json()) as {
+		user: { imageUrl: string | null };
+	};
 	expect(after.user.imageUrl).toBeNull();
 	expect((await apiGet(user.imageUrl ?? "", cookie)).status).toBe(404);
 });
@@ -53,7 +55,7 @@ it("uploads, serves, and removes the caller's avatar", async () => {
 it("rejects an unsupported content type", async () => {
 	const cookie = await signUpUser("Bob", "bob@example.com");
 	const res = await uploadAvatar(cookie, "application/pdf", PNG_BYTES);
-	expect(res.status).toBe(400);
+	expect(res.status).toBe(415);
 });
 
 it("rejects an empty upload", async () => {
@@ -69,7 +71,7 @@ it("rejects an oversized upload", async () => {
 		"image/png",
 		new Uint8Array(MAX_AVATAR_BYTES + 1),
 	);
-	expect(res.status).toBe(400);
+	expect(res.status).toBe(413);
 });
 
 it("removes the avatar object when the user is deleted", async () => {
@@ -101,7 +103,7 @@ it("removes the avatar object when the user is deleted", async () => {
 
 it("requires authentication to upload", async () => {
 	const res = await appFetch("/api/v2/me/avatar", {
-		method: "POST",
+		method: "PUT",
 		headers: { "content-type": "image/png" },
 		body: PNG_BYTES,
 	});

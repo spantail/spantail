@@ -94,7 +94,7 @@ export const workspaceProjectRoutes = new Hono<AppEnv>()
 		);
 	})
 	.post("/", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const workspaceId = c.req.param("id") ?? "";
 		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
 		const input = validate(createProjectInputSchema, await c.req.json());
@@ -132,7 +132,7 @@ export const projectRoutes = new Hono<AppEnv>()
 		return c.json(project);
 	})
 	.patch("/:id", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const project = await getProjectById(c.var.db, c.req.param("id"));
 		if (!project) throw new AppError("not_found", "Project not found");
 		await requireWorkspaceAccess(c, project.workspaceId, "admin", {
@@ -165,7 +165,7 @@ export const projectRoutes = new Hono<AppEnv>()
 		return c.json(updated);
 	})
 	.delete("/:id", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const project = await getProjectById(c.var.db, c.req.param("id"));
 		if (!project) throw new AppError("not_found", "Project not found");
 		await requireWorkspaceAccess(c, project.workspaceId, "admin", {
@@ -193,7 +193,7 @@ export const projectRoutes = new Hono<AppEnv>()
 		return serveIconImage(c, projectIconKey(project.id));
 	})
 	.put("/:id/icon", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const project = await requireProjectForAdmin(c, c.req.param("id"));
 		const version = await putIconImage(c, projectIconKey(project.id));
 		const updated = await updateProject(c.var.db, project.id, {
@@ -206,17 +206,15 @@ export const projectRoutes = new Hono<AppEnv>()
 		return c.json(updated);
 	})
 	.delete("/:id/icon", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const project = await requireProjectForAdmin(c, c.req.param("id"));
 		await c.env.UPLOADS.delete(projectIconKey(project.id));
-		const updated = await updateProject(c.var.db, project.id, {
-			iconUrl: null,
-		});
+		await updateProject(c.var.db, project.id, { iconUrl: null });
 		publishToWorkspace(c, {
 			type: "project",
 			workspaceId: project.workspaceId,
 		});
-		return c.json(updated);
+		return c.body(null, 204);
 	})
 	// --- project members (workspace admins manage; members can view) ---
 	.get("/:id/members", async (c) => {
@@ -226,7 +224,7 @@ export const projectRoutes = new Hono<AppEnv>()
 		return c.json(members.map(toApiProjectMember));
 	})
 	.post("/:id/members", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const project = await getProjectById(c.var.db, c.req.param("id"));
 		if (!project) throw new AppError("not_found", "Project not found");
 		await requireWorkspaceAccess(c, project.workspaceId, "admin", {
@@ -246,7 +244,7 @@ export const projectRoutes = new Hono<AppEnv>()
 		return c.json(added ? toApiProjectMember(added) : undefined, 201);
 	})
 	.delete("/:id/members/:userId", async (c) => {
-		requireScope(c, "write");
+		requireScope(c, "admin");
 		const project = await getProjectById(c.var.db, c.req.param("id"));
 		if (!project) throw new AppError("not_found", "Project not found");
 		await requireWorkspaceAccess(c, project.workspaceId, "admin", {

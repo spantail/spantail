@@ -15,7 +15,7 @@ import { githubRepoFullNameSchema } from "./repo";
  * remotes. The server resolves the project via the repo mapping and parses
  * `args` — clients never parse and hold no project id (issue #159).
  */
-export const logWorkFromGithubInputSchema = z.object({
+export const logWorkFromGithubInputSchema = z.strictObject({
 	// `git remote -v` fetch URLs, verbatim; the server normalizes and matches.
 	remotes: z.array(z.string().min(1).max(500)).min(1).max(10),
 	issueNumber: z.number().int().positive().max(10_000_000),
@@ -65,14 +65,14 @@ export type LogWorkFromGithubResult = z.infer<
 >;
 
 /** Owner account the App manifest is submitted to (null = personal account). */
-export const githubManifestInitInputSchema = z.object({
+export const githubManifestInitInputSchema = z.strictObject({
 	owner: z.string().min(1).max(100).nullable(),
 });
 export type GithubManifestInitInput = z.infer<
 	typeof githubManifestInitInputSchema
 >;
 
-export const createGithubMappingInputSchema = z.object({
+export const createGithubMappingInputSchema = z.strictObject({
 	repoFullName: githubRepoFullNameSchema,
 	projectId: z.string(),
 });

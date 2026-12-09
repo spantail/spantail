@@ -92,6 +92,7 @@ it("rate-limits ingestion once a credential exceeds its quota", async () => {
 
 	const blocked = await createEntry(admin, ws.id, project.id);
 	expect(blocked.status).toBe(429);
+	expect(blocked.headers.get("retry-after")).toBe("60");
 	const body = (await blocked.json()) as { error: { code: string } };
 	expect(body.error.code).toBe("rate_limited");
 });

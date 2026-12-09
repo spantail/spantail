@@ -89,6 +89,12 @@ curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&
 加え、任意の `projectId`、`userId`、`tag`、`from`/`to` の日付範囲です。正確なパラメータは各リソースの
 ページに記載しています。
 
+## 知らないフィールド
+
+エンドポイントが知らないリクエストボディのフィールドやクエリパラメータは、無視せずに `400 bad_request`
+で拒否します。新しいサーバーだけが知るフィールドを送ったクライアントは、黙って捨てられるのではなく、
+すぐにそれと分かります。
+
 ## エラー
 
 エラーは適切な HTTP ステータスと構造化された JSON ボディで返されます。スタックトレースは決して
@@ -110,8 +116,11 @@ curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&
 | `forbidden` | 403 | 認証済みだが操作が許可されていない。 |
 | `insufficient_scope` | 403 | Personal Access Token に必要なスコープがない。 |
 | `not_found` | 404 | リソースが存在しない、または呼び出し元から隠されている。 |
-| `conflict` | 409 | 現在の状態と競合（例: slug の重複）。 |
-| `rate_limited` | 429 | この資格情報のリクエストが多すぎる。バックオフして再試行。 |
+| `conflict` | 409 | 現在の状態と競合（例: slug の重複）、またはアーカイブ済みのワークスペースへの書き込み。 |
+| `gone` | 410 | エンドポイントは廃止済み（例: すべての `/api/v1` のパス）。 |
+| `payload_too_large` | 413 | リクエストボディがエンドポイントの受け付ける大きさを超えている。 |
+| `unsupported_media_type` | 415 | ボディの `Content-Type` をエンドポイントが受け付けない。 |
+| `rate_limited` | 429 | この資格情報のリクエストが多すぎる。`Retry-After` の秒数待って再試行。 |
 | `internal` | 500 | 予期しないサーバーエラー。 |
 
 <Aside type="note">
@@ -123,7 +132,7 @@ curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&
 
 書き込みや取り込みが多いエンドポイント（作業記録の作成、エージェント活動の取り込み）は、
 資格情報単位（トークン、またはセッションの場合はユーザー単位）でレート制限されます。上限を超えると
-コード `rate_limited` の `429` を返します。バックオフして再試行してください。
+コード `rate_limited` の `429` と `Retry-After` ヘッダーを返します。その秒数待ってから再試行してください。
 
 ## ヘルスチェック
 

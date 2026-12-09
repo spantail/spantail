@@ -196,5 +196,5 @@ Returns the updated workspace object, with `logoUrl` pointing at the new logo.
 
 `DELETE /api/v2/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
 
-Removes the logo. Workspace admins only. Returns the updated workspace object with `logoUrl`
-set to `null`.
+Removes the logo; the workspace's `logoUrl` becomes `null`. Workspace admins only. Returns
+`204 No Content`.

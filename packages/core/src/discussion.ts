@@ -62,7 +62,7 @@ export const reportDiscussionSchema = z.object({
 });
 export type ReportDiscussion = z.infer<typeof reportDiscussionSchema>;
 
-export const createCommentInputSchema = z.object({
+export const createCommentInputSchema = z.strictObject({
 	body: z.string().min(1).max(10000),
 });
 export type CreateCommentInput = z.infer<typeof createCommentInputSchema>;
@@ -70,7 +70,7 @@ export type CreateCommentInput = z.infer<typeof createCommentInputSchema>;
 export const updateCommentInputSchema = createCommentInputSchema;
 export type UpdateCommentInput = z.infer<typeof updateCommentInputSchema>;
 
-export const toggleReactionInputSchema = z.object({
+export const toggleReactionInputSchema = z.strictObject({
 	emoji: reactionEmojiSchema,
 });
 export type ToggleReactionInput = z.infer<typeof toggleReactionInputSchema>;

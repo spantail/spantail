@@ -43,12 +43,12 @@ export const meRoutes = new Hono<AppEnv>()
 	})
 	// Upload (replace) the caller's avatar. Interactive sessions only — avatars
 	// are a profile concern, not an API-token operation.
-	.post("/avatar", async (c) => {
+	.put("/avatar", async (c) => {
 		const { user } = requireSession(c);
 		const contentType = c.req.header("content-type")?.split(";")[0]?.trim();
 		if (!contentType || !ALLOWED_AVATAR_TYPES.has(contentType)) {
 			throw new AppError(
-				"bad_request",
+				"unsupported_media_type",
 				"Avatar must be a PNG, JPEG, WebP, or GIF image",
 			);
 		}
@@ -56,7 +56,7 @@ export const meRoutes = new Hono<AppEnv>()
 		// one with no Content-Length — never fully buffers into Worker memory.
 		const body = await readBodyWithLimit(c.req.raw.body, MAX_AVATAR_BYTES);
 		if (body === null) {
-			throw new AppError("bad_request", "Avatar image is too large");
+			throw new AppError("payload_too_large", "Avatar image is too large");
 		}
 		if (body.byteLength === 0) {
 			throw new AppError("bad_request", "Avatar image is empty");
@@ -77,8 +77,7 @@ export const meRoutes = new Hono<AppEnv>()
 		const { user } = requireSession(c);
 		await c.env.UPLOADS.delete(avatarObjectKey(user.id));
 		await updateUser(c.var.db, user.id, { image: null });
-		const memberships = await listVisibleWorkspaces(c.var.db, user);
-		return c.json({ user: { ...user, imageUrl: null }, memberships });
+		return c.body(null, 204);
 	})
 	// The caller's GitHub identity link (issue #159): display state for the
 	// Connect GitHub card. The link itself is created by the OAuth callback,

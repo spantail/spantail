@@ -11,7 +11,7 @@ import { localDateSchema } from "./common";
  * caller's timezone, matched against a session's start.
  */
 export const agentActivityQuerySchema = z
-	.object({ from: localDateSchema, to: localDateSchema })
+	.strictObject({ from: localDateSchema, to: localDateSchema })
 	.refine((q) => q.from <= q.to, {
 		message: "from must not be after to",
 		path: ["from"],
@@ -54,7 +54,7 @@ export type AgentActivity = z.infer<typeof agentActivitySchema>;
  * agent and bot.
  */
 export const agentActivitySessionsQuerySchema = z
-	.object({
+	.strictObject({
 		from: localDateSchema,
 		to: localDateSchema,
 		workspaceId: z.string().min(1).optional(),

@@ -64,7 +64,7 @@ curl "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
 
 ## Create a project
 
-`POST /api/v2/workspaces/:id/projects` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/workspaces/:id/projects` <Badge text="scope: admin" variant="danger" />
 
 Creates a project in the workspace. Workspace admins only. The `slug` must be unique within
 the workspace; a duplicate returns `409 conflict`. Each id in `memberUserIds` must already be a
@@ -151,7 +151,7 @@ Returns a single project. Requires membership of the project's workspace; otherw
 
 ## Update a project
 
-`PATCH /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/projects/:id` <Badge text="scope: admin" variant="danger" />
 
 Updates project fields. Workspace admins only. All body fields are optional; send just what
 changes. Changing `slug` to one already taken in the workspace returns `409 conflict`. Setting
@@ -178,7 +178,7 @@ Returns the updated project object.
 
 ## Delete a project
 
-`DELETE /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id` <Badge text="scope: admin" variant="danger" />
 
 Permanently deletes a project. Workspace admins only. Returns `204 No Content`.
 
@@ -204,7 +204,7 @@ Returns the members of a project. Requires membership of the project's workspace
 
 ## Add a project member
 
-`POST /api/v2/projects/:id/members` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/projects/:id/members` <Badge text="scope: admin" variant="danger" />
 
 Adds a user to the project. Workspace admins only. The user must already be a member of the
 project's workspace, otherwise the request returns `400 bad_request`.
@@ -226,7 +226,7 @@ Returns `201 Created` with the new project member object.
 
 ## Remove a project member
 
-`DELETE /api/v2/projects/:id/members/:userId` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id/members/:userId` <Badge text="scope: admin" variant="danger" />
 
 Removes a user from the project. Workspace admins only. Returns `204 No Content`.
 

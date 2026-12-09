@@ -62,14 +62,14 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 `PATCH /api/v2/agents/{id}`
 
 本文: `{ "name": string | null }`（前後の空白を除いて 50 文字以内）。`null` か空の名前で、付けた名前を外します。
-`204` を返します。自分のエージェントでなければ `404` です。
+名前を変えたエージェントを返します。自分のエージェントでなければ `404` です。
 
 ## 登録エージェント（V1）
 
 <Aside type="caution">
-V1 の登録エージェントとその **Agent Access Token（AAT）** は Spantail v2 で廃止されました。すべての
-`/api/v2/agents` エンドポイントは `410 gone` を返し、Agent Access Token を提示したリクエストも
-同様です。
+V1 の登録エージェントとその **Agent Access Token（AAT）** は Spantail v2 で廃止されました。その
+`/api/v1/agents` エンドポイントは（すべての `/api/v1` のパスと同じく）`410 gone` を返し、Agent Access
+Token を提示したリクエストも同様です。
 </Aside>
 
 V1 では、ユーザーが AI コーディングエージェントを 1 つずつ登録し、活動の送信に使う Agent Access

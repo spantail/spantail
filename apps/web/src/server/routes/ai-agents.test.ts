@@ -176,13 +176,20 @@ it("lets only the agent's user rename it", async () => {
 	expect(
 		(await apiJson("PATCH", path, { name: "x".repeat(51) }, cookie)).status,
 	).toBe(400);
-	expect(
-		(await apiJson("PATCH", path, { name: "  Night shift " }, cookie)).status,
-	).toBe(204);
+	const renamed = await apiJson(
+		"PATCH",
+		path,
+		{ name: "  Night shift " },
+		cookie,
+	);
+	expect(renamed.status).toBe(200);
+	expect(((await renamed.json()) as { name: string | null }).name).toBe(
+		"Night shift",
+	);
 	expect((await ownSessions(cookie))[0]?.agent?.name).toBe("Night shift");
 	expect(await agents(other.cookie)).toEqual([]);
 
 	// An empty name removes the given name.
-	expect((await apiJson("PATCH", path, { name: "" }, cookie)).status).toBe(204);
+	expect((await apiJson("PATCH", path, { name: "" }, cookie)).status).toBe(200);
 	expect((await agents(cookie))[0]?.name).toBeNull();
 });
