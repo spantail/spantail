@@ -17,6 +17,8 @@ export interface DonutItem {
 	/** The project, when the slice is one; the legend then shows its icon
 	 *  instead of a plain swatch. Omitted for non-project donuts (e.g. members). */
 	project?: Pick<Project, "name" | "hue" | "iconUrl"> | null;
+	/** Shown in the legend instead of a swatch (e.g. a member's avatar). */
+	lead?: ReactNode;
 }
 
 interface DonutProps {
@@ -34,6 +36,13 @@ interface DonutProps {
 	action?: ReactNode;
 	/** Caption under the ring-center total; defaults to the period label. */
 	centerCaption?: string;
+	/** Shown instead of the ring when there is nothing to chart. */
+	empty?: ReactNode;
+	/**
+	 * The total without the period (the project page): on the header's right,
+	 * or beside the title when an `action` takes the right.
+	 */
+	totalOnly?: boolean;
 	className?: string;
 }
 
@@ -59,6 +68,8 @@ export function Donut({
 	formatTotal = formatDuration,
 	action,
 	centerCaption = periodLabel,
+	empty,
+	totalOnly = false,
 	className,
 }: DonutProps) {
 	const { t } = useTranslation();
@@ -77,25 +88,40 @@ export function Donut({
 			<CardHeader className="flex items-center justify-between pb-2">
 				<div className="flex items-baseline gap-2">
 					<CardTitle className="text-sm font-semibold">{title}</CardTitle>
-					{action && (
-						<span className="text-muted-foreground text-xs">{periodLabel}</span>
-					)}
+					{action &&
+						(totalOnly ? (
+							<span className="text-muted-foreground text-sm tabular-nums">
+								{formatTotal(total)}
+							</span>
+						) : (
+							<span className="text-muted-foreground text-xs">
+								{periodLabel}
+							</span>
+						))}
 				</div>
-				{action ?? (
-					<span className="text-muted-foreground text-xs tabular-nums">
-						{formatTotal(total)} · {periodLabel}
-					</span>
-				)}
+				{action ??
+					(totalOnly ? (
+						<span className="text-muted-foreground text-sm tabular-nums">
+							{formatTotal(total)}
+						</span>
+					) : (
+						<span className="text-muted-foreground text-xs tabular-nums">
+							{formatTotal(total)} · {periodLabel}
+						</span>
+					))}
 			</CardHeader>
 			<CardContent>
 				{items.length === 0 || total === 0 ? (
 					// Keep the populated-donut height so the stacked home row (and the
 					// height-matched inbox beside it) doesn't collapse on an empty period.
 					<div
-						className="text-muted-foreground flex items-center text-sm"
+						className={cn(
+							"text-muted-foreground flex items-center text-sm",
+							empty && "justify-center",
+						)}
 						style={{ minHeight: SIZE }}
 					>
-						{t("dashboard.noData")}
+						{empty ?? t("dashboard.noData")}
 					</div>
 				) : (
 					<div className="flex items-center gap-5">
@@ -164,14 +190,15 @@ export function Donut({
 									onMouseEnter={() => setHover(i)}
 									onMouseLeave={() => setHover(null)}
 								>
-									{item.project ? (
-										<ProjectIcon project={item.project} />
-									) : (
-										<span
-											className="size-2.5 shrink-0 rounded-full"
-											style={{ background: sliceColor(item.hue) }}
-										/>
-									)}
+									{item.lead ??
+										(item.project ? (
+											<ProjectIcon project={item.project} />
+										) : (
+											<span
+												className="size-2.5 shrink-0 rounded-full"
+												style={{ background: sliceColor(item.hue) }}
+											/>
+										))}
 									<span className="flex-1 truncate" title={item.label}>
 										{item.label}
 									</span>

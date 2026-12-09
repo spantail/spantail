@@ -128,7 +128,7 @@ async function resolveFilter(
 ): Promise<AgentSessionFilter> {
 	const { user } = requireScope(c, "read");
 	const timezone = resolveUserTimezone(user.timezone);
-	const { projectId, product, agentId, userId, from, to } = query;
+	const { projectId, product, agentId, userId, botName, from, to } = query;
 	if (query.workspaceId) {
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		return {
@@ -141,6 +141,7 @@ async function resolveFilter(
 			product,
 			agentId,
 			userId,
+			botName,
 			from,
 			to,
 			timezone,
@@ -158,6 +159,7 @@ async function resolveFilter(
 			product,
 			agentId,
 			userId,
+			botName,
 			from,
 			to,
 			timezone,
@@ -168,6 +170,7 @@ async function resolveFilter(
 		product,
 		agentId,
 		userId,
+		botName,
 		from,
 		to,
 		timezone,

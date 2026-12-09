@@ -243,6 +243,9 @@ it("shows stats tables with resolved names", async () => {
 				byDate: [{ date: "2026-06-12", minutes: 150, count: 2 }],
 				byProject: [{ projectId: apiProject.id, minutes: 150, count: 2 }],
 				byUser: [{ userId: "u1", minutes: 150, count: 2 }],
+				byUserDate: [
+					{ userId: "u1", date: "2026-06-12", minutes: 150, count: 2 },
+				],
 			},
 		},
 	]);
@@ -270,6 +273,7 @@ it("passes stats filters and resolves the user email", async () => {
 				byDate: [],
 				byProject: [],
 				byUser: [],
+				byUserDate: [],
 			},
 		},
 	]);

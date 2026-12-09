@@ -49,13 +49,23 @@ timeline.](../../../assets/projects-timeline/02-dashboard-stats.png)
 
 ## Project pages
 
-Open a project from the workspace navigation to see only that project's
-entries, with a **Filter** control for member and tag. Projects have a name, a
-color, and a status (active or archived); archived projects are hidden from
-pickers but keep their history.
+Open a project from the workspace navigation to see what everyone did in it over a **period**:
 
-![A project detail page showing the project's entries and
-filters.](../../../assets/projects-timeline/03-project.png)
+- **Daily** — the project's work time per day, or its tokens (input + output). Here tokens may
+  add up across agents, since the chart shows a trend; everywhere else they stay per agent.
+- **Work time** and **Tokens** — each member's share. A member's tokens include their own
+  bots'.
+- **Work entries** — one column per member, most work time first, with a band per day giving
+  each member's time that day. Open an entry to see it in the panel; you can edit only your own.
+
+**Filter** narrows the page to one member, or to one member's bot (bots log no work entries).
+When something is empty, the page says why — nothing yet, nothing from that member, or
+nothing in the period, with a link to the 30 days up to the nearest day that has some.
+Projects have a name, a color, and a status (active or archived); archived projects are hidden
+from pickers but keep their history.
+
+![A project page: the daily chart, work time and tokens per member, and each member's work
+entries.](../../../assets/projects-timeline/03-project.png)
 
 ## What you can see
 

@@ -118,6 +118,9 @@ export const listAgentSessionsQuerySchema = z
 		agentId: z.string().min(1).optional(),
 		// Narrows to one user's sessions within the scope (Home: the caller's own).
 		userId: z.string().min(1).optional(),
+		// Narrows to the sessions a bot ran, by the name it claimed; with
+		// `userId`, one user's bot (a bot is its user and its name).
+		botName: z.string().min(1).optional(),
 		from: localDateSchema.optional(),
 		to: localDateSchema.optional(),
 		limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -215,6 +218,8 @@ export const agentTokenStatsSchema = z.object({
 	agents: z.array(
 		z.object({
 			agent: aiAgentSummarySchema,
+			// The agent's user: an agent belongs to one user.
+			userId: z.string().nullable(),
 			tokens: agentSessionTokenTotalsSchema.nullable(),
 			partlyUnknown: z.boolean(),
 			byDate: z.array(
@@ -228,12 +233,18 @@ export const agentTokenStatsSchema = z.object({
 			),
 		}),
 	),
+	// The bots that ran any of the sessions, each its user and claimed name.
+	bots: z.array(z.object({ userId: z.string(), name: z.string() })),
+	// Every day with a session, its usage known or not (ascending).
+	dates: z.array(localDateSchema),
 });
 export type AgentTokenStats = z.infer<typeof agentTokenStatsSchema>;
 
 /** One session's facts the per-agent token stats are built from. */
 export interface AgentTokenStatsSession {
 	agentId: string;
+	userId: string | null;
+	botName: string | null;
 	projectId: string | null;
 	startedAt: Date;
 	usage: AgentSessionModelUsage[] | null;
@@ -286,19 +297,30 @@ export function buildAgentTokenStats(
 ): AgentTokenStats {
 	interface Acc {
 		agent: AiAgentSummary;
+		userId: string | null;
 		tokens: AgentSessionTokenTotals | null;
 		partlyUnknown: boolean;
 		byDate: Map<string, AgentSessionTokenTotals>;
 		byProject: Map<string | null, AgentSessionTokenTotals>;
 	}
 	const byAgent = new Map<string, Acc>();
+	const bots = new Map<string, { userId: string; name: string }>();
+	const dates = new Set<string>();
 	for (const session of sessions) {
 		const agent = agents.get(session.agentId);
 		if (!agent) continue;
+		dates.add(todayInTimezone(timezone, session.startedAt));
+		if (session.userId && session.botName) {
+			bots.set(JSON.stringify([session.userId, session.botName]), {
+				userId: session.userId,
+				name: session.botName,
+			});
+		}
 		let acc = byAgent.get(agent.id);
 		if (!acc) {
 			acc = {
 				agent,
+				userId: session.userId,
 				tokens: null,
 				partlyUnknown: false,
 				byDate: new Map(),
@@ -326,6 +348,7 @@ export function buildAgentTokenStats(
 			.sort((a, b) => known(b) - known(a))
 			.map((acc) => ({
 				agent: acc.agent,
+				userId: acc.userId,
 				tokens: acc.tokens,
 				// Partly unknown only when some usage is known; all unknown is null.
 				partlyUnknown: acc.tokens !== null && acc.partlyUnknown,
@@ -336,6 +359,11 @@ export function buildAgentTokenStats(
 					.sort(([, a], [, b]) => headlineTokens(b) - headlineTokens(a))
 					.map(([projectId, tokens]) => ({ projectId, tokens })),
 			})),
+		dates: [...dates].sort(),
+		bots: [...bots.values()].sort(
+			(a, b) =>
+				a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId),
+		),
 	};
 }
 

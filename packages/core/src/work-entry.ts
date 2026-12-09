@@ -226,6 +226,15 @@ export const workEntryStatsSchema = z.object({
 		z.object({ projectId: z.string().nullable(), ...statBucketFields }),
 	),
 	byUser: z.array(z.object({ userId: z.string(), ...statBucketFields })),
+	// Each user's dates, ascending by date: a member's work on a day without
+	// loading the entries.
+	byUserDate: z.array(
+		z.object({
+			userId: z.string(),
+			date: localDateSchema,
+			...statBucketFields,
+		}),
+	),
 });
 export type WorkEntryStats = z.infer<typeof workEntryStatsSchema>;
 

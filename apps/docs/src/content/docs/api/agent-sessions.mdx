@@ -65,6 +65,7 @@ first.
 | `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
 | `agentId` | string, optional | Only the sessions of this [agent](/api/agents/). |
 | `userId` | string, optional | Only this user's sessions (for example your own). |
+| `botName` | string, optional | Only the sessions a bot ran, by the name it claimed. With `userId`, one user's bot. |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
 | `limit` | integer (1–200), optional | Page size; default 50. |
 | `offset` | integer, optional | Rows to skip; default 0. |
@@ -154,7 +155,9 @@ agent, `tokens` sums the sessions whose usage is known and is `null` when none i
 `partlyUnknown` is `true` when some sessions were left out because their usage is unknown.
 `byDate` (ascending; a session counts on the day of its `startedAt` in your timezone) and
 `byProject` (`projectId` is `null` for sessions without a project) hold only known usage.
-Agents come most tokens (input + output) first.
+Agents come most tokens (input + output) first. Each agent names its `userId` (an agent belongs
+to one user), `bots` lists the bots that ran any of the sessions, each its user and claimed
+name, and `dates` lists every day with a session, its usage known or not.
 
 <Tabs>
 <TabItem label="Response (200)">
@@ -163,6 +166,7 @@ Agents come most tokens (input + output) first.
   "agents": [
     {
       "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
+      "userId": "u_…",
       "tokens": {
         "inputTokens": 6,
         "outputTokens": 52,
@@ -174,7 +178,9 @@ Agents come most tokens (input + output) first.
       "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
       "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
     }
-  ]
+  ],
+  "bots": [{ "userId": "u_…", "name": "review-bot" }],
+  "dates": ["2026-12-03"]
 }
 ```
 </TabItem>

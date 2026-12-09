@@ -221,6 +221,59 @@ it("shows a bot's session, with its bot name, to everyone who can see it", async
 	}
 });
 
+it("narrows to one user's bot, and names the bots in the token totals", async () => {
+	const { member, carol, ws, project, ids: u } = await setup();
+	await createDb(env.DB).insert(schema.aiAgents).values({
+		id: "a-carol",
+		userId: u.carol,
+		product: "claude_code",
+		accountKey: "seat:1",
+	});
+	for (const [id, bot] of [
+		["s-nightly", "nightly-bot"],
+		["s-review", "review-bot"],
+		["s-plain", null],
+	] as const) {
+		await insertSession({
+			id,
+			userId: u.carol,
+			workspaceId: ws.id,
+			projectId: project.id,
+			agentId: "a-carol",
+			claimedBotName: bot,
+			usage: usage(1, 2),
+		});
+	}
+	expect(
+		ids(
+			await list(
+				member,
+				`workspaceId=${ws.id}&userId=${u.carol}&botName=nightly-bot`,
+			),
+		),
+	).toEqual(["s-nightly"]);
+	// In Other too.
+	await insertSession({
+		id: "s-other-bot",
+		userId: u.carol,
+		claimedBotName: "nightly-bot",
+	});
+	await insertSession({ id: "s-other", userId: u.carol });
+	expect(
+		ids(await list(carol, "unclassified=true&botName=nightly-bot")),
+	).toEqual(["s-other-bot"]);
+	const res = await apiGet(
+		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&projectId=${project.id}`,
+		member,
+	);
+	const stats = (await res.json()) as AgentTokenStats;
+	expect(stats.agents.map((row) => row.userId)).toEqual([u.carol]);
+	expect(stats.bots).toEqual([
+		{ userId: u.carol, name: "nightly-bot" },
+		{ userId: u.carol, name: "review-bot" },
+	]);
+});
+
 it("filters by project, agent, and date range", async () => {
 	const { admin, ws, project } = await seed();
 	expect(
@@ -391,6 +444,7 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 				name: null,
 				ordinal: null,
 			},
+			userId: u.member,
 			tokens: totals(6, 52, 2),
 			partlyUnknown: false,
 			byDate: [
@@ -410,12 +464,16 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 				name: null,
 				ordinal: null,
 			},
+			userId: u.member,
 			tokens: null,
 			partlyUnknown: false,
 			byDate: [],
 			byProject: [],
 		},
 	]);
+	expect(stats.bots).toEqual([]);
+	// The unknown-usage session counts as a day of activity all the same.
+	expect(stats.dates).toEqual(["2026-12-03", "2026-12-04"]);
 });
 
 it("requires exactly one of a workspace or the unclassified scope", async () => {

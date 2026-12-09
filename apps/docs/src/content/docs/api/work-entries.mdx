@@ -310,12 +310,15 @@ Returns aggregated totals for the same filter set as listing (`workspaceId` requ
   "entryCount": 24,
   "byDate": [{ "date": "2026-06-28", "minutes": 90, "count": 1 }],
   "byProject": [{ "projectId": "prj_site", "minutes": 1200, "count": 16 }],
-  "byUser": [{ "userId": "usr_ana", "minutes": 1830, "count": 24 }]
+  "byUser": [{ "userId": "usr_ana", "minutes": 1830, "count": 24 }],
+  "byUserDate": [{ "userId": "usr_ana", "date": "2026-06-28", "minutes": 90, "count": 1 }]
 }
 ```
 
 `byProject` may include a `null` `projectId` bucket for entries whose project was deleted.
-Only dates that have entries appear in `byDate`; clients zero-fill gaps.
+Only dates that have entries appear in `byDate` and `byUserDate`; clients zero-fill gaps.
+`byUserDate` gives each user's work per date (ascending by date), so a client can show a
+member's day without loading the entries.
 
 ## Tags
 
