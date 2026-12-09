@@ -51,13 +51,14 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `GET /api/v2/agent-sessions`
 
-`workspaceId`、`destination=other`、`ingestTokenId` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
+`workspaceId`、`destination=other`、`ingestTokenId`、`scope=mine` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
 `sort=started` を渡すと、最近始まったものから並びます。
 
 | クエリ | 型 | 説明 |
 | --- | --- | --- |
 | `workspaceId` | string | そのワークスペースの、自分が読めるセッション。 |
 | `destination` | `other` | 自分のその他のセッション。`projectId` とは一緒に使えません。 |
+| `scope` | `mine` | 自分のすべてのセッション（その他と、メンバーになっているすべてのワークスペース）。`projectId` とは一緒に使えません。 |
 | `ingestTokenId` | string | 自分のサインイン中の端末（[サインイン中の端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
@@ -115,30 +116,60 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 </TabItem>
 </Tabs>
 
-## 合計
+## 集計
 
 `GET /api/v2/agent-sessions/summary`
 
-一覧と同じクエリ（`limit` と `offset` を除く）を受け取り、当てはまるすべてのセッションを合計します。
-不明を 0 として足すことはありません。それぞれの合計は量が分かっているセッションだけを足し、隣の
-`unknown…Count` が除いたセッションの数を示します。量が分かっているセッションが 1 つも無ければ、
-合計は `null` です。
+一覧と同じクエリ（`limit`・`offset`・`sort` を除く）に加えて、`groupBy` を受け取ります。`agent`・
+`product`・`date`・`workspace`・`project`・`user`・`bot` から 3 つまでをカンマで区切って渡します
+（`groupBy=date,agent`）。渡さなければ、当てはまるすべてのセッションで 1 つのまとまりです。セッションは、
+自分のタイムゾーンで `startedAt` の日に入ります。
+
+各まとまりには、`key`（`groupBy` の各キーの値。エージェントがまだ無い、プロジェクトが無い、ボットが無い、
+その他のときは `null`）、`sessionCount`、`agentTimeMs`、`unknownAgentTimeCount`、`unknownTokensCount` と、
+同じ数字をエージェントごとにまとめ、`tokens` を加えた `byAgent` が入ります。トークンは**エージェントごとだけ**
+で、エージェントをまたいで合算しません（製品や契約が違うため）。稼働時間は時間なので合算します。不明を 0 と
+して足すことはありません。数字は報告のあったセッションだけを足し、1 つも無ければ `null` で、隣の
+`unknown…Count` が報告の無かった件数を示します。`agents` には、まとまりに出てくるエージェントが並びます。
 
 <Tabs>
-<TabItem label="Response (200)">
+<TabItem label="レスポンス (200)">
 ```json
 {
-  "sessionCount": 3,
-  "tokens": {
-    "inputTokens": 6,
-    "outputTokens": 60,
-    "cacheReadTokens": 200,
-    "cacheCreationTokens": 20,
-    "totalTokens": 286
-  },
-  "unknownTokensCount": 1,
-  "agentTimeMs": 90000,
-  "unknownAgentTimeCount": 2
+  "groups": [
+    {
+      "key": { "date": "2026-12-03" },
+      "sessionCount": 3,
+      "agentTimeMs": 90000,
+      "unknownAgentTimeCount": 2,
+      "unknownTokensCount": 1,
+      "byAgent": [
+        {
+          "agentId": "agt_…",
+          "sessionCount": 2,
+          "agentTimeMs": 90000,
+          "unknownAgentTimeCount": 1,
+          "unknownTokensCount": 0,
+          "tokens": {
+            "inputTokens": 6,
+            "outputTokens": 60,
+            "cacheReadTokens": 200,
+            "cacheCreationTokens": 20,
+            "totalTokens": 286
+          }
+        },
+        {
+          "agentId": "agt_…",
+          "sessionCount": 1,
+          "agentTimeMs": null,
+          "unknownAgentTimeCount": 1,
+          "unknownTokensCount": 1,
+          "tokens": null
+        }
+      ]
+    }
+  ],
+  "agents": [{ "id": "agt_…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null }]
 }
 ```
 </TabItem>
@@ -157,8 +188,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `userId`（エージェントは 1 人のユーザーのもの）が付き、`bots` にはいずれかのセッションを実行したボットが、
 ユーザーと名乗った名前の組で並びます。`dates` には、使用量が分かっているかどうかにかかわらず、セッションの
 ある日がすべて並びます。`byUserDate` は、ユーザーごと・日ごとのセッションです（日付の昇順。どのエージェントの
-ものも含みます）。件数（`sessions`）、使用量が不明な件数（`unknownSessions`）、分かっている分の `tokens` が
-入ります。メンバーの数字なので、そのメンバーのエージェントをまたいで合算しています。
+ものも含みます）。件数（`sessions`）、使用量が不明な件数（`unknownSessions`）、分かっている分のエージェント
+ごとのトークン（`tokensByAgent`）が入ります。
 
 <Tabs>
 <TabItem label="Response (200)">
@@ -182,7 +213,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
   ],
   "bots": [{ "userId": "u_…", "name": "review-bot" }],
   "dates": ["2026-12-03"],
-  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
+  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokensByAgent": [{ "agentId": "agt_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }] }]
 }
 ```
 </TabItem>

@@ -153,6 +153,82 @@ it("rejects --other with a workspace or project", async () => {
 	);
 });
 
+it("summarizes sessions grouped by the keys asked for, per agent", async () => {
+	const stub = fakeApi([
+		{
+			path: "/agent-sessions/summary",
+			body: {
+				groups: [
+					{
+						key: { date: "2026-06-12" },
+						sessionCount: 3,
+						agentTimeMs: 30 * 60_000,
+						unknownAgentTimeCount: 1,
+						unknownTokensCount: 1,
+						byAgent: [
+							{
+								agentId: "agt1",
+								sessionCount: 2,
+								agentTimeMs: 30 * 60_000,
+								unknownAgentTimeCount: 0,
+								unknownTokensCount: 0,
+								tokens: {
+									inputTokens: 700,
+									outputTokens: 350,
+									cacheReadTokens: 0,
+									cacheCreationTokens: 0,
+									totalTokens: 1050,
+								},
+							},
+							{
+								agentId: null,
+								sessionCount: 1,
+								agentTimeMs: null,
+								unknownAgentTimeCount: 1,
+								unknownTokensCount: 1,
+								tokens: null,
+							},
+						],
+					},
+				],
+				agents: [agent],
+			},
+		},
+	]);
+	const { ctx, stdout, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+
+	expect(
+		await runCli(["sessions", "summary", "--mine", "--group-by", "date"], ctx),
+	).toBe(0);
+	const query = stub.calls.at(-1)?.url.searchParams;
+	expect(query?.get("scope")).toBe("mine");
+	expect(query?.get("groupBy")).toBe("date");
+	const [header, first, second] = stdout.text().trimEnd().split("\n");
+	expect(header).toMatch(/^DATE\s+AGENT\s+SESSIONS\s+AGENT TIME/);
+	expect(first).toMatch(
+		/^2026-06-12\s+Claude Code 2\s+2\s+30m\s+700\/350\s+0\s+0$/,
+	);
+	expect(second).toMatch(/\(no agent\)\s+1\s+unknown\s+unknown\s+1\s+1$/);
+});
+
+it("rejects unknown or repeated --group-by keys", async () => {
+	const { ctx, configDir } = createTestContext({ fetch: fakeApi([]).fetch });
+	loggedIn(configDir);
+
+	for (const groupBy of ["team", "date,date", "agent,date,user,bot"]) {
+		expect(
+			await runCli(
+				["sessions", "summary", "--mine", "--group-by", groupBy],
+				ctx,
+			),
+		).toBe(2);
+	}
+	expect(await runCli(["sessions", "summary", "--mine", "--other"], ctx)).toBe(
+		2,
+	);
+});
+
 it("lists the caller's agents with their built names", async () => {
 	const stub = fakeApi([
 		{

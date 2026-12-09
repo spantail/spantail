@@ -48,13 +48,14 @@ A session the caller cannot read answers `404`, as if it did not exist.
 
 `GET /api/v2/agent-sessions`
 
-Pass **exactly one** of `workspaceId`, `destination=other`, or `ingestTokenId`. Sessions come most recently active
+Pass **exactly one** of `workspaceId`, `destination=other`, `ingestTokenId`, or `scope=mine`. Sessions come most recently active
 first, or most recently started first with `sort=started`.
 
 | Query | Type | Description |
 | --- | --- | --- |
 | `workspaceId` | string | The workspace's sessions that you can read. |
 | `destination` | `other` | Your own sessions in Other. Cannot be combined with `projectId`. |
+| `scope` | `mine` | All your own sessions: in Other and in every workspace you are a member of. Cannot be combined with `projectId`. |
 | `ingestTokenId` | string | Your own sessions that arrived through one of your signed-in devices (the id from [listing signed-in devices](/api/connect/)), in any workspace or in Other, revoked or not. Another user's machine answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
 | `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
@@ -112,30 +113,61 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 </TabItem>
 </Tabs>
 
-## Totals
+## Summary
 
 `GET /api/v2/agent-sessions/summary`
 
-Takes the same query as the list, without `limit` and `offset`, and totals every matching
-session. Unknown is never added as 0: each total sums only the sessions whose quantity is known,
-the `unknown…Count` beside it says how many sessions were left out, and a total is `null` when
-no session's quantity is known.
+Takes the same query as the list, without `limit`, `offset`, and `sort`, plus `groupBy`: up to
+three of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, comma-separated
+(`groupBy=date,agent`). Without it, every matching session is one group. A session counts on
+the day of its `startedAt` in your timezone.
+
+Each group has its `key` (the group's value for each `groupBy` key; `null` for none — no agent
+yet, no project, no bot, or Other), `sessionCount`, `agentTimeMs`, `unknownAgentTimeCount`, and
+`unknownTokensCount`, and `byAgent`: the same figures per agent, with its `tokens`. Tokens come
+**only per agent** — they are never added up across agents, whose products and contracts differ.
+Agent time, a time, is added up. Unknown is never added as 0: a figure sums only the sessions
+that reported it and is `null` when none did, and the `unknown…Count` beside it says how many did
+not. `agents` names every agent the groups mention.
 
 <Tabs>
 <TabItem label="Response (200)">
 ```json
 {
-  "sessionCount": 3,
-  "tokens": {
-    "inputTokens": 6,
-    "outputTokens": 60,
-    "cacheReadTokens": 200,
-    "cacheCreationTokens": 20,
-    "totalTokens": 286
-  },
-  "unknownTokensCount": 1,
-  "agentTimeMs": 90000,
-  "unknownAgentTimeCount": 2
+  "groups": [
+    {
+      "key": { "date": "2026-12-03" },
+      "sessionCount": 3,
+      "agentTimeMs": 90000,
+      "unknownAgentTimeCount": 2,
+      "unknownTokensCount": 1,
+      "byAgent": [
+        {
+          "agentId": "agt_…",
+          "sessionCount": 2,
+          "agentTimeMs": 90000,
+          "unknownAgentTimeCount": 1,
+          "unknownTokensCount": 0,
+          "tokens": {
+            "inputTokens": 6,
+            "outputTokens": 60,
+            "cacheReadTokens": 200,
+            "cacheCreationTokens": 20,
+            "totalTokens": 286
+          }
+        },
+        {
+          "agentId": "agt_…",
+          "sessionCount": 1,
+          "agentTimeMs": null,
+          "unknownAgentTimeCount": 1,
+          "unknownTokensCount": 1,
+          "tokens": null
+        }
+      ]
+    }
+  ],
+  "agents": [{ "id": "agt_…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null }]
 }
 ```
 </TabItem>
@@ -155,8 +187,7 @@ Agents come most tokens (input + output) first. Each agent names its `userId` (a
 to one user), `bots` lists the bots that ran any of the sessions, each its user and claimed
 name, and `dates` lists every day with a session, its usage known or not. `byUserDate` gives
 each user's sessions per day (ascending by date), any agent's: how many (`sessions`), how many
-of unknown usage (`unknownSessions`), and the known ones' `tokens` — a member's figure, summed
-across their agents.
+of unknown usage (`unknownSessions`), and the known ones' tokens per agent (`tokensByAgent`).
 
 <Tabs>
 <TabItem label="Response (200)">
@@ -180,7 +211,7 @@ across their agents.
   ],
   "bots": [{ "userId": "u_…", "name": "review-bot" }],
   "dates": ["2026-12-03"],
-  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
+  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokensByAgent": [{ "agentId": "agt_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }] }]
 }
 ```
 </TabItem>

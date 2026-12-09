@@ -113,6 +113,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | Command | Description |
 |---|---|
 | `spantail sessions list` | List agent sessions, most recently active first: a workspace's that you can read, or your own in Other (`--other`). Narrow by `--project`, `--agent`, `--product`, `--bot`, `--from`, `--to`; page with `--limit` and `--offset`. The ID column is what `--session` takes. A quantity the agent did not report shows as `unknown`, never 0. |
+| `spantail sessions summary` | Summarize agent sessions grouped by up to three keys (`--group-by agent,date`; keys: `agent`, `product`, `date`, `workspace`, `project`, `user`, `bot`), with the same filters as `sessions list`, or `--mine` for all your own. One row per group and agent: sessions, agent time, input/output tokens, and how many sessions left agent time or tokens unknown. Tokens are never added up across agents. |
 | `spantail agents list` | List your agents, with the name built from the account or the one you gave it. The ID column is what `--agent` takes. |
 
 #### Bulk import (JSONL)

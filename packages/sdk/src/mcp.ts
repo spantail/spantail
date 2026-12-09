@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ReportFilters, ReportFiltersInput } from "@spantail/core";
 import {
+	agentSessionGroupKeys,
 	agentSessionProductSchema,
 	batchWorkEntryItemSchema,
 	dateRangePresetSchema,
@@ -434,24 +435,38 @@ export function registerSpantailTools(
 		{
 			title: "Summarize agent sessions",
 			description:
-				"Totals over every agent session matching the same filters as " +
-				"list_agent_sessions: how many sessions there are, their agent time " +
-				"in milliseconds (summed over the sessions that reported it; null " +
-				"when none did), and how many sessions left their agent time or " +
-				"tokens unknown. Tokens are not part of it: they are per agent and " +
-				"never added up across agents — get them per agent with " +
-				"get_agent_activity or list_agent_sessions.",
-			inputSchema: agentSessionFilterInput,
+				"Agent sessions matching the same filters as list_agent_sessions " +
+				"(or all your own with mine: true), grouped by up to three keys " +
+				"(groupBy: agent, product, date, workspace, project, user, bot; none: " +
+				"one group over everything). Each group has its session count, agent " +
+				"time in milliseconds (summed over the sessions that reported it; " +
+				"null when none did), how many sessions left agent time or tokens " +
+				"unknown, and byAgent: the same per agent, with input, output, and " +
+				"cache tokens. Tokens are per agent: never add them up across agents. " +
+				"Unknown is never 0.",
+			inputSchema: {
+				...agentSessionFilterInput,
+				mine: z
+					.boolean()
+					.optional()
+					.describe(
+						"true summarizes all your own sessions: Other and every workspace",
+					),
+				groupBy: z
+					.array(z.enum(agentSessionGroupKeys))
+					.max(3)
+					.optional()
+					.describe('Keys to group by, e.g. ["date", "agent"]'),
+			},
 		},
-		({ other, ...input }) =>
-			run(async () => {
-				const { tokens: _tokens, ...summary } =
-					await client.getAgentSessionSummary({
-						...input,
-						...(other ? { destination: "other" as const } : {}),
-					});
-				return summary;
-			}),
+		({ other, mine, ...input }) =>
+			run(() =>
+				client.getAgentSessionSummary({
+					...input,
+					...(other ? { destination: "other" as const } : {}),
+					...(mine ? { scope: "mine" as const } : {}),
+				}),
+			),
 	);
 
 	server.registerTool(

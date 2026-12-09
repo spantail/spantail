@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-import {
-	agentSessionSchema,
-	agentSessionTokenTotalsSchema,
-} from "./agent-session";
+import { agentSessionSchema, tokensByAgentSchema } from "./agent-session";
 import { localDateSchema } from "./common";
 import { githubItemFactsSchema } from "./github/item";
 import { workEntrySchema } from "./work-entry";
@@ -25,9 +22,9 @@ export type ProjectGithubQuery = z.infer<typeof projectGithubQuerySchema>;
  * One issue or pull request of a project. The period and the filter only
  * pick which are listed: `lastActivityDate` is the newest day of the
  * period's matching work entries and sessions on it, while `workMinutes`,
- * `tokens`, and `unknownSessions` are its whole total in the project — any
- * date, any member — over what the caller may read. `tokens` adds up every
- * member's agents, as `workMinutes` adds up every member: the item's figure.
+ * `tokensByAgent`, and `unknownSessions` are its whole total in the project —
+ * any date, any member — over what the caller may read. Tokens come per agent,
+ * never added up across agents.
  */
 export const projectGithubItemSchema = z.object({
 	repo: z.string(),
@@ -36,8 +33,8 @@ export const projectGithubItemSchema = z.object({
 	lastActivityDate: localDateSchema,
 	// Null when no readable work entry carries it.
 	workMinutes: z.number().int().min(0).nullable(),
-	// Known usage of the sessions on it, summed; null when none is known.
-	tokens: agentSessionTokenTotalsSchema.nullable(),
+	// Known usage of the sessions on it, per agent; empty when none is known.
+	tokensByAgent: tokensByAgentSchema,
 	// Sessions on it whose usage is unknown: left out, never counted as 0.
 	unknownSessions: z.number().int().min(0),
 });

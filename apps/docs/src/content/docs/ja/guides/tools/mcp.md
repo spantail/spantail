@@ -79,7 +79,7 @@ claude mcp add spantail -- spantail mcp
 | `remove_report_reaction` | レポートの本文かコメントから自分のリアクションを外す。付いていなければ何もしません。 |
 | `list_agent_sessions` | エージェントのセッションを一覧。読めるワークスペースのもの、またはその他にある自分のもので、プロジェクト・エージェント・製品・ボット・日付で絞り込める。不明な値は 0 ではなく null。 |
 | `get_agent_activity` | 期間中の自分のエージェントの入力・出力トークン。ワークスペース（その他を含む）・プロジェクト・エージェント・ボット・日ごと。トークンはエージェントをまたいで合算しない。 |
-| `get_agent_session_summary` | `list_agent_sessions` と同じ絞り込みで、セッションの件数、稼働時間、トークンや稼働時間が不明なセッションの件数。トークンはエージェントをまたいで合算しないので含めない。 |
+| `get_agent_session_summary` | `list_agent_sessions` と同じ絞り込み（`mine: true` で自分のものすべて）のセッションを、3 つまでのキー（`groupBy`: agent・product・date・workspace・project・user・bot）でまとめて、件数、稼働時間、稼働時間やトークンが不明な件数、エージェントごとのトークンを返す。トークンはエージェントをまたいで合算しない。 |
 | `list_agents` | 自分のエージェントを、アカウントから作った名前か付けた名前とともに一覧。 |
 
 ### stdio 専用ツール

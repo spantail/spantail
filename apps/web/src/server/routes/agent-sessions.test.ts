@@ -335,40 +335,75 @@ it("reads one session under the same access as the list", async () => {
 	).toBe(404);
 });
 
+// One group over everything (no groupBy): its figures.
+const whole = (s: AgentSessionSummary) => {
+	const [group] = s.groups;
+	if (!group) return { sessionCount: 0 };
+	const { key: _key, byAgent: _byAgent, ...figures } = group;
+	return figures;
+};
+
 it("never adds an unknown quantity as 0 in the summary", async () => {
 	const { admin, member, ws } = await seed();
-	expect(await summary(admin, `workspaceId=${ws.id}`)).toEqual({
+	const all = await summary(admin, `workspaceId=${ws.id}`);
+	expect(whole(all)).toEqual({
 		sessionCount: 3,
-		tokens: {
-			inputTokens: 6,
-			outputTokens: 60,
-			cacheReadTokens: 200,
-			cacheCreationTokens: 20,
-			totalTokens: 286,
-		},
 		unknownTokensCount: 1,
 		agentTimeMs: 90_000,
 		unknownAgentTimeCount: 2,
 	});
-	// Every quantity unknown: the totals are unknown, not 0.
-	expect(await summary(admin, "destination=other")).toEqual({
+	// Tokens only per agent; these sessions are tied to no agent yet.
+	expect(all.groups[0]?.byAgent).toEqual([
+		{
+			agentId: null,
+			sessionCount: 3,
+			unknownTokensCount: 1,
+			agentTimeMs: 90_000,
+			unknownAgentTimeCount: 2,
+			tokens: {
+				inputTokens: 6,
+				outputTokens: 60,
+				cacheReadTokens: 200,
+				cacheCreationTokens: 20,
+				totalTokens: 286,
+			},
+		},
+	]);
+	// Every quantity unknown: the figures are unknown, not 0.
+	const other = await summary(admin, "destination=other");
+	expect(whole(other)).toEqual({
 		sessionCount: 1,
-		tokens: null,
 		unknownTokensCount: 1,
 		agentTimeMs: null,
 		unknownAgentTimeCount: 1,
 	});
+	expect(other.groups[0]?.byAgent[0]?.tokens).toBeNull();
 	// The summary follows the same access as the list.
-	expect((await summary(member, `workspaceId=${ws.id}`)).sessionCount).toBe(2);
-	expect(await summary(member, `workspaceId=${ws.id}&from=2030-01-01`)).toEqual(
-		{
-			sessionCount: 0,
-			tokens: null,
-			unknownTokensCount: 0,
-			agentTimeMs: null,
-			unknownAgentTimeCount: 0,
-		},
-	);
+	expect(
+		whole(await summary(member, `workspaceId=${ws.id}`)).sessionCount,
+	).toBe(2);
+	expect(
+		(await summary(member, `workspaceId=${ws.id}&from=2030-01-01`)).groups,
+	).toEqual([]);
+});
+
+it("groups the summary by the keys asked for, and rejects others", async () => {
+	const { admin, ws, ids: u } = await seed();
+	const byUser = await summary(admin, `workspaceId=${ws.id}&groupBy=user`);
+	// One group per user, each one session; together the whole workspace.
+	expect(byUser.groups.map((g) => g.sessionCount)).toEqual([1, 1, 1]);
+	expect(new Set(byUser.groups.map((g) => g.key.userId)).size).toBe(3);
+	expect(byUser.groups.map((g) => g.key.userId)).toContain(u.admin);
+	for (const groupBy of ["user,user", "a,b", "agent,date,user,bot"]) {
+		expect(
+			(
+				await apiGet(
+					`/api/v2/agent-sessions/summary?workspaceId=${ws.id}&groupBy=${groupBy}`,
+					admin,
+				)
+			).status,
+		).toBe(400);
+	}
 });
 
 it("narrows to one user's sessions", async () => {
@@ -377,7 +412,7 @@ it("narrows to one user's sessions", async () => {
 		ids(await list(admin, `workspaceId=${ws.id}&userId=${u.member}`)),
 	).toEqual(["s-member"]);
 	expect(
-		(await summary(admin, `workspaceId=${ws.id}&userId=${u.admin}`))
+		whole(await summary(admin, `workspaceId=${ws.id}&userId=${u.admin}`))
 			.sessionCount,
 	).toBe(1);
 });
@@ -475,21 +510,21 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 	// The unknown-usage session counts as a day of activity all the same.
 	expect(stats.dates).toEqual(["2026-12-03", "2026-12-04"]);
 	// A member's day, across their agents: its sessions, the unknown ones
-	// counted rather than added as 0.
+	// counted rather than added as 0, and the known tokens per agent.
 	expect(stats.byUserDate).toEqual([
 		{
 			userId: u.member,
 			date: "2026-12-03",
 			sessions: 2,
 			unknownSessions: 1,
-			tokens: totals(5, 50),
+			tokensByAgent: [{ agentId: "a-seat", tokens: totals(5, 50) }],
 		},
 		{
 			userId: u.member,
 			date: "2026-12-04",
 			sessions: 1,
 			unknownSessions: 0,
-			tokens: totals(1, 2),
+			tokensByAgent: [{ agentId: "a-seat", tokens: totals(1, 2) }],
 		},
 	]);
 });
@@ -567,7 +602,7 @@ it("lists and counts what one connected machine sent, for its user only", async 
 		"m-ws",
 	]);
 	expect(
-		(await summary(member, `ingestTokenId=${lost.tokenId}`)).sessionCount,
+		whole(await summary(member, `ingestTokenId=${lost.tokenId}`)).sessionCount,
 	).toBe(2);
 	// Another user's token is not found, admins included.
 	expect(

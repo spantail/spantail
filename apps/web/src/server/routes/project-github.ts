@@ -1,5 +1,5 @@
 import {
-	type AgentSessionTokenTotals,
+	addTokensByAgent,
 	agentSessionTokenTotals,
 	githubItemKey,
 	type ProjectGithubItem,
@@ -7,6 +7,7 @@ import {
 	projectGithubItemQuerySchema,
 	projectGithubQuerySchema,
 	resolveUserTimezone,
+	type TokensByAgent,
 	todayInTimezone,
 } from "@spantail/core";
 import {
@@ -61,8 +62,8 @@ async function resolveProject(c: Context<AppEnv>) {
 /**
  * A project's GitHub issues and pull requests (docs/data-model.md, Domain:
  * GitHub integration): what its work entries and agent sessions point at,
- * with the work time and the tokens on each (every member's agents
- * together, the item's figure) over what the caller may read.
+ * with the work time and the tokens on each (tokens per agent, never added up
+ * across agents) over what the caller may read.
  */
 export const projectGithubRoutes = new Hono<AppEnv>()
 	.get("/:id/github-items", async (c) => {
@@ -115,34 +116,17 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 			if (last.has(key))
 				minutes.set(key, (minutes.get(key) ?? 0) + row.durationMinutes);
 		}
-		// Tokens: every member's agents together, the item's figure (as its
-		// work time is every member's); unknown usage counted, not added as 0.
-		const tokens = new Map<
-			string,
-			{ known: AgentSessionTokenTotals | null; unknown: number }
-		>();
+		// Tokens per agent, never added up across agents; unknown usage
+		// counted, not added as 0.
+		const tokens = new Map<string, { known: TokensByAgent; unknown: number }>();
 		for (const session of sessions) {
 			for (const key of sessionKeys(session)) {
 				if (!last.has(key)) continue;
-				const acc = tokens.get(key) ?? { known: null, unknown: 0 };
+				const acc = tokens.get(key) ?? { known: [], unknown: 0 };
 				tokens.set(key, acc);
 				const totals = agentSessionTokenTotals(session.usage);
-				if (!totals) {
-					acc.unknown += 1;
-					continue;
-				}
-				acc.known ??= {
-					inputTokens: 0,
-					outputTokens: 0,
-					cacheReadTokens: 0,
-					cacheCreationTokens: 0,
-					totalTokens: 0,
-				};
-				acc.known.inputTokens += totals.inputTokens;
-				acc.known.outputTokens += totals.outputTokens;
-				acc.known.cacheReadTokens += totals.cacheReadTokens;
-				acc.known.cacheCreationTokens += totals.cacheCreationTokens;
-				acc.known.totalTokens += totals.totalTokens;
+				if (totals) addTokensByAgent(acc.known, session.agentId, totals);
+				else acc.unknown += 1;
 			}
 		}
 
@@ -164,7 +148,7 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 				item: facts.get(key) ?? null,
 				lastActivityDate: last.get(key) as string,
 				workMinutes: minutes.get(key) ?? null,
-				tokens: tokens.get(key)?.known ?? null,
+				tokensByAgent: tokens.get(key)?.known ?? [],
 				unknownSessions: tokens.get(key)?.unknown ?? 0,
 			};
 		});

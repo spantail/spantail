@@ -60,17 +60,8 @@ function makeStub() {
 		getAgentActivity: record("getAgentActivity", { rows: [], agents: [] }),
 		listAiAgents: record("listAiAgents", [{ id: "agt1" }]),
 		getAgentSessionSummary: record("getAgentSessionSummary", {
-			sessionCount: 3,
-			tokens: {
-				inputTokens: 1,
-				outputTokens: 1,
-				cacheReadTokens: 0,
-				cacheCreationTokens: 0,
-				totalTokens: 2,
-			},
-			unknownTokensCount: 1,
-			agentTimeMs: 60000,
-			unknownAgentTimeCount: 0,
+			groups: [],
+			agents: [],
 		}),
 		listWorkspaceAgents: record("listWorkspaceAgents", [
 			{ id: "agt1", type: "claude_code", name: "Build bot" },
@@ -869,27 +860,32 @@ it("routes the agent read tools to the api client", async () => {
 	expect(agents.isError).toBeFalsy();
 });
 
-it("summarizes sessions with counts but no cross-agent tokens", async () => {
+it("summarizes sessions grouped by the keys asked for", async () => {
 	const { stub, calls } = makeStub();
 	const client = await connect(stub);
 
-	const result = await client.callTool({
+	await client.callTool({
 		name: "get_agent_session_summary",
-		arguments: { other: true, from: "2026-06-01" },
+		arguments: { other: true, from: "2026-06-01", groupBy: ["date", "agent"] },
 	});
 	expect(calls.at(-1)?.method).toBe("getAgentSessionSummary");
 	expect(calls.at(-1)?.args[0]).toEqual({
 		destination: "other",
 		from: "2026-06-01",
+		groupBy: ["date", "agent"],
 	});
-	const content = result.content as Array<{ type: string; text: string }>;
-	// Tokens summed over every agent are dropped: they are per agent.
-	expect(JSON.parse(content[0]?.text ?? "")).toEqual({
-		sessionCount: 3,
-		unknownTokensCount: 1,
-		agentTimeMs: 60000,
-		unknownAgentTimeCount: 0,
+
+	await client.callTool({
+		name: "get_agent_session_summary",
+		arguments: { mine: true },
 	});
+	expect(calls.at(-1)?.args[0]).toEqual({ scope: "mine" });
+
+	const bad = await client.callTool({
+		name: "get_agent_session_summary",
+		arguments: { mine: true, groupBy: ["team"] },
+	});
+	expect(bad.isError).toBe(true);
 });
 
 it("requires a date window for get_agent_activity", async () => {

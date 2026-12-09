@@ -82,6 +82,7 @@ import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatCompactNumber, formatDateRange, formatDay } from "@/lib/format";
 import { hueFromString } from "@/lib/hue";
+import { tokensAcrossAgents } from "@/lib/tokens-across-agents";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -1145,20 +1146,22 @@ function AgentsTab({
 			inputTokens: 0,
 			outputTokens: 0,
 		};
+		const tokens = tokensAcrossAgents(b.tokensByAgent);
 		sum.sessions += b.sessions;
 		sum.unknownSessions += b.unknownSessions;
-		sum.inputTokens += b.tokens.inputTokens;
-		sum.outputTokens += b.tokens.outputTokens;
+		sum.inputTokens += tokens?.inputTokens ?? 0;
+		sum.outputTokens += tokens?.outputTokens ?? 0;
 		byUser.set(b.userId, sum);
 	}
 	const tallyOn = (id: string, day: string): SessionTally | undefined => {
 		const b = on.get(`${id} ${day}`);
+		const tokens = b && tokensAcrossAgents(b.tokensByAgent);
 		return (
 			b && {
 				sessions: b.sessions,
 				unknownSessions: b.unknownSessions,
-				inputTokens: b.tokens.inputTokens,
-				outputTokens: b.tokens.outputTokens,
+				inputTokens: tokens?.inputTokens ?? 0,
+				outputTokens: tokens?.outputTokens ?? 0,
 			}
 		);
 	};

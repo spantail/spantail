@@ -1,7 +1,9 @@
 import {
 	type AgentSession,
 	type AiAgentSummary,
+	agentSessionSummaryQuerySchema,
 	assignAgentSessionInputSchema,
+	buildAgentSessionSummary,
 	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
 	type GithubRefItem,
@@ -21,12 +23,12 @@ import {
 	assignOwnAgentSession,
 	deleteOwnAgentSessions,
 	getAgentSessionById,
-	getAgentSessionSummary,
 	getProjectById,
 	getUserIngestTokenById,
 	getWorkspaceById,
 	isProjectMember,
 	listAgentSessionLinks,
+	listAgentSessionSummaryFacts,
 	listAgentSessions,
 	listAgentSessionTokenFacts,
 	listAiAgentSummaries,
@@ -128,7 +130,7 @@ async function requireOwnOtherSession(
  */
 async function resolveFilter(
 	c: Context<AppEnv>,
-	query: Omit<ListAgentSessionsQuery, "limit" | "offset">,
+	query: Omit<ListAgentSessionsQuery, "limit" | "offset" | "sort">,
 ): Promise<AgentSessionFilter> {
 	const { user } = requireScope(c, "read");
 	const timezone = resolveUserTimezone(user.timezone);
@@ -141,6 +143,19 @@ async function resolveFilter(
 				workspaceId: query.workspaceId,
 				access: resolveEntryAccess(query.workspaceId, membership, user.id),
 			},
+			projectId,
+			product,
+			agentId,
+			userId,
+			botName,
+			from,
+			to,
+			timezone,
+		};
+	}
+	if (query.scope === "mine") {
+		return {
+			scope: { kind: "own", userId: user.id },
 			projectId,
 			product,
 			agentId,
@@ -201,10 +216,19 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		});
 		return c.json(await serializeAgentSessions(c, rows));
 	})
+	// Grouped by up to three keys, with session counts, agent time, unknown
+	// counts, and tokens only per agent (never added up across agents).
 	.get("/summary", async (c) => {
-		const query = validate(listAgentSessionsQuerySchema, c.req.query());
+		const query = validate(agentSessionSummaryQuerySchema, c.req.query());
 		const filter = await resolveFilter(c, query);
-		return c.json(await getAgentSessionSummary(c.var.db, filter));
+		const facts = await listAgentSessionSummaryFacts(c.var.db, filter);
+		const agents = await listAiAgentSummaries(
+			c.var.db,
+			facts.flatMap((f) => (f.agentId ? [f.agentId] : [])),
+		);
+		return c.json(
+			buildAgentSessionSummary(facts, query.groupBy, filter.timezone, agents),
+		);
 	})
 	// Tokens per agent (in total, per day, per project) for the same filters,
 	// never added up across agents.

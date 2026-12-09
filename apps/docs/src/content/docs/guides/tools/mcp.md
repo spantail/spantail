@@ -83,7 +83,7 @@ token as a Bearer credential instead.
 | `remove_report_reaction` | Remove your reaction from a report's body or a comment. Removing one that is not there does nothing. |
 | `list_agent_sessions` | List agent sessions — a workspace's that you can read, or your own in Other — narrowed by project, agent, product, bot, and dates. Unknown quantities are null, never 0. |
 | `get_agent_activity` | Your own agents' input and output tokens for a period, per workspace (Other included), project, agent, bot, and day. Tokens are never added up across agents. |
-| `get_agent_session_summary` | For the same filters as `list_agent_sessions`: how many sessions there are, their agent time, and how many left their tokens or agent time unknown. Tokens are left out, since they are never added up across agents. |
+| `get_agent_session_summary` | Agent sessions with the same filters as `list_agent_sessions` (or `mine: true` for all your own), grouped by up to three keys (`groupBy`: agent, product, date, workspace, project, user, bot): session counts, agent time, how many left agent time or tokens unknown, and tokens per agent — never added up across agents. |
 | `list_agents` | Your agents, with the name built from the account or the one you gave it. |
 
 ### Stdio-only tools

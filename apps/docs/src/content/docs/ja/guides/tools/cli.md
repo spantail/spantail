@@ -110,6 +110,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | コマンド | 説明 |
 |---|---|
 | `spantail sessions list` | エージェントのセッションを、最後に動いた順に一覧。読めるワークスペースのもの、またはその他にある自分のもの（`--other`）。`--project`、`--agent`、`--product`、`--bot`、`--from`、`--to` で絞り込み、`--limit` と `--offset` でページを送れます。ID 列が `--session` に渡す値です。エージェントが報告していない値は 0 ではなく `unknown` と表示します。 |
+| `spantail sessions summary` | エージェントのセッションを、3 つまでのキー（`--group-by agent,date`。キーは `agent`・`product`・`date`・`workspace`・`project`・`user`・`bot`）でまとめて集計。絞り込みは `sessions list` と同じで、`--mine` で自分のものすべて。まとまりとエージェントごとに 1 行で、件数、稼働時間、入力・出力トークン、稼働時間やトークンが不明な件数を出します。トークンはエージェントをまたいで合算しません。 |
 | `spantail agents list` | 自分のエージェントを、アカウントから作った名前か付けた名前とともに一覧。ID 列が `--agent` に渡す値です。 |
 
 #### 一括インポート（JSONL）
