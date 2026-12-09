@@ -58,7 +58,6 @@ function makeStub() {
 		sendReport: record("sendReport", { delivered: 1 }),
 		listReportSends: record("listReportSends", [{ id: "b1" }]),
 		listAgentSessions: record("listAgentSessions", [{ id: "s1" }]),
-		getAgentActivity: record("getAgentActivity", { rows: [], agents: [] }),
 		listAiAgents: record("listAiAgents", [{ id: "agt1" }]),
 		getAgentSessionSummary: record("getAgentSessionSummary", {
 			groups: [],
@@ -113,7 +112,6 @@ it("exposes the thirty-two spantail tools", async () => {
 		"create_report",
 		"delete_entry",
 		"delete_report_comment",
-		"get_agent_activity",
 		"get_agent_session_summary",
 		"get_message",
 		"get_report",
@@ -850,16 +848,6 @@ it("routes the agent read tools to the api client", async () => {
 	});
 	expect(calls.at(-1)?.args[0]).toEqual({ destination: "other" });
 
-	await client.callTool({
-		name: "get_agent_activity",
-		arguments: { from: "2026-06-01", to: "2026-06-30" },
-	});
-	expect(calls.at(-1)?.method).toBe("getAgentActivity");
-	expect(calls.at(-1)?.args[0]).toEqual({
-		from: "2026-06-01",
-		to: "2026-06-30",
-	});
-
 	const agents = await client.callTool({ name: "list_agents", arguments: {} });
 	expect(calls.at(-1)?.method).toBe("listAiAgents");
 	expect(agents.isError).toBeFalsy();
@@ -912,19 +900,6 @@ it("summarizes work entries grouped by the keys asked for", async () => {
 		arguments: { workspaceId: "ws-1", groupBy: ["agent"] },
 	});
 	expect(bad.isError).toBe(true);
-});
-
-it("requires a date window for get_agent_activity", async () => {
-	const { stub, calls } = makeStub();
-	const client = await connect(stub);
-
-	const result = await client.callTool({
-		name: "get_agent_activity",
-		arguments: { from: "2026-06-01" },
-	});
-
-	expect(result.isError).toBe(true);
-	expect(calls.some((call) => call.method === "getAgentActivity")).toBe(false);
 });
 
 it("rejects invalid tool input", async () => {

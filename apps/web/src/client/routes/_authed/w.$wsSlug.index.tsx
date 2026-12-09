@@ -45,6 +45,7 @@ import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatDateRange, formatDay } from "@/lib/format";
+import { tokenViews } from "@/lib/session-summary";
 import { workViews } from "@/lib/work-summary";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -116,8 +117,10 @@ function HomePage({
 		select: workViews,
 	});
 	const tokens = useQuery({
-		queryKey: ["agent-token-stats", scope, timezone],
-		queryFn: () => api.getAgentTokenStats(scope),
+		queryKey: ["agent-session-summary", scope, timezone, "date,project"],
+		queryFn: () =>
+			api.getAgentSessionSummary({ ...scope, groupBy: ["date", "project"] }),
+		select: tokenViews,
 	});
 	// An agent registers itself with its first session, so having any agent
 	// means this user has connected a computer at some point.
@@ -450,8 +453,10 @@ function AgentsView({
 	const { t, i18n } = useTranslation();
 	const projects = useProjects();
 	const tokens = useQuery({
-		queryKey: ["agent-token-stats", filter, timezone],
-		queryFn: () => api.getAgentTokenStats(filter),
+		queryKey: ["agent-session-summary", filter, timezone, "date,project"],
+		queryFn: () =>
+			api.getAgentSessionSummary({ ...filter, groupBy: ["date", "project"] }),
+		select: tokenViews,
 	});
 	const { agentId, ...scope } = filter;
 

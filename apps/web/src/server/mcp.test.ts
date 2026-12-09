@@ -166,7 +166,6 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 		"create_report",
 		"delete_entry",
 		"delete_report_comment",
-		"get_agent_activity",
 		"get_agent_session_summary",
 		"get_message",
 		"get_report",

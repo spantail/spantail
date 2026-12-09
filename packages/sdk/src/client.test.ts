@@ -111,13 +111,11 @@ it("reads V2 agent sessions from /api/v2", async () => {
 
 	await client.listAgentSessions({ destination: "other", from: "2026-12-01" });
 	await client.getAgentSessionSummary({ workspaceId: "ws1" });
-	await client.getAgentTokenStats({ workspaceId: "ws1", userId: "u1" });
 	await client.getAgentSession("s/1");
 
 	expect(calls.map((c) => c.url)).toEqual([
 		"https://spantail.example.com/api/v2/agent-sessions?destination=other&from=2026-12-01",
 		"https://spantail.example.com/api/v2/agent-sessions/summary?workspaceId=ws1",
-		"https://spantail.example.com/api/v2/agent-sessions/tokens?workspaceId=ws1&userId=u1",
 		"https://spantail.example.com/api/v2/agent-sessions/s%2F1",
 	]);
 });

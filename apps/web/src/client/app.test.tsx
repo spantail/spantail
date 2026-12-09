@@ -89,8 +89,8 @@ beforeEach(() => {
 					return json(mePayload);
 				case "/api/v2/work-entries/summary":
 					return json(zeroStats);
-				case "/api/v2/agent-sessions/tokens":
-					return json({ agents: [] });
+				case "/api/v2/agent-sessions/summary":
+					return json({ groups: [], agents: [] });
 				case "/api/v2/workspaces/ws1/projects":
 					return json([{ ...projectPayload, id: "p1", workspaceId: "ws1" }]);
 				default:
@@ -290,8 +290,8 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 					return json(twoWorkspaceMe);
 				case "/api/v2/work-entries/summary":
 					return json(zeroStats);
-				case "/api/v2/agent-sessions/tokens":
-					return json({ agents: [] });
+				case "/api/v2/agent-sessions/summary":
+					return json({ groups: [], agents: [] });
 				default:
 					return json([]);
 			}

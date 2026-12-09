@@ -1,6 +1,5 @@
 import {
 	type AgentSession,
-	type AgentTokenStats,
 	agentSessionTokenTotals,
 	aiAgentDisplayName,
 	formatDuration,
@@ -81,6 +80,7 @@ import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatCompactNumber, formatDateRange, formatDay } from "@/lib/format";
 import { hueFromString } from "@/lib/hue";
+import { type TokenViews, tokenViews } from "@/lib/session-summary";
 import { tokensAcrossAgents } from "@/lib/tokens-across-agents";
 import { cn } from "@/lib/utils";
 import { type WorkViews, workViews } from "@/lib/work-summary";
@@ -164,8 +164,7 @@ function ProjectPage() {
 const datesOfWork = (stats: WorkViews | undefined) =>
 	(stats?.byDate ?? []).filter((d) => d.minutes > 0).map((d) => d.date);
 // Every day with a session, its usage known or not.
-const datesOfTokens = (stats: AgentTokenStats | undefined) =>
-	stats?.dates ?? [];
+const datesOfTokens = (stats: TokenViews | undefined) => stats?.dates ?? [];
 
 /**
  * A project's page: what everyone did in it over a period — work time and
@@ -289,15 +288,22 @@ function ProjectView({
 	}) => ({
 		// Sessions fall on days in the viewer's timezone.
 		queryKey: [
-			"agent-token-stats",
+			"agent-session-summary",
 			workspaceId,
 			"project",
 			project.id,
 			q,
 			timezone,
 		],
+		// The bot key also names each session's user.
 		queryFn: () =>
-			api.getAgentTokenStats({ workspaceId, projectId: project.id, ...q }),
+			api.getAgentSessionSummary({
+				workspaceId,
+				projectId: project.id,
+				...q,
+				groupBy: ["date", "bot"],
+			}),
+		select: tokenViews,
 	});
 	const tokens = useQuery(
 		tokenQuery({ userId, botName, from: range.from, to: range.to }),
@@ -1135,7 +1141,7 @@ function AgentsTab({
 	scope: TabScope;
 	person: Person;
 	order: string[];
-	stats: StatsQuery<AgentTokenStats>;
+	stats: StatsQuery<TokenViews>;
 	factsOf: FactsOf;
 	blank: React.ReactNode;
 }) {

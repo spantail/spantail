@@ -1,8 +1,4 @@
-import {
-	type AgentActivityRow,
-	type AiAgentSummary,
-	shiftDays,
-} from "@spantail/core";
+import { type AiAgentSummary, shiftDays } from "@spantail/core";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +12,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { formatCompactNumber } from "@/lib/format";
+import type { AgentActivityRow } from "@/lib/session-summary";
 
 /** One agent's tokens within a card. A count is null when it is unknown. */
 export interface AgentTokens {

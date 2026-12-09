@@ -229,9 +229,9 @@ Notes:
   GitHub section, for the entry's or session's workspace: anyone may put any
   reference on their own work entry, so a reference grants nothing, and another workspace's
   repository stays named by its number.
-- **The Agent activity page reads only the caller's own sessions** (`GET /api/v2/agent-activity`,
-  `/sessions`, and `/sessions/:id/work-entries`) — in Other and in the workspaces they are a
-  member of — never another user's, admins included.
+- **The Agent activity page reads only the caller's own sessions** (`GET
+  /api/v2/agent-sessions/summary?scope=mine`, and its session lists narrowed to the caller) — in
+  Other and in the workspaces they are a member of — never another user's, admins included.
 - **A session is never placed in a workspace its user is not a member of**, whatever the
   repository mapping or an explicit destination says, nor in an archived workspace; it goes to
   Other instead (see [`data-model.md`](./data-model.md#destination-workspace-and-project)).

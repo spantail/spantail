@@ -1,10 +1,9 @@
 import {
-	type AgentActivityRow,
-	type AgentActivitySessionsQueryData,
 	type AgentSession,
 	agentSessionTokenTotals,
 	aiAgentDisplayName,
 	headlineTokens,
+	type ListAgentSessionsQueryData,
 	parseGithubRef,
 	todayInTimezone,
 } from "@spantail/core";
@@ -37,6 +36,7 @@ import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
+import type { AgentActivityRow } from "@/lib/session-summary";
 import { useWorkspace } from "@/lib/workspace";
 
 /** What a drill-down page of the Agent activity shell covers. */
@@ -68,15 +68,18 @@ function inScope(scope: ActivityScope, row: AgentActivityRow): boolean {
 	}
 }
 
+/** The caller's own sessions behind a scope (`userId` narrows a workspace). */
 function sessionsQuery(
 	scope: ActivityScope,
-): Omit<AgentActivitySessionsQueryData, "from" | "to"> {
+	userId: string,
+): Omit<ListAgentSessionsQueryData, "from" | "to"> {
 	switch (scope.kind) {
 		case "workspace":
-			return { workspaceId: scope.workspaceId };
+			return { workspaceId: scope.workspaceId, userId };
 		case "project":
 			return {
 				workspaceId: scope.workspaceId,
+				userId,
 				...(scope.projectId === null
 					? { noProject: true }
 					: { projectId: scope.projectId }),
@@ -84,9 +87,9 @@ function sessionsQuery(
 		case "other":
 			return { destination: "other" };
 		case "agent":
-			return { agentId: scope.agentId };
+			return { scope: "mine", agentId: scope.agentId };
 		case "bot":
-			return { botName: scope.botName };
+			return { scope: "mine", botName: scope.botName };
 	}
 }
 
@@ -217,15 +220,21 @@ function SessionList({ scope }: { scope: ActivityScope }) {
 	const today = todayInTimezone(timezone);
 	const { range } = useActivityPeriod();
 	const destinationName = useDestinationName();
-	const filter = { ...sessionsQuery(scope), from: range.from, to: range.to };
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
+	const filter = {
+		...sessionsQuery(scope, me.data?.user.id ?? ""),
+		from: range.from,
+		to: range.to,
+	};
 	const sessions = useInfiniteQuery({
-		queryKey: ["agent-activity-sessions", filter, timezone],
+		queryKey: ["agent-sessions", "mine", filter, timezone],
 		queryFn: ({ pageParam }) =>
-			api.listAgentActivitySessions({
+			api.listAgentSessions({
 				...filter,
 				limit: PAGE_SIZE,
 				offset: pageParam,
 			}),
+		enabled: Boolean(me.data),
 		initialPageParam: 0,
 		getNextPageParam: (lastPage, allPages) =>
 			lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
