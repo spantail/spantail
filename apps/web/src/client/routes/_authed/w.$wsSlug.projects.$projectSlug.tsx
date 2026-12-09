@@ -341,9 +341,6 @@ function ProjectView({
 	const [tokenKind, setTokenKind] = useState<TokenKind>("total");
 	const tokenItems =
 		tokenKind === "total" ? tokensByMember : tokensOf(tokenKind);
-	const tokensPartlyUnknown = (tokens.data?.agents ?? []).some(
-		(row) => row.tokens === null || row.partlyUnknown,
-	);
 	const workTotal = workData?.totalMinutes ?? 0;
 
 	const days = daysInclusive(range.from, range.to);
@@ -773,54 +770,46 @@ function ProjectView({
 							) : null
 						}
 					/>
-					<div className="flex flex-col gap-2">
-						<Donut
-							className="flex-1"
-							title={t("home.summary.tokens")}
-							periodLabel={periodLabel}
-							items={tokenItems}
-							total={tokenItems.reduce((sum, item) => sum + item.value, 0)}
-							formatValue={formatCompactNumber}
-							formatTotal={formatCompactNumber}
-							centerCaption={t(`projectPage.tokenCaption.${tokenKind}`)}
-							totalOnly
-							action={
-								tokensByMember.length > 0 ? (
-									<Tabs
-										value={tokenKind}
-										onValueChange={(v) => setTokenKind(v as TokenKind)}
+					<Donut
+						title={t("home.summary.tokens")}
+						periodLabel={periodLabel}
+						items={tokenItems}
+						total={tokenItems.reduce((sum, item) => sum + item.value, 0)}
+						formatValue={formatCompactNumber}
+						formatTotal={formatCompactNumber}
+						centerCaption={t(`projectPage.tokenCaption.${tokenKind}`)}
+						totalOnly
+						action={
+							tokensByMember.length > 0 ? (
+								<Tabs
+									value={tokenKind}
+									onValueChange={(v) => setTokenKind(v as TokenKind)}
+								>
+									<TabsList
+										className="h-7"
+										aria-label={t("projectPage.tokenKindLabel")}
 									>
-										<TabsList
-											className="h-7"
-											aria-label={t("projectPage.tokenKindLabel")}
-										>
-											{(["total", "input", "output"] as const).map((kind) => (
-												<TabsTrigger
-													key={kind}
-													value={kind}
-													className="px-2 text-xs"
-												>
-													{t(`projectPage.tokenKind.${kind}`)}
-												</TabsTrigger>
-											))}
-										</TabsList>
-									</Tabs>
-								) : undefined
-							}
-							empty={
-								loaded
-									? (unknownBlank ?? (
-											<ProjectBlank size="card" {...blankCopy("ai", "card")} />
-										))
-									: null
-							}
-						/>
-						{tokensPartlyUnknown && (
-							<p className="text-muted-foreground text-xs">
-								{t("home.summary.partlyUnknown")}
-							</p>
-						)}
-					</div>
+										{(["total", "input", "output"] as const).map((kind) => (
+											<TabsTrigger
+												key={kind}
+												value={kind}
+												className="px-2 text-xs"
+											>
+												{t(`projectPage.tokenKind.${kind}`)}
+											</TabsTrigger>
+										))}
+									</TabsList>
+								</Tabs>
+							) : undefined
+						}
+						empty={
+							loaded
+								? (unknownBlank ?? (
+										<ProjectBlank size="card" {...blankCopy("ai", "card")} />
+									))
+								: null
+						}
+					/>
 				</div>
 			)}
 

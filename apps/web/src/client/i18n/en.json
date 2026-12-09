@@ -1150,7 +1150,7 @@
 		},
 		"blank": {
 			"workNoun": "work entries",
-			"aiNoun": "agent activity",
+			"aiNoun": "sessions",
 			"archivedNever": "Archived before any {{noun}} came in.",
 			"workNeverCard": "No work entries yet.",
 			"aiNeverCard": "No agent activity yet.",
@@ -1166,7 +1166,7 @@
 			"archivedEnded": " Archived, so nothing newer comes in.",
 			"jump": "Show the 30 days to {{date}}",
 			"clearFilter": "Clear the filter",
-			"tokensUnknown": "Tokens of this activity are unknown.",
+			"tokensUnknown": "Tokens of these sessions are unknown.",
 			"tokensZero": "These sessions used no input or output tokens."
 		},
 		"retry": "Try again",

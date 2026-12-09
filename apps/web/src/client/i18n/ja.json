@@ -1146,7 +1146,7 @@
 		},
 		"blank": {
 			"workNoun": "作業記録",
-			"aiNoun": "エージェント活動",
+			"aiNoun": "セッション",
 			"archivedNever": "{{noun}}がないままアーカイブされました。",
 			"workNeverCard": "まだ作業記録がありません。",
 			"aiNeverCard": "まだエージェント活動がありません。",
@@ -1162,7 +1162,7 @@
 			"archivedEnded": "アーカイブ済みのため、これより新しい記録は入りません。",
 			"jump": "{{date}}までの30日間を表示",
 			"clearFilter": "絞り込みを解除",
-			"tokensUnknown": "この活動のトークンは不明です。",
+			"tokensUnknown": "これらのセッションのトークンは不明です。",
 			"tokensZero": "このセッションでは入力・出力のトークンを使っていません。"
 		},
 		"retry": "再試行",
