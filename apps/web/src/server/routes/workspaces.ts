@@ -28,7 +28,10 @@ import { requireScope } from "../middleware/auth";
 import type { AppEnv } from "../types";
 import { githubMappingRoutes } from "./github-mappings";
 import { memberRoutes } from "./members";
-import { workspaceProjectRoutes } from "./projects";
+import {
+	workspaceProjectMemberRoutes,
+	workspaceProjectRoutes,
+} from "./projects";
 
 export const workspaceRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
@@ -137,4 +140,5 @@ export const workspaceRoutes = new Hono<AppEnv>()
 	})
 	.route("/:id/members", memberRoutes)
 	.route("/:id/projects", workspaceProjectRoutes)
+	.route("/:id/project-members", workspaceProjectMemberRoutes)
 	.route("/:id/linked-repositories", githubMappingRoutes);

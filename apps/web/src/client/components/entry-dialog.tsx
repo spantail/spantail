@@ -229,7 +229,12 @@ export function EntryDialogProvider({
 	const canLogToAll = current?.role === "owner" || current?.role === "admin";
 	const myProjectIds = useQuery({
 		queryKey: ["my-projects", current?.id],
-		queryFn: () => api.listMyProjectIds(current?.id as string),
+		queryFn: async () =>
+			(
+				await api.listWorkspaceProjectMembers(current?.id as string, {
+					userId: "me",
+				})
+			).map((m) => m.projectId),
 		enabled: Boolean(current) && !canLogToAll,
 	});
 	const editingProjectId =

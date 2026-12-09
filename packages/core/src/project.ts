@@ -81,6 +81,14 @@ export const projectMemberAvatarSchema = z.object({
 });
 export type ProjectMemberAvatar = z.infer<typeof projectMemberAvatarSchema>;
 
+/** `GET /workspaces/:id/project-members`: `userId=me` lists the caller's own. */
+export const listWorkspaceProjectMembersQuerySchema = z.strictObject({
+	userId: z.string().min(1).optional(),
+});
+export type ListWorkspaceProjectMembersQuery = z.infer<
+	typeof listWorkspaceProjectMembersQuerySchema
+>;
+
 export const updateProjectInputSchema = z
 	.strictObject({
 		name: z.string().min(1).max(100),

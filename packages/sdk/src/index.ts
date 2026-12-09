@@ -57,6 +57,7 @@ import type {
 	ListInboxQueryData,
 	ListReportsQueryData,
 	ListWorkEntriesQueryData,
+	ListWorkspaceProjectMembersQuery,
 	LogWorkFromGithubInput,
 	LogWorkFromGithubResult,
 	MailFolder,
@@ -497,16 +498,17 @@ export class SpantailClient {
 		return this.request("DELETE", `/projects/${projectId}/members/${userId}`);
 	}
 
-	/** All project memberships in a workspace, for the projects table avatars. */
+	/**
+	 * Project memberships across a workspace; `userId: "me"` narrows them to the
+	 * caller's own.
+	 */
 	listWorkspaceProjectMembers(
 		workspaceId: string,
+		query: ListWorkspaceProjectMembersQuery = {},
 	): Promise<ProjectMemberAvatar[]> {
-		return this.request("GET", `/workspaces/${workspaceId}/projects/members`);
-	}
-
-	/** Project ids the caller belongs to in a workspace (entry-form picker). */
-	listMyProjectIds(workspaceId: string): Promise<string[]> {
-		return this.request("GET", `/workspaces/${workspaceId}/projects/mine`);
+		return this.request("GET", `/workspaces/${workspaceId}/project-members`, {
+			query,
+		});
 	}
 
 	listWorkEntries(query: ListWorkEntriesQueryData): Promise<WorkEntry[]> {

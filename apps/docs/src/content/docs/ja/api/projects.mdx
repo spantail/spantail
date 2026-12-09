@@ -114,23 +114,16 @@ curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
 
 `201 Created` を返します。
 
-## 自分のプロジェクト ID 一覧
+## ワークスペース内のプロジェクトメンバー一覧
 
-`GET /api/v2/workspaces/:id/projects/mine` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/project-members` <Badge text="scope: read" variant="note" />
 
-このワークスペースで呼び出し元が所属するプロジェクトの ID を、素の文字列配列で返します。
-「記録できるプロジェクト」のピッカーを駆動します。メンバーシップが必要です。
+ワークスペース内のすべてのプロジェクトのメンバーを 1 回の呼び出しで返します。1 行が 1 件の所属です。
+プロジェクトテーブルのアバタースタックの描画に使います。メンバーシップが必要です。
 
-```json
-["prj_site", "prj_app"]
-```
-
-## プロジェクト横断のメンバー一覧
-
-`GET /api/v2/workspaces/:id/projects/members` <Badge text="scope: read" variant="note" />
-
-ワークスペース内のすべてのプロジェクトのメンバーを 1 回の呼び出しで返します。プロジェクトテーブルの
-アバタースタックの描画に使います。メンバーシップが必要です。
+| クエリ | 説明 |
+| --- | --- |
+| `userId` | このユーザーの所属だけに絞ります。`me` は呼び出し元を指し、作業を記録できるプロジェクトがわかります。 |
 
 ```json
 [

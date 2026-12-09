@@ -114,23 +114,16 @@ curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
 
 Returns `201 Created`.
 
-## List my project ids
+## List project members across a workspace
 
-`GET /api/v2/workspaces/:id/projects/mine` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/project-members` <Badge text="scope: read" variant="note" />
 
-Returns the ids of the projects the caller belongs to in this workspace, as a plain string
-array. Drives the "projects I can log to" picker. Requires membership.
+Returns the members of every project in the workspace in one call, each row one membership —
+for rendering the projects table's avatar stacks. Requires membership.
 
-```json
-["prj_site", "prj_app"]
-```
-
-## List members across projects
-
-`GET /api/v2/workspaces/:id/projects/members` <Badge text="scope: read" variant="note" />
-
-Returns project members across every project in the workspace, in one call — for rendering the
-projects table's avatar stacks. Requires membership.
+| Query | Description |
+| --- | --- |
+| `userId` | Only this user's memberships. `me` means the caller — the projects they can log work to. |
 
 ```json
 [

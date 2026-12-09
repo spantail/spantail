@@ -1,6 +1,7 @@
 import {
 	addProjectMemberInputSchema,
 	createProjectInputSchema,
+	listWorkspaceProjectMembersQuerySchema,
 	updateProjectInputSchema,
 } from "@spantail/core";
 import {
@@ -11,7 +12,6 @@ import {
 	getProjectById,
 	getProjectBySlug,
 	listMembersByProject,
-	listProjectIdsForMember,
 	listProjectMembers,
 	listProjects,
 	removeProjectMember,
@@ -60,6 +60,35 @@ async function requireProjectForAdmin(c: Context<AppEnv>, id: string) {
 	return project;
 }
 
+/**
+ * Mounted at /workspaces/:id/project-members — every project membership in the
+ * workspace in one call (the projects table's avatar stacks), or one user's
+ * (`userId=me` drives the entry form's "projects I can log to" picker).
+ */
+export const workspaceProjectMemberRoutes = new Hono<AppEnv>().get(
+	"/",
+	async (c) => {
+		const { user } = requireScope(c, "read");
+		const workspaceId = c.req.param("id") ?? "";
+		const query = validate(
+			listWorkspaceProjectMembersQuerySchema,
+			c.req.query(),
+		);
+		await requireWorkspaceAccess(c, workspaceId);
+		const rows = await listMembersByProject(
+			c.var.db,
+			workspaceId,
+			query.userId === "me" ? user.id : query.userId,
+		);
+		return c.json(
+			rows.map(({ image, ...rest }) => ({
+				...rest,
+				imageUrl: resolveAvatarUrl(rest.userId, image),
+			})),
+		);
+	},
+);
+
 /** Nested under /workspaces/:id/projects — list and create. */
 export const workspaceProjectRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
@@ -67,31 +96,6 @@ export const workspaceProjectRoutes = new Hono<AppEnv>()
 		const workspaceId = c.req.param("id") ?? "";
 		await requireWorkspaceAccess(c, workspaceId);
 		return c.json(await listProjects(c.var.db, workspaceId));
-	})
-	// Static segments before any future "/:id" so they are never captured as ids.
-	// Members of every project in the workspace, for the projects table's avatar
-	// stacks (one query instead of a request per project).
-	.get("/members", async (c) => {
-		requireScope(c, "read");
-		const workspaceId = c.req.param("id") ?? "";
-		await requireWorkspaceAccess(c, workspaceId);
-		const rows = await listMembersByProject(c.var.db, workspaceId);
-		return c.json(
-			rows.map(({ image, ...rest }) => ({
-				...rest,
-				imageUrl: resolveAvatarUrl(rest.userId, image),
-			})),
-		);
-	})
-	// The project ids the caller belongs to in this workspace — drives the entry
-	// form's "projects I can log to" picker.
-	.get("/mine", async (c) => {
-		const { user } = requireScope(c, "read");
-		const workspaceId = c.req.param("id") ?? "";
-		await requireWorkspaceAccess(c, workspaceId);
-		return c.json(
-			await listProjectIdsForMember(c.var.db, workspaceId, user.id),
-		);
 	})
 	.post("/", async (c) => {
 		requireScope(c, "admin");
