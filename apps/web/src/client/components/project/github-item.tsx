@@ -169,7 +169,7 @@ export function AgentTokenLines({
 					) : (
 						<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-xs">
 							<AgentTypeIcon type={row.agent.product} className="size-3" />
-							<AiAgentLabel agent={row.agent} />
+							<span className="truncate">{aiAgentName(t, row.agent)}</span>
 						</span>
 					)}
 					{compact && (
