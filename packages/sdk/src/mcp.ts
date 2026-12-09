@@ -173,6 +173,37 @@ const agentEntryIdsInput = z
 			"work time stays on the entry and the agent's on its sessions.",
 	);
 
+// The filters list_agent_sessions and get_agent_session_summary share.
+const agentSessionFilterInput = {
+	workspaceId: z
+		.string()
+		.optional()
+		.describe("Workspace id; omit and set other: true for Other"),
+	other: z
+		.boolean()
+		.optional()
+		.describe("true lists your own sessions in Other instead"),
+	projectId: z.string().optional().describe("Only this project's"),
+	agentId: z
+		.string()
+		.optional()
+		.describe("Only this agent's (an id from list_agents)"),
+	product: agentSessionProductSchema
+		.optional()
+		.describe("Only this product's: claude_code or codex"),
+	botName: z
+		.string()
+		.min(1)
+		.optional()
+		.describe("Only the sessions a bot ran, by the name it claimed"),
+	from: localDateSchema
+		.optional()
+		.describe("Start date YYYY-MM-DD (inclusive), by the session's start"),
+	to: localDateSchema
+		.optional()
+		.describe("End date YYYY-MM-DD (inclusive), by the session's start"),
+};
+
 export function registerSpantailTools(
 	server: McpServer,
 	client: SpantailClient,
@@ -373,35 +404,7 @@ export function registerSpantailTools(
 				"model, and references. A quantity the agent did not report is null, " +
 				"never 0. For tokens over a period use get_agent_activity instead.",
 			inputSchema: {
-				workspaceId: z
-					.string()
-					.optional()
-					.describe("Workspace id; omit and set other: true for Other"),
-				other: z
-					.boolean()
-					.optional()
-					.describe("true lists your own sessions in Other instead"),
-				projectId: z.string().optional().describe("Only this project's"),
-				agentId: z
-					.string()
-					.optional()
-					.describe("Only this agent's (an id from list_agents)"),
-				product: agentSessionProductSchema
-					.optional()
-					.describe("Only this product's: claude_code or codex"),
-				botName: z
-					.string()
-					.min(1)
-					.optional()
-					.describe("Only the sessions a bot ran, by the name it claimed"),
-				from: localDateSchema
-					.optional()
-					.describe(
-						"Start date YYYY-MM-DD (inclusive), by the session's start",
-					),
-				to: localDateSchema
-					.optional()
-					.describe("End date YYYY-MM-DD (inclusive), by the session's start"),
+				...agentSessionFilterInput,
 				limit: z
 					.number()
 					.int()
@@ -424,6 +427,31 @@ export function registerSpantailTools(
 					...(other ? { unclassified: true } : {}),
 				}),
 			),
+	);
+
+	server.registerTool(
+		"get_agent_session_summary",
+		{
+			title: "Summarize agent sessions",
+			description:
+				"Totals over every agent session matching the same filters as " +
+				"list_agent_sessions: how many sessions there are, their agent time " +
+				"in milliseconds (summed over the sessions that reported it; null " +
+				"when none did), and how many sessions left their agent time or " +
+				"tokens unknown. Tokens are not part of it: they are per agent and " +
+				"never added up across agents — get them per agent with " +
+				"get_agent_activity or list_agent_sessions.",
+			inputSchema: agentSessionFilterInput,
+		},
+		({ other, ...input }) =>
+			run(async () => {
+				const { tokens: _tokens, ...summary } =
+					await client.getAgentSessionSummary({
+						...input,
+						...(other ? { unclassified: true } : {}),
+					});
+				return summary;
+			}),
 	);
 
 	server.registerTool(

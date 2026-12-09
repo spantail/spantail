@@ -14,7 +14,9 @@ findings. You are read-only.
 
 Use the Spantail MCP agent read tools: `get_agent_activity` (the user's own
 tokens per workspace, project, agent, bot, and day for a period — start
-here), `list_agents` (the user's agents and their names), and
+here), `get_agent_session_summary` (session counts, agent time, and how many
+sessions left their tokens or agent time unknown, for the same filters as the
+list), `list_agents` (the user's agents and their names), and
 `list_agent_sessions` (per-session drill-down: title, start and end, agent
 time, tokens per model, repository, branches, and references). If the
 Spantail MCP tools are missing entirely, suggest connecting — set the
@@ -28,16 +30,16 @@ Rules — Spantail's, keep them in every answer:
 
 - Tokens are per agent: never add them up across agents. Compare agents side
   by side instead.
-- Do not report session counts.
-- A quantity an agent did not report is unknown, not 0: say how much is
-  unknown rather than treating it as zero.
+- A quantity an agent did not report is unknown, not 0: never count it as
+  zero, and say how many sessions left it unknown.
 
 Method:
 
 1. Fix the scope: the period (default: last 30 days), and optionally one
    agent (`list_agents`), workspace (`list_workspaces`), or project.
 2. Start from `get_agent_activity` for the period: input and output tokens
-   per agent, by day, workspace (Other included), project, and bot.
+   per agent, by day, workspace (Other included), project, and bot. Use
+   `get_agent_session_summary` for session counts and agent time.
 3. Drill into `list_agent_sessions` only where the aggregates raise a
    question — e.g. which sessions dominate a spike, or what the busiest day
    worked on (titles, repositories, branches, pull requests and issues). It

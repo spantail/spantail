@@ -59,6 +59,19 @@ function makeStub() {
 		listAgentSessions: record("listAgentSessions", [{ id: "s1" }]),
 		getAgentActivity: record("getAgentActivity", { rows: [], agents: [] }),
 		listAiAgents: record("listAiAgents", [{ id: "agt1" }]),
+		getAgentSessionSummary: record("getAgentSessionSummary", {
+			sessionCount: 3,
+			tokens: {
+				inputTokens: 1,
+				outputTokens: 1,
+				cacheReadTokens: 0,
+				cacheCreationTokens: 0,
+				totalTokens: 2,
+			},
+			unknownTokensCount: 1,
+			agentTimeMs: 60000,
+			unknownAgentTimeCount: 0,
+		}),
 		listWorkspaceAgents: record("listWorkspaceAgents", [
 			{ id: "agt1", type: "claude_code", name: "Build bot" },
 		]),
@@ -99,7 +112,7 @@ async function connect(client: SpantailClient) {
 	return mcpClient;
 }
 
-it("exposes the thirty-one spantail tools", async () => {
+it("exposes the thirty-two spantail tools", async () => {
 	const { stub } = makeStub();
 	const client = await connect(stub);
 
@@ -111,6 +124,7 @@ it("exposes the thirty-one spantail tools", async () => {
 		"delete_entry",
 		"delete_report_comment",
 		"get_agent_activity",
+		"get_agent_session_summary",
 		"get_message",
 		"get_report",
 		"get_report_discussion",
@@ -853,6 +867,29 @@ it("routes the agent read tools to the api client", async () => {
 	const agents = await client.callTool({ name: "list_agents", arguments: {} });
 	expect(calls.at(-1)?.method).toBe("listAiAgents");
 	expect(agents.isError).toBeFalsy();
+});
+
+it("summarizes sessions with counts but no cross-agent tokens", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	const result = await client.callTool({
+		name: "get_agent_session_summary",
+		arguments: { other: true, from: "2026-06-01" },
+	});
+	expect(calls.at(-1)?.method).toBe("getAgentSessionSummary");
+	expect(calls.at(-1)?.args[0]).toEqual({
+		unclassified: true,
+		from: "2026-06-01",
+	});
+	const content = result.content as Array<{ type: string; text: string }>;
+	// Tokens summed over every agent are dropped: they are per agent.
+	expect(JSON.parse(content[0]?.text ?? "")).toEqual({
+		sessionCount: 3,
+		unknownTokensCount: 1,
+		agentTimeMs: 60000,
+		unknownAgentTimeCount: 0,
+	});
 });
 
 it("requires a date window for get_agent_activity", async () => {
