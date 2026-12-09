@@ -118,20 +118,34 @@ type ContextAgentSession = {
 	refs: string[];
 };
 
-// One agent's sessions. Tokens and agent time sum the sessions that reported
-// them (null when none did); `unknown_*` says some session did not. Nothing
-// is added up across agents, and no session count is given.
-type AgentGroup = {
-	key: string;
-	name: string;
+// One agent's tokens over a group of sessions: summed over the sessions that
+// reported them (null when none did), with how many did not.
+type AgentTokens = {
+	agent_id: string;
+	agent_name: string;
 	product: AgentSessionProduct;
-	sessions: ContextAgentSession[];
+	session_count: number;
 	input_tokens: number | null;
 	output_tokens: number | null;
-	unknown_tokens: boolean;
-	agent_time_minutes: number | null;
-	unknown_agent_time: boolean;
+	unknown_tokens_count: number;
 };
+
+// Sessions grouped by a key. Agent time sums the sessions that reported it
+// (null when none did); `unknown_agent_time_count` counts those that did not.
+// Tokens are only per agent (`tokens_by_agent`): never added up across agents.
+type AgentSessionGroup = {
+	key: string;
+	name: string;
+	sessions: ContextAgentSession[];
+	session_count: number;
+	agent_time_minutes: number | null;
+	unknown_agent_time_count: number;
+	tokens_by_agent: AgentTokens[];
+};
+
+// One agent's group also carries its tokens at the top level.
+type AgentGroup = AgentSessionGroup &
+	Omit<AgentTokens, "agent_id" | "agent_name" | "session_count">;
 
 const DISABLED_TAGS = ["include", "render", "layout", "block"];
 
@@ -238,35 +252,71 @@ const sumKnown = (values: Array<number | null>): number | null =>
 		? values.reduce<number>((acc, v) => acc + (v ?? 0), 0)
 		: null;
 
-function groupByAgent(sessions: ContextAgentSession[]): AgentGroup[] {
-	const groups = new Map<string, AgentGroup>();
+function agentTokens(sessions: ContextAgentSession[]): AgentTokens[] {
+	const byAgent = new Map<string, ContextAgentSession[]>();
 	for (const session of sessions) {
-		let group = groups.get(session.agent_id);
-		if (!group) {
-			group = {
-				key: session.agent_id,
-				name: session.agent_name,
-				product: session.product,
-				sessions: [],
-				input_tokens: null,
-				output_tokens: null,
-				unknown_tokens: false,
-				agent_time_minutes: null,
-				unknown_agent_time: false,
+		byAgent.set(session.agent_id, [
+			...(byAgent.get(session.agent_id) ?? []),
+			session,
+		]);
+	}
+	return [...byAgent.values()]
+		.map((own) => {
+			const first = own[0] as ContextAgentSession;
+			return {
+				agent_id: first.agent_id,
+				agent_name: first.agent_name,
+				product: first.product,
+				session_count: own.length,
+				input_tokens: sumKnown(own.map((x) => x.input_tokens)),
+				output_tokens: sumKnown(own.map((x) => x.output_tokens)),
+				unknown_tokens_count: own.filter((x) => x.input_tokens === null).length,
 			};
-			groups.set(session.agent_id, group);
-		}
-		group.sessions.push(session);
+		})
+		.sort((a, b) => a.agent_name.localeCompare(b.agent_name));
+}
+
+/** Groups sessions by `keyOf` (skipping those it returns null for), by name. */
+function groupSessions(
+	sessions: ContextAgentSession[],
+	keyOf: (session: ContextAgentSession) => string | null,
+	nameOf: (session: ContextAgentSession) => string,
+): AgentSessionGroup[] {
+	const groups = new Map<string, ContextAgentSession[]>();
+	for (const session of sessions) {
+		const key = keyOf(session);
+		if (key === null) continue;
+		groups.set(key, [...(groups.get(key) ?? []), session]);
 	}
-	for (const group of groups.values()) {
-		const s = group.sessions;
-		group.input_tokens = sumKnown(s.map((x) => x.input_tokens));
-		group.output_tokens = sumKnown(s.map((x) => x.output_tokens));
-		group.unknown_tokens = s.some((x) => x.input_tokens === null);
-		group.agent_time_minutes = sumKnown(s.map((x) => x.agent_time_minutes));
-		group.unknown_agent_time = s.some((x) => x.agent_time_minutes === null);
-	}
-	return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
+	return [...groups.entries()]
+		.map(([key, own]) => ({
+			key,
+			name: nameOf(own[0] as ContextAgentSession),
+			sessions: own,
+			session_count: own.length,
+			agent_time_minutes: sumKnown(own.map((x) => x.agent_time_minutes)),
+			unknown_agent_time_count: own.filter((x) => x.agent_time_minutes === null)
+				.length,
+			tokens_by_agent: agentTokens(own),
+		}))
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function groupByAgent(sessions: ContextAgentSession[]): AgentGroup[] {
+	return groupSessions(
+		sessions,
+		(s) => s.agent_id,
+		(s) => s.agent_name,
+	).map((group) => {
+		const [tokens] = group.tokens_by_agent as [AgentTokens];
+		return {
+			...group,
+			product: tokens.product,
+			input_tokens: tokens.input_tokens,
+			output_tokens: tokens.output_tokens,
+			unknown_tokens_count: tokens.unknown_tokens_count,
+		};
+	});
 }
 
 const sumUsage = (
@@ -398,11 +448,49 @@ export function buildReportContext(
 		entries,
 		agent_sessions: agentSessions,
 		groups: { by_date: byDate, by_project: byProject, by_user: byUser },
-		agent_groups: { by_agent: groupByAgent(agentSessions) },
+		agent_groups: {
+			by_agent: groupByAgent(agentSessions),
+			// By day, oldest first.
+			by_date: groupSessions(
+				agentSessions,
+				(s) => s.date,
+				(s) => s.date,
+			),
+			by_project: groupSessions(
+				agentSessions,
+				(s) => s.project_id,
+				(s) => s.project_name,
+			),
+			by_user: groupSessions(
+				agentSessions,
+				(s) => s.user_id,
+				(s) => s.user_name,
+			),
+			// A bot is its user and the name it claimed.
+			by_bot: groupSessions(
+				agentSessions,
+				(s) => (s.bot_name ? `${s.user_id}:${s.bot_name}` : null),
+				(s) => s.bot_name ?? "",
+			),
+		},
 		totals: {
 			minutes,
 			hours: Math.round((minutes / 60) * 100) / 100,
 			entries: entries.length,
+			// Work totals above stay human-only. No token total: tokens are per
+			// agent (agent_groups).
+			agents: {
+				sessions: agentSessions.length,
+				agent_time_minutes: sumKnown(
+					agentSessions.map((x) => x.agent_time_minutes),
+				),
+				unknown_agent_time_count: agentSessions.filter(
+					(x) => x.agent_time_minutes === null,
+				).length,
+				unknown_tokens_count: agentSessions.filter(
+					(x) => x.input_tokens === null,
+				).length,
+			},
 		},
 	};
 }

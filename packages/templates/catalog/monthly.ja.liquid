@@ -25,7 +25,7 @@ _この期間の稼働記録はありません。_
 ## エージェント活動
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %}（一部不明）{% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens_count > 0 %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %}（一部不明）{% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}

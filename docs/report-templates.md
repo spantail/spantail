@@ -30,16 +30,18 @@ The render context exposes:
 | `groups.by_user` | Entries grouped by member; each group has `name`, `total_minutes`, `entries`. |
 | `entry.description`, `entry.duration_minutes`, `entry.user_name`, `entry.project_name`, `entry.tags` | Per-entry fields. |
 | `agent_sessions` | The agent sessions in the report's workspaces (never Other), started in the period, narrowed to its projects and members like entries. Each has `agent_id`, `agent_name`, `product`, `bot_name`, `workspace_name`, `project_name`, `user_name`, `title`, `date` (the local day it started on), `started_at`, `ended_at`, `agent_time_minutes`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_creation_tokens` (summed over its models), `models`, and `refs`. |
-| `agent_groups.by_agent` | Sessions grouped per agent, by name. Each group has `name`, `product`, `sessions`, `input_tokens`, `output_tokens`, `agent_time_minutes` (each summed over the sessions that reported it), and `unknown_tokens` / `unknown_agent_time` (true when some session did not). |
+| `agent_groups.by_agent` | Sessions grouped per agent, by name. Each group has `name`, `product`, `sessions`, `session_count`, `input_tokens`, `output_tokens`, `agent_time_minutes` (each summed over the sessions that reported it, `nil` when none did), and `unknown_tokens_count` / `unknown_agent_time_count` (how many sessions did not). |
+| `agent_groups.by_date`, `agent_groups.by_project`, `agent_groups.by_user`, `agent_groups.by_bot` | Sessions grouped by day (oldest first), project, member, or bot (a bot is its user and the name it claimed; sessions without a bot are left out). Each group has `key`, `name`, `sessions`, `session_count`, `agent_time_minutes`, `unknown_agent_time_count`, and `tokens_by_agent` — one entry per agent with `agent_name`, `product`, `session_count`, `input_tokens`, `output_tokens`, and `unknown_tokens_count`. |
+| `totals.agents` | `sessions` (how many), `agent_time_minutes` (summed over the sessions that reported it), `unknown_agent_time_count`, and `unknown_tokens_count`. There is no token total. |
 
 Agent-activity notes: a quantity an agent did not report is `nil`, never `0` — a session's tokens
-or agent time, and a group's when no session in it reported them. Test it with
-`{% if group.input_tokens == nil %}` and say it is unknown rather than printing a number. Tokens are
-per agent: there is no total across agents, and no session count. A session not yet tied to an
-agent goes under its product's unknown agent ("Claude Code - Unknown"). Sessions carry no tags, so a
-report's tag filter never narrows them. Guard the section with
-`{% if agent_groups.by_agent.size > 0 %}` so it renders only when there is agent activity. Saved
-and sent reports keep the content they were rendered with.
+or agent time, and a group's when no session in it reported them; the `unknown_*_count` fields say
+how many sessions did not. Tokens are per agent: no field adds them up across agents, so a group on
+any key other than the agent carries them only in `tokens_by_agent`. Agent time is a time, so it
+is added up across agents. A session not yet tied to an agent goes under its product's unknown
+agent ("Claude Code - Unknown"). Sessions carry no tags, so a report's tag filter never narrows
+them. Guard the section with `{% if agent_groups.by_agent.size > 0 %}` so it renders only when
+there is agent activity. Saved and sent reports keep the content they were rendered with.
 
 Filters: `format_duration` (minutes to `1h 30m`), plus the standard safe LiquidJS filters
 (`size`, `join`, …). For safety, raw-HTML passthrough, file/include tags, and prototype access are

@@ -1,6 +1,6 @@
 -- The starter templates' agent-activity section moves to the V2 report fields
--- (agent_groups.by_agent: tokens per agent, unknown kept apart, no session
--- counts). A starter an admin has not edited is updated in place; an edited one
+-- (agent_groups.by_agent: one line per agent, tokens per agent, unknown kept
+-- apart). A starter an admin has not edited is updated in place; an edited one
 -- is left as it is. Each starter was seeded in one locale, so at most one of
 -- each pair matches.
 UPDATE `report_templates` SET `body` = '# {{ report.name }}
@@ -20,7 +20,7 @@ _No work entries in this period._
 ## Agent activity
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %} (some unknown){% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens_count > 0 %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %} (some unknown){% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}
@@ -82,7 +82,7 @@ _この期間の稼働記録はありません。_
 ## エージェント活動
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %}（一部不明）{% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens_count > 0 %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %}（一部不明）{% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}
@@ -147,7 +147,7 @@ _No work entries in this period._
 ## Agent activity
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %} (some unknown){% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens_count > 0 %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %} (some unknown){% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}
@@ -215,7 +215,7 @@ _この期間の稼働記録はありません。_
 ## エージェント活動
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %}（一部不明）{% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens_count > 0 %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %}（一部不明）{% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}
@@ -290,7 +290,7 @@ _No work entries in this period._
 ## Agent activity
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %} (some unknown){% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens_count > 0 %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %} (some unknown){% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}
@@ -369,7 +369,7 @@ _この期間の稼働記録はありません。_
 ## エージェント活動
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %}（一部不明）{% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}トークン不明{% else %}入力 {{ group.input_tokens }} / 出力 {{ group.output_tokens }} トークン{% if group.unknown_tokens_count > 0 %}（一部不明）{% endif %}{% endif %} · 稼働時間 {% if group.agent_time_minutes == nil %}不明{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %}（一部不明）{% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}

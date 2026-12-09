@@ -136,7 +136,8 @@ function agentSession(
 		userId,
 		agent,
 		product: agent?.product ?? ("claude_code" as const),
-		botName: null,
+		// s3 ran as Bob's bot.
+		botName: id === "s3" ? "nightly" : null,
 		title: `Session ${id}`,
 		date,
 		startedAt: `${date}T00:00:00.000Z`,
@@ -367,33 +368,82 @@ it("exposes agent sessions with unknown quantities kept null", () => {
 	});
 });
 
-it("groups sessions per agent without counts or cross-agent sums", () => {
+it("groups sessions per agent with counts and unknown counts", () => {
 	const context = buildReportContext(fixture) as Record<string, unknown> & {
 		agent_groups: { by_agent: Array<Record<string, unknown>> };
 	};
 	expect(context.agent_groups.by_agent).toEqual([
 		expect.objectContaining({
 			name: "Claude Code",
+			product: "claude_code",
+			session_count: 2,
 			input_tokens: 1000,
 			output_tokens: 550,
-			unknown_tokens: false,
+			unknown_tokens_count: 0,
 			agent_time_minutes: 45,
-			unknown_agent_time: false,
+			unknown_agent_time_count: 0,
 		}),
-		expect.objectContaining({ name: "Claude Code - Unknown" }),
+		expect.objectContaining({
+			name: "Claude Code - Unknown",
+			session_count: 1,
+		}),
 		expect.objectContaining({
 			name: "Night shift",
 			product: "codex",
+			session_count: 1,
 			input_tokens: null,
 			output_tokens: null,
-			unknown_tokens: true,
+			unknown_tokens_count: 1,
 			agent_time_minutes: null,
-			unknown_agent_time: true,
+			unknown_agent_time_count: 1,
 		}),
 	]);
-	// Nothing adds agents up, and the V1 rollups are gone.
-	expect(context.totals).not.toHaveProperty("agents");
 	expect(context).not.toHaveProperty("agent_entries");
+});
+
+it("groups sessions on other keys with tokens only per agent", () => {
+	const context = buildReportContext(fixture) as {
+		agent_groups: Record<string, Array<Record<string, unknown>>>;
+		totals: { agents: Record<string, unknown> };
+	};
+	const byUser = context.agent_groups.by_user ?? [];
+	const alice = byUser.find((g) => g.name === "Alice");
+	// Alice ran s1, s2 (Claude Code) and s4 (no agent): two agents, never
+	// summed into one token figure.
+	expect(alice).toMatchObject({
+		session_count: 3,
+		agent_time_minutes: 60,
+		unknown_agent_time_count: 0,
+		tokens_by_agent: [
+			{ agent_name: "Claude Code", input_tokens: 1000, output_tokens: 550 },
+			{ agent_name: "Claude Code - Unknown", input_tokens: 100 },
+		],
+	});
+	expect(alice).not.toHaveProperty("input_tokens");
+	expect(context.agent_groups.by_date?.map((g) => g.key)).toEqual([
+		"2026-05-25",
+		"2026-05-26",
+		"2026-05-27",
+		"2026-05-28",
+	]);
+	expect(context.agent_groups.by_project?.map((g) => g.name)).toContain(
+		"(no project)",
+	);
+	// Only bot sessions are grouped by bot: a bot is its user and its name.
+	expect(context.agent_groups.by_bot).toEqual([
+		expect.objectContaining({
+			key: "u2:nightly",
+			name: "nightly",
+			session_count: 1,
+		}),
+	]);
+	// Counts and agent time across agents; no token total.
+	expect(context.totals.agents).toEqual({
+		sessions: 4,
+		agent_time_minutes: 60,
+		unknown_agent_time_count: 1,
+		unknown_tokens_count: 1,
+	});
 });
 
 it("renders agent activity in a template", async () => {

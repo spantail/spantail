@@ -25,7 +25,7 @@ _No work entries in this period._
 ## Agent activity
 
 {% for group in agent_groups.by_agent -%}
-- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time %} (some unknown){% endif %}{% endif %}
+- {{ group.name }} — {% if group.input_tokens == nil %}tokens unknown{% else %}input {{ group.input_tokens }} / output {{ group.output_tokens }} tokens{% if group.unknown_tokens_count > 0 %} (some unknown){% endif %}{% endif %} · agent time {% if group.agent_time_minutes == nil %}unknown{% else %}{{ group.agent_time_minutes | format_duration }}{% if group.unknown_agent_time_count > 0 %} (some unknown){% endif %}{% endif %}
 {% endfor %}
 {% endif -%}
 {% if report.note -%}
