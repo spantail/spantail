@@ -23,7 +23,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { AiAgentLabel } from "@/components/ai-agent-label";
+import { aiAgentName } from "@/components/ai-agent-label";
 import { DailyBars } from "@/components/dashboard/daily-bars";
 import { Donut, type DonutItem } from "@/components/dashboard/donut";
 import {
@@ -1370,7 +1370,7 @@ function MemberSession({
 					<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
 						<AgentTypeIcon type={session.product} className="size-3" />
 						{session.agent ? (
-							<AiAgentLabel agent={session.agent} />
+							<span className="truncate">{aiAgentName(t, session.agent)}</span>
 						) : (
 							t(`agentSessions.agents.${session.product}`)
 						)}
