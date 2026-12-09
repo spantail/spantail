@@ -95,7 +95,7 @@ it("completes a session whose OTLP export was partly lost, without duplicates", 
 	// The re-read sends every call in the transcript, twice.
 	const body = {
 		product: "claude_code",
-		sessionId: "s1",
+		productSessionId: "s1",
 		branch: "feature/x",
 		repositoryUrl: "git@github.com:acme/app.git",
 		events: [
@@ -111,7 +111,7 @@ it("completes a session whose OTLP export was partly lost, without duplicates", 
 	expect(session).toMatchObject({
 		userId: user.id,
 		ingestTokenId: tokenId,
-		externalSessionId: "s1",
+		productSessionId: "s1",
 		workspaceId: null,
 		repositoryUrl: "https://github.com/acme/app",
 		usage: [
@@ -133,7 +133,7 @@ it("records hook facts: start, end, and the claimed bot name, merged per field",
 	const { token } = await connect("bob");
 	const start = {
 		product: "claude_code",
-		sessionId: "s1",
+		productSessionId: "s1",
 		startedAt: "2026-12-04T01:00:00Z",
 		botName: "nightly-bot",
 	};
@@ -142,7 +142,7 @@ it("records hook facts: start, end, and the claimed bot name, merged per field",
 	expect((await ingest(token, start)).status).toBe(204);
 	const end = {
 		product: "claude_code",
-		sessionId: "s1",
+		productSessionId: "s1",
 		endedAt: "2026-12-04T02:00:00Z",
 	};
 	expect((await ingest(token, end)).status).toBe(204);
@@ -172,7 +172,7 @@ it("rejects content fields and other unknown fields", async () => {
 	]) {
 		const res = await ingest(token, {
 			product: "claude_code",
-			sessionId: "s1",
+			productSessionId: "s1",
 			...extra,
 		});
 		expect(res.status).toBe(400);
@@ -182,7 +182,7 @@ it("rejects content fields and other unknown fields", async () => {
 
 it("rejects a project without its workspace and out-of-range times", async () => {
 	const { token } = await connect("dee");
-	const base = { product: "claude_code", sessionId: "s1" };
+	const base = { product: "claude_code", productSessionId: "s1" };
 	expect((await ingest(token, { ...base, projectId: "p1" })).status).toBe(400);
 	expect(
 		(await ingest(token, { ...base, startedAt: "2019-01-01T00:00:00Z" }))
@@ -193,7 +193,7 @@ it("rejects a project without its workspace and out-of-range times", async () =>
 
 it("accepts only a user ingest token", async () => {
 	const { cookie } = await connect("eve");
-	const body = { product: "claude_code", sessionId: "s1" };
+	const body = { product: "claude_code", productSessionId: "s1" };
 	expect((await ingest(null, body)).status).toBe(401);
 	const res = await appFetch("/api/v2/ingest/agent-sessions", {
 		method: "POST",
@@ -226,15 +226,17 @@ it("passes an explicit destination from a hook to destination resolution", async
 
 	const base = { product: "claude_code", startedAt: "2026-12-04T01:00:00Z" };
 	expect(
-		(await ingest(ada.token, { ...base, sessionId: "s1", ...mine })).status,
+		(await ingest(ada.token, { ...base, productSessionId: "s1", ...mine }))
+			.status,
 	).toBe(204);
 	// A workspace the user is not a member of leaves the session unclassified.
 	expect(
-		(await ingest(ada.token, { ...base, sessionId: "s2", ...theirs })).status,
+		(await ingest(ada.token, { ...base, productSessionId: "s2", ...theirs }))
+			.status,
 	).toBe(204);
 
 	const rows = await sessions();
-	const byId = (id: string) => rows.find((s) => s.externalSessionId === id);
+	const byId = (id: string) => rows.find((s) => s.productSessionId === id);
 	expect(byId("s1")).toMatchObject({
 		workspaceId: mine.workspaceId,
 		projectId: mine.projectId,
@@ -247,7 +249,7 @@ it("records the title, branches, and references, merged per field", async () => 
 	const { token } = await connect("hal");
 	const base = {
 		product: "claude_code",
-		sessionId: "s1",
+		productSessionId: "s1",
 		startedAt: "2026-12-04T01:00:00Z",
 	};
 	const send = async (body: Record<string, unknown>) =>
@@ -277,7 +279,7 @@ it("keeps at most 20 references, in order of first appearance", async () => {
 	const send = (refs: string[]) =>
 		ingest(token, {
 			product: "claude_code",
-			sessionId: "s1",
+			productSessionId: "s1",
 			startedAt: "2026-12-04T01:00:00Z",
 			refs,
 		});
@@ -293,7 +295,7 @@ it("records no new title while the user has titles turned off, and keeps stored 
 		product: "claude_code",
 		startedAt: "2026-12-04T01:00:00Z",
 	};
-	await ingest(token, { ...body, sessionId: "s1", title: "Kept" });
+	await ingest(token, { ...body, productSessionId: "s1", title: "Kept" });
 
 	const off = await appFetch("/api/v2/me", {
 		method: "PATCH",
@@ -302,11 +304,15 @@ it("records no new title while the user has titles turned off, and keeps stored 
 	});
 	expect(off.status).toBe(200);
 
-	await ingest(token, { ...body, sessionId: "s1", title: "Replaced?" });
-	await ingest(token, { ...body, sessionId: "s2", title: "Secret plan" });
+	await ingest(token, { ...body, productSessionId: "s1", title: "Replaced?" });
+	await ingest(token, {
+		...body,
+		productSessionId: "s2",
+		title: "Secret plan",
+	});
 
 	const rows = await sessions();
-	const byId = (id: string) => rows.find((s) => s.externalSessionId === id);
+	const byId = (id: string) => rows.find((s) => s.productSessionId === id);
 	expect(byId("s1")?.title).toBe("Kept");
 	expect(byId("s2")?.title).toBeNull();
 });

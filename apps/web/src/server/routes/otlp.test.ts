@@ -152,7 +152,7 @@ it("records a Claude Code session as the token's user, unclassified", async () =
 		userId: user.id,
 		ingestTokenId: tokenId,
 		product: "claude_code",
-		externalSessionId: "s1",
+		productSessionId: "s1",
 		workspaceId: null,
 		projectId: null,
 		repositoryUrl: "https://github.com/acme/app",

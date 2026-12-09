@@ -171,7 +171,7 @@ it("carries a V1 session over with its quantities, times, place and references",
 		user_id: "u1",
 		ingest_token_id: null,
 		product: "claude_code",
-		external_session_id: "s1",
+		product_session_id: "s1",
 		workspace_id: "w1",
 		project_id: "p1",
 		destination_source: "explicit",
@@ -342,9 +342,9 @@ it("keeps every session when one user sent the same session id through two agent
 	await entry({ id: "e3", agent: "a3", user: "u2", session: "dup" });
 	await migrate();
 
-	expect((await session("e1")).external_session_id).toBe("dup");
-	expect((await session("e2")).external_session_id).toBe("dup~v1:e2");
-	expect((await session("e3")).external_session_id).toBe("dup");
+	expect((await session("e1")).product_session_id).toBe("dup");
+	expect((await session("e2")).product_session_id).toBe("dup~v1:e2");
+	expect((await session("e3")).product_session_id).toBe("dup");
 });
 
 it("normalizes the first repository like a newly reported one", async () => {

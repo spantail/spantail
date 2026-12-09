@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { isTimestampInRange, localDateSchema } from "./common";
 import { MAX_DURATION_MINUTES } from "./duration";
-import { MAX_LINKED_AGENT_ENTRIES } from "./work-entry";
+import { MAX_LINKED_AGENT_SESSIONS } from "./work-entry";
 
 /** Coding-agent kind. v1 targets Claude Code only; more kinds may return later. */
 export const agentTypes = ["claude_code"] as const;
@@ -258,7 +258,7 @@ export type FinalizeAgentSessionInput = z.infer<
  */
 export const deleteAgentEntriesInputSchema = z.object({
 	workspaceId: z.string(),
-	ids: z.array(z.string()).min(1).max(MAX_LINKED_AGENT_ENTRIES),
+	ids: z.array(z.string()).min(1).max(MAX_LINKED_AGENT_SESSIONS),
 });
 export type DeleteAgentEntriesInput = z.infer<
 	typeof deleteAgentEntriesInputSchema

@@ -25,7 +25,7 @@ describe("agentSessionTitle", () => {
 });
 
 describe("agentSessionIngestInputSchema", () => {
-	const base = { product: "claude_code", sessionId: "s1" };
+	const base = { product: "claude_code", productSessionId: "s1" };
 
 	it("rejects unknown fields, so no content can be sent", () => {
 		expect(
@@ -64,7 +64,7 @@ describe("mapAgentSessionIngest", () => {
 		const { batch } = mapAgentSessionIngest(
 			agentSessionIngestInputSchema.parse({
 				product: "claude_code",
-				sessionId: "s1",
+				productSessionId: "s1",
 				startedAt: "2026-12-04T01:00:00Z",
 				events: [
 					event("r1", "2026-12-04T00:59:00Z"),
@@ -82,7 +82,7 @@ describe("mapAgentSessionIngest", () => {
 		const { batch, facts } = mapAgentSessionIngest(
 			agentSessionIngestInputSchema.parse({
 				product: "claude_code",
-				sessionId: "s1",
+				productSessionId: "s1",
 				botName: " bot ",
 				workspaceId: "w",
 				repositoryUrl: "https://user:secret@github.com/acme/app.git",
@@ -113,16 +113,16 @@ describe("Codex turns", () => {
 	it("accepts turns for Codex only, each ending after it starts", () => {
 		const parse = (input: unknown) =>
 			agentSessionIngestInputSchema.safeParse(input).success;
-		expect(parse({ product: "codex", sessionId: "c1", turns: [turn] })).toBe(
-			true,
-		);
 		expect(
-			parse({ product: "claude_code", sessionId: "s1", turns: [turn] }),
+			parse({ product: "codex", productSessionId: "c1", turns: [turn] }),
+		).toBe(true);
+		expect(
+			parse({ product: "claude_code", productSessionId: "s1", turns: [turn] }),
 		).toBe(false);
 		expect(
 			parse({
 				product: "codex",
-				sessionId: "c1",
+				productSessionId: "c1",
 				turns: [{ ...turn, endedAt: "2026-12-04T02:46:00Z" }],
 			}),
 		).toBe(false);
@@ -132,7 +132,7 @@ describe("Codex turns", () => {
 		expect(
 			agentSessionIngestInputSchema.safeParse({
 				product: "codex",
-				sessionId: "c1",
+				productSessionId: "c1",
 				events: [
 					{
 						requestId: "otel:2026-12-04T02:47:04.297Z",
@@ -152,7 +152,7 @@ describe("Codex turns", () => {
 		const { batch } = mapAgentSessionIngest(
 			agentSessionIngestInputSchema.parse({
 				product: "codex",
-				sessionId: "c1",
+				productSessionId: "c1",
 				turns: [turn],
 			}),
 			now,

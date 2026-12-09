@@ -82,7 +82,7 @@ export type WorkEntry = z.infer<typeof workEntrySchema>;
  * parameters against D1's 100-bound-parameter cap, and the ownership
  * pre-check selects the same ids in one statement.
  */
-export const MAX_LINKED_AGENT_ENTRIES = 50;
+export const MAX_LINKED_AGENT_SESSIONS = 50;
 
 export const createWorkEntryInputSchema = z.object({
 	workspaceId: z.string(),
@@ -97,17 +97,20 @@ export const createWorkEntryInputSchema = z.object({
 	tags: z.array(tagSchema).max(20).default([]),
 	// Agent sessions (V2 `agent_sessions` ids) to link; must be the caller's
 	// own sessions in the workspace.
-	agentEntryIds: z.array(z.string()).max(MAX_LINKED_AGENT_ENTRIES).optional(),
+	agentSessionIds: z
+		.array(z.string())
+		.max(MAX_LINKED_AGENT_SESSIONS)
+		.optional(),
 	// GitHub issues and pull requests the entry carries.
 	githubRefs: z
 		.array(workEntryGithubRefSchema)
 		.max(MAX_WORK_ENTRY_GITHUB_REFS)
 		.optional(),
-	// The caller's current agent session (an external session id, e.g. Claude
-	// Code's session_id — same bound as the ingest sessionId). Best-effort: the
-	// server links the caller's own agent entries whose sessionId matches; no
+	// The caller's current agent session, by the id its product gave it (e.g.
+	// Claude Code's session_id — same bound as on ingest). Best-effort: the
+	// server links the caller's own session with that productSessionId; no
 	// match links nothing.
-	sessionId: z.string().min(1).max(200).optional(),
+	productSessionId: z.string().min(1).max(200).optional(),
 });
 export type CreateWorkEntryInput = z.infer<typeof createWorkEntryInputSchema>;
 export type CreateWorkEntryInputData = z.input<
@@ -157,8 +160,8 @@ export const externalIdSchema = z
 export const batchWorkEntryItemSchema = createWorkEntryInputSchema
 	.omit({
 		workspaceId: true,
-		agentEntryIds: true,
-		sessionId: true,
+		agentSessionIds: true,
+		productSessionId: true,
 		githubRefs: true,
 	})
 	.extend({
@@ -206,7 +209,7 @@ export const updateWorkEntryInputSchema = z
 		// Replace the entry's links when present: the full set of linked agent
 		// sessions (the caller's own, in the entry's workspace) and of GitHub
 		// issues and pull requests.
-		agentEntryIds: z.array(z.string()).max(MAX_LINKED_AGENT_ENTRIES),
+		agentSessionIds: z.array(z.string()).max(MAX_LINKED_AGENT_SESSIONS),
 		githubRefs: z
 			.array(workEntryGithubRefSchema)
 			.max(MAX_WORK_ENTRY_GITHUB_REFS),

@@ -106,7 +106,7 @@ export async function sessionsList(
 	if (values.other) {
 		sessions = await client.listAgentSessions({
 			...filters,
-			unclassified: true,
+			destination: "other",
 		});
 	} else {
 		const workspace = await resolveWorkspace(

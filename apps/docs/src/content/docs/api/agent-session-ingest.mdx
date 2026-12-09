@@ -23,12 +23,12 @@ is always the token's user's, whatever the body claims.
 
 `POST /api/v2/ingest/agent-sessions` <Badge text="ingest token" variant="note" />
 
-Every field except `product` and `sessionId` is optional; send what the hook or the re-read knows.
+Every field except `product` and `productSessionId` is optional; send what the hook or the re-read knows.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `product` | `"claude_code"` or `"codex"` | The AI coding tool the session ran in. |
-| `sessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`, Codex's `conversation.id`). With the token's user and the product, it identifies the session the OpenTelemetry export also feeds. |
+| `productSessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`, Codex's `conversation.id`). With the token's user and the product, it identifies the session the OpenTelemetry export also feeds. |
 | `startedAt` | ISO 8601, optional | When the session started. |
 | `endedAt` | ISO 8601, optional | When the session ended. |
 | `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |
@@ -68,7 +68,7 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
   -H "Content-Type: application/json" \
   -d '{
     "product": "claude_code",
-    "sessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
+    "productSessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
     "branch": "feature/login",
     "events": [{
       "requestId": "req_011Chfv3tx5cyc3ykCRVNLav",

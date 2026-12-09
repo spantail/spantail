@@ -77,7 +77,7 @@ async function insertSession(
 		userId: ctx.ids.member,
 		agentId: "a-member",
 		product: "claude_code",
-		externalSessionId: id,
+		productSessionId: id,
 		startedAt: new Date("2026-12-03T10:00:00Z"),
 		...values,
 	});
@@ -108,7 +108,7 @@ it("lists the caller's own sessions by destination, agent, and bot", async () =>
 		workspaceId: ctx.ws.id,
 	});
 	expect(await listIds(ctx.member)).toEqual(["s-other", "s-ws"]);
-	expect(await listIds(ctx.member, "&other=true")).toEqual(["s-other"]);
+	expect(await listIds(ctx.member, "&destination=other")).toEqual(["s-other"]);
 	expect(await listIds(ctx.member, `&workspaceId=${ctx.ws.id}`)).toEqual([
 		"s-ws",
 	]);

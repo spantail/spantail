@@ -275,7 +275,7 @@ shaping stay on the existing REST path. Each event is a JSON object:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` | string | What changed: `work-entry`, `agent-entry`, `project`, `report-discussion`, or `message`. |
+| `type` | string | What changed: `work-entry`, `agent-session`, `project`, `report-discussion`, or `message`. |
 | `workspaceId` | string | Set for workspace-scoped signals; absent for user-scoped ones (`message` spans a user's workspaces). |
 | `id` | string | The affected entity id when invalidation is per-id (e.g. `report-discussion` keyed by the content version id). |
 

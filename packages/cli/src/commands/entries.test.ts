@@ -188,7 +188,7 @@ it("replaces or clears an entry's issues and sessions", async () => {
 			{ repo: "acme/app", number: 7 },
 			{ repo: "acme/app", number: 9 },
 		],
-		agentEntryIds: [],
+		agentSessionIds: [],
 	});
 
 	await runCli(
@@ -206,7 +206,7 @@ it("replaces or clears an entry's issues and sessions", async () => {
 	);
 	expect(stub.calls.at(-1)?.body).toEqual({
 		githubRefs: [],
-		agentEntryIds: ["s1"],
+		agentSessionIds: ["s1"],
 	});
 });
 

@@ -133,7 +133,7 @@ it("rejects an expired environment token like a revoked one", async () => {
 		headers: { ...auth, "content-type": "application/json" },
 		body: JSON.stringify({
 			product: "claude_code",
-			sessionId: "s1",
+			productSessionId: "s1",
 			startedAt: "2026-12-04T01:00:00Z",
 		}),
 	});

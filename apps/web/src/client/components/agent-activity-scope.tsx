@@ -82,7 +82,7 @@ function sessionsQuery(
 					: { projectId: scope.projectId }),
 			};
 		case "other":
-			return { other: true };
+			return { destination: "other" };
 		case "agent":
 			return { agentId: scope.agentId };
 		case "bot":

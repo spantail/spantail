@@ -1,5 +1,5 @@
 import {
-	MAX_LINKED_AGENT_ENTRIES,
+	MAX_LINKED_AGENT_SESSIONS,
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	parseGithubRefInput,
 	type WorkEntryGithubRef,
@@ -29,9 +29,9 @@ export function parseGithubFlags(inputs: string[]): WorkEntryGithubRef[] {
 /** `--session` ids (from `spantail sessions list`), for `log` and `entries edit`. */
 export function parseSessionFlags(ids: string[]): string[] {
 	const unique = [...new Set(ids)];
-	if (unique.length > MAX_LINKED_AGENT_ENTRIES) {
+	if (unique.length > MAX_LINKED_AGENT_SESSIONS) {
 		throw new UsageError(
-			`at most ${MAX_LINKED_AGENT_ENTRIES} --session ids per entry`,
+			`at most ${MAX_LINKED_AGENT_SESSIONS} --session ids per entry`,
 		);
 	}
 	return unique;

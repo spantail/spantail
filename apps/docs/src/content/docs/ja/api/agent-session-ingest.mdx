@@ -23,12 +23,12 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `POST /api/v2/ingest/agent-sessions` <Badge text="ingest token" variant="note" />
 
-`product` と `sessionId` 以外はすべて任意です。フックや読み直しが知っているものを送ります。
+`product` と `productSessionId` 以外はすべて任意です。フックや読み直しが知っているものを送ります。
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
 | `product` | `"claude_code"` か `"codex"` | セッションが動いた AI コーディングツール（製品）。 |
-| `sessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`、Codex の `conversation.id`）。トークンのユーザーと製品と合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
+| `productSessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`、Codex の `conversation.id`）。トークンのユーザーと製品と合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
 | `startedAt` | ISO 8601、任意 | セッションの開始時刻。 |
 | `endedAt` | ISO 8601、任意 | セッションの終了時刻。 |
 | `title` | string、任意 | セッションのタイトル。前後の空白を除いて 1 行・200 文字以内で、ユーザーがタイトルを記録する設定のときだけ記録します。それ以外は途中で切らずに捨てます。 |
@@ -68,7 +68,7 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
   -H "Content-Type: application/json" \
   -d '{
     "product": "claude_code",
-    "sessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
+    "productSessionId": "c2bd60a2-b30e-4917-9040-598b4e617d30",
     "branch": "feature/login",
     "events": [{
       "requestId": "req_011Chfv3tx5cyc3ykCRVNLav",

@@ -1165,7 +1165,7 @@ it("includes agent activity, own-scoped and ignoring the tag filter", async () =
 		id,
 		userId: userIdValue,
 		product: "claude_code" as const,
-		externalSessionId: id,
+		productSessionId: id,
 		workspaceId: ws.id,
 		destinationSource: "explicit" as const,
 		startedAt: new Date("2026-06-15T09:00:00Z"),

@@ -5,7 +5,7 @@ import {
 	batchWorkEntryItemSchema,
 	dateRangePresetSchema,
 	localDateSchema,
-	MAX_LINKED_AGENT_ENTRIES,
+	MAX_LINKED_AGENT_SESSIONS,
 	MAX_WORK_ENTRIES_PER_BATCH,
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	mailFolderSchema,
@@ -162,10 +162,10 @@ function assembleReportFilters(
  * the REST API via the given SpantailClient; the same registration is used by
  * the remote /mcp endpoint (loopback fetch) and the stdio CLI server.
  */
-// The sessions to link to a new work entry, by id (from list_agent_sessions).
-const agentEntryIdsInput = z
+// The sessions to link to a work entry, by id (from list_agent_sessions).
+const agentSessionIdsInput = z
 	.array(z.string().min(1))
-	.max(MAX_LINKED_AGENT_ENTRIES)
+	.max(MAX_LINKED_AGENT_SESSIONS)
 	.optional()
 	.describe(
 		"Optional ids of agent sessions to link (from list_agent_sessions): your " +
@@ -264,8 +264,8 @@ export function registerSpantailTools(
 					.describe(
 						'Optional GitHub issues and pull requests the work belongs to, e.g. [{ "repo": "owner/repo", "number": 42 }]',
 					),
-				agentEntryIds: agentEntryIdsInput,
-				sessionId: z
+				agentSessionIds: agentSessionIdsInput,
+				productSessionId: z
 					.string()
 					.min(1)
 					.max(200)
@@ -274,7 +274,7 @@ export function registerSpantailTools(
 						"When logging the current session's work from inside a coding " +
 							"agent, its session id (e.g. $SPANTAIL_SESSION_ID exported by " +
 							"the Spantail Claude Code plugin) — the server links that " +
-							"session's agent entry to this work entry. Omit when unset or " +
+							"session to this work entry. Omit when unset or " +
 							"when logging unrelated past work.",
 					),
 			},
@@ -338,7 +338,7 @@ export function registerSpantailTools(
 					.describe(
 						'Raw "<duration> [date]" string exactly as the user typed it, e.g. "2h yesterday"',
 					),
-				sessionId: z
+				productSessionId: z
 					.string()
 					.min(1)
 					.max(200)
@@ -346,7 +346,7 @@ export function registerSpantailTools(
 					.describe(
 						"When running inside a coding agent, its session id (e.g. " +
 							"$SPANTAIL_SESSION_ID exported by the Spantail Claude Code " +
-							"plugin) — the server links the current session's agent entry " +
+							"plugin) — the server links the current session " +
 							"even when no branch or PR signal matches. Omit when unset.",
 					),
 				githubRefs: z
@@ -356,7 +356,7 @@ export function registerSpantailTools(
 					.describe(
 						'Optional further GitHub issues and pull requests the work also belongs to, besides #N, e.g. [{ "repo": "owner/repo", "number": 42 }]',
 					),
-				agentEntryIds: agentEntryIdsInput,
+				agentSessionIds: agentSessionIdsInput,
 			},
 		},
 		(input) => run(() => client.logWorkFromGithub(input)),
@@ -424,7 +424,7 @@ export function registerSpantailTools(
 			run(() =>
 				client.listAgentSessions({
 					...input,
-					...(other ? { unclassified: true } : {}),
+					...(other ? { destination: "other" as const } : {}),
 				}),
 			),
 	);
@@ -448,7 +448,7 @@ export function registerSpantailTools(
 				const { tokens: _tokens, ...summary } =
 					await client.getAgentSessionSummary({
 						...input,
-						...(other ? { unclassified: true } : {}),
+						...(other ? { destination: "other" as const } : {}),
 					});
 				return summary;
 			}),
@@ -572,9 +572,9 @@ export function registerSpantailTools(
 					.describe(
 						"Replacement GitHub issues and pull requests ([] removes them all); omit to keep them",
 					),
-				agentEntryIds: z
+				agentSessionIds: z
 					.array(z.string().min(1))
-					.max(MAX_LINKED_AGENT_ENTRIES)
+					.max(MAX_LINKED_AGENT_SESSIONS)
 					.optional()
 					.describe(
 						"Replacement linked agent sessions by id (from list_agent_sessions; " +

@@ -88,7 +88,7 @@ async function setup() {
 		userId: ids.member,
 		agentId: "a-seat",
 		product: "claude_code" as const,
-		externalSessionId: id,
+		productSessionId: id,
 		// 2026-12-03 19:00 in Tokyo.
 		startedAt: new Date("2026-12-03T10:00:00Z"),
 		...values,

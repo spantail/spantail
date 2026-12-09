@@ -4,7 +4,7 @@ import {
 	githubItemKey,
 	linkLookupQuerySchema,
 	listWorkEntriesQuerySchema,
-	MAX_LINKED_AGENT_ENTRIES,
+	MAX_LINKED_AGENT_SESSIONS,
 	MAX_PROJECTS_PER_BATCH,
 	resolveUserTimezone,
 	todayInTimezone,
@@ -151,7 +151,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		await requireProjectInWorkspace(c, input.projectId, input.workspaceId);
 		await requireProjectAccess(c, input.projectId, membership, user.id);
 
-		const agentSessionIds = [...new Set(input.agentEntryIds ?? [])];
+		const agentSessionIds = [...new Set(input.agentSessionIds ?? [])];
 		await requireOwnAgentSessions(
 			c,
 			user.id,
@@ -163,16 +163,16 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		// workspace) is not an error — the query's owner + workspace scope is
 		// the same ACL the explicit-id path enforces above. Explicit ids come
 		// first so the cap cannot evict what the caller asked for by name.
-		if (input.sessionId) {
+		if (input.productSessionId) {
 			const own = await listOwnAgentSessionsByExternalId(c.var.db, {
 				userId: user.id,
 				workspaceId: input.workspaceId,
-				externalSessionId: input.sessionId,
+				productSessionId: input.productSessionId,
 			});
 			for (const row of own) {
 				if (!agentSessionIds.includes(row.id)) agentSessionIds.push(row.id);
 			}
-			agentSessionIds.splice(MAX_LINKED_AGENT_ENTRIES);
+			agentSessionIds.splice(MAX_LINKED_AGENT_SESSIONS);
 		}
 
 		const entry = await createWorkEntry(
@@ -422,11 +422,17 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			const { membership } = await requireWorkspaceAccess(c, entry.workspaceId);
 			await requireProjectAccess(c, input.projectId, membership, user.id);
 		}
-		const { startedAt, endedAt, agentEntryIds, githubRefs, ...rest } = input;
+		const {
+			startedAt,
+			endedAt,
+			agentSessionIds: requested,
+			githubRefs,
+			...rest
+		} = input;
 		// Links are replaced as a set; the author may only link their own
 		// sessions in the entry's workspace, as on create.
 		const agentSessionIds =
-			agentEntryIds === undefined ? undefined : [...new Set(agentEntryIds)];
+			requested === undefined ? undefined : [...new Set(requested)];
 		await requireOwnAgentSessions(
 			c,
 			user.id,
@@ -511,7 +517,7 @@ export const workEntryLinkRoutes = new Hono<AppEnv>()
 			workEntryId: entry.id,
 			workspaceId: entry.workspaceId,
 			access: resolveEntryAccess(entry.workspaceId, membership, user.id),
-			limit: MAX_LINKED_AGENT_ENTRIES,
+			limit: MAX_LINKED_AGENT_SESSIONS,
 		});
 		return c.json(await serializeAgentSessions(c, rows));
 	});

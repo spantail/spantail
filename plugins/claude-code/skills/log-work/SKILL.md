@@ -45,12 +45,12 @@ project, and do NOT hold a project id in this plugin.
 2. Collect the repo's remotes and the current session id in one shell call:
    run `git remote -v; printf '%s\n' "$SPANTAIL_SESSION_ID"`. Take the fetch
    URLs, deduplicate, and pass them verbatim as `remotes`. If
-   `$SPANTAIL_SESSION_ID` is non-empty, pass it as `sessionId` — the server
+   `$SPANTAIL_SESSION_ID` is non-empty, pass it as `productSessionId` — the server
    then links this session's agent entry to the work entry even when no
    branch or PR signal matches. Omit it when unset.
-3. Call `log_work_github` with `{ remotes, issueNumber, args, sessionId? }`.
+3. Call `log_work_github` with `{ remotes, issueNumber, args, productSessionId? }`.
 4. Report back from `resolved`: repo, project name, date, duration, how many
-   agent sessions were linked (`linkedAgentEntryIds`), and — if `degraded`
+   agent sessions were linked (`linkedAgentSessionIds`), and — if `degraded`
    is true — that issue metadata was unavailable (see the fallback below).
 5. On error, surface the server's message verbatim: it contains the fix
    (grammar examples, or where to add the repo mapping).
@@ -85,12 +85,12 @@ webhook-driven logging).
 2. Create the entry with `log_work` (`durationMinutes`, `description`,
    optional `entryDate`, `note`, `tags`). When the entry records the
    current session's work, read `$SPANTAIL_SESSION_ID` (exported by this
-   plugin's SessionStart hook) and pass it as `sessionId` so the server
+   plugin's SessionStart hook) and pass it as `productSessionId` so the server
    links this session's agent entry; do not pass it when logging unrelated
    past work. For several entries at once (e.g. "log everything I did
    today"), use `log_work_batch`.
 3. Report back what was logged: date, project, duration, description. When
-   you passed `sessionId`, say the current session link was requested — it
+   you passed `productSessionId`, say the current session link was requested — it
    is best-effort (the server links only telemetry that has already been
    ingested) and `log_work`'s response does not carry the outcome, so do
    not assert that it happened.

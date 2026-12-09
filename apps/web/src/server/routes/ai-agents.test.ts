@@ -81,7 +81,7 @@ async function agents(cookie: string): Promise<AiAgent[]> {
 }
 
 async function ownSessions(cookie: string): Promise<AgentSession[]> {
-	const res = await apiGet("/api/v2/agent-sessions?unclassified=true", cookie);
+	const res = await apiGet("/api/v2/agent-sessions?destination=other", cookie);
 	expect(res.status).toBe(200);
 	return res.json();
 }
@@ -90,7 +90,7 @@ it("runs a session as the unknown agent until its account is known, then as the 
 	const { cookie, token } = await connect("ada");
 	await ingest(token, {
 		product: "claude_code",
-		sessionId: "s1",
+		productSessionId: "s1",
 		startedAt: "2026-12-04T01:00:00Z",
 	});
 	expect(await agents(cookie)).toMatchObject([
@@ -100,7 +100,7 @@ it("runs a session as the unknown agent until its account is known, then as the 
 	// The transcript re-read names the seat.
 	await ingest(token, {
 		product: "claude_code",
-		sessionId: "s1",
+		productSessionId: "s1",
 		account: { id: "acct-uuid-1" },
 	});
 	// OTel's facts merge with it: the plan stays per session.
@@ -110,7 +110,7 @@ it("runs a session as the unknown agent until its account is known, then as the 
 		"anthropic.plan": "team",
 	});
 	// A later hook without account facts does not move it back.
-	await ingest(token, { product: "claude_code", sessionId: "s1" });
+	await ingest(token, { product: "claude_code", productSessionId: "s1" });
 
 	// The unknown agent no longer runs any session, so it is not listed.
 	const [seat, ...rest] = await agents(cookie);
@@ -140,7 +140,7 @@ it("keeps one agent per (user, product, account), with ordinals among seats", as
 	const codex = (sessionId: string, id: string, plan: string) =>
 		ingest(token, {
 			product: "codex",
-			sessionId,
+			productSessionId: sessionId,
 			startedAt: "2026-12-04T01:00:00Z",
 			account: { id, plan },
 		});
@@ -150,7 +150,7 @@ it("keeps one agent per (user, product, account), with ordinals among seats", as
 	// The same account in another product is another agent.
 	await ingest(token, {
 		product: "claude_code",
-		sessionId: "c1",
+		productSessionId: "c1",
 		account: { id: "ws-1" },
 	});
 
@@ -165,7 +165,7 @@ it("keeps one agent per (user, product, account), with ordinals among seats", as
 it("lets only the agent's user rename it", async () => {
 	const { cookie, token } = await connect("cy");
 	const other = await connect("dee");
-	await ingest(token, { product: "codex", sessionId: "c1" });
+	await ingest(token, { product: "codex", productSessionId: "c1" });
 	const [agent] = await agents(cookie);
 	const path = `/api/v2/agents/${agent?.id}`;
 

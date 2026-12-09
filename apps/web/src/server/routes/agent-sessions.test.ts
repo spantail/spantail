@@ -74,7 +74,7 @@ async function insertSession(
 		.insert(schema.agentSessions)
 		.values({
 			product: "claude_code",
-			externalSessionId: values.id,
+			productSessionId: values.id,
 			startedAt: new Date("2026-12-03T10:00:00Z"),
 			...values,
 		});
@@ -179,7 +179,7 @@ it("returns the V2 fields, most recently active first", async () => {
 		// Inserted directly, without ingest, so it runs as no agent.
 		agent: null,
 		botName: null,
-		externalSessionId: "s-member",
+		productSessionId: "s-member",
 		userId: expect.any(String),
 		workspaceId: ws.id,
 		projectId: expect.any(String),
@@ -260,7 +260,7 @@ it("narrows to one user's bot, and names the bots in the token totals", async ()
 	});
 	await insertSession({ id: "s-other", userId: u.carol });
 	expect(
-		ids(await list(carol, "unclassified=true&botName=nightly-bot")),
+		ids(await list(carol, "destination=other&botName=nightly-bot")),
 	).toEqual(["s-other-bot"]);
 	const res = await apiGet(
 		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&projectId=${project.id}`,
@@ -294,10 +294,10 @@ it("filters by project, agent, and date range", async () => {
 
 it("shows unclassified sessions only to their user", async () => {
 	const { admin, member, carol } = await seed();
-	expect(ids(await list(member, "unclassified=true"))).toEqual(["u-member"]);
+	expect(ids(await list(member, "destination=other"))).toEqual(["u-member"]);
 	// The instance admin sees only their own, not the member's.
-	expect(ids(await list(admin, "unclassified=true"))).toEqual(["u-admin"]);
-	expect(await list(carol, "unclassified=true")).toEqual([]);
+	expect(ids(await list(admin, "destination=other"))).toEqual(["u-admin"]);
+	expect(await list(carol, "destination=other")).toEqual([]);
 
 	const own = await apiGet("/api/v2/agent-sessions/u-member", member);
 	expect(own.status).toBe(200);
@@ -351,7 +351,7 @@ it("never adds an unknown quantity as 0 in the summary", async () => {
 		unknownAgentTimeCount: 2,
 	});
 	// Every quantity unknown: the totals are unknown, not 0.
-	expect(await summary(admin, "unclassified=true")).toEqual({
+	expect(await summary(admin, "destination=other")).toEqual({
 		sessionCount: 1,
 		tokens: null,
 		unknownTokensCount: 1,
@@ -521,8 +521,8 @@ it("requires exactly one of a workspace or the unclassified scope", async () => 
 	const { admin, ws, project } = await seed();
 	for (const query of [
 		"",
-		`workspaceId=${ws.id}&unclassified=true`,
-		`unclassified=true&projectId=${project.id}`,
+		`workspaceId=${ws.id}&destination=other`,
+		`destination=other&projectId=${project.id}`,
 		`workspaceId=${ws.id}&product=cursor`,
 	]) {
 		expect(
@@ -619,7 +619,7 @@ it("deletes one machine's sessions, also after its token is revoked", async () =
 	expect(res.status).toBe(200);
 	expect(await res.json()).toEqual({ count: 2 });
 	expect(await list(member, `ingestTokenId=${lost.tokenId}`)).toEqual([]);
-	expect(ids(await list(member, "unclassified=true"))).toEqual([
+	expect(ids(await list(member, "destination=other"))).toEqual([
 		"m-other",
 		"u-member",
 	]);

@@ -214,7 +214,7 @@ it("links the sessions named with --session", async () => {
 		ctx,
 	);
 	const post = stub.calls.find((call) => call.method === "POST");
-	expect(post?.body).toMatchObject({ agentEntryIds: ["s1", "s2"] });
+	expect(post?.body).toMatchObject({ agentSessionIds: ["s1", "s2"] });
 });
 
 it("rejects a malformed --github ref before calling the API", async () => {

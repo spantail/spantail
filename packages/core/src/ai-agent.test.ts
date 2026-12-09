@@ -60,13 +60,13 @@ describe("re-read account facts", () => {
 	it("maps the re-read account onto the facts OTel reports for each product", () => {
 		const claude = mapAgentSessionIngest({
 			product: "claude_code",
-			sessionId: "s1",
+			productSessionId: "s1",
 			account: { id: "u-1" },
 		});
 		expect(claude.batch.providerAccount).toEqual({ accountUuid: "u-1" });
 		const codex = mapAgentSessionIngest({
 			product: "codex",
-			sessionId: "c1",
+			productSessionId: "c1",
 			account: { id: "ws-1", plan: "self_serve_business_prolite" },
 		});
 		expect(codex.batch.providerAccount).toEqual({
@@ -74,7 +74,7 @@ describe("re-read account facts", () => {
 			plan: "self_serve_business_prolite",
 		});
 		expect(
-			mapAgentSessionIngest({ product: "codex", sessionId: "c1" }).batch
+			mapAgentSessionIngest({ product: "codex", productSessionId: "c1" }).batch
 				.providerAccount,
 		).toBeNull();
 	});

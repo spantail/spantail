@@ -967,7 +967,7 @@ export class SpantailClient {
 
 	/**
 	 * V2 agent sessions: one workspace's (`workspaceId`) under the caller's
-	 * access, or the caller's own unclassified ones (`unclassified: true`).
+	 * access, or the caller's own ones in Other (`destination: "other"`).
 	 */
 	listAgentSessions(
 		query: ListAgentSessionsQueryData,

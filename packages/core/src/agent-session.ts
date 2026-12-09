@@ -80,7 +80,7 @@ export const agentSessionSchema = z.object({
 	botName: z.string().nullable(),
 	// The agent's own session id (Claude Code's `session.id`, Codex's
 	// `conversation.id`).
-	externalSessionId: z.string(),
+	productSessionId: z.string(),
 	// Every session has a user. The field stays nullable because the column
 	// does: tightening it would rebuild the table, which D1 cannot do safely.
 	userId: z.string().nullable(),
@@ -100,18 +100,16 @@ export type AgentSession = z.infer<typeof agentSessionSchema>;
 
 /**
  * Filters for listing agent sessions. Exactly one scope: one workspace's
- * sessions (`workspaceId`), the caller's own unclassified ones
- * (`unclassified=true`), or the caller's own sessions sent through one of their
+ * sessions (`workspaceId`), the caller's own ones in Other
+ * (`destination=other`), or the caller's own sessions sent through one of their
  * connected machines (`ingestTokenId`), wherever they went. `from`/`to` are
  * inclusive local dates in the viewer's timezone, matched against `startedAt`.
  */
 export const listAgentSessionsQuerySchema = z
 	.object({
 		workspaceId: z.string().min(1).optional(),
-		unclassified: z
-			.enum(["true", "false"])
-			.transform((v) => v === "true")
-			.optional(),
+		// Other: the activity that belongs to no workspace.
+		destination: z.enum(["other"]).optional(),
 		ingestTokenId: z.string().min(1).optional(),
 		projectId: z.string().min(1).optional(),
 		product: agentSessionProductSchema.optional(),
@@ -130,21 +128,21 @@ export const listAgentSessionsQuerySchema = z
 		offset: z.coerce.number().int().min(0).default(0),
 	})
 	.superRefine((q, ctx) => {
-		const scopes = [q.workspaceId, q.unclassified, q.ingestTokenId].filter(
+		const scopes = [q.workspaceId, q.destination, q.ingestTokenId].filter(
 			Boolean,
 		).length;
 		if (scopes !== 1) {
 			ctx.addIssue({
 				code: "custom",
 				message:
-					"Pass exactly one of workspaceId, unclassified=true, or ingestTokenId",
+					"Pass exactly one of workspaceId, destination=other, or ingestTokenId",
 				path: ["workspaceId"],
 			});
 		}
-		if (q.unclassified && q.projectId) {
+		if (q.destination && q.projectId) {
 			ctx.addIssue({
 				code: "custom",
-				message: "An unclassified session has no project",
+				message: "A session in Other has no project",
 				path: ["projectId"],
 			});
 		}
@@ -154,8 +152,8 @@ export type ListAgentSessionsQuery = z.infer<
 >;
 export type ListAgentSessionsQueryData = Omit<
 	z.input<typeof listAgentSessionsQuerySchema>,
-	"unclassified" | "limit" | "offset"
-> & { unclassified?: boolean; limit?: number; offset?: number };
+	"limit" | "offset"
+> & { limit?: number; offset?: number };
 
 /**
  * Deletes the caller's own agent sessions: the listed `ids` (all-or-nothing),
@@ -473,7 +471,7 @@ export interface AgentTimeSampleInput {
 /** What one export request says about one session. */
 export interface AgentSessionBatch {
 	product: AgentSessionProduct;
-	externalSessionId: string;
+	productSessionId: string;
 	/** Earliest and latest event time seen in this request (epoch ms). */
 	startedAt: Date;
 	endedAt: Date | null;
@@ -580,7 +578,7 @@ class SessionBatches {
 			}
 			batch = {
 				product: this.product,
-				externalSessionId: sessionId,
+				productSessionId: sessionId,
 				startedAt: at,
 				endedAt: null,
 				repositoryUrl: null,

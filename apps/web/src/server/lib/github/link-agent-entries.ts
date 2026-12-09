@@ -1,6 +1,6 @@
 import {
 	branchMatchesIssue,
-	MAX_LINKED_AGENT_ENTRIES,
+	MAX_LINKED_AGENT_SESSIONS,
 	refsMatchIssue,
 	repoUrlFromFullName,
 } from "@spantail/core";
@@ -35,7 +35,7 @@ export interface LinkableAgentEntry {
  * time — the snapshot linking of issue #159 (late-arriving sessions are out
  * of scope). Signals in precision order, first hit links a candidate:
  *
- *  S. The session the caller is logging from right now (`sessionId`) —
+ *  S. The session the caller is logging from right now (`productSessionId`) —
  *     independent of repo and branch, since a live session gets its refs
  *     only at SessionEnd.
  *  A. The session's `refs` carry `github:{repo}#{N}`.
@@ -56,7 +56,7 @@ export async function resolveLinkableAgentEntries(opts: {
 	/** Installation token when the App covers the repo; null degrades to A+B. */
 	installationToken: string | null;
 	/** The caller's current external session id, when logging from inside one. */
-	sessionId?: string;
+	productSessionId?: string;
 	now?: Date;
 }): Promise<LinkableAgentEntry[]> {
 	const now = opts.now ?? new Date();
@@ -82,11 +82,11 @@ export async function resolveLinkableAgentEntries(opts: {
 
 	// Signal S: the query scopes to the caller's own sessions in the
 	// workspace, which is exactly the linking ACL.
-	if (opts.sessionId) {
+	if (opts.productSessionId) {
 		const own = await listOwnAgentSessionsByExternalId(opts.db, {
 			workspaceId: opts.workspaceId,
 			userId: opts.userId,
-			externalSessionId: opts.sessionId,
+			productSessionId: opts.productSessionId,
 		});
 		for (const session of own) link(session);
 	}
@@ -151,5 +151,5 @@ export async function resolveLinkableAgentEntries(opts: {
 		}
 	}
 
-	return linked.slice(0, MAX_LINKED_AGENT_ENTRIES);
+	return linked.slice(0, MAX_LINKED_AGENT_SESSIONS);
 }

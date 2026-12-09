@@ -15,23 +15,12 @@ function applyRealtimeEvent(qc: QueryClient, ev: RealtimeEvent): void {
 		case "work-entry":
 			if (ev.workspaceId) invalidateWorkEntryData(qc, ev.workspaceId);
 			return;
-		case "agent-entry":
+		case "agent-session":
 			if (ev.workspaceId) {
-				// The agent detail screen reads sessions under ["agent-entries", ws,
-				// agentId, …] and stats under ["agent-entry-stats", ws, …]; the roster
-				// (names) lives under ["workspace-agents", ws]. Invalidate all three by
-				// prefix so a new session, its stats, and a newly-seen agent refresh.
-				qc.invalidateQueries({ queryKey: ["agent-entries", ev.workspaceId] });
-				qc.invalidateQueries({
-					queryKey: ["agent-entry-stats", ev.workspaceId],
-				});
-				qc.invalidateQueries({
-					queryKey: ["workspace-agents", ev.workspaceId],
-				});
 				// A deleted session drops its work-entry links, so refresh any open
-				// entry dialog's session summary too (prefix covers all entry ids).
+				// entry panel's sessions too (prefix covers all entry ids).
 				qc.invalidateQueries({
-					queryKey: ["work-entry-agent-entries", ev.workspaceId],
+					queryKey: ["work-entry-agent-sessions", ev.workspaceId],
 				});
 				// Home's per-agent token stats are keyed by a filter object, not by
 				// workspace first, so refresh them by their prefix.

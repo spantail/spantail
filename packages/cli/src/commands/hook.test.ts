@@ -64,7 +64,7 @@ it("sends a Claude Code session's facts and re-read calls with the ingest token"
 	const body = calls[0]?.body as Record<string, unknown>;
 	expect(body).toMatchObject({
 		product: "claude_code",
-		sessionId: "sess-1",
+		productSessionId: "sess-1",
 		startedAt: "2026-06-21T10:52:36.463Z",
 		endedAt: "2026-06-21T11:20:00.000Z",
 		title: "Refactor the auth flow",
@@ -141,7 +141,7 @@ it("sends a Codex session's account, plan, turns, and title", async () => {
 	const body = calls[0]?.body as Record<string, unknown>;
 	expect(body).toMatchObject({
 		product: "codex",
-		sessionId: "cx-1",
+		productSessionId: "cx-1",
 		title: "Fix the build",
 		repositoryUrl: "git@github.com:acme/site.git",
 		account: { id: "acct-9", plan: "pro" },
@@ -184,7 +184,7 @@ it("claims the bot named by SPANTAIL_BOT_NAME on every request of the session", 
 	expect(calls).toHaveLength(2);
 	for (const call of calls) {
 		expect(call.body).toMatchObject({
-			sessionId: "sess-bot",
+			productSessionId: "sess-bot",
 			botName: "release-bot",
 		});
 	}

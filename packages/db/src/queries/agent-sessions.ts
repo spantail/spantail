@@ -288,7 +288,7 @@ export async function ingestAgentSessionBatch(
 			and(
 				eq(agentSessions.userId, userId),
 				eq(agentSessions.product, batch.product),
-				eq(agentSessions.externalSessionId, batch.externalSessionId),
+				eq(agentSessions.productSessionId, batch.productSessionId),
 			),
 		)
 		.get();
@@ -331,7 +331,7 @@ export async function ingestAgentSessionBatch(
 			ingestTokenId,
 			product: batch.product,
 			agentId: agent.id,
-			externalSessionId: batch.externalSessionId,
+			productSessionId: batch.productSessionId,
 			repositoryUrl: batch.repositoryUrl,
 			providerAccount: batch.providerAccount,
 			claimedBotName: facts?.claimedBotName ?? null,
@@ -346,7 +346,7 @@ export async function ingestAgentSessionBatch(
 			target: [
 				agentSessions.userId,
 				agentSessions.product,
-				agentSessions.externalSessionId,
+				agentSessions.productSessionId,
 			],
 			set: {
 				agentId: sql`case when "agent_sessions"."agent_id" is null or ${agentRank} > (select ${accountKindRank(sql`a.account_key`)} from ${aiAgents} a where a.id = "agent_sessions"."agent_id") then excluded.agent_id else "agent_sessions"."agent_id" end`,
@@ -380,7 +380,7 @@ export async function ingestAgentSessionBatch(
 		.returning({ id: agentSessions.id });
 	// When the destination may change, the existing events follow it in the
 	// same transaction, so the session and its events never disagree.
-	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.product} = ${batch.product} and ${agentSessions.externalSessionId} = ${batch.externalSessionId})`;
+	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.product} = ${batch.product} and ${agentSessions.productSessionId} = ${batch.productSessionId})`;
 	const [[session]] = destination
 		? await db.batch([
 				upsert,
@@ -843,8 +843,8 @@ export async function listOwnAgentSessionsByExternalId(
 	{
 		userId,
 		workspaceId,
-		externalSessionId,
-	}: { userId: string; workspaceId: string; externalSessionId: string },
+		productSessionId,
+	}: { userId: string; workspaceId: string; productSessionId: string },
 ): Promise<AgentSessionRow[]> {
 	return db
 		.select()
@@ -853,7 +853,7 @@ export async function listOwnAgentSessionsByExternalId(
 			and(
 				eq(agentSessions.userId, userId),
 				eq(agentSessions.workspaceId, workspaceId),
-				eq(agentSessions.externalSessionId, externalSessionId),
+				eq(agentSessions.productSessionId, productSessionId),
 			),
 		);
 }

@@ -48,7 +48,7 @@ description: Web UI で作業を記録します。
 ほかに紐付けるセッションの id も渡せます）、GitHub から作業を記録したとき
 （当てはまるセッションが自動で紐付きます）、あとから id で紐付けたとき（MCP の `update_entry`、
 CLI の `spantail entries edit --session`（id は `spantail sessions list` で確認）、
-API の[作業記録の作成・更新](/ja/api/work-entries/)の `agentEntryIds`）です。自分の作業時間は作業記録に、エージェントの稼働時間はセッションに残り、
+API の[作業記録の作成・更新](/ja/api/work-entries/)の `agentSessionIds`）です。自分の作業時間は作業記録に、エージェントの稼働時間はセッションに残り、
 紐付けても合算されません。紐付けによって、それまで見られなかった活動が誰かに見えるように
 なることはありません。
 

@@ -170,7 +170,7 @@ const FIGURES: [string, string, string | null, boolean][] = [
 			PARTITION BY owner_user_id, session_id ORDER BY started_at, id) AS n
 			FROM agent_entries) WHERE n > 1)`,
 		`(SELECT count(*) FROM agent_sessions s WHERE ${MIGRATED}
-			AND s.external_session_id LIKE '%~v1:%')`,
+			AND s.product_session_id LIKE '%~v1:%')`,
 		true,
 	],
 	[
