@@ -85,12 +85,12 @@ import type {
 	SearchResponse,
 	SendReportInput,
 	SendReportResult,
-	SetMailFlagsInput,
 	StartConnectInput,
 	UnreadCount,
 	UpdateAccountPreferencesInput,
 	UpdateAiAgentInput,
 	UpdateEmailSettingsInput,
+	UpdateMessageInput,
 	UpdateOauthSettingsInput,
 	UpdateProjectInput,
 	UpdateReportInput,
@@ -734,17 +734,13 @@ export class SpantailClient {
 		return this.request("GET", `/messages/${id}`);
 	}
 
-	/** Toggles the caller's flags (starred/archived/trashed) on a target. */
-	setMailFlags(input: SetMailFlagsInput): Promise<void> {
-		return this.request("PATCH", "/messages/flags", { body: input });
-	}
-
-	markInboxRead(id: string): Promise<void> {
-		return this.request("POST", `/messages/${id}/read`);
-	}
-
-	markInboxUnread(id: string): Promise<void> {
-		return this.request("POST", `/messages/${id}/unread`);
+	/**
+	 * Changes the caller's state of a mailbox item: read or unread (a received
+	 * copy) and its starred/archived/trashed flags (a received copy, or a sent
+	 * batch with `scope: "sent"`).
+	 */
+	updateMessage(id: string, input: UpdateMessageInput): Promise<void> {
+		return this.request("PATCH", `/messages/${id}`, { body: input });
 	}
 
 	markAllInboxRead(): Promise<void> {

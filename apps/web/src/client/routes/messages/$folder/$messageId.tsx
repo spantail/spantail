@@ -78,7 +78,9 @@ function ReadingPane() {
 	// Mark a received message read on open; refreshes the unread dot and badge.
 	useEffect(() => {
 		if (data && data.scope === "received" && data.readAt === null) {
-			api.markInboxRead(messageId).then(() => invalidateMail(queryClient));
+			api
+				.updateMessage(messageId, { read: true })
+				.then(() => invalidateMail(queryClient));
 		}
 	}, [data, messageId, queryClient]);
 

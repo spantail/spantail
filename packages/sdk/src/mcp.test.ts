@@ -73,9 +73,7 @@ function makeStub() {
 			batchId: "b1",
 			reportContentId: "rc1",
 		}),
-		markInboxRead: record("markInboxRead", undefined),
-		markInboxUnread: record("markInboxUnread", undefined),
-		setMailFlags: record("setMailFlags", undefined),
+		updateMessage: record("updateMessage", undefined),
 		getReportDiscussion: record("getReportDiscussion", {
 			shared: true,
 			reactions: [],
@@ -664,12 +662,18 @@ it("routes the message tools to the api client", async () => {
 		name: "set_message_read",
 		arguments: { id: "d1", read: true },
 	});
-	expect(calls.at(-1)).toEqual({ method: "markInboxRead", args: ["d1"] });
+	expect(calls.at(-1)).toEqual({
+		method: "updateMessage",
+		args: ["d1", { read: true }],
+	});
 	await client.callTool({
 		name: "set_message_read",
 		arguments: { id: "d1", read: false },
 	});
-	expect(calls.at(-1)).toEqual({ method: "markInboxUnread", args: ["d1"] });
+	expect(calls.at(-1)).toEqual({
+		method: "updateMessage",
+		args: ["d1", { read: false }],
+	});
 
 	const unknownFolder = await client.callTool({
 		name: "list_messages",
@@ -687,11 +691,11 @@ it("routes set_message_flags to the received or sent flag target", async () => {
 		arguments: { id: "d1", archived: true },
 	});
 	expect(calls.at(-1)).toEqual({
-		method: "setMailFlags",
+		method: "updateMessage",
 		args: [
+			"d1",
 			{
 				scope: "received",
-				targetId: "d1",
 				starred: undefined,
 				archived: true,
 				trashed: undefined,
@@ -705,11 +709,10 @@ it("routes set_message_flags to the received or sent flag target", async () => {
 		name: "set_message_flags",
 		arguments: { id: "b9", scope: "sent", starred: true },
 	});
-	expect(calls.at(-1)?.args[0]).toMatchObject({
-		scope: "sent",
-		targetId: "b9",
-		starred: true,
-	});
+	expect(calls.at(-1)?.args).toMatchObject([
+		"b9",
+		{ scope: "sent", starred: true },
+	]);
 	expect(calls.some((call) => call.method === "getInboxMessage")).toBe(false);
 });
 

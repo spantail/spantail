@@ -167,28 +167,31 @@ curl -X POST "https://<your-instance>/api/v2/messages/read-all" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
-## フラグの設定
+## メッセージの更新
 
-`PATCH /api/v2/messages/flags` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/messages/:id` <Badge text="scope: write" variant="caution" />
 
-メールボックスのターゲット（受信した配信、または送信バッチ）に対し、1 つ以上のフラグを切り替えます。
-フラグは最低 1 つ指定する必要があります。呼び出し元が所有しないターゲットは `404` を返します。
+メールボックスの 1 件について、呼び出し元の状態を変えます。既読かどうか（受信したメッセージのみ）と
+フラグです。`:id` は受信したメッセージの `id`、または `scope: "sent"` と合わせて送信したメッセージの
+`batchId` です。一覧の各アイテムが、`scope` と使う id の両方を持っています。少なくとも 1 つのフィールドを
+渡します。渡さなかったものはそのままで、同じ呼び出しを繰り返しても何も変わりません。呼び出し元のもので
+ないアイテムは `404` を返します。
 
 **リクエストボディ**
 
-| Field | Type | 必須 | 説明 |
+| フィールド | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
-| `scope` | string | はい | `received`（配信 `id` を対象）または `sent`（`batchId` を対象）。 |
-| `targetId` | string | はい | フラグを立てる配信 ID またはバッチ ID。 |
-| `starred` | boolean | いいえ | スターフラグを設定。 |
-| `archived` | boolean | いいえ | アーカイブフラグを設定。 |
-| `trashed` | boolean | いいえ | ゴミ箱フラグを設定。 |
+| `scope` | string | いいえ | `received`（既定）または `sent`。 |
+| `read` | boolean | いいえ | 受信したメッセージを既読・未読にする。`scope: "sent"` とは一緒に使えません。 |
+| `starred` | boolean | いいえ | スターのフラグを設定。 |
+| `archived` | boolean | いいえ | アーカイブのフラグを設定。 |
+| `trashed` | boolean | いいえ | ゴミ箱のフラグを設定。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/messages/flags" \
+curl -X PATCH "https://<your-instance>/api/v2/messages/msg_01" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
-  -d '{ "scope": "received", "targetId": "msg_01", "starred": true }'
+  -d '{ "read": true, "starred": true }'
 ```
 
 `204 No Content` を返します。
@@ -235,20 +238,6 @@ curl "https://<your-instance>/api/v2/messages/msg_01" \
 ```
 </TabItem>
 </Tabs>
-
-## 1 件を既読／未読にする
-
-`POST /api/v2/messages/:id/read` <Badge text="scope: write" variant="caution" />
-
-`POST /api/v2/messages/:id/unread` <Badge text="scope: write" variant="caution" />
-
-単一の受信メッセージの既読状態を設定・解除します。呼び出し元のメールボックスにないメッセージは
-`404` を返します。いずれも `204 No Content` を返します。
-
-```bash
-curl -X POST "https://<your-instance>/api/v2/messages/msg_01/read" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
-```
 
 ## Realtime
 

@@ -320,8 +320,8 @@ it("still shares a trashed message (trash is a folder, not deletion)", async () 
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/messages/flags",
-				{ scope: "received", targetId: deliveryId, trashed: true },
+				`/api/v2/messages/${deliveryId}`,
+				{ scope: "received", trashed: true },
 				alice,
 			)
 		).status,

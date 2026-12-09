@@ -168,28 +168,30 @@ curl -X POST "https://<your-instance>/api/v2/messages/read-all" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
-## Set flags
+## Update a message
 
-`PATCH /api/v2/messages/flags` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/messages/:id` <Badge text="scope: write" variant="caution" />
 
-Toggles one or more flags on a mailbox target — a received delivery or a sent batch. At
-least one flag must be provided. A target the caller does not own returns `404`.
+Changes the caller's state of one mailbox item: its read state (a received message only) and its
+flags. `:id` is a received message's `id`, or a sent message's `batchId` with `scope: "sent"` — a
+list item carries both its `scope` and the id to use. Pass at least one field; omitted ones stay
+as they are, and repeating a call changes nothing. An item the caller does not own returns `404`.
 
 **Request body**
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `scope` | string | yes | `received` (target a delivery `id`) or `sent` (target a `batchId`). |
-| `targetId` | string | yes | The delivery id or batch id to flag. |
+| `scope` | string | no | `received` (the default) or `sent`. |
+| `read` | boolean | no | Mark a received message read or unread. Not allowed with `scope: "sent"`. |
 | `starred` | boolean | no | Set the star flag. |
 | `archived` | boolean | no | Set the archive flag. |
 | `trashed` | boolean | no | Set the trash flag. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/messages/flags" \
+curl -X PATCH "https://<your-instance>/api/v2/messages/msg_01" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
-  -d '{ "scope": "received", "targetId": "msg_01", "starred": true }'
+  -d '{ "read": true, "starred": true }'
 ```
 
 Returns `204 No Content`.
@@ -236,20 +238,6 @@ curl "https://<your-instance>/api/v2/messages/msg_01" \
 ```
 </TabItem>
 </Tabs>
-
-## Mark one read / unread
-
-`POST /api/v2/messages/:id/read` <Badge text="scope: write" variant="caution" />
-
-`POST /api/v2/messages/:id/unread` <Badge text="scope: write" variant="caution" />
-
-Set or clear the read state of a single received message. A message not in the caller's
-mailbox returns `404`. Both return `204 No Content`.
-
-```bash
-curl -X POST "https://<your-instance>/api/v2/messages/msg_01/read" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
-```
 
 ## Realtime
 

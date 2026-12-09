@@ -2,7 +2,7 @@ import {
 	createReportShareInputSchema,
 	generateShareToken,
 	listInboxQuerySchema,
-	setMailFlagsInputSchema,
+	updateMessageInputSchema,
 } from "@spantail/core";
 import {
 	countFolders,
@@ -132,30 +132,31 @@ export const inboxRoutes = new Hono<AppEnv>()
 		publishToUser(c, user.id, { type: "message" });
 		return c.body(null, 204);
 	})
-	// Upsert the caller's flags on a received message or a sent batch. The query
-	// layer rejects targets the caller doesn't own.
-	.patch("/flags", async (c) => {
+	// The caller's read state (received copies) and flags on one item. The
+	// query layer rejects targets the caller doesn't own.
+	.patch("/:id", async (c) => {
 		const { user } = requireScope(c, "write");
+		const id = c.req.param("id");
 		const input = validate(
-			setMailFlagsInputSchema,
+			updateMessageInputSchema,
 			await parseOptionalJsonBody(c),
 		);
-		const owns = await userOwnsMailTarget(
-			c.var.db,
-			user.id,
-			input.scope,
-			input.targetId,
-		);
+		const owns = await userOwnsMailTarget(c.var.db, user.id, input.scope, id);
 		if (!owns) throw new AppError("not_found", "Message not found");
-		await setDeliveryFlags(
-			c.var.db,
-			{ userId: user.id, scope: input.scope, targetId: input.targetId },
-			{
-				starred: input.starred,
-				archived: input.archived,
-				trashed: input.trashed,
-			},
-		);
+		if (input.read === true) await markInboxRead(c.var.db, id, user.id);
+		if (input.read === false) await markInboxUnread(c.var.db, id, user.id);
+		const { starred, archived, trashed } = input;
+		if (
+			starred !== undefined ||
+			archived !== undefined ||
+			trashed !== undefined
+		) {
+			await setDeliveryFlags(
+				c.var.db,
+				{ userId: user.id, scope: input.scope, targetId: id },
+				{ starred, archived, trashed },
+			);
+		}
 		publishToUser(c, user.id, { type: "message" });
 		return c.body(null, 204);
 	})
@@ -219,20 +220,4 @@ export const inboxRoutes = new Hono<AppEnv>()
 			user.id,
 		);
 		return c.json(shares.map(toApiShare));
-	})
-	.post("/:id/read", async (c) => {
-		const { user } = requireScope(c, "write");
-		const row = await getInboxMessage(c.var.db, c.req.param("id"), user.id);
-		if (!row) throw new AppError("not_found", "Message not found");
-		await markInboxRead(c.var.db, row.id, user.id);
-		publishToUser(c, user.id, { type: "message" });
-		return c.body(null, 204);
-	})
-	.post("/:id/unread", async (c) => {
-		const { user } = requireScope(c, "write");
-		const row = await getInboxMessage(c.var.db, c.req.param("id"), user.id);
-		if (!row) throw new AppError("not_found", "Message not found");
-		await markInboxUnread(c.var.db, row.id, user.id);
-		publishToUser(c, user.id, { type: "message" });
-		return c.body(null, 204);
 	});
