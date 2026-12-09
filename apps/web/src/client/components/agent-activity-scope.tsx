@@ -3,6 +3,7 @@ import {
 	type AgentActivitySessionsQueryData,
 	type AgentSession,
 	agentSessionTokenTotals,
+	aiAgentDisplayName,
 	headlineTokens,
 	parseGithubRef,
 	todayInTimezone,
@@ -23,7 +24,7 @@ import {
 	WorkspaceCards,
 } from "@/components/agent-activity-sections";
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
 import { DetailPanel } from "@/components/detail-panel";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
@@ -189,7 +190,7 @@ function useScopeTitle(scope: ActivityScope): {
 		case "agent": {
 			const agent = ownAgents.data?.find((a) => a.id === scope.agentId);
 			return {
-				text: agent ? aiAgentName(t, agent) : "",
+				text: agent ? aiAgentDisplayName(agent) : "",
 				node: agent ? <AiAgentLabel agent={agent} /> : null,
 			};
 		}

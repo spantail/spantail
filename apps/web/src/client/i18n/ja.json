@@ -129,13 +129,6 @@
 			"resize": "ドラッグでサイズ変更"
 		}
 	},
-	"aiAgents": {
-		"name": {
-			"apiKey": "{{product}} - API",
-			"unknown": "{{product}} - Unknown",
-			"numbered": "{{product}} {{ordinal}}"
-		}
-	},
 	"agentActivity": {
 		"title": "エージェント活動",
 		"rail": {

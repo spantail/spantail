@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { mapAgentSessionIngest } from "./agent-session-ingest";
-import { aiAgentAccount, aiAgentAccountKey } from "./ai-agent";
+import {
+	type AiAgentSummary,
+	aiAgentAccount,
+	aiAgentAccountKey,
+	aiAgentDisplayName,
+} from "./ai-agent";
 
 describe("aiAgentAccountKey", () => {
 	it("keys a Claude Code seat by its account uuid, never by its plan", () => {
@@ -72,5 +77,36 @@ describe("re-read account facts", () => {
 			mapAgentSessionIngest({ product: "codex", sessionId: "c1" }).batch
 				.providerAccount,
 		).toBeNull();
+	});
+});
+
+describe("aiAgentDisplayName", () => {
+	const agent = (over: Partial<AiAgentSummary>): AiAgentSummary => ({
+		id: "a1",
+		product: "claude_code",
+		kind: "seat",
+		name: null,
+		ordinal: null,
+		...over,
+	});
+
+	it("builds a name from the product and the kind", () => {
+		expect(aiAgentDisplayName(agent({}))).toBe("Claude Code");
+		expect(aiAgentDisplayName(agent({ ordinal: 1 }))).toBe("Claude Code");
+		expect(aiAgentDisplayName(agent({ product: "codex", ordinal: 2 }))).toBe(
+			"Codex 2",
+		);
+		expect(aiAgentDisplayName(agent({ kind: "api_key" }))).toBe(
+			"Claude Code - API",
+		);
+		expect(aiAgentDisplayName(agent({ kind: "unknown" }))).toBe(
+			"Claude Code - Unknown",
+		);
+	});
+
+	it("prefers the name the agent's user gave it", () => {
+		expect(aiAgentDisplayName(agent({ name: "Night shift" }))).toBe(
+			"Night shift",
+		);
 	});
 });

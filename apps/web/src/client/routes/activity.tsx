@@ -1,3 +1,4 @@
+import { aiAgentDisplayName } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import {
 	createFileRoute,
@@ -21,7 +22,7 @@ import {
 	botNames,
 	useAgentActivity,
 } from "@/components/agent-activity-sections";
-import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import { AuthedRoot } from "@/components/authed-root";
 import { NavInbox } from "@/components/nav-inbox";
 import { NavUser } from "@/components/nav-user";
@@ -349,7 +350,7 @@ function ActivitySidebar() {
 										params: { agentId: agent.id },
 									}),
 								),
-								aiAgentName(t, agent),
+								aiAgentDisplayName(agent),
 								<Link
 									to="/activity/agents/$agentId"
 									params={{ agentId: agent.id }}

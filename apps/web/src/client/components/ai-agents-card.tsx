@@ -1,5 +1,6 @@
 import {
 	type AiAgent,
+	aiAgentDisplayName,
 	MAX_AI_AGENT_NAME_LENGTH,
 	todayInTimezone,
 } from "@spantail/core";
@@ -8,7 +9,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
+import { AiAgentLabel } from "@/components/ai-agent-label";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -166,7 +167,7 @@ export function AiAgentsCard() {
 							maxLength={MAX_AI_AGENT_NAME_LENGTH}
 							placeholder={
 								renaming
-									? aiAgentName(t, { ...renaming, name: null })
+									? aiAgentDisplayName({ ...renaming, name: null })
 									: undefined
 							}
 							aria-label={t("settings.aiAgents.name")}

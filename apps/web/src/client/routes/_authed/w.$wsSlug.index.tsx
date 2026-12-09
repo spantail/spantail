@@ -1,11 +1,14 @@
-import { resolveDateRange, todayInTimezone } from "@spantail/core";
+import {
+	aiAgentDisplayName,
+	resolveDateRange,
+	todayInTimezone,
+} from "@spantail/core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { aiAgentName } from "@/components/ai-agent-label";
 import {
 	type DashboardPeriod,
 	PeriodSelector,
@@ -276,7 +279,7 @@ function TimelineFilter({
 			)}
 			{agentId && (
 				<FilterChip
-					label={agent ? aiAgentName(t, agent) : agentId}
+					label={agent ? aiAgentDisplayName(agent) : agentId}
 					removeLabel={t("reports.filter.remove")}
 					onClear={() => onAgentChange(null)}
 				/>
@@ -329,7 +332,7 @@ function TimelineFilter({
 										<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
 										{agentOptions.map((option) => (
 											<SelectItem key={option.id} value={option.id}>
-												{aiAgentName(t, option)}
+												{aiAgentDisplayName(option)}
 											</SelectItem>
 										))}
 									</SelectContent>
