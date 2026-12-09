@@ -139,4 +139,4 @@ export const workspaceRoutes = new Hono<AppEnv>()
 	})
 	.route("/:id/members", memberRoutes)
 	.route("/:id/projects", workspaceProjectRoutes)
-	.route("/:id/github-mappings", githubMappingRoutes);
+	.route("/:id/linked-repositories", githubMappingRoutes);

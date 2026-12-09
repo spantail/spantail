@@ -38,7 +38,7 @@ the owner's and a recipient's lists never mix.
 
 ### List a report's shares
 
-`GET /api/v2/reports/:id/shares` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/share-links` <Badge text="scope: read" variant="note" />
 
 Returns the shares the report's **owner** minted (including plaintext tokens); links minted by
 delivery recipients belong to their inbox view and never appear here. Follows the report's read
@@ -63,7 +63,7 @@ workspace admin/owner of a single-workspace report. Anyone else gets `404`.
 
 ### Create a share
 
-`POST /api/v2/reports/:id/shares` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/share-links` <Badge text="scope: write" variant="caution" />
 
 Owner only (re-checked against current workspace membership). Mints a link over the report's
 current immutable version. Both fields are optional; an empty body mints a no-passcode,
@@ -79,7 +79,7 @@ no-expiry link.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/shares" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/share-links" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "passcode": "sunflower", "expiresInDays": 30 }'
@@ -106,8 +106,8 @@ Returns `201 Created`.
 
 ### Share a received message
 
-`POST /api/v2/inbox/:id/shares` <Badge text="scope: write" variant="caution" />
-`GET /api/v2/inbox/:id/shares` <Badge text="scope: read" variant="note" />
+`POST /api/v2/messages/:id/share-links` <Badge text="scope: write" variant="caution" />
+`GET /api/v2/messages/:id/share-links` <Badge text="scope: read" variant="note" />
 
 A [Send-to recipient](/api/inbox-realtime/) can mint the same kind of public link over a message
 in their inbox; the link serves exactly the **delivered version**. Recipient only — the sender
@@ -118,15 +118,15 @@ share](#create-a-share); `GET` lists the links the caller minted on this message
 
 ### Revoke a share
 
-`POST /api/v2/report-shares/:id/revoke` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/share-links/:id` <Badge text="scope: write" variant="caution" />
 
 Creator only — the report owner or the delivery recipient who minted the link. Revocation only
 reduces exposure, so it skips the workspace membership re-check. Idempotent — re-revoking keeps
-the first `revokedAt`. A revoked link immediately stops serving its content. Returns the updated
-share object.
+the first `revokedAt`. A revoked link immediately stops serving its content, and stays in the
+share lists with its `revokedAt`. Returns `204 No Content`.
 
 ```bash
-curl -X POST "https://<your-instance>/api/v2/report-shares/shr_ab12cd/revoke" \
+curl -X DELETE "https://<your-instance>/api/v2/share-links/shr_ab12cd" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 

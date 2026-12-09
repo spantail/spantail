@@ -160,7 +160,7 @@ function logWork(
 	body: unknown,
 	client?: string,
 ): Promise<Response> {
-	return appFetch("/api/v2/github/log-work", {
+	return appFetch("/api/v2/work-entries/from-github", {
 		method: "POST",
 		headers: {
 			authorization: `Bearer ${token}`,
@@ -646,7 +646,7 @@ it("keeps the bare-URL note when linked sessions have no description", async () 
 it("manages workspace repo mappings with admin gating and 409 on conflicts", async () => {
 	const ctx = await setup();
 	const list = await apiGet(
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		ctx.member,
 	);
 	expect(list.status).toBe(200);
@@ -655,7 +655,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 	// Members cannot create mappings.
 	const forbidden = await apiJson(
 		"POST",
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		{ repoFullName: "Acme/Other", projectId: ctx.project.id },
 		ctx.member,
 	);
@@ -663,7 +663,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 
 	const created = await apiJson(
 		"POST",
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		{ repoFullName: "Acme/Other", projectId: ctx.project.id },
 		ctx.admin,
 	);
@@ -694,7 +694,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 	).json()) as { id: string };
 	const manual = await apiJson(
 		"POST",
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		{ repoFullName: "acme/elsewhere", projectId: project2.id },
 		ctx.admin,
 	);
@@ -703,7 +703,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 
 	const conflict = await apiJson(
 		"POST",
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		{ repoFullName: "acme/other", projectId: ctx.project.id },
 		ctx.admin,
 	);
@@ -711,7 +711,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 
 	const removed = await apiJson(
 		"DELETE",
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings/${mapping.id}`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories/${mapping.id}`,
 		undefined,
 		ctx.admin,
 	);
@@ -764,7 +764,7 @@ it("requires the admin PAT scope for mapping writes", async () => {
 		)
 	).json()) as { token: string };
 	const res = await appFetch(
-		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		{
 			method: "POST",
 			headers: {

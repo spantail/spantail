@@ -964,8 +964,8 @@ it("rejects creating a report with a disabled template", async () => {
 	expect(
 		(
 			await apiJson(
-				"PATCH",
-				`/api/v2/report-templates/${template.id}/state`,
+				"PUT",
+				`/api/v2/report-templates/${template.id}/enabled`,
 				{ enabled: false },
 				admin,
 			)

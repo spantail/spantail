@@ -351,22 +351,29 @@ export class SpantailClient {
 	}
 
 	listGithubMappings(workspaceId: string): Promise<GithubMapping[]> {
-		return this.request("GET", `/workspaces/${workspaceId}/github-mappings`);
+		return this.request(
+			"GET",
+			`/workspaces/${workspaceId}/linked-repositories`,
+		);
 	}
 
 	createGithubMapping(
 		workspaceId: string,
 		input: CreateGithubMappingInput,
 	): Promise<GithubMapping> {
-		return this.request("POST", `/workspaces/${workspaceId}/github-mappings`, {
-			body: input,
-		});
+		return this.request(
+			"POST",
+			`/workspaces/${workspaceId}/linked-repositories`,
+			{
+				body: input,
+			},
+		);
 	}
 
 	deleteGithubMapping(workspaceId: string, mappingId: string): Promise<void> {
 		return this.request(
 			"DELETE",
-			`/workspaces/${workspaceId}/github-mappings/${mappingId}`,
+			`/workspaces/${workspaceId}/linked-repositories/${mappingId}`,
 		);
 	}
 
@@ -375,7 +382,7 @@ export class SpantailClient {
 	): Promise<{ repos: GithubUnmappedRepo[] }> {
 		return this.request(
 			"GET",
-			`/workspaces/${workspaceId}/github-mappings/unmapped-repos`,
+			`/workspaces/${workspaceId}/linked-repositories/candidates`,
 		);
 	}
 
@@ -507,7 +514,7 @@ export class SpantailClient {
 	}
 
 	getWorkEntryStats(query: WorkEntryStatsQuery): Promise<WorkEntryStats> {
-		return this.request("GET", "/work-entries/stats", { query });
+		return this.request("GET", "/work-entries/summary", { query });
 	}
 
 	listWorkEntryTags(query: WorkEntryTagsQuery): Promise<string[]> {
@@ -542,7 +549,7 @@ export class SpantailClient {
 	 * on it in the workspace (only entries the caller may read count).
 	 */
 	listWorkEntryGithubRefTotals(id: string): Promise<WorkEntryGithubRefTotal[]> {
-		return this.request("GET", `/work-entries/${id}/github-refs`);
+		return this.request("GET", `/work-entries/${id}/github-items`);
 	}
 
 	/**
@@ -553,7 +560,7 @@ export class SpantailClient {
 	logWorkFromGithub(
 		input: LogWorkFromGithubInput,
 	): Promise<LogWorkFromGithubResult> {
-		return this.request("POST", "/github/log-work", { body: input });
+		return this.request("POST", "/work-entries/from-github", { body: input });
 	}
 
 	updateWorkEntry(id: string, input: UpdateWorkEntryInput): Promise<WorkEntry> {
@@ -599,14 +606,16 @@ export class SpantailClient {
 		templateId: string,
 		input: UpdateReportTemplateStateInput,
 	): Promise<ReportTemplate> {
-		return this.request("PATCH", `/report-templates/${templateId}/state`, {
+		return this.request("PUT", `/report-templates/${templateId}/enabled`, {
 			body: input,
 		});
 	}
 
 	/** Manager-only: make this template the sole instance default. */
 	setDefaultReportTemplate(templateId: string): Promise<ReportTemplate> {
-		return this.request("PATCH", `/report-templates/${templateId}/default`);
+		return this.request("PUT", "/instance/default-report-template", {
+			body: { templateId },
+		});
 	}
 
 	deleteReportTemplate(id: string): Promise<void> {
@@ -664,20 +673,21 @@ export class SpantailClient {
 	}
 
 	listReportShares(reportId: string): Promise<ReportShare[]> {
-		return this.request("GET", `/reports/${reportId}/shares`);
+		return this.request("GET", `/reports/${reportId}/share-links`);
 	}
 
 	createReportShare(
 		reportId: string,
 		input: CreateReportShareInput = {},
 	): Promise<ReportShare> {
-		return this.request("POST", `/reports/${reportId}/shares`, {
+		return this.request("POST", `/reports/${reportId}/share-links`, {
 			body: input,
 		});
 	}
 
-	revokeReportShare(shareId: string): Promise<ReportShare> {
-		return this.request("POST", `/report-shares/${shareId}/revoke`);
+	/** Revokes a share link; it stays listed as revoked. */
+	revokeReportShare(shareId: string): Promise<void> {
+		return this.request("DELETE", `/share-links/${shareId}`);
 	}
 
 	// --- Internal "Send to" + inbox ---
@@ -692,7 +702,7 @@ export class SpantailClient {
 		reportId: string,
 		input: SendReportInput,
 	): Promise<SendReportResult> {
-		return this.request("POST", `/reports/${reportId}/send`, { body: input });
+		return this.request("POST", `/reports/${reportId}/sends`, { body: input });
 	}
 
 	/** The report's send history (owner only): one entry per "Send to" batch. */
@@ -708,42 +718,42 @@ export class SpantailClient {
 		folder: MailFolder = "inbox",
 		query: Omit<ListInboxQueryData, "folder"> & AdminListParams = {},
 	): Promise<MailItem[]> {
-		return this.request("GET", "/inbox", { query: { folder, ...query } });
+		return this.request("GET", "/messages", { query: { folder, ...query } });
 	}
 
 	getMailboxCounts(): Promise<MailFolderCounts> {
-		return this.request("GET", "/inbox/counts");
+		return this.request("GET", "/messages/counts");
 	}
 
 	getInboxUnreadCount(): Promise<UnreadCount> {
-		return this.request("GET", "/inbox/unread-count");
+		return this.request("GET", "/messages/unread-count");
 	}
 
 	/** Opens a mailbox item by delivery id; the server resolves received vs sent. */
 	getInboxMessage(id: string): Promise<MailItemDetail> {
-		return this.request("GET", `/inbox/${id}`);
+		return this.request("GET", `/messages/${id}`);
 	}
 
 	/** Toggles the caller's flags (starred/archived/trashed) on a target. */
 	setMailFlags(input: SetMailFlagsInput): Promise<void> {
-		return this.request("PATCH", "/inbox/flags", { body: input });
+		return this.request("PATCH", "/messages/flags", { body: input });
 	}
 
 	markInboxRead(id: string): Promise<void> {
-		return this.request("POST", `/inbox/${id}/read`);
+		return this.request("POST", `/messages/${id}/read`);
 	}
 
 	markInboxUnread(id: string): Promise<void> {
-		return this.request("POST", `/inbox/${id}/unread`);
+		return this.request("POST", `/messages/${id}/unread`);
 	}
 
 	markAllInboxRead(): Promise<void> {
-		return this.request("POST", "/inbox/read-all");
+		return this.request("POST", "/messages/read-all");
 	}
 
 	/** Your share links over a received message's delivered version. */
 	listDeliveryShares(deliveryId: string): Promise<ReportShare[]> {
-		return this.request("GET", `/inbox/${deliveryId}/shares`);
+		return this.request("GET", `/messages/${deliveryId}/share-links`);
 	}
 
 	/** Mints a public share link over a received message's delivered version. */
@@ -751,7 +761,7 @@ export class SpantailClient {
 		deliveryId: string,
 		input: CreateReportShareInput = {},
 	): Promise<ReportShare> {
-		return this.request("POST", `/inbox/${deliveryId}/shares`, {
+		return this.request("POST", `/messages/${deliveryId}/share-links`, {
 			body: input,
 		});
 	}
@@ -1012,7 +1022,7 @@ export class SpantailClient {
 		projectId: string,
 		query: ProjectGithubQuery,
 	): Promise<ProjectGithubItem[]> {
-		return this.request("GET", `/projects/${projectId}/github`, {
+		return this.request("GET", `/projects/${projectId}/github-items`, {
 			query,
 		});
 	}
@@ -1022,9 +1032,10 @@ export class SpantailClient {
 		projectId: string,
 		ref: { repo: string; number: number },
 	): Promise<ProjectGithubItemDetail> {
-		return this.request("GET", `/projects/${projectId}/github/item`, {
-			query: ref,
-		});
+		return this.request(
+			"GET",
+			`/projects/${projectId}/github-items/${ref.repo}/${ref.number}`,
+		);
 	}
 
 	/**

@@ -72,7 +72,7 @@ it("falls back to a mailbox message id for a recipient", async () => {
 	// A recipient cannot read the report itself (404), so the id resolves
 	// through their mailbox message to the delivered version's thread.
 	const api = fakeApi([
-		{ path: "/inbox/msg-1", body: mailItemFixture({ id: "msg-1" }) },
+		{ path: "/messages/msg-1", body: mailItemFixture({ id: "msg-1" }) },
 		{
 			path: "/report-contents/rep-1-v1/discussion",
 			body: { shared: true, reactions: [], comments: [commentFixture()] },
@@ -85,7 +85,7 @@ it("falls back to a mailbox message id for a recipient", async () => {
 	expect(stdout.text()).toContain("Nice work!");
 	expect(api.calls.map((call) => call.url.pathname)).toEqual([
 		"/api/v2/reports/msg-1",
-		"/api/v2/inbox/msg-1",
+		"/api/v2/messages/msg-1",
 		"/api/v2/report-contents/rep-1-v1/discussion",
 	]);
 });

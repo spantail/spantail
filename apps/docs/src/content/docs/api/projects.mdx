@@ -237,7 +237,7 @@ curl -X DELETE "https://<your-instance>/api/v2/projects/prj_site/members/usr_ana
 
 ## List a project's issues and pull requests
 
-`GET /api/v2/projects/:id/github` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id/github-items` <Badge text="scope: read" variant="note" />
 
 Lists the GitHub issues and pull requests that the project's work entries and agent sessions of a
 period point at — newest activity first — for any member of the project's workspace. The period
@@ -260,7 +260,7 @@ sessions have unknown usage (left out of `tokens`, never counted as 0).
 
 ## Get one of a project's issues or pull requests
 
-`GET /api/v2/projects/:id/github/item?repo=owner/name&number=12` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id/github-items/:owner/:name/:number` <Badge text="scope: read" variant="note" />
 
 Returns the issue or pull request (`repo`, `number`, `item` as above) with every work entry
 (`workEntries`) and agent session (`agentSessions`) of the project on it that you can read, any

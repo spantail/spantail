@@ -19,7 +19,7 @@ strict filters、parse/render/memory の制限、file タグ無効）でレン�
 ## 権限
 
 テンプレートの読み取りには `read` スコープと認証済みセッションがあれば十分です。管理操作 — `POST`、`PATCH`、
-`PATCH …/state`、`DELETE` — には、インスタンス管理者 **または** template-author 権限を持つユーザー
+`PUT …/enabled`、`PUT /api/v2/instance/default-report-template`、`DELETE` — には、インスタンス管理者 **または** template-author 権限を持つユーザー
 （`user.canManageTemplates`）が必要で、ワークスペースロールではありません。
 
 ## テンプレートオブジェクト
@@ -155,7 +155,7 @@ curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
 
 ## テンプレート状態の設定
 
-`PATCH /api/v2/report-templates/:id/state` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-templates/:id/enabled` <Badge text="scope: write" variant="caution" />
 
 インスタンス管理者または template-author 権限が必要です。本文の編集とは別に、テンプレートを有効/無効に
 します。無効化（アーカイブ）したテンプレートは新規/編集レポートの土台にできなくなりますが、既存の
@@ -169,7 +169,7 @@ curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
 | `enabled` | boolean | はい | 有効化は `true`、無効化は `false`。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/state" \
+curl -X PUT "https://<your-instance>/api/v2/report-templates/tpl_weekly/enabled" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "enabled": false }'
@@ -177,15 +177,23 @@ curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/state"
 
 ## 既定に設定
 
-`PATCH /api/v2/report-templates/:id/default` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/instance/default-report-template` <Badge text="scope: write" variant="caution" />
 
-インスタンス管理者または template-author 権限が必要です。このテンプレートを**インスタンスの唯一の
+インスタンス管理者または template-author 権限が必要です。`templateId` のテンプレートを**インスタンスの唯一の
 既定**（作成フォームが最初に選ぶもの）にし、それまで持っていたテンプレートのフラグを外します。無効な
 テンプレートは既定にできません（`409 conflict`）。更新後のテンプレートを返します。
 
+**リクエストボディ**
+
+| フィールド | 型 | 必須 | 説明 |
+| --- | --- | --- | --- |
+| `templateId` | string | はい | 既定にするテンプレート。 |
+
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/default" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+curl -X PUT "https://<your-instance>/api/v2/instance/default-report-template" \
+  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Content-Type: application/json" \
+  -d '{ "templateId": "tpl_weekly" }'
 ```
 
 ## テンプレートの削除

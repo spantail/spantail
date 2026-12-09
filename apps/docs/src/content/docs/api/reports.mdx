@@ -291,7 +291,7 @@ eligible until the report is re-rendered.
 
 ## Send a report
 
-`POST /api/v2/reports/:id/send` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/sends` <Badge text="scope: write" variant="caution" />
 
 Owner only. Drops the report's current **immutable version** into each recipient's inbox. Each
 recipient must be in the [recipients](#recipients) candidate set, so a send can never widen who
@@ -312,7 +312,7 @@ At least one recipient or `sendToSelf` must be present.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/send" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/sends" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{

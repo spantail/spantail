@@ -7,7 +7,6 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
-import { toApiShare } from "../lib/share-api";
 import { requireAuth, requireScope } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
@@ -32,10 +31,11 @@ export const reportShareRoutes = new Hono<AppEnv>()
 	// creator-only with no workspace membership re-check. Idempotent:
 	// re-revoking keeps the first timestamp. The revokedAt check in
 	// loadUsableShare is what stops a revoked link from serving its content.
-	.post("/:id/revoke", async (c) => {
+	// The row is kept (revokedAt), so the link's history stays listable.
+	.delete("/:id", async (c) => {
 		requireScope(c, "write");
 		const share = await requireShareOwner(c, c.req.param("id"));
 		const revoked = await revokeReportShare(c.var.db, share.id);
 		if (!revoked) throw new AppError("internal", "Share disappeared");
-		return c.json(toApiShare(revoked));
+		return c.body(null, 204);
 	});

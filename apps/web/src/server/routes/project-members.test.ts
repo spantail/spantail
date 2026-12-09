@@ -102,7 +102,7 @@ it("scopes work-entry reads to project members, the author, and admins", async (
 
 	// Stats follow the same scope.
 	const aliceStats = (await (
-		await apiGet(`/api/v2/work-entries/stats?workspaceId=${ws.id}`, alice)
+		await apiGet(`/api/v2/work-entries/summary?workspaceId=${ws.id}`, alice)
 	).json()) as { totalMinutes: number };
 	expect(aliceStats.totalMinutes).toBe(30);
 });
@@ -234,7 +234,7 @@ it("restricts report recipients to those who can read the snapshot's projects", 
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/sends`,
 				{ recipientUserIds: [bobId] },
 				alice,
 			)
@@ -244,7 +244,7 @@ it("restricts report recipients to those who can read the snapshot's projects", 
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/sends`,
 				{ recipientUserIds: [ownerId] },
 				alice,
 			)

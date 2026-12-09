@@ -417,7 +417,7 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 	// Both Bo and the sender find it in their inbox.
 	for (const c of [bo, cookie]) {
 		const inbox = (await (
-			await apiGet("/api/v2/inbox?folder=inbox", c)
+			await apiGet("/api/v2/messages?folder=inbox", c)
 		).json()) as Array<{ reportName: string }>;
 		expect(inbox.map((i) => i.reportName)).toContain("Weekly via MCP");
 	}
@@ -474,7 +474,7 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [boId] },
 		cookie,
 	);

@@ -169,7 +169,7 @@ async function list(
 	query = "from=2026-12-01&to=2026-12-31",
 ): Promise<ProjectGithubItem[]> {
 	const res = await apiGet(
-		`/api/v2/projects/${projectId}/github?${query}`,
+		`/api/v2/projects/${projectId}/github-items?${query}`,
 		cookie,
 	);
 	expect(res.status).toBe(200);
@@ -266,7 +266,7 @@ it("counts only what the caller may read", async () => {
 it("returns one issue's entries and sessions, any date", async () => {
 	const { admin, project } = await seed();
 	const res = await apiGet(
-		`/api/v2/projects/${project.id}/github/item?repo=acme/app&number=1`,
+		`/api/v2/projects/${project.id}/github-items/acme/app/1`,
 		admin,
 	);
 	expect(res.status).toBe(200);
@@ -296,7 +296,7 @@ it("hides an item the caller can read nothing on", async () => {
 	expect(
 		(
 			await apiGet(
-				`/api/v2/projects/${project.id}/github/item?repo=acme/app&number=1`,
+				`/api/v2/projects/${project.id}/github-items/acme/app/1`,
 				outsider,
 			)
 		).status,
@@ -305,7 +305,7 @@ it("hides an item the caller can read nothing on", async () => {
 	expect(
 		(
 			await apiGet(
-				`/api/v2/projects/${project.id}/github/item?repo=other/secret&number=9`,
+				`/api/v2/projects/${project.id}/github-items/other/secret/9`,
 				admin,
 			)
 		).status,
@@ -334,7 +334,7 @@ it("answers 404 for a project outside the caller's workspaces", async () => {
 	const { project } = await seed();
 	const stranger = await signUpUser("Stranger", "stranger@example.com");
 	const res = await apiGet(
-		`/api/v2/projects/${project.id}/github?from=2026-12-01&to=2026-12-31`,
+		`/api/v2/projects/${project.id}/github-items?from=2026-12-01&to=2026-12-31`,
 		stranger,
 	);
 	expect([403, 404]).toContain(res.status);
@@ -384,7 +384,7 @@ it("tells nothing of a repository the workspace has not mapped", async () => {
 	const items = await list(member, project.id);
 	expect(items.find((x) => x.repo === "other/private")?.item).toBeNull();
 	const res = await apiGet(
-		`/api/v2/projects/${project.id}/github/item?repo=other/private&number=1`,
+		`/api/v2/projects/${project.id}/github-items/other/private/1`,
 		member,
 	);
 	expect(res.status).toBe(200);
@@ -409,7 +409,10 @@ it("gives the panels GitHub's facts on mapped repositories only", async () => {
 			)
 		).json()) as { id: string }[];
 		return (await (
-			await apiGet(`/api/v2/work-entries/${entries[0]?.id}/github-refs`, member)
+			await apiGet(
+				`/api/v2/work-entries/${entries[0]?.id}/github-items`,
+				member,
+			)
 		).json()) as { number: number; item: unknown }[];
 	};
 	const sessionItems = async () =>

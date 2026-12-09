@@ -308,7 +308,7 @@ it("shows stats tables with resolved names", async () => {
 		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
 		{ path: `/workspaces/${acme.id}/members`, body: [memberFixture()] },
 		{
-			path: "/work-entries/stats",
+			path: "/work-entries/summary",
 			body: {
 				totalMinutes: 150,
 				entryCount: 2,
@@ -338,7 +338,7 @@ it("passes stats filters and resolves the user email", async () => {
 		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
 		{ path: `/workspaces/${acme.id}/members`, body: [memberFixture()] },
 		{
-			path: "/work-entries/stats",
+			path: "/work-entries/summary",
 			body: {
 				totalMinutes: 0,
 				entryCount: 0,
@@ -370,7 +370,7 @@ it("passes stats filters and resolves the user email", async () => {
 		ctx,
 	);
 	const query = stub.calls.find((call) =>
-		call.url.pathname.endsWith("/work-entries/stats"),
+		call.url.pathname.endsWith("/work-entries/summary"),
 	)?.url.searchParams;
 	expect(query?.get("projectId")).toBe(apiProject.id);
 	expect(query?.get("userId")).toBe("u1");

@@ -342,7 +342,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		return c.json({ count: rows.length }, 201);
 	})
 	// Registered before "/:id" so "stats" is not captured as an entry id.
-	.get("/stats", async (c) => {
+	.get("/summary", async (c) => {
 		const { user } = requireScope(c, "read");
 		const query = validate(workEntryStatsQuerySchema, c.req.query());
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
@@ -365,7 +365,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	// The entry's issues and pull requests, each with the work logged on it
 	// across the workspace: only entries the viewer may read count, so a
 	// total never reveals hidden work.
-	.get("/:id/github-refs", async (c) => {
+	.get("/:id/github-items", async (c) => {
 		const { user } = requireScope(c, "read");
 		const { entry, membership } = await requireEntryAccess(
 			c,

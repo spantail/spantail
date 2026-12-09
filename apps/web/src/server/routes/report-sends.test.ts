@@ -79,7 +79,7 @@ it("lists one history entry per send batch, with read counts", async () => {
 	const { owner, alice, report, aliceId, bobId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId], message: "Please review" },
 		owner,
 	);
@@ -96,9 +96,14 @@ it("lists one history entry per send batch, with read counts", async () => {
 
 	// Alice opens her copy → the batch's read count rises to 1.
 	const aliceInbox = (await (
-		await apiGet("/api/v2/inbox?folder=inbox", alice)
+		await apiGet("/api/v2/messages?folder=inbox", alice)
 	).json()) as { id: string }[];
-	await apiJson("POST", `/api/v2/inbox/${aliceInbox[0]?.id}/read`, {}, alice);
+	await apiJson(
+		"POST",
+		`/api/v2/messages/${aliceInbox[0]?.id}/read`,
+		{},
+		alice,
+	);
 
 	const after = await sends(owner, report.id);
 	expect(after[0]?.readCount).toBe(1);
@@ -108,7 +113,7 @@ it("excludes a self-copy from the recipient list and count", async () => {
 	const { owner, report, aliceId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId], sendToSelf: true },
 		owner,
 	);
@@ -122,7 +127,7 @@ it("keeps a self-only send as an entry with zero recipients", async () => {
 	const { owner, report } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ sendToSelf: true },
 		owner,
 	);
@@ -203,15 +208,20 @@ it("lets a workspace admin read the owner's send history but redacts read state"
 	const { owner, alice, wsAdmin, report, aliceId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId] },
 		owner,
 	);
 	// Alice opens her copy, so the owner's history shows one read.
 	const aliceInbox = (await (
-		await apiGet("/api/v2/inbox?folder=inbox", alice)
+		await apiGet("/api/v2/messages?folder=inbox", alice)
 	).json()) as { id: string }[];
-	await apiJson("POST", `/api/v2/inbox/${aliceInbox[0]?.id}/read`, {}, alice);
+	await apiJson(
+		"POST",
+		`/api/v2/messages/${aliceInbox[0]?.id}/read`,
+		{},
+		alice,
+	);
 
 	// wsAdmin never sent this report, but reads it (R*); the history is scoped to
 	// the report's owner as sender, so it still lists the owner's send — but the

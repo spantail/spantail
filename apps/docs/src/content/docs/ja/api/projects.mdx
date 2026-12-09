@@ -238,7 +238,7 @@ curl -X DELETE "https://<your-instance>/api/v2/projects/prj_site/members/usr_ana
 
 ## プロジェクトの Issue・PR を一覧する
 
-`GET /api/v2/projects/:id/github` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id/github-items` <Badge text="scope: read" variant="note" />
 
 期間内のプロジェクトの作業記録とエージェントのセッションが参照している GitHub の Issue・PR を、
 活動の新しい順に返します。プロジェクトのワークスペースのメンバーなら誰でも使えます。期間と絞り込みは
@@ -260,7 +260,7 @@ curl -X DELETE "https://<your-instance>/api/v2/projects/prj_site/members/usr_ana
 
 ## プロジェクトの Issue・PR を 1 件取得する
 
-`GET /api/v2/projects/:id/github/item?repo=owner/name&number=12` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id/github-items/:owner/:name/:number` <Badge text="scope: read" variant="note" />
 
 Issue・PR（`repo`、`number`、上と同じ `item`）と、それを参照しているプロジェクトの作業記録
 （`workEntries`）とエージェントのセッション（`agentSessions`）のうち、自分が読めるものを全期間分返します。

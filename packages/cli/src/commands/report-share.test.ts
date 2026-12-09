@@ -15,7 +15,7 @@ it("creates a share link and prints only the URL on stdout", async () => {
 	const api = fakeApi([
 		{
 			method: "POST",
-			path: "/reports/rep-1/shares",
+			path: "/reports/rep-1/share-links",
 			body: shareFixture({
 				expiresAt: "2026-07-14T00:00:00Z",
 				hasPasscode: true,
@@ -62,7 +62,7 @@ it("rejects an out-of-range expiry", async () => {
 it("lists share links with status", async () => {
 	const api = fakeApi([
 		{
-			path: "/reports/rep-1/shares",
+			path: "/reports/rep-1/share-links",
 			body: [
 				shareFixture(),
 				shareFixture({
@@ -88,9 +88,10 @@ it("lists share links with status", async () => {
 it("revokes a share after confirmation", async () => {
 	const api = fakeApi([
 		{
-			method: "POST",
-			path: "/report-shares/share-1/revoke",
-			body: shareFixture({ revokedAt: "2026-06-15T00:00:00Z" }),
+			method: "DELETE",
+			path: "/share-links/share-1",
+			status: 204,
+			body: null,
 		},
 	]);
 	const { ctx, stdout, configDir } = createTestContext({
@@ -100,7 +101,7 @@ it("revokes a share after confirmation", async () => {
 	loggedIn(configDir);
 
 	expect(await runCli(["report", "unshare", "share-1"], ctx)).toBe(0);
-	expect(api.calls.some((call) => call.method === "POST")).toBe(true);
+	expect(api.calls.some((call) => call.method === "DELETE")).toBe(true);
 	expect(stdout.text()).toBe("Revoked share share-1\n");
 });
 

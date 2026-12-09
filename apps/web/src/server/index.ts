@@ -32,7 +32,10 @@ import { projectRoutes } from "./routes/projects";
 import { realtimeRoutes } from "./routes/realtime";
 import { reportDiscussionRoutes } from "./routes/report-discussion";
 import { reportShareRoutes } from "./routes/report-shares";
-import { reportTemplateRoutes } from "./routes/report-templates";
+import {
+	defaultReportTemplateRoutes,
+	reportTemplateRoutes,
+} from "./routes/report-templates";
 import { reportRoutes } from "./routes/reports";
 import { searchRoutes } from "./routes/search";
 import { shareRoutes } from "./routes/share";
@@ -112,19 +115,21 @@ api.use("/connect/*", requireAgentIngestEnabled);
 api.use("/connection/*", requireAgentIngestEnabled);
 api.use("/ingest/*", requireAgentIngestEnabled);
 api.route("/me", meRoutes);
-api.route("/avatars", avatarRoutes);
-api.route("/inbox", inboxRoutes);
+api.route("/messages", inboxRoutes);
+// Before userRoutes, which is instance-admin only; an avatar is readable by
+// any signed-in user.
+api.route("/users", avatarRoutes);
 api.route("/users", userRoutes);
 api.route("/invitations", invitationRoutes);
 api.route("/instance/github", instanceGithubRoutes);
+api.route("/instance/default-report-template", defaultReportTemplateRoutes);
 api.route("/instance", instanceRoutes);
-api.route("/github", githubRoutes);
 api.route("/workspaces", workspaceRoutes);
 // Before projectRoutes, which shares the /projects prefix.
 api.route("/projects", projectGithubRoutes);
 api.route("/projects", projectRoutes);
 api.route("/realtime", realtimeRoutes);
-api.route("/report-shares", reportShareRoutes);
+api.route("/share-links", reportShareRoutes);
 api.route("/report-templates", reportTemplateRoutes);
 api.route("/reports", reportRoutes);
 // Discussion endpoints (/report-contents/:id/discussion, comments, reactions)
@@ -132,6 +137,7 @@ api.route("/reports", reportRoutes);
 api.route("/report-contents", reportDiscussionRoutes);
 // Before workEntryRoutes, whose /:id would otherwise take /links.
 api.route("/work-entries", workEntryLinkRoutes);
+api.route("/work-entries", githubRoutes);
 api.route("/work-entries", workEntryRoutes);
 api.route("/search", searchRoutes);
 api.route("/tokens", tokenRoutes);

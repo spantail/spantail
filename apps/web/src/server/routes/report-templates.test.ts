@@ -246,8 +246,8 @@ it("toggles enabled via the state route", async () => {
 	expect(
 		(
 			await apiJson(
-				"PATCH",
-				`/api/v2/report-templates/${template.id}/state`,
+				"PUT",
+				`/api/v2/report-templates/${template.id}/enabled`,
 				{ enabled: false },
 				member,
 			)
@@ -255,8 +255,8 @@ it("toggles enabled via the state route", async () => {
 	).toBe(403);
 
 	const state = await apiJson(
-		"PATCH",
-		`/api/v2/report-templates/${template.id}/state`,
+		"PUT",
+		`/api/v2/report-templates/${template.id}/enabled`,
 		{ enabled: false },
 		admin,
 	);
@@ -330,8 +330,8 @@ it("flags the seeded template as default and protects it", async () => {
 
 	// ...nor disabled.
 	const dis = await apiJson(
-		"PATCH",
-		`/api/v2/report-templates/${id}/state`,
+		"PUT",
+		`/api/v2/report-templates/${id}/enabled`,
 		{ enabled: false },
 		admin,
 	);
@@ -353,18 +353,18 @@ it("moves the default to another template, keeping exactly one", async () => {
 	expect(
 		(
 			await apiJson(
-				"PATCH",
-				`/api/v2/report-templates/${created.id}/default`,
-				undefined,
+				"PUT",
+				"/api/v2/instance/default-report-template",
+				{ templateId: created.id },
 				member,
 			)
 		).status,
 	).toBe(403);
 
 	const res = await apiJson(
-		"PATCH",
-		`/api/v2/report-templates/${created.id}/default`,
-		undefined,
+		"PUT",
+		"/api/v2/instance/default-report-template",
+		{ templateId: created.id },
 		admin,
 	);
 	expect(res.status).toBe(200);
@@ -406,15 +406,15 @@ it("refuses to set a disabled template as the default", async () => {
 		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 	await apiJson(
-		"PATCH",
-		`/api/v2/report-templates/${created.id}/state`,
+		"PUT",
+		`/api/v2/report-templates/${created.id}/enabled`,
 		{ enabled: false },
 		admin,
 	);
 	const res = await apiJson(
-		"PATCH",
-		`/api/v2/report-templates/${created.id}/default`,
-		undefined,
+		"PUT",
+		"/api/v2/instance/default-report-template",
+		{ templateId: created.id },
 		admin,
 	);
 	expect(res.status).toBe(409);

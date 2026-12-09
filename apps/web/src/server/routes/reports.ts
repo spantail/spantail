@@ -714,7 +714,7 @@ export const reportRoutes = new Hono<AppEnv>()
 	// Minting a public link disseminates the rendered document, so the owner must
 	// still cover its rendered scope (not the stored filter, which is empty for
 	// instance scope).
-	.post("/:id/shares", async (c) => {
+	.post("/:id/share-links", async (c) => {
 		const { user } = requireScope(c, "write");
 		const report = await requireReportOwner(c, c.req.param("id"));
 		await requireScopeWorkspaces(c, frozenReportScope(report));
@@ -740,7 +740,7 @@ export const reportRoutes = new Hono<AppEnv>()
 	// dissemination scope (the tokens are capabilities over workspace data); admin
 	// readers are already authorized. Only owner-minted links are listed —
 	// links minted by delivery recipients belong to their inbox view.
-	.get("/:id/shares", async (c) => {
+	.get("/:id/share-links", async (c) => {
 		const { user } = requireScope(c, "read");
 		const report = await requireReportReadAccess(c, c.req.param("id"));
 		if (report.ownerUserId === user.id) {
@@ -770,7 +770,7 @@ export const reportRoutes = new Hono<AppEnv>()
 	// Drops a frozen snapshot of the report into each recipient's inbox. The owner
 	// must still cover the frozen dissemination scope; recipients are validated
 	// against the workspace-members union so a send can't widen who sees the data.
-	.post("/:id/send", async (c) => {
+	.post("/:id/sends", async (c) => {
 		const { user } = requireScope(c, "write");
 		const report = await requireReportOwner(c, c.req.param("id"));
 		await requireScopeWorkspaces(c, frozenReportScope(report));

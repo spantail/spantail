@@ -164,7 +164,7 @@ Notes:
   registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
   no instance admin to opt in: nothing is captured until a user signs in on a machine, so each user
   opts in for themselves.
-- **Avatars are readable by any signed-in user** (`GET /api/v2/avatars/:userId`), with no
+- **Avatars are readable by any signed-in user** (`GET /api/v2/users/:userId/avatar`), with no
   shared-workspace check — an image keyed by a user id is not treated as sensitive. The rest of the
   profile row follows the matrix.
 - **Work entries are hybrid-scoped.** Writes are always author-only (self-service). Reads depend
@@ -220,12 +220,12 @@ Notes:
   the caller's own past sessions of that repository in Other (none with an explicit destination,
   each only into a workspace they are a member of); other users' past sessions in Other stay.
 - **A project's issues and pull requests count only what the viewer may read**
-  (`GET /api/v2/projects/:id/github`, `/github/item`). Any member of the project's workspace may
+  (`GET /api/v2/projects/:id/github-items` and `…/github-items/:owner/:name/:number`). Any member of the project's workspace may
   ask; each issue's or pull request's work time and tokens add up only the work entries and
   sessions the caller can read under the rules above, so a total never reveals hidden activity,
   and one the caller can read nothing behind is not listed. GitHub's facts about it (title,
   state) are shown only for a repository mapped to the project's workspace — here, and in a work
-  entry's (`/work-entries/:id/github-refs`) and a session's (`/agent-sessions/:id/github-items`)
+  entry's (`/work-entries/:id/github-items`) and a session's (`/agent-sessions/:id/github-items`)
   GitHub section, for the entry's or session's workspace: anyone may put any
   reference on their own work entry, so a reference grants nothing, and another workspace's
   repository stays named by its number.
@@ -304,7 +304,7 @@ here so they are not mistaken for divergence:
   [Access matrix](#access-matrix).
 - **Frozen snapshots are point-in-time.** The project ACL is enforced at live render/read time, so
   a snapshot captures exactly what its author could see when it was generated. Persisted report
-  content (`GET /api/v2/reports/:id`, `GET /api/v2/inbox/:id`, public `/share/:token`) is not
+  content (`GET /api/v2/reports/:id`, `GET /api/v2/messages/:id`, public `/share/:token`) is not
   re-filtered on later reads.
 - **Raw agent events have no read route.** Only aggregated agent entries are readable; per-turn
   event telemetry is write-only (ingest), for every role.
@@ -332,7 +332,7 @@ here so they are not mistaken for divergence:
   The other direction is symmetric: `GET /api/v2/agent-sessions/:id/work-entries` requires read
   access to the session, then returns only the linked work entries the viewer could read (an Other
   session, readable only by its owner, lists only the owner's entries). The per-issue totals of
-  `GET /api/v2/work-entries/:id/github-refs` likewise count only entries the viewer could read.
+  `GET /api/v2/work-entries/:id/github-items` likewise count only entries the viewer could read.
 - **Off-boarding is future work.** Admins never *write* user-scoped resources (see
   [Self-service](#self-service)); acting on a departed user's data will be a dedicated, audited
   admin API when the need arrives.

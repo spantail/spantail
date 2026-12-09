@@ -65,7 +65,7 @@ async function resolveProject(c: Context<AppEnv>) {
  * together, the item's figure) over what the caller may read.
  */
 export const projectGithubRoutes = new Hono<AppEnv>()
-	.get("/:id/github", async (c) => {
+	.get("/:id/github-items", async (c) => {
 		const query = validate(projectGithubQuerySchema, c.req.query());
 		const { project, access, timezone } = await resolveProject(c);
 		const [work, sessions] = await Promise.all([
@@ -178,8 +178,11 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 	})
 	// One issue or pull request: the project's readable work entries and
 	// sessions on it, any date and member — what its panel shows.
-	.get("/:id/github/item", async (c) => {
-		const query = validate(projectGithubItemQuerySchema, c.req.query());
+	.get("/:id/github-items/:owner/:name/:number", async (c) => {
+		const query = validate(projectGithubItemQuerySchema, {
+			repo: `${c.req.param("owner")}/${c.req.param("name")}`,
+			number: c.req.param("number"),
+		});
 		const { project, access, timezone } = await resolveProject(c);
 		const key = githubItemKey(query.repo, query.number);
 		const [entries, sessions] = await Promise.all([

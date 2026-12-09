@@ -94,7 +94,7 @@ beforeEach(() => {
 			switch (url.pathname) {
 				case "/api/v2/me":
 					return json(mePayload);
-				case "/api/v2/work-entries/stats":
+				case "/api/v2/work-entries/summary":
 					return json(zeroStats);
 				case "/api/v2/agent-sessions/tokens":
 					return json({ agents: [] });
@@ -295,7 +295,7 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 			switch (url.pathname) {
 				case "/api/v2/me":
 					return json(twoWorkspaceMe);
-				case "/api/v2/work-entries/stats":
+				case "/api/v2/work-entries/summary":
 					return json(zeroStats);
 				case "/api/v2/agent-sessions/tokens":
 					return json({ agents: [] });
