@@ -109,6 +109,7 @@ type ContextAgentSession = {
 	started_at: string;
 	ended_at: string | null;
 	// Null when the agent did not report it: unknown, never 0.
+	agent_time_ms: number | null;
 	agent_time_minutes: number | null;
 	input_tokens: number | null;
 	output_tokens: number | null;
@@ -247,6 +248,11 @@ function groupEntries(
 	return [...groups.values()];
 }
 
+// Whole minutes, rounded once: sums run on milliseconds so sub-minute
+// sessions are not rounded away before they are added up.
+const minutesOf = (ms: number | null): number | null =>
+	ms === null ? null : Math.round(ms / 60_000);
+
 const sumKnown = (values: Array<number | null>): number | null =>
 	values.some((v) => v !== null)
 		? values.reduce<number>((acc, v) => acc + (v ?? 0), 0)
@@ -294,7 +300,7 @@ function groupSessions(
 			name: nameOf(own[0] as ContextAgentSession),
 			sessions: own,
 			session_count: own.length,
-			agent_time_minutes: sumKnown(own.map((x) => x.agent_time_minutes)),
+			agent_time_minutes: minutesOf(sumKnown(own.map((x) => x.agent_time_ms))),
 			unknown_agent_time_count: own.filter((x) => x.agent_time_minutes === null)
 				.length,
 			tokens_by_agent: agentTokens(own),
@@ -402,10 +408,8 @@ export function buildReportContext(
 			date: session.date,
 			started_at: session.startedAt,
 			ended_at: session.endedAt,
-			agent_time_minutes:
-				session.agentTimeMs === null
-					? null
-					: Math.round(session.agentTimeMs / 60_000),
+			agent_time_ms: session.agentTimeMs,
+			agent_time_minutes: minutesOf(session.agentTimeMs),
 			input_tokens: sumUsage(session.usage, "inputTokens"),
 			output_tokens: sumUsage(session.usage, "outputTokens"),
 			cache_read_tokens: sumUsage(session.usage, "cacheReadTokens"),
@@ -481,8 +485,8 @@ export function buildReportContext(
 			// agent (agent_groups).
 			agents: {
 				sessions: agentSessions.length,
-				agent_time_minutes: sumKnown(
-					agentSessions.map((x) => x.agent_time_minutes),
+				agent_time_minutes: minutesOf(
+					sumKnown(agentSessions.map((x) => x.agent_time_ms)),
 				),
 				unknown_agent_time_count: agentSessions.filter(
 					(x) => x.agent_time_minutes === null,

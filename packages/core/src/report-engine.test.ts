@@ -401,6 +401,22 @@ it("groups sessions per agent with counts and unknown counts", () => {
 	expect(context).not.toHaveProperty("agent_entries");
 });
 
+it("rounds agent time once, after adding sessions up", () => {
+	// 120 sessions of 20 seconds: 40 minutes, not 120 rounded-down zeros.
+	const sessions = Array.from({ length: 120 }, (_, i) =>
+		agentSession(`q${i}`, seat, "p1", "u1", "2026-05-25", 20_000, null),
+	);
+	const context = buildReportContext({
+		...fixture,
+		agentSessions: sessions,
+	}) as {
+		agent_groups: { by_agent: Array<{ agent_time_minutes: number }> };
+		totals: { agents: { agent_time_minutes: number } };
+	};
+	expect(context.agent_groups.by_agent[0]?.agent_time_minutes).toBe(40);
+	expect(context.totals.agents.agent_time_minutes).toBe(40);
+});
+
 it("groups sessions on other keys with tokens only per agent", () => {
 	const context = buildReportContext(fixture) as {
 		agent_groups: Record<string, Array<Record<string, unknown>>>;
