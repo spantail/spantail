@@ -15,7 +15,6 @@ import type {
 	AiAgent,
 	ApiToken,
 	AssignAgentSessionInput,
-	AuthProviders,
 	AuthUser,
 	Comment,
 	ConnectPollResult,
@@ -37,7 +36,6 @@ import type {
 	CreateWorkEntryInputData,
 	CreateWorkspaceInput,
 	DeleteAgentSessionsInput,
-	EmailEnabled,
 	EmailSettings,
 	GithubAppStatus,
 	GithubIdentityStatus,
@@ -47,7 +45,7 @@ import type {
 	GithubRefItem,
 	GithubUnmappedRepo,
 	IngestConnection,
-	InstanceVersion,
+	Instance,
 	Invitation,
 	InvitationPreview,
 	LinkAgentSessionRepositoryInput,
@@ -293,38 +291,31 @@ export class SpantailClient {
 		});
 	}
 
-	/** Public: whether the instance can deliver email (gates self-service recovery). */
-	getEmailEnabled(): Promise<EmailEnabled> {
-		return this.request("GET", "/instance/email-enabled");
+	/**
+	 * Public: the instance's version, sign-in options, and email delivery. A
+	 * signed-in caller also gets the GitHub App flag and the update check.
+	 */
+	getInstance(): Promise<Instance> {
+		return this.request("GET", "/instance");
 	}
 
 	getEmailSettings(): Promise<EmailSettings> {
-		return this.request("GET", "/instance/email");
+		return this.request("GET", "/instance/settings/email");
 	}
 
 	updateEmailSettings(input: UpdateEmailSettingsInput): Promise<EmailSettings> {
-		return this.request("PATCH", "/instance/email", { body: input });
-	}
-
-	/** Public: which social login providers the login screen should offer. */
-	getAuthProviders(): Promise<AuthProviders> {
-		return this.request("GET", "/instance/auth-providers");
+		return this.request("PATCH", "/instance/settings/email", { body: input });
 	}
 
 	getOauthSettings(): Promise<OauthSettings> {
-		return this.request("GET", "/instance/oauth");
+		return this.request("GET", "/instance/settings/oauth");
 	}
 
 	updateOauthSettings(input: UpdateOauthSettingsInput): Promise<OauthSettings> {
-		return this.request("PATCH", "/instance/oauth", { body: input });
+		return this.request("PATCH", "/instance/settings/oauth", { body: input });
 	}
 
 	// --- GitHub integration (issue #159) ---
-
-	/** Whether a GitHub App is configured; gates the Connect GitHub card. */
-	getGithubAppEnabled(): Promise<{ enabled: boolean }> {
-		return this.request("GET", "/instance/github/enabled");
-	}
 
 	getGithubAppStatus(): Promise<GithubAppStatus> {
 		return this.request("GET", "/instance/github");
@@ -571,15 +562,6 @@ export class SpantailClient {
 
 	deleteWorkEntry(id: string): Promise<void> {
 		return this.request("DELETE", `/work-entries/${id}`);
-	}
-
-	/**
-	 * The instance's version standing (running version + whether a newer upstream
-	 * release exists). Readable by any member. Best-effort — reports no update
-	 * when the upstream check is unavailable.
-	 */
-	getInstanceVersion(): Promise<InstanceVersion> {
-		return this.request("GET", "/instance/version");
 	}
 
 	listReportTemplates(): Promise<ReportTemplate[]> {

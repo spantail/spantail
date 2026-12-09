@@ -24,6 +24,7 @@ import { clearInstallationTokenCache } from "../lib/github/app-auth";
 import { handleIssueCommentCreated } from "../lib/github/comment-pipeline";
 import { decryptSecret, encryptSecret, toBase64 } from "../lib/github/crypto";
 import { privateKeyPemToPkcs8Der } from "../lib/github/pkcs8";
+import { setUpdateCheckFetchForTests } from "../lib/update-check";
 
 const db = () => createDb(env.DB);
 // Session linking only considers recent sessions, so fixtures start an hour ago.
@@ -920,8 +921,10 @@ it("reports app status and installations to admins only", async () => {
 	expect(status.installations).toHaveLength(1);
 
 	// Any signed-in user may read the boolean gate.
-	const enabled = await apiGet("/api/v2/instance/github/enabled", ctx.member);
-	expect(await enabled.json()).toEqual({ enabled: true });
+	setUpdateCheckFetchForTests(async () => new Response(null, { status: 404 }));
+	const instance = await apiGet("/api/v2/instance", ctx.member);
+	setUpdateCheckFetchForTests(null);
+	expect(await instance.json()).toMatchObject({ githubAppEnabled: true });
 });
 
 it("lists installation repos live with mapping status", async () => {

@@ -11,32 +11,63 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 は環境に置かれ、環境外へ出ることはありません。これらのエンドポイントは、トグルとランタイムが資格情報を
 持つかどうかだけを報告します。
 
+## インスタンス
+
+`GET /api/v2/instance` <Badge text="public" variant="tip" />
+
+公開。ログイン・招待・パスワード再設定の画面がサインインせずに読めるようにするためです。サインイン済みの
+呼び出し元には、GitHub App の有無と更新チェックの結果も返します。更新チェックは GitHub へ外部通信するため、
+未認証の呼び出しでは実行しません（オープンなプロキシにしないため）。
+
+**レスポンス**
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `version` | string | このインスタンスが稼働しているバージョン。リリースビルドではそのタグ（例: `v0.5.1`）。それ以外のビルドでは非リリースの値で、タグに接尾辞が付いたもの（`v0.5.1-7-gfe9cc5b`）、到達できるタグがないときはコミット SHA、ビルド時に git 履歴がなかったときは `unknown`。 |
+| `emailEnabled` | boolean | インスタンスがメールを配信できるかどうか。from アドレスは返さず、ブール値だけです。パスワード再設定の画面が、セルフサービスの復旧を提供するか、管理者に連絡するよう伝えるかを選ぶのに使います。 |
+| `authProviders` | object | `google` と `github`。表示するソーシャルサインインのボタンです。プロバイダが `true` になるのは、管理者が有効化し **かつ** ランタイムが資格情報を持つときだけです。 |
+| `selfSignupAvailable` | boolean | インスタンスがまだクレームされていない（ユーザーが 0 人）ときだけ `true`。このときログイン画面は、最初のスーパー管理者をブートストラップする一度きりのサインアップフォームを出します。 |
+| `githubAppEnabled` | boolean | サインイン済みの呼び出し元のみ。GitHub App が設定済みかどうか。「GitHub を接続」カードのゲートです。 |
+| `latestVersion` | string \| null | サインイン済みの呼び出し元のみ。公開済みの最新の Spantail リリースタグ。チェックを実行できなかった場合（外部通信の遮断、GitHub に到達できない、想定外の応答）は `null`。ベストエフォートでキャッシュされます。 |
+| `updateAvailable` | boolean | サインイン済みの呼び出し元のみ。`latestVersion` が `version` より新しいかどうか。比較するのは `vX.Y.Z` 形式のバージョン同士だけなので、`latestVersion` が `null` のとき、または `version` が非リリースの値のときは常に `false`。 |
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/instance" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
+</TabItem>
+<TabItem label="Response">
+```json
+{
+  "version": "v0.5.1",
+  "emailEnabled": true,
+  "authProviders": { "google": true, "github": false },
+  "selfSignupAvailable": false,
+  "githubAppEnabled": true,
+  "latestVersion": "v0.6.0",
+  "updateAvailable": true
+}
+```
+</TabItem>
+</Tabs>
+
 ## Email
 
 メール配信は招待とレポートの受信トレイ通知を支えます。既定はオフで、有効化には from アドレスが必要です
 （そうでないと送信がすべて失敗するため）。
 
-### メール有効状態
-
-`GET /api/v2/instance/email-enabled` <Badge text="public" variant="tip" />
-
-公開。from アドレスは決して返さず、ブール値のみを返します。パスワード再設定の画面が、セルフサービスの
-復旧を提供するか、管理者に連絡するよう伝えるかを選べるようにするためです。
-
-```json
-{ "enabled": true }
-```
-
 ### メール設定の取得
 
-`GET /api/v2/instance/email` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/settings/email` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者のみ。メール設定の全体を返します。
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v2/instance/email" \
+curl "https://<your-instance>/api/v2/instance/settings/email" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -53,7 +84,7 @@ curl "https://<your-instance>/api/v2/instance/email" \
 
 ### メール設定の更新
 
-`PATCH /api/v2/instance/email` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/settings/email` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者のみ。省略された `from*` フィールドは現在の値を保持します。from アドレス（現在値
 または指定値）なしで配信を有効化すると `400` を返します。
@@ -67,7 +98,7 @@ curl "https://<your-instance>/api/v2/instance/email" \
 | `emailFromName` | string \| null | いいえ | 送信元の表示名（100 文字以下）。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/instance/email" \
+curl -X PATCH "https://<your-instance>/api/v2/instance/settings/email" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emailEnabled": true, "emailFromAddress": "noreply@example.com", "emailFromName": "Spantail" }'
@@ -78,35 +109,9 @@ curl -X PATCH "https://<your-instance>/api/v2/instance/email" \
 Google と GitHub のサインイン。プロバイダは、そのクライアント ID とシークレットが環境に設定されて
 いるときのみ有効化できます。未設定のプロバイダを有効化すると `400` を返します。
 
-### 認証プロバイダ
-
-`GET /api/v2/instance/auth-providers` <Badge text="public" variant="tip" />
-
-公開。ログイン画面にどのソーシャルボタンを表示するかを伝えます。プロバイダが `true` になるのは、
-管理者が有効化し **かつ** ランタイムが資格情報を持つときだけです。`selfSignupAvailable` が `true` に
-なるのは、インスタンスがまだクレームされていない（ユーザーが 0 人）ときだけで、ログイン画面が最初の
-スーパー管理者をブートストラップする一度きりのサインアップフォームを提供します。
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl "https://<your-instance>/api/v2/instance/auth-providers"
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{
-  "google": true,
-  "github": false,
-  "selfSignupAvailable": false
-}
-```
-</TabItem>
-</Tabs>
-
 ### OAuth 設定の取得
 
-`GET /api/v2/instance/oauth` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/settings/oauth` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者のみ。各プロバイダの有効トグルと、ランタイムが資格情報を持つか（`configured`）、
 さらに Google のドメイン許可リストを報告します。シークレットは環境外へ出ません。
@@ -114,7 +119,7 @@ curl "https://<your-instance>/api/v2/instance/auth-providers"
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v2/instance/oauth" \
+curl "https://<your-instance>/api/v2/instance/settings/oauth" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -131,7 +136,7 @@ curl "https://<your-instance>/api/v2/instance/oauth" \
 
 ### OAuth 設定の更新
 
-`PATCH /api/v2/instance/oauth` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/settings/oauth` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者のみ。省略されたフィールドは現在の値を保持します。資格情報が設定されていない
 プロバイダを有効化すると `400` を返します。
@@ -151,54 +156,8 @@ Google ユーザーも招待で参加できます。
 </Aside>
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/instance/oauth" \
+curl -X PATCH "https://<your-instance>/api/v2/instance/settings/oauth" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "googleOAuthEnabled": true, "googleAllowedDomains": ["example.com"] }'
-```
-
-## バージョン
-
-このインスタンスが稼働しているバージョンと、より新しい Spantail のリリースが出ているかどうか。
-
-### バージョンの状態
-
-`GET /api/v2/instance/version` <Badge text="要認証" variant="note" />
-
-管理者に限らず、サインイン済みの任意のメンバーが利用できます。インスタンスの稼働バージョンと、
-より新しいアップストリームリリースがあるかどうかを返します — System ページの更新通知の裏側の
-データです。稼働バージョンは秘密ではありません。認証が必要なのは、この処理が外部への更新
-チェックを行うため、オープンなプロキシにしないためです。ベストエフォートでキャッシュされ、
-チェックに失敗すると `latest` は `null` になります。
-
-**レスポンス**
-
-| フィールド | 型 | 説明 |
-| --- | --- | --- |
-| `current` | string | このインスタンスが稼働しているバージョン。リリースビルドではそのタグ（例: `v0.5.1`）。それ以外のビルドでは非リリースの値で、タグに接尾辞が付いたもの（`v0.5.1-7-gfe9cc5b`）、到達できるタグがないときはコミット SHA、ビルド時に git 履歴がなかったときは `unknown`。 |
-| `latest` | string \| null | 公開済みの最新の Spantail リリースタグ。チェックを実行できなかった場合（外部通信の遮断、GitHub に到達できない、想定外の応答）は `null`。 |
-| `updateAvailable` | boolean | `latest` が `current` より新しいかどうか。比較するのは `vX.Y.Z` 形式のバージョン同士だけなので、`latest` が `null` のとき、または `current` が非リリースの値のときは常に `false`。 |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl "https://<your-instance>/api/v2/instance/version" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{
-  "current": "v0.5.1",
-  "latest": "v0.6.0",
-  "updateAvailable": true
-}
-```
-</TabItem>
-</Tabs>
-
-チェックを実行できなかった場合も、エンドポイントは `200` を返します:
-
-```json
-{ "current": "v0.5.1", "latest": null, "updateAvailable": false }
 ```

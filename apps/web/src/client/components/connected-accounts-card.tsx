@@ -35,8 +35,8 @@ export function ConnectedAccountsCard() {
 	// Which providers the instance offers (admin-enabled and configured): only
 	// these can be linked. Mirrors the login screen's provider gating.
 	const providers = useQuery({
-		queryKey: ["authProviders"],
-		queryFn: () => api.getAuthProviders(),
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
 	});
 
 	// The caller's own linked accounts. Includes the password credential, so its
@@ -87,7 +87,9 @@ export function ConnectedAccountsCard() {
 
 	const rows = PROVIDERS.filter((p) => {
 		const enabled =
-			p.id === "google" ? providers.data?.google : providers.data?.github;
+			p.id === "google"
+				? providers.data?.authProviders.google
+				: providers.data?.authProviders.github;
 		// Show a provider only if it can be linked now, or is already linked (so a
 		// user can still disconnect a provider an admin later disabled).
 		return enabled || linked.has(p.id);

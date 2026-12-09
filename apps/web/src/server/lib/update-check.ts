@@ -12,6 +12,10 @@ const RELEASES_LATEST_URL =
 // generating wasteful outbound requests.
 const CACHE_TTL_SECONDS = 21_600;
 
+// GET /instance waits on the check for signed-in callers, so a stalled GitHub
+// must not hold back the rest of the response: give up and report "no update".
+const TIMEOUT_MS = 3_000;
+
 // The single outbound choke point for the update check. Tests replace it via
 // setUpdateCheckFetchForTests — vitest-pool-workers runs the tests and the
 // worker in one isolate, so module-level injection touches no real network (the
@@ -27,7 +31,8 @@ export function setUpdateCheckFetchForTests(impl: FetchLike | null): void {
  * Resolves the instance's version standing: its running `current` version, the
  * latest upstream release `tag_name`, and whether an upgrade is available.
  * Best-effort — a self-hosted instance may block outbound traffic or be
- * offline, so any failure reports "no update" rather than surfacing an error.
+ * offline, so any failure or timeout reports "no update" rather than surfacing
+ * an error.
  */
 export async function checkForUpdate(
 	current: string,
@@ -42,6 +47,7 @@ export async function checkForUpdate(
 				"user-agent": "spantail",
 			},
 			cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true },
+			signal: AbortSignal.timeout(TIMEOUT_MS),
 		});
 		if (!res.ok) return { current, latest: null, updateAvailable: false };
 		const body = (await res.json()) as { tag_name?: unknown };

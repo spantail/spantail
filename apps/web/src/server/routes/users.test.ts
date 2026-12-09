@@ -250,7 +250,7 @@ it("rejects direct user creation when email delivery is enabled", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	await apiJson(
 		"PATCH",
-		"/api/v2/instance/email",
+		"/api/v2/instance/settings/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);

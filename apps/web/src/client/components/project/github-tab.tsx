@@ -128,8 +128,8 @@ export function GithubTab({
 		enabled: empty,
 	});
 	const app = useQuery({
-		queryKey: ["github-app-enabled"],
-		queryFn: () => api.getGithubAppEnabled(),
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
 	});
 	const newest = (data: ProjectGithubItem[] | undefined) =>
 		(data ?? [])
@@ -147,7 +147,7 @@ export function GithubTab({
 			return {
 				title: t("projectPage.blank.githubNever"),
 				text: t("projectPage.blank.githubNeverText"),
-				items: app.data?.enabled
+				items: app.data?.githubAppEnabled
 					? undefined
 					: [
 							instanceAdmin

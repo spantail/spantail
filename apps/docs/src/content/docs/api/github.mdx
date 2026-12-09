@@ -172,12 +172,6 @@ picker's source. Read live from GitHub; empty (`{ "repos": [] }`) without an App
 Every instance registers its own GitHub App. These endpoints report and manage it. Secrets never
 leave the server — only display data and toggles are returned.
 
-### App enabled
-
-`GET /api/v2/instance/github/enabled` <Badge text="auth required" variant="note" />
-
-Any signed-in user. Gates the "Connect GitHub" card. Returns `{ "enabled": true }`.
-
 ### Get the App configuration
 
 `GET /api/v2/instance/github` <Badge text="scope: admin" variant="danger" />

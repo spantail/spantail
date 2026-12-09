@@ -13,7 +13,7 @@ it("reads and updates email settings (instance admin only)", async () => {
 
 	// Default: disabled.
 	const initial = (await (
-		await apiGet("/api/v2/instance/email", admin)
+		await apiGet("/api/v2/instance/settings/email", admin)
 	).json()) as EmailSettings;
 	expect(initial.emailEnabled).toBe(false);
 	expect(initial.emailFromAddress).toBeNull();
@@ -21,7 +21,7 @@ it("reads and updates email settings (instance admin only)", async () => {
 	// Enable with a from address.
 	const updated = await apiJson(
 		"PATCH",
-		"/api/v2/instance/email",
+		"/api/v2/instance/settings/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);
@@ -34,7 +34,7 @@ it("reads and updates email settings (instance admin only)", async () => {
 	const toggled = (await (
 		await apiJson(
 			"PATCH",
-			"/api/v2/instance/email",
+			"/api/v2/instance/settings/email",
 			{ emailEnabled: false },
 			admin,
 		)
@@ -44,14 +44,16 @@ it("reads and updates email settings (instance admin only)", async () => {
 
 	// Non-admin is forbidden.
 	const member = await signUpUser("Member", "member@example.com");
-	expect((await apiGet("/api/v2/instance/email", member)).status).toBe(403);
+	expect((await apiGet("/api/v2/instance/settings/email", member)).status).toBe(
+		403,
+	);
 });
 
 it("requires a from address to enable email", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	const res = await apiJson(
 		"PATCH",
-		"/api/v2/instance/email",
+		"/api/v2/instance/settings/email",
 		{ emailEnabled: true },
 		admin,
 	);
@@ -70,7 +72,7 @@ it("reads and updates OAuth settings (instance admin only)", async () => {
 	// Default: both providers off. Google is configured (vitest binding) while
 	// GitHub has no credentials.
 	const initial = (await (
-		await apiGet("/api/v2/instance/oauth", admin)
+		await apiGet("/api/v2/instance/settings/oauth", admin)
 	).json()) as OauthSettings;
 	expect(initial.google).toEqual({ enabled: false, configured: true });
 	expect(initial.github).toEqual({ enabled: false, configured: false });
@@ -79,7 +81,7 @@ it("reads and updates OAuth settings (instance admin only)", async () => {
 	// Enable Google with a domain allowlist; domains are normalized on save.
 	const updated = await apiJson(
 		"PATCH",
-		"/api/v2/instance/oauth",
+		"/api/v2/instance/settings/oauth",
 		{
 			googleOAuthEnabled: true,
 			googleAllowedDomains: ["  Example.com ", "@Example.com", "foo.org"],
@@ -95,7 +97,7 @@ it("reads and updates OAuth settings (instance admin only)", async () => {
 	const kept = (await (
 		await apiJson(
 			"PATCH",
-			"/api/v2/instance/oauth",
+			"/api/v2/instance/settings/oauth",
 			{ googleAllowedDomains: [] },
 			admin,
 		)
@@ -105,14 +107,16 @@ it("reads and updates OAuth settings (instance admin only)", async () => {
 
 	// Non-admin is forbidden.
 	const member = await signUpUser("Member", "member@example.com");
-	expect((await apiGet("/api/v2/instance/oauth", member)).status).toBe(403);
+	expect((await apiGet("/api/v2/instance/settings/oauth", member)).status).toBe(
+		403,
+	);
 });
 
 it("rejects enabling a provider without configured credentials", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	const res = await apiJson(
 		"PATCH",
-		"/api/v2/instance/oauth",
+		"/api/v2/instance/settings/oauth",
 		{ githubOAuthEnabled: true },
 		admin,
 	);
@@ -121,19 +125,17 @@ it("rejects enabling a provider without configured credentials", async () => {
 
 it("exposes enabled providers publicly for the login screen", async () => {
 	type AuthProviders = {
-		google: boolean;
-		github: boolean;
+		authProviders: { google: boolean; github: boolean };
 		selfSignupAvailable: boolean;
 	};
 
 	// Anonymous, nothing enabled yet, and the instance is still unclaimed so the
 	// one-time bootstrap sign-up is available.
 	const before = (await (
-		await apiGet("/api/v2/instance/auth-providers")
+		await apiGet("/api/v2/instance")
 	).json()) as AuthProviders;
-	expect(before).toEqual({
-		google: false,
-		github: false,
+	expect(before).toMatchObject({
+		authProviders: { google: false, github: false },
 		selfSignupAvailable: true,
 	});
 
@@ -142,16 +144,15 @@ it("exposes enabled providers publicly for the login screen", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	await apiJson(
 		"PATCH",
-		"/api/v2/instance/oauth",
+		"/api/v2/instance/settings/oauth",
 		{ googleOAuthEnabled: true },
 		admin,
 	);
 	const after = (await (
-		await apiGet("/api/v2/instance/auth-providers")
+		await apiGet("/api/v2/instance")
 	).json()) as AuthProviders;
-	expect(after).toEqual({
-		google: true,
-		github: false,
+	expect(after).toMatchObject({
+		authProviders: { google: true, github: false },
 		selfSignupAvailable: false,
 	});
 });

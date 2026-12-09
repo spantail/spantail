@@ -155,11 +155,11 @@ Notes:
   access (`–`); only instance admins can read token metadata (`?ownerUserId`). Secret values are
   never returned. Listing your *own* tokens requires a **session**, not a PAT: token management is
   interactive, so this is the one route deliberately narrower over API/MCP than in the UI.
-- **A few instance booleans are readable without any account.** `email-enabled`,
-  `realtime-enabled` (deprecated; always `true`), and `auth-providers` are unauthenticated because
-  the login screen needs them before a session exists; `github/enabled` needs a signed-in user. Only these on/off booleans are
-  exposed — the settings values behind them (from-address, OAuth client config) stay instance-admin
-  only, as the matrix says.
+- **A few instance facts are readable without any account.** `GET /instance` is unauthenticated
+  because the login screen needs it before a session exists: the running version and the
+  `emailEnabled`, `authProviders`, and `selfSignupAvailable` booleans. A signed-in caller also gets
+  `githubAppEnabled` and the update check. Only these are exposed — the settings values behind
+  them (from-address, OAuth client config) stay instance-admin only, as the matrix says.
 - **No instance switch gates agent activity.** V1's `agents` instance setting was removed with
   registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
   no instance admin to opt in: nothing is captured until a user signs in on a machine, so each user
@@ -273,8 +273,8 @@ Notes:
   the bot replies at all (insiders get onboarding/error replies, outsiders get silence).
   The `#N` log-work API path runs under the caller's own PAT/session with the same
   workspace/project checks as a direct work-entry create. Whether an App is configured
-  (`GET /instance/github/enabled`, a boolean) is readable by any signed-in user to gate
-  the Connect card.
+  (`githubAppEnabled` in `GET /instance`) is readable by any signed-in user to gate the
+  Connect card.
 
 ## UI vs API/MCP
 

@@ -26,8 +26,10 @@ function ForgotPasswordPage() {
 	const navigate = useNavigate();
 
 	const emailEnabled = useQuery({
-		queryKey: ["emailEnabled"],
-		queryFn: () => api.getEmailEnabled(),
+		// Signed out: a key of its own, so these fields never stand in for the
+		// signed-in response, which carries more.
+		queryKey: ["instance", "public"],
+		queryFn: () => api.getInstance(),
 		retry: false,
 	});
 
@@ -52,12 +54,12 @@ function ForgotPasswordPage() {
 			<Card className="w-full max-w-sm">
 				<CardHeader>
 					<CardTitle className="font-heading text-xl">
-						{emailEnabled.data?.enabled === false
+						{emailEnabled.data?.emailEnabled === false
 							? t("auth.recoveryUnavailableTitle")
 							: t("auth.forgotPasswordTitle")}
 					</CardTitle>
 					<CardDescription>
-						{emailEnabled.data?.enabled === false
+						{emailEnabled.data?.emailEnabled === false
 							? t("auth.recoveryUnavailableDescription")
 							: t("auth.forgotPasswordDescription")}
 					</CardDescription>
@@ -66,7 +68,7 @@ function ForgotPasswordPage() {
 					{emailEnabled.isPending && (
 						<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
 					)}
-					{emailEnabled.data?.enabled &&
+					{emailEnabled.data?.emailEnabled &&
 						(sent ? (
 							<p className="text-muted-foreground text-sm">
 								{t("auth.resetSentNotice")}

@@ -16,19 +16,11 @@ import {
 import { buildAppManifest, manifestFormAction } from "../lib/github/manifest";
 import { requireInstanceAdmin } from "../lib/permissions";
 import { validate } from "../lib/validate";
-import { requireAuth } from "../middleware/auth";
 import type { AppEnv } from "../types";
 import { setStateCookie } from "./github-connect";
 
 /** Instance-admin management of the BYO GitHub App (issue #159). */
 export const instanceGithubRoutes = new Hono<AppEnv>()
-	// Whether an App is configured. Read by any signed-in user to gate the
-	// Connect GitHub card; exposes only the boolean.
-	.get("/enabled", async (c) => {
-		requireAuth(c);
-		const config = await getGithubAppConfig(c.var.db);
-		return c.json({ enabled: config !== undefined });
-	})
 	.get("/", async (c) => {
 		requireInstanceAdmin(c);
 		const config = await getGithubAppConfig(c.var.db);

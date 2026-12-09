@@ -32,8 +32,10 @@ function InvitePage() {
 		retry: false,
 	});
 	const providers = useQuery({
-		queryKey: ["authProviders"],
-		queryFn: () => api.getAuthProviders(),
+		// Signed out: a key of its own, so these fields never stand in for the
+		// signed-in response, which carries more.
+		queryKey: ["instance", "public"],
+		queryFn: () => api.getInstance(),
 	});
 
 	useDocumentTitle(`${t("invite.title")} | ${t("app.name")}`);
@@ -139,7 +141,7 @@ function InvitePage() {
 									{t("invite.acceptAction")}
 								</Button>
 							</form>
-							{providers.data?.google && (
+							{providers.data?.authProviders.google && (
 								<div className="mt-4 flex flex-col gap-3">
 									<div className="flex items-center gap-3">
 										<span className="bg-border h-px flex-1" />

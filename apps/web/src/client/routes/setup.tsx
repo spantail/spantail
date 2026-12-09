@@ -414,7 +414,7 @@ function OauthSection({
 		onSuccess: async () => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["oauthSettings"] }),
-				queryClient.invalidateQueries({ queryKey: ["authProviders"] }),
+				queryClient.invalidateQueries({ queryKey: ["instance"] }),
 			]);
 			toast.success(t("onboarding.instance.saved"));
 		},
