@@ -59,7 +59,7 @@ token as a Bearer credential instead.
 | `log_work_github` | Log work against a GitHub issue or pull request by its number, from inside a repository: the server picks the project from the repository's link, fills the title and labels, and links matching sessions. Further issues and pull requests, and sessions to link, can be added. |
 | `log_work_batch` | Create up to 100 work entries in one atomic request (all or none). Entries with an `externalId` upsert instead of duplicating. |
 | `list_entries` | List work entries, with optional filters. |
-| `update_entry` | Update one of your work entries. |
+| `update_entry` | Update one of your work entries. GitHub issues and pull requests, and linked agent sessions, are replaced when sent (`[]` removes them) and kept when omitted. |
 | `delete_entry` | Delete one of your work entries. |
 | `search` | Search your work entries and reports by text. |
 | `list_report_templates` | List the instance's report templates. |

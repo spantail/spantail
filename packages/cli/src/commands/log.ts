@@ -1,17 +1,11 @@
 import { parseArgs } from "node:util";
 
-import {
-	formatDuration,
-	localDateSchema,
-	MAX_WORK_ENTRY_GITHUB_REFS,
-	parseDuration,
-	parseGithubRefInput,
-	type WorkEntryGithubRef,
-} from "@spantail/core";
+import { formatDuration, localDateSchema, parseDuration } from "@spantail/core";
 
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
 import { UsageError } from "../errors";
+import { parseGithubFlags, parseSessionFlags } from "../link-flags";
 import {
 	requireWorkspaceSlug,
 	resolveProject,
@@ -30,6 +24,8 @@ Options:
   --tag <tag>          Tag; repeat the flag for multiple tags
   --github <ref>       GitHub issue or pull request: owner/repo#123 or its URL;
                        repeat the flag for several
+  --session <id>       Agent session to link (ids from \`spantail sessions list\`):
+                       your own, in the entry's workspace; repeat for several
   --workspace <slug>   Workspace (default: the configured default workspace)
   -h, --help           Show this help
 `;
@@ -47,6 +43,7 @@ export async function logCommand(
 			note: { type: "string" },
 			tag: { type: "string", multiple: true },
 			github: { type: "string", multiple: true },
+			session: { type: "string", multiple: true },
 			workspace: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
@@ -76,21 +73,8 @@ export async function logCommand(
 		throw new UsageError(`invalid date "${values.date}"; use YYYY-MM-DD`);
 	}
 
-	const githubRefs: WorkEntryGithubRef[] = [];
-	for (const input of values.github ?? []) {
-		const ref = parseGithubRefInput(input);
-		if (!ref) {
-			throw new UsageError(
-				`invalid --github "${input}"; use owner/repo#123 or a GitHub issue or pull request URL`,
-			);
-		}
-		githubRefs.push(ref);
-	}
-	if (githubRefs.length > MAX_WORK_ENTRY_GITHUB_REFS) {
-		throw new UsageError(
-			`at most ${MAX_WORK_ENTRY_GITHUB_REFS} --github refs per entry`,
-		);
-	}
+	const githubRefs = parseGithubFlags(values.github ?? []);
+	const agentEntryIds = parseSessionFlags(values.session ?? []);
 
 	const client = createClient(ctx, requireConnection(ctx));
 	const workspace = await resolveWorkspace(
@@ -110,6 +94,7 @@ export async function logCommand(
 		...(values.note ? { note: values.note } : {}),
 		...(values.tag?.length ? { tags: values.tag } : {}),
 		...(githubRefs.length ? { githubRefs } : {}),
+		...(agentEntryIds.length ? { agentEntryIds } : {}),
 	});
 
 	ctx.stdout.write(

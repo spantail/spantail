@@ -55,7 +55,7 @@ claude mcp add spantail -- spantail mcp
 | `log_work_github` | リポジトリの中から、GitHub の Issue・PR の番号を指定して作業を記録。プロジェクトはリポジトリの紐付けから決まり、タイトルとラベルが入り、当てはまるセッションが紐付く。ほかの Issue・PR や、紐付けるセッションも追加できる。 |
 | `log_work_batch` | 最大 100 件の作業記録を 1 回のアトミックなリクエストで作成（全件か 0 件か）。`externalId` 付きのエントリは重複せずアップサートされます。 |
 | `list_entries` | 作業記録を一覧（任意のフィルタ付き）。 |
-| `update_entry` | 自分の作業記録を更新。 |
+| `update_entry` | 自分の作業記録を更新。GitHub の Issue・PR と紐付けたセッションは、送れば置き換え（`[]` で外す）、送らなければそのまま。 |
 | `delete_entry` | 自分の作業記録を削除。 |
 | `search` | 作業記録とレポートをテキストで検索。 |
 | `list_report_templates` | インスタンスのレポートテンプレートを一覧。 |

@@ -9,6 +9,7 @@ import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
 import { CliError, UsageError } from "../errors";
+import { parseGithubFlags, parseSessionFlags } from "../link-flags";
 import { formatTable, truncate } from "../output";
 import {
 	requireWorkspaceSlug,
@@ -179,6 +180,16 @@ export async function entriesView(
 	if (entry.note !== null) ctx.stdout.write(field("Note", entry.note));
 	if (entry.tags.length > 0)
 		ctx.stdout.write(field("Tags", entry.tags.join(", ")));
+	if (entry.githubRefs.length > 0)
+		ctx.stdout.write(
+			field(
+				"GitHub",
+				entry.githubRefs.map((ref) => `${ref.repo}#${ref.number}`).join(", "),
+			),
+		);
+	const sessions = await client.listWorkEntryAgentSessions(entry.id);
+	if (sessions.length > 0)
+		ctx.stdout.write(field("Sessions", sessions.map((s) => s.id).join(", ")));
 	ctx.stdout.write(field("Source", entry.source));
 	ctx.stdout.write(field("Created", entry.createdAt));
 	ctx.stdout.write(field("Updated", entry.updatedAt));
@@ -199,6 +210,13 @@ Options:
   --clear-note           Remove the note
   --tag <tag>            Replacement tag set; repeat the flag for multiple tags
   --clear-tags           Remove all tags
+  --github <ref>         Replacement GitHub issues and pull requests:
+                         owner/repo#123 or its URL; repeat for several
+  --clear-github         Remove all GitHub issues and pull requests
+  --session <id>         Replacement linked agent sessions (ids from
+                         \`spantail sessions list\`): your own, in the entry's
+                         workspace; repeat for several
+  --clear-sessions       Unlink all agent sessions
   -h, --help             Show this help
 `;
 
@@ -217,6 +235,10 @@ export async function entriesEdit(
 			"clear-note": { type: "boolean" },
 			tag: { type: "string", multiple: true },
 			"clear-tags": { type: "boolean" },
+			github: { type: "string", multiple: true },
+			"clear-github": { type: "boolean" },
+			session: { type: "string", multiple: true },
+			"clear-sessions": { type: "boolean" },
 			help: { type: "boolean", short: "h" },
 		},
 		allowPositionals: true,
@@ -234,6 +256,14 @@ export async function entriesEdit(
 	}
 	if (values.tag?.length && values["clear-tags"]) {
 		throw new UsageError("--tag and --clear-tags are mutually exclusive");
+	}
+	if (values.github?.length && values["clear-github"]) {
+		throw new UsageError("--github and --clear-github are mutually exclusive");
+	}
+	if (values.session?.length && values["clear-sessions"]) {
+		throw new UsageError(
+			"--session and --clear-sessions are mutually exclusive",
+		);
 	}
 
 	const patch: UpdateWorkEntryInput = {};
@@ -257,6 +287,11 @@ export async function entriesEdit(
 	if (values["clear-note"]) patch.note = null;
 	if (values.tag?.length) patch.tags = values.tag;
 	if (values["clear-tags"]) patch.tags = [];
+	if (values.github?.length) patch.githubRefs = parseGithubFlags(values.github);
+	if (values["clear-github"]) patch.githubRefs = [];
+	if (values.session?.length)
+		patch.agentEntryIds = parseSessionFlags(values.session);
+	if (values["clear-sessions"]) patch.agentEntryIds = [];
 
 	const client = createClient(ctx, requireConnection(ctx));
 	if (values.project !== undefined) {

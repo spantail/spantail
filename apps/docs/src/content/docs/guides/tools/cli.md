@@ -99,14 +99,21 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 
 | Command | Description |
 |---|---|
-| `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github`). Repeat `--github` to attach several GitHub issues and pull requests, each as `owner/repo#123` or its URL. |
+| `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github`, `--session`). Repeat `--github` to attach several GitHub issues and pull requests, each as `owner/repo#123` or its URL, and `--session` to link several agent sessions by id. |
 | `spantail entries list` | List recent work entries (`--project`, `--from`, `--to`, `--limit`). |
-| `spantail entries view <id>` | Print one work entry in full. |
-| `spantail entries edit <id>` | Update fields of one of your entries; only the passed flags change. |
+| `spantail entries view <id>` | Print one work entry in full, with its GitHub issues and pull requests and the ids of its linked sessions. |
+| `spantail entries edit <id>` | Update fields of one of your entries; only the passed flags change. `--github` and `--session` replace the entry's issues and pull requests and its linked sessions (repeat for several); `--clear-github` and `--clear-sessions` remove them. |
 | `spantail entries delete <id>` | Delete one of your entries (asks unless `--yes`). |
 | `spantail entries stats` | Aggregated totals with by-date/project/user breakdowns. |
 | `spantail entries tags` | List the distinct tags in scope, one per line. |
 | `spantail entries import <file.jsonl>` | Bulk-import work entries from a JSONL file (`--workspace`, `--project`, `--user`, `--dry-run`). |
+
+### Agent activity
+
+| Command | Description |
+|---|---|
+| `spantail sessions list` | List agent sessions, most recently active first: a workspace's that you can read, or your own in Other (`--other`). Narrow by `--project`, `--agent`, `--product`, `--bot`, `--from`, `--to`; page with `--limit` and `--offset`. The ID column is what `--session` takes. A quantity the agent did not report shows as `unknown`, never 0. |
+| `spantail agents list` | List your agents, with the name built from the account or the one you gave it. The ID column is what `--agent` takes. |
 
 #### Bulk import (JSONL)
 

@@ -537,6 +537,22 @@ export function registerSpantailTools(
 					.max(20)
 					.optional()
 					.describe("Replacement tags"),
+				githubRefs: z
+					.array(workEntryGithubRefSchema)
+					.max(MAX_WORK_ENTRY_GITHUB_REFS)
+					.optional()
+					.describe(
+						"Replacement GitHub issues and pull requests ([] removes them all); omit to keep them",
+					),
+				agentEntryIds: z
+					.array(z.string().min(1))
+					.max(MAX_LINKED_AGENT_ENTRIES)
+					.optional()
+					.describe(
+						"Replacement linked agent sessions by id (from list_agent_sessions; " +
+							"[] unlinks them all); omit to keep them. Your own sessions in " +
+							"the entry's workspace only.",
+					),
 			},
 		},
 		({ id, ...patch }) => run(() => client.updateWorkEntry(id, patch)),

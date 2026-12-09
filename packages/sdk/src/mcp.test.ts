@@ -263,6 +263,25 @@ it("passes the sessions and issues to link when logging work", async () => {
 	});
 });
 
+it("replaces an entry's issues and sessions on update_entry", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({
+		name: "update_entry",
+		arguments: {
+			id: "e1",
+			githubRefs: [{ repo: "acme/app", number: 7 }],
+			agentEntryIds: [],
+		},
+	});
+	expect(calls.at(-1)?.method).toBe("updateWorkEntry");
+	expect(calls.at(-1)?.args).toEqual([
+		"e1",
+		{ githubRefs: [{ repo: "acme/app", number: 7 }], agentEntryIds: [] },
+	]);
+});
+
 it("maps api errors to tool errors", async () => {
 	const { stub } = makeStub();
 	(stub as { listProjects: unknown }).listProjects = () =>
