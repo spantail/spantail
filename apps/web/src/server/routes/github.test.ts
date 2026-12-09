@@ -509,7 +509,7 @@ it("does not resolve a reused repo name whose immutable id differs", async () =>
 		call.url.endsWith("/issues/5/comments"),
 	);
 	if (!reply) throw new Error("expected a reply comment call");
-	expect((reply.body as { body: string }).body).toContain("not mapped");
+	expect((reply.body as { body: string }).body).toContain("not linked");
 });
 
 it("enforces the project ACL for workspace members outside the project", async () => {

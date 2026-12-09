@@ -41,15 +41,15 @@ export function unmappedRepoReply(
 	fullName: string,
 	settingsUrl: string,
 ): string {
-	return `This repository (\`${fullName}\`) is not mapped to a Spantail project yet. A workspace admin can add the mapping at ${settingsUrl}.`;
+	return `This repository (\`${fullName}\`) is not linked to a Spantail project yet. A workspace admin can link it at ${settingsUrl}.`;
 }
 
 export function notAMemberReply(): string {
-	return "Your Spantail account is not a member of the workspace this repository is mapped to, so nothing was logged.";
+	return "Your Spantail account is not a member of the workspace this repository is linked to, so nothing was logged.";
 }
 
 export function noProjectAccessReply(): string {
-	return "Your Spantail account is not a member of the project this repository is mapped to, so nothing was logged.";
+	return "Your Spantail account is not a member of the project this repository is linked to, so nothing was logged.";
 }
 
 export function onboardingReply(connectUrl: string): string {
