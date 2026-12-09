@@ -44,7 +44,7 @@ export function normalizeConnectUserCode(input: string): string | null {
 	return `${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
 
-export const startConnectInputSchema = z.object({
+export const startConnectInputSchema = z.strictObject({
 	machineName: machineNameSchema,
 	/**
 	 * The machine's current user ingest token, when it is reconnecting. That
@@ -69,7 +69,7 @@ export const connectStartSchema = z.object({
 });
 export type ConnectStart = z.infer<typeof connectStartSchema>;
 
-export const pollConnectInputSchema = z.object({
+export const pollConnectInputSchema = z.strictObject({
 	deviceCode: z.string().min(1).max(200),
 });
 export type PollConnectInput = z.infer<typeof pollConnectInputSchema>;

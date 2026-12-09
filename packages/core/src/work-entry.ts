@@ -84,7 +84,7 @@ export type WorkEntry = z.infer<typeof workEntrySchema>;
  */
 export const MAX_LINKED_AGENT_SESSIONS = 50;
 
-export const createWorkEntryInputSchema = z.object({
+export const createWorkEntryInputSchema = z.strictObject({
 	workspaceId: z.string(),
 	projectId: z.string(),
 	// Defaults to today in the author's timezone when omitted.
@@ -172,7 +172,7 @@ export const batchWorkEntryItemSchema = createWorkEntryInputSchema
 export type BatchWorkEntryItem = z.infer<typeof batchWorkEntryItemSchema>;
 export type BatchWorkEntryItemData = z.input<typeof batchWorkEntryItemSchema>;
 
-export const createWorkEntriesBatchInputSchema = z.object({
+export const createWorkEntriesBatchInputSchema = z.strictObject({
 	workspaceId: z.string(),
 	entries: z
 		.array(batchWorkEntryItemSchema)
@@ -195,7 +195,7 @@ export type CreateWorkEntriesBatchResult = z.infer<
 >;
 
 export const updateWorkEntryInputSchema = z
-	.object({
+	.strictObject({
 		// Nullable so an entry orphaned by a project deletion can be edited
 		// without being forced to reassign a project.
 		projectId: z.string().nullable(),
@@ -245,7 +245,7 @@ export const workEntryStatsSchema = z.object({
 });
 export type WorkEntryStats = z.infer<typeof workEntryStatsSchema>;
 
-export const listWorkEntriesQuerySchema = z.object({
+export const listWorkEntriesQuerySchema = z.strictObject({
 	workspaceId: z.string(),
 	projectId: z.string().optional(),
 	userId: z.string().optional(),
@@ -272,7 +272,7 @@ export const workEntryStatsQuerySchema = listWorkEntriesQuerySchema.omit({
 export type WorkEntryStatsQuery = z.infer<typeof workEntryStatsQuerySchema>;
 
 // Distinct tags in scope, for populating the tag filter dropdown.
-export const workEntryTagsQuerySchema = z.object({
+export const workEntryTagsQuerySchema = z.strictObject({
 	workspaceId: z.string(),
 	projectId: z.string().optional(),
 });

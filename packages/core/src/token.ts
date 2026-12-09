@@ -13,7 +13,7 @@ export const apiTokenSchema = z.object({
 });
 export type ApiToken = z.infer<typeof apiTokenSchema>;
 
-export const createTokenInputSchema = z.object({
+export const createTokenInputSchema = z.strictObject({
 	name: z.string().min(1).max(100),
 	scopes: z.array(tokenScopeSchema).min(1),
 	expiresInDays: z.number().int().min(1).max(3650).optional(),
@@ -57,7 +57,7 @@ export type UserIngestToken = z.infer<typeof userIngestTokenSchema>;
  * null: none).
  */
 export const createEnvironmentTokenInputSchema = z
-	.object({
+	.strictObject({
 		name: machineNameSchema,
 		expiresInDays: z
 			.literal(ENVIRONMENT_TOKEN_EXPIRY_DAYS)

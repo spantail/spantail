@@ -235,13 +235,13 @@ export class SpantailClient {
 
 	/** Replaces the caller's avatar with the given image blob; returns updated me. */
 	updateAvatar(image: Blob): Promise<Me> {
-		return this.request("POST", "/me/avatar", {
+		return this.request("PUT", "/me/avatar", {
 			rawBody: { data: image, contentType: image.type },
 		});
 	}
 
-	/** Removes the caller's avatar; returns updated me. */
-	removeAvatar(): Promise<Me> {
+	/** Removes the caller's avatar. */
+	removeAvatar(): Promise<void> {
 		return this.request("DELETE", "/me/avatar");
 	}
 
@@ -420,7 +420,7 @@ export class SpantailClient {
 		});
 	}
 
-	removeWorkspaceLogo(id: string): Promise<Workspace> {
+	removeWorkspaceLogo(id: string): Promise<void> {
 		return this.request("DELETE", `/workspaces/${id}/logo`);
 	}
 
@@ -475,7 +475,7 @@ export class SpantailClient {
 		});
 	}
 
-	removeProjectIcon(id: string): Promise<Project> {
+	removeProjectIcon(id: string): Promise<void> {
 		return this.request("DELETE", `/projects/${id}/icon`);
 	}
 
@@ -1116,7 +1116,7 @@ export class SpantailClient {
 	}
 
 	/** Renames one of the caller's agents; null restores its default name. */
-	updateAiAgent(id: string, input: UpdateAiAgentInput): Promise<void> {
+	updateAiAgent(id: string, input: UpdateAiAgentInput): Promise<AiAgent> {
 		return this.request("PATCH", `/agents/${encodeURIComponent(id)}`, {
 			body: input,
 		});

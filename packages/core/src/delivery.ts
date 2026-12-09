@@ -7,7 +7,7 @@ import { z } from "zod";
  * recipient or `sendToSelf` must be present.
  */
 export const sendReportInputSchema = z
-	.object({
+	.strictObject({
 		recipientUserIds: z.array(z.string()).max(50).default([]),
 		sendToSelf: z.boolean().default(false),
 		message: z.string().max(1000).optional(),
@@ -62,8 +62,11 @@ export type MailFolder = z.infer<typeof mailFolderSchema>;
  * full folder (prev/next navigation needs it); the list view passes limit/offset
  * to scroll.
  */
-export const listInboxQuerySchema = z.object({
+export const listInboxQuerySchema = z.strictObject({
 	folder: mailFolderSchema.default("inbox"),
+	// Admin reads (docs/permissions.md): another user's, or a workspace's.
+	ownerUserId: z.string().min(1).optional(),
+	workspaceId: z.string().min(1).optional(),
 	limit: z.coerce.number().int().min(1).max(200).optional(),
 	offset: z.coerce.number().int().min(0).optional(),
 });
@@ -158,7 +161,7 @@ export type MailFolderCounts = z.infer<typeof mailFolderCountsSchema>;
 
 /** Toggle one or more flags on a mailbox target (a delivery or a sent batch). */
 export const setMailFlagsInputSchema = z
-	.object({
+	.strictObject({
 		scope: mailScopeSchema,
 		targetId: z.string(),
 		starred: z.boolean().optional(),

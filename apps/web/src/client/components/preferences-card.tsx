@@ -74,8 +74,8 @@ function ProfilePicture() {
 
 	const removeMutation = useMutation({
 		mutationFn: () => api.removeAvatar(),
-		onSuccess: (updated) => {
-			onSettled(updated);
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: ["me"] });
 			toast.success(t("settings.profile.removed"));
 		},
 		onError: () => toast.error(t("errors.generic")),

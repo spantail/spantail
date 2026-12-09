@@ -24,7 +24,7 @@ export async function putIconImage(
 	const contentType = c.req.header("content-type")?.split(";")[0]?.trim();
 	if (!contentType || !isIconImageMimeType(contentType)) {
 		throw new AppError(
-			"bad_request",
+			"unsupported_media_type",
 			`Image must be one of: ${ICON_IMAGE_MIME_TYPES.join(", ")}`,
 		);
 	}
@@ -32,7 +32,10 @@ export async function putIconImage(
 	// one with no Content-Length — never fully buffers into Worker memory.
 	const body = await readBodyWithLimit(c.req.raw.body, ICON_IMAGE_MAX_BYTES);
 	if (body === null) {
-		throw new AppError("bad_request", "Image exceeds the maximum size of 1 MB");
+		throw new AppError(
+			"payload_too_large",
+			"Image exceeds the maximum size of 1 MB",
+		);
 	}
 	if (body.byteLength === 0) {
 		throw new AppError("bad_request", "Image file is empty");

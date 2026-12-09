@@ -158,7 +158,7 @@ function refineScope(
 
 /** Filters for listing agent sessions (see agentSessionFilterFields). */
 export const listAgentSessionsQuerySchema = z
-	.object({
+	.strictObject({
 		...agentSessionFilterFields,
 		// The order: most recently active first (default), or most recently
 		// started first — the order of the days sessions fall on.
@@ -192,7 +192,7 @@ export type AgentSessionGroupKey = (typeof agentSessionGroupKeys)[number];
  * keys to group by (`groupBy=date,user`; none: one group over everything).
  */
 export const agentSessionSummaryQuerySchema = z
-	.object({
+	.strictObject({
 		...agentSessionFilterFields,
 		groupBy: z
 			.string()

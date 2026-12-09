@@ -118,7 +118,7 @@ export const reportTemplateSchema = z.object({
 });
 export type ReportTemplate = z.infer<typeof reportTemplateSchema>;
 
-export const createReportTemplateInputSchema = z.object({
+export const createReportTemplateInputSchema = z.strictObject({
 	name: z.string().min(1).max(100),
 	description: z.string().max(1000).optional(),
 	body: z.string().min(1).max(50000),
@@ -131,7 +131,7 @@ export type CreateReportTemplateInput = z.infer<
 >;
 
 export const updateReportTemplateInputSchema = z
-	.object({
+	.strictObject({
 		name: z.string().min(1).max(100),
 		description: z.string().max(1000).nullable(),
 		body: z.string().min(1).max(50000),
@@ -142,7 +142,7 @@ export const updateReportTemplateInputSchema = z
 	.partial();
 
 /** Makes a template the instance default (`PUT /instance/default-report-template`). */
-export const setDefaultReportTemplateInputSchema = z.object({
+export const setDefaultReportTemplateInputSchema = z.strictObject({
 	templateId: z.string().min(1),
 });
 export type SetDefaultReportTemplateInput = z.infer<
@@ -150,7 +150,7 @@ export type SetDefaultReportTemplateInput = z.infer<
 >;
 
 /** Enabling/disabling a template is separate from body edits and admin-gated. */
-export const updateReportTemplateStateInputSchema = z.object({
+export const updateReportTemplateStateInputSchema = z.strictObject({
 	enabled: z.boolean(),
 });
 export type UpdateReportTemplateStateInput = z.infer<
@@ -199,7 +199,10 @@ export type ReportMeta = z.infer<typeof reportMetaSchema>;
  * optional: omitted returns the full filtered set (prev/next navigation needs
  * it); the list view passes limit/offset to scroll.
  */
-export const listReportsQuerySchema = z.object({
+export const listReportsQuerySchema = z.strictObject({
+	// Admin reads (docs/permissions.md): another user's, or a workspace's.
+	ownerUserId: z.string().min(1).optional(),
+	workspaceId: z.string().min(1).optional(),
 	templateId: z.string().optional(),
 	projectId: z.string().optional(),
 	from: localDateSchema.optional(),
@@ -218,7 +221,7 @@ export type ListReportsQueryData = {
 	offset?: number;
 };
 
-export const createReportInputSchema = z.object({
+export const createReportInputSchema = z.strictObject({
 	name: z.string().min(1).max(100),
 	templateId: z.string().min(1),
 	filters: reportFiltersInputSchema,

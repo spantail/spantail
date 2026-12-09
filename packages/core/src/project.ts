@@ -43,7 +43,7 @@ export const projectSchema = z.object({
 });
 export type Project = z.infer<typeof projectSchema>;
 
-export const createProjectInputSchema = z.object({
+export const createProjectInputSchema = z.strictObject({
 	slug: slugSchema,
 	name: z.string().min(1).max(100),
 	description: z.string().max(1000).optional(),
@@ -67,7 +67,7 @@ export const projectMemberSchema = z.object({
 });
 export type ProjectMember = z.infer<typeof projectMemberSchema>;
 
-export const addProjectMemberInputSchema = z.object({
+export const addProjectMemberInputSchema = z.strictObject({
 	userId: z.string(),
 });
 export type AddProjectMemberInput = z.infer<typeof addProjectMemberInputSchema>;
@@ -82,7 +82,7 @@ export const projectMemberAvatarSchema = z.object({
 export type ProjectMemberAvatar = z.infer<typeof projectMemberAvatarSchema>;
 
 export const updateProjectInputSchema = z
-	.object({
+	.strictObject({
 		name: z.string().min(1).max(100),
 		slug: slugSchema,
 		description: z.string().max(1000).nullable(),

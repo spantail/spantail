@@ -47,7 +47,7 @@ export const passwordSchema = z.string().min(8).max(128);
 const userNameSchema = z.string().min(1).max(100);
 
 /** Instance admin creates a user directly (email delivery off path). */
-export const createUserInputSchema = z.object({
+export const createUserInputSchema = z.strictObject({
 	email: z.email(),
 	name: userNameSchema,
 	grantAdmin: z.boolean().default(false),
@@ -65,7 +65,7 @@ export type CreatedUser = z.infer<typeof createdUserSchema>;
 
 /** Instance admin edits a user's display name, admin flag, and capabilities. */
 export const updateUserInputSchema = z
-	.object({
+	.strictObject({
 		name: userNameSchema,
 		isAdmin: z.boolean(),
 		canManageTemplates: z.boolean(),
@@ -83,7 +83,7 @@ export type UpdateUserInput = z.infer<typeof updateUserInputSchema>;
  * ingest, so it is server-side too.
  */
 export const updateAccountPreferencesInputSchema = z
-	.object({
+	.strictObject({
 		timezone: timezoneSchema.nullable(),
 		recordAgentSessionTitles: z.boolean(),
 	})

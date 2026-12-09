@@ -17,7 +17,7 @@ const PNG_BYTES = new Uint8Array([
 
 async function uploadAvatar(cookie: string): Promise<void> {
 	await appFetch("/api/v2/me/avatar", {
-		method: "POST",
+		method: "PUT",
 		headers: { "content-type": "image/png", cookie },
 		body: PNG_BYTES,
 	});

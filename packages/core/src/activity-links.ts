@@ -12,7 +12,7 @@ import { workEntrySchema } from "./work-entry";
 /** The most ids one lookup takes — a list page. */
 export const MAX_LINK_LOOKUP_IDS = 50;
 
-export const linkLookupQuerySchema = z.object({
+export const linkLookupQuerySchema = z.strictObject({
 	workspaceId: z.string().min(1),
 	// Comma-separated ids.
 	ids: z

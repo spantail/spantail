@@ -54,7 +54,7 @@ each scope you need.
 | --- | --- | --- |
 | `read` | <Badge text="scope: read" variant="note" /> | Read access: list and fetch resources, stats, reports. |
 | `write` | <Badge text="scope: write" variant="caution" /> | Create, update, and delete the caller's own resources (e.g. work entries). |
-| `admin` | <Badge text="scope: admin" variant="danger" /> | Administrative actions (e.g. workspace and member management) the caller's role permits. |
+| `admin` | <Badge text="scope: admin" variant="danger" /> | Administrative actions the caller's role permits: a workspace admin's management of the workspace, its members, projects, project members, and linked repositories, and instance administration. |
 
 Each endpoint page marks the scope it requires with one of these badges. A scope only widens
 what a token may attempt; it never grants a permission the underlying user does not already

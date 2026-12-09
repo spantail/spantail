@@ -18,7 +18,7 @@ export const emailEnabledSchema = z.object({
 });
 export type EmailEnabled = z.infer<typeof emailEnabledSchema>;
 
-export const updateEmailSettingsInputSchema = z.object({
+export const updateEmailSettingsInputSchema = z.strictObject({
 	emailEnabled: z.boolean(),
 	// Optional so callers can update one field at a time; the API requires a
 	// from address to be present when enabling delivery.
@@ -71,7 +71,7 @@ export const oauthSettingsSchema = z.object({
 });
 export type OauthSettings = z.infer<typeof oauthSettingsSchema>;
 
-export const updateOauthSettingsInputSchema = z.object({
+export const updateOauthSettingsInputSchema = z.strictObject({
 	googleOAuthEnabled: z.boolean().optional(),
 	githubOAuthEnabled: z.boolean().optional(),
 	googleAllowedDomains: z.array(z.string().max(253)).max(100).optional(),

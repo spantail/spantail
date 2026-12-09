@@ -10,7 +10,7 @@ import { workEntrySchema } from "./work-entry";
  * agent session of the period points at, narrowed like the project page (to
  * a member, or to one member's bot).
  */
-export const projectGithubQuerySchema = z.object({
+export const projectGithubQuerySchema = z.strictObject({
 	from: localDateSchema,
 	to: localDateSchema,
 	userId: z.string().min(1).optional(),
@@ -41,7 +41,7 @@ export const projectGithubItemSchema = z.object({
 export type ProjectGithubItem = z.infer<typeof projectGithubItemSchema>;
 
 /** One issue or pull request of a project, in full: everything on it. */
-export const projectGithubItemQuerySchema = z.object({
+export const projectGithubItemQuerySchema = z.strictObject({
 	repo: z.string().min(1),
 	number: z.coerce.number().int().positive(),
 });

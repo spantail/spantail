@@ -686,7 +686,7 @@ it("rejects an oversized batch body before parsing it", async () => {
 	]);
 	expect(res.status).toBe(413);
 	expect(await res.json()).toEqual({
-		error: { code: "bad_request", message: "Payload too large" },
+		error: { code: "payload_too_large", message: "Payload too large" },
 	});
 });
 

@@ -91,14 +91,14 @@ curl -X PATCH "https://<your-instance>/api/v2/me" \
 
 ## アバターのアップロード
 
-`POST /api/v2/me/avatar` <Badge text="session only" variant="default" />
+`PUT /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 呼び出し元のアバターをアップロード（置換）します。リクエストボディは画像の生バイトで、`Content-Type`
-に画像の種類を設定します。対応形式は PNG、JPEG、WebP、GIF です。サイズ超過または空のアップロードは
-`400` で拒否されます。新しい `imageUrl` を含む `{ user, memberships }` を返します。
+に画像の種類を設定します。対応形式は PNG、JPEG、WebP、GIF です。それ以外の形式は `415`、サイズ超過は
+`413`、空のアップロードは `400` で拒否されます。新しい `imageUrl` を含む `{ user, memberships }` を返します。
 
 ```bash
-curl -X POST "https://<your-instance>/api/v2/me/avatar" \
+curl -X PUT "https://<your-instance>/api/v2/me/avatar" \
   -H "Content-Type: image/png" \
   -b cookies.txt \
   --data-binary @avatar.png
@@ -109,7 +109,7 @@ curl -X POST "https://<your-instance>/api/v2/me/avatar" \
 `DELETE /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 呼び出し元のアバターを削除します。`imageUrl` は `null` に戻り、どこでもイニシャルが表示されます。
-更新後の `{ user, memberships }` を返します。
+`204 No Content` を返します。
 
 ## GitHub 接続
 

@@ -132,10 +132,8 @@ export const workspaceRoutes = new Hono<AppEnv>()
 		const workspaceId = c.req.param("id");
 		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
 		await c.env.UPLOADS.delete(workspaceLogoKey(workspaceId));
-		const updated = await updateWorkspace(c.var.db, workspaceId, {
-			logoUrl: null,
-		});
-		return c.json(updated);
+		await updateWorkspace(c.var.db, workspaceId, { logoUrl: null });
+		return c.body(null, 204);
 	})
 	.route("/:id/members", memberRoutes)
 	.route("/:id/projects", workspaceProjectRoutes)

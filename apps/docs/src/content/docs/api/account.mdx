@@ -93,15 +93,15 @@ curl -X PATCH "https://<your-instance>/api/v2/me" \
 
 ## Upload an avatar
 
-`POST /api/v2/me/avatar` <Badge text="session only" variant="default" />
+`PUT /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 Uploads (replaces) the caller's avatar. The request body is the raw image bytes; set
-`Content-Type` to the image type. Accepted types are PNG, JPEG, WebP, and GIF; oversized or
-empty uploads are rejected with `400`. Returns the updated `{ user, memberships }` with the
-new `imageUrl`.
+`Content-Type` to the image type. Accepted types are PNG, JPEG, WebP, and GIF; another type is
+rejected with `415`, an oversized upload with `413`, and an empty one with `400`. Returns the
+updated `{ user, memberships }` with the new `imageUrl`.
 
 ```bash
-curl -X POST "https://<your-instance>/api/v2/me/avatar" \
+curl -X PUT "https://<your-instance>/api/v2/me/avatar" \
   -H "Content-Type: image/png" \
   -b cookies.txt \
   --data-binary @avatar.png
@@ -112,7 +112,7 @@ curl -X POST "https://<your-instance>/api/v2/me/avatar" \
 `DELETE /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 Removes the caller's avatar; `imageUrl` falls back to `null` (initials are shown everywhere).
-Returns the updated `{ user, memberships }`.
+Returns `204 No Content`.
 
 ## GitHub connection
 

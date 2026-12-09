@@ -18,9 +18,6 @@ export const MAX_INGEST_BYTES = 8 * 1024 * 1024;
  * Reject an oversized ingest body before it is buffered or parsed. Ingestion is
  * the untrusted write path (docs/security.md §1): a leaked agent token must not
  * be able to inflate the operator's storage one huge request at a time.
- *
- * 413 carries the `bad_request` code because `ErrorCode` has no 413 member; the
- * GitHub webhook's own size check answers the same way.
  */
 export const ingestBodyLimit = bodyLimit({
 	maxSize: MAX_INGEST_BYTES,
@@ -29,7 +26,7 @@ export const ingestBodyLimit = bodyLimit({
 
 export function payloadTooLarge(c: Context): Response {
 	return c.json(
-		{ error: { code: "bad_request", message: "Payload too large" } },
+		{ error: { code: "payload_too_large", message: "Payload too large" } },
 		413,
 	);
 }

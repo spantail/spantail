@@ -73,7 +73,7 @@ export const githubWebhookRoutes = new Hono<AppEnv>().post("/", async (c) => {
 	const contentLength = Number(c.req.header("content-length") ?? "");
 	if (!Number.isFinite(contentLength) || contentLength > MAX_WEBHOOK_BYTES) {
 		return c.json(
-			{ error: { code: "bad_request", message: "Payload too large" } },
+			{ error: { code: "payload_too_large", message: "Payload too large" } },
 			413,
 		);
 	}

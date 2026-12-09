@@ -254,10 +254,14 @@ it("uploads, serves, and removes a workspace logo", async () => {
 		undefined,
 		admin,
 	);
-	expect(removed.status).toBe(200);
-	expect(((await removed.json()) as { logoUrl: string | null }).logoUrl).toBe(
-		null,
-	);
+	expect(removed.status).toBe(204);
+	expect(
+		(
+			(await (await apiGet(`/api/v2/workspaces/${ws.id}`, admin)).json()) as {
+				logoUrl: string | null;
+			}
+		).logoUrl,
+	).toBeNull();
 
 	const gone = await apiGet(`/api/v2/workspaces/${ws.id}/logo`, admin);
 	expect(gone.status).toBe(404);
@@ -511,9 +515,9 @@ it("rejects logo uploads from non-admins and invalid files", async () => {
 
 	const png = new Uint8Array([1, 2, 3]);
 	expect((await putLogo(ws.id, png, "image/png", member)).status).toBe(403);
-	expect((await putLogo(ws.id, png, "text/plain", admin)).status).toBe(400);
-	expect((await putLogo(ws.id, "x", "image/svg+xml", admin)).status).toBe(400);
+	expect((await putLogo(ws.id, png, "text/plain", admin)).status).toBe(415);
+	expect((await putLogo(ws.id, "x", "image/svg+xml", admin)).status).toBe(415);
 
 	const tooBig = new Uint8Array(1024 * 1024 + 1);
-	expect((await putLogo(ws.id, tooBig, "image/png", admin)).status).toBe(400);
+	expect((await putLogo(ws.id, tooBig, "image/png", admin)).status).toBe(413);
 });
