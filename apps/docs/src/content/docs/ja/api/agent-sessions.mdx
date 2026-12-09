@@ -121,7 +121,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `GET /api/v2/agent-sessions/summary`
 
 一覧と同じクエリ（`limit`・`offset`・`sort` を除く）に加えて、`groupBy` を受け取ります。`agent`・
-`product`・`date`・`workspace`・`project`・`user`・`bot` から 3 つまでをカンマで区切って渡します
+`product`・`date`・`workspace`・`project`・`user`・`bot` から 4 つまでをカンマで区切って渡します
 （`groupBy=date,agent`）。渡さなければ、当てはまるすべてのセッションで 1 つのまとまりです。セッションは、
 自分のタイムゾーンで `startedAt` の日に入ります。
 

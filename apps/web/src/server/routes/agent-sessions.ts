@@ -216,7 +216,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		});
 		return c.json(await serializeAgentSessions(c, rows));
 	})
-	// Grouped by up to three keys, with session counts, agent time, unknown
+	// Grouped by up to four keys, with session counts, agent time, unknown
 	// counts, and tokens only per agent (never added up across agents).
 	.get("/summary", async (c) => {
 		const query = validate(agentSessionSummaryQuerySchema, c.req.query());

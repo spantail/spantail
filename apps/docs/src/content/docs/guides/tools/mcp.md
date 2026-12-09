@@ -59,7 +59,7 @@ token as a Bearer credential instead.
 | `log_work_github` | Log work against a GitHub issue or pull request by its number, from inside a repository: the server picks the project from the repository's link, fills the title and labels, and links matching sessions. Further issues and pull requests, and sessions to link, can be added. |
 | `log_work_batch` | Create up to 100 work entries in one atomic request (all or none). Entries with an `externalId` upsert instead of duplicating. |
 | `list_entries` | List work entries, with optional filters. |
-| `get_work_entry_summary` | Work entries with the same filters as `list_entries`, grouped by up to three keys (`groupBy`: date, project, user, tag): the minutes logged and how many entries per group. Tag groups overlap, since an entry counts under each of its tags. |
+| `get_work_entry_summary` | Work entries with the same filters as `list_entries`, grouped by up to four keys (`groupBy`: date, project, user, tag): the minutes logged and how many entries per group. Tag groups overlap, since an entry counts under each of its tags. |
 | `update_entry` | Update one of your work entries. GitHub issues and pull requests, and linked agent sessions, are replaced when sent (`[]` removes them) and kept when omitted. |
 | `delete_entry` | Delete one of your work entries. |
 | `search` | Search your work entries and reports by text. |
@@ -84,7 +84,7 @@ token as a Bearer credential instead.
 | `remove_report_reaction` | Remove your reaction from a report's body or a comment. Removing one that is not there does nothing. |
 | `list_agent_sessions` | List agent sessions — a workspace's that you can read, or your own in Other — narrowed by project, agent, product, bot, and dates. Unknown quantities are null, never 0. |
 | `get_agent_activity` | Your own agents' input and output tokens for a period, per workspace (Other included), project, agent, bot, and day. Tokens are never added up across agents. |
-| `get_agent_session_summary` | Agent sessions with the same filters as `list_agent_sessions` (or `mine: true` for all your own), grouped by up to three keys (`groupBy`: agent, product, date, workspace, project, user, bot): session counts, agent time, how many left agent time or tokens unknown, and tokens per agent — never added up across agents. |
+| `get_agent_session_summary` | Agent sessions with the same filters as `list_agent_sessions` (or `mine: true` for all your own), grouped by up to four keys (`groupBy`: agent, product, date, workspace, project, user, bot): session counts, agent time, how many left agent time or tokens unknown, and tokens per agent — never added up across agents. |
 | `list_agents` | Your agents, with the name built from the account or the one you gave it. |
 
 ### Stdio-only tools

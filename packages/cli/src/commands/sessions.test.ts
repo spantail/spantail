@@ -216,7 +216,7 @@ it("rejects unknown or repeated --group-by keys", async () => {
 	const { ctx, configDir } = createTestContext({ fetch: fakeApi([]).fetch });
 	loggedIn(configDir);
 
-	for (const groupBy of ["team", "date,date", "agent,date,user,bot"]) {
+	for (const groupBy of ["team", "date,date", "agent,date,user,bot,project"]) {
 		expect(
 			await runCli(
 				["sessions", "summary", "--mine", "--group-by", groupBy],

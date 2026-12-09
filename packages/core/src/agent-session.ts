@@ -188,7 +188,7 @@ export const agentSessionGroupKeys = [
 export type AgentSessionGroupKey = (typeof agentSessionGroupKeys)[number];
 
 /**
- * A session summary: the list's filters, without paging, and up to three
+ * A session summary: the list's filters, without paging, and up to four
  * keys to group by (`groupBy=date,user`; none: one group over everything).
  */
 export const agentSessionSummaryQuerySchema = z
@@ -201,7 +201,7 @@ export const agentSessionSummaryQuerySchema = z
 			.pipe(
 				z
 					.array(z.enum(agentSessionGroupKeys))
-					.max(3)
+					.max(4)
 					.refine((keys) => new Set(keys).size === keys.length, {
 						message: "groupBy lists a key twice",
 					}),

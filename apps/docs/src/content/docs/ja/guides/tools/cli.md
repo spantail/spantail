@@ -101,7 +101,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `spantail entries view <id>` | 作業記録 1 件の全項目を、GitHub の Issue・PR と紐付けたセッションの id とともに表示。 |
 | `spantail entries edit <id>` | 自分の作業記録を更新（渡したフラグだけが変わります）。`--github` と `--session` は、作業記録の Issue・PR と紐付けたセッションを置き換えます（繰り返して複数指定）。`--clear-github` と `--clear-sessions` で外せます。 |
 | `spantail entries delete <id>` | 自分の作業記録を削除（`--yes` がなければ確認）。 |
-| `spantail entries stats` | 記録した時間と件数を、3 つまでのキー（`--group-by date,project,user,tag`。省くと全体の合計）でまとめる。タグのまとまりは重なる。 |
+| `spantail entries stats` | 記録した時間と件数を、4 つまでのキー（`--group-by date,project,user,tag`。省くと全体の合計）でまとめる。タグのまとまりは重なる。 |
 | `spantail entries tags` | スコープ内のタグを 1 行 1 つで一覧。 |
 | `spantail entries import <file.jsonl>` | JSONL ファイルから作業記録を一括インポート（`--workspace`、`--project`、`--user`、`--dry-run`）。 |
 
@@ -110,7 +110,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | コマンド | 説明 |
 |---|---|
 | `spantail sessions list` | エージェントのセッションを、最後に動いた順に一覧。読めるワークスペースのもの、またはその他にある自分のもの（`--other`）。`--project`、`--agent`、`--product`、`--bot`、`--from`、`--to` で絞り込み、`--limit` と `--offset` でページを送れます。ID 列が `--session` に渡す値です。エージェントが報告していない値は 0 ではなく `unknown` と表示します。 |
-| `spantail sessions summary` | エージェントのセッションを、3 つまでのキー（`--group-by agent,date`。キーは `agent`・`product`・`date`・`workspace`・`project`・`user`・`bot`）でまとめて集計。絞り込みは `sessions list` と同じで、`--mine` で自分のものすべて。まとまりとエージェントごとに 1 行で、件数、稼働時間、入力・出力トークン、稼働時間やトークンが不明な件数を出します。トークンはエージェントをまたいで合算しません。 |
+| `spantail sessions summary` | エージェントのセッションを、4 つまでのキー（`--group-by agent,date`。キーは `agent`・`product`・`date`・`workspace`・`project`・`user`・`bot`）でまとめて集計。絞り込みは `sessions list` と同じで、`--mine` で自分のものすべて。まとまりとエージェントごとに 1 行で、件数、稼働時間、入力・出力トークン、稼働時間やトークンが不明な件数を出します。トークンはエージェントをまたいで合算しません。 |
 | `spantail agents list` | 自分のエージェントを、アカウントから作った名前か付けた名前とともに一覧。ID 列が `--agent` に渡す値です。 |
 
 #### 一括インポート（JSONL）

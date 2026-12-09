@@ -399,7 +399,7 @@ export function registerSpantailTools(
 			title: "Summarize work entries",
 			description:
 				"Work entries matching the same filters as list_entries, grouped by up " +
-				"to three keys (groupBy: date, project, user, tag; none: one group over " +
+				"to four keys (groupBy: date, project, user, tag; none: one group over " +
 				"everything). Each group has the minutes logged and how many entries. " +
 				"Grouped by tag, an entry counts under each of its tags (untagged ones " +
 				"under tag null), so tag groups overlap: do not add them up.",
@@ -416,7 +416,7 @@ export function registerSpantailTools(
 					.describe("End date YYYY-MM-DD (inclusive)"),
 				groupBy: z
 					.array(z.enum(workEntryGroupKeys))
-					.max(3)
+					.max(4)
 					.optional()
 					.describe('Keys to group by, e.g. ["date", "project"]'),
 			},
@@ -468,7 +468,7 @@ export function registerSpantailTools(
 			title: "Summarize agent sessions",
 			description:
 				"Agent sessions matching the same filters as list_agent_sessions " +
-				"(or all your own with mine: true), grouped by up to three keys " +
+				"(or all your own with mine: true), grouped by up to four keys " +
 				"(groupBy: agent, product, date, workspace, project, user, bot; none: " +
 				"one group over everything). Each group has its session count, agent " +
 				"time in milliseconds (summed over the sessions that reported it; " +
@@ -486,7 +486,7 @@ export function registerSpantailTools(
 					),
 				groupBy: z
 					.array(z.enum(agentSessionGroupKeys))
-					.max(3)
+					.max(4)
 					.optional()
 					.describe('Keys to group by, e.g. ["date", "agent"]'),
 			},
