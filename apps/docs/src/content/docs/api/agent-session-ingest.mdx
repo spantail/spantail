@@ -115,3 +115,29 @@ comes from its OpenTelemetry export only. Codex's comes from `turns`.
 | `403 forbidden` | Agent capture is turned off on this deployment. |
 | `413` | The body is larger than 8 MB. |
 | `429 rate_limited` | Too many requests for this token. |
+
+## OpenTelemetry export
+
+`POST /api/otlp/v1/logs` <Badge text="ingest token" variant="note" />
+`POST /api/otlp/v1/metrics` <Badge text="ingest token" variant="note" />
+
+The OTLP/HTTP receiver an agent's OpenTelemetry exporter sends to: point the exporter's endpoint
+at `https://<your-instance>/api/otlp` (`spantail signin` writes it on each machine) and it adds
+the `/v1/logs` and `/v1/metrics` paths itself. It sits outside `/api/v2` because the
+OpenTelemetry specification, not Spantail, decides its shape. The same ingest token
+authenticates it, and the session is always the token's user's.
+
+- The body is an OTLP export request, as `application/json` or `application/x-protobuf`.
+- Claude Code's and Codex's log records become their sessions and model calls; Claude Code's
+  metrics carry its agent time. Records of other tools are ignored.
+- The answer is an empty export response (full success) in the request's format.
+
+| Response | Meaning |
+| --- | --- |
+| `200` | Recorded. |
+| `400 bad_request` | The body is not a valid OTLP export request, or one export carries too much. |
+| `401 unauthorized` | Not a valid ingest token. |
+| `403 forbidden` | Agent capture is turned off on this deployment. |
+| `413 payload_too_large` | The body is larger than 8 MB. |
+| `415 unsupported_media_type` | The `Content-Type` is neither JSON nor protobuf. |
+| `429 rate_limited` | Too many requests for this token. |

@@ -11,9 +11,9 @@ path: an admin invites by email, and the recipient accepts to create their own a
 
 Onboarding has two mutually exclusive paths, gated by whether the instance can send email:
 
-- **Email delivery off** → admins create users directly (`POST /users`), which returns a
+- **Email delivery off** → admins create users directly (`POST /api/v2/users`), which returns a
   one-time generated password to convey out of band.
-- **Email delivery on** → admins send invitations (`POST /invitations`); the invitee sets
+- **Email delivery on** → admins send invitations (`POST /api/v2/invitations`); the invitee sets
   their own password on accept.
 
 See [Instance settings](/api/instance/) for the email toggle.
@@ -33,7 +33,7 @@ See [Instance settings](/api/instance/) for the email toggle.
 
 ## List users
 
-`GET /api/v2/users` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/users` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Returns every user on the instance, each with its linked social
 providers.
@@ -65,7 +65,7 @@ curl "https://<your-instance>/api/v2/users" \
 
 ## Create a user
 
-`POST /api/v2/users` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/users` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Creates an account directly. This is the **email-off** path: when email
 delivery is enabled, the endpoint returns `403` and you must invite the user instead. A
@@ -114,7 +114,7 @@ Returns `201 Created`.
 
 ## Update a user
 
-`PATCH /api/v2/users/:id` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/users/:id` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. All fields are optional; send just what changes.
 
@@ -142,7 +142,7 @@ curl -X PATCH "https://<your-instance>/api/v2/users/usr_bo" \
 
 ## Delete a user
 
-`DELETE /api/v2/users/:id` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/users/:id` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Returns `204 No Content`.
 
@@ -166,7 +166,7 @@ are not orphaned.
 
 ## List invitations
 
-`GET /api/v2/invitations` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/invitations` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Returns the pending (unaccepted, unexpired) invitations.
 
@@ -196,7 +196,7 @@ curl "https://<your-instance>/api/v2/invitations" \
 
 ## Create an invitation
 
-`POST /api/v2/invitations` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/invitations` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Sends an invitation email with an accept link. This is the **email-on**
 path: when email delivery is disabled, the endpoint returns `403` and you must create the
@@ -222,7 +222,7 @@ Returns `201 Created` with the created invitation.
 
 ## Cancel an invitation
 
-`DELETE /api/v2/invitations/:id` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/invitations/:id` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Cancels a pending invitation. A missing invitation returns `404`;
 success returns `204 No Content`.

@@ -3,7 +3,7 @@ title: Agents
 description: List and rename your agents — registered automatically from the AI provider accounts your activity reports.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 An **agent** is what you have work done through. It is registered automatically from the AI
 provider account your activity reports — there is nothing to add — and there is one per product
@@ -35,7 +35,7 @@ to you. These endpoints are served under `/api/v2` and need the `read` scope to 
 
 ## List your agents
 
-`GET /api/v2/agents`
+`GET /api/v2/agents` <Badge text="scope: read" variant="note" />
 
 Returns your agents that have run at least one session, by product and then registration.
 
@@ -61,7 +61,7 @@ Returns your agents that have run at least one session, by product and then regi
 
 ## Rename an agent
 
-`PATCH /api/v2/agents/{id}`
+`PATCH /api/v2/agents/:id` <Badge text="scope: write" variant="caution" />
 
 Body: `{ "name": string | null }` — at most 50 characters after trimming. `null` or an empty name
 removes the name you gave it. Returns the renamed agent, or `404` when the agent is not yours.

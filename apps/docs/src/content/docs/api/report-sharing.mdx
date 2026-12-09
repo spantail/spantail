@@ -28,7 +28,7 @@ the owner's and a recipient's lists never mix.
 | --- | --- | --- |
 | `id` | string | Unique identifier. |
 | `reportContentId` | string | The immutable report version this link serves. |
-| `token` | string | The capability token (a 22-char base64url string). The public URL is `/share/<token>`. |
+| `token` | string | The capability token (a 22-char base64url string). The public URL is `/share/:token`. |
 | `hasPasscode` | boolean | Whether a passcode is required to view. The passcode itself never leaves the server. |
 | `expiresAt` | string \| null | ISO 8601 expiry, or `null` for no expiry. |
 | `revokedAt` | string \| null | ISO 8601 revocation instant, or `null` if active. |
