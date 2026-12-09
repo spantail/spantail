@@ -1,6 +1,6 @@
 ---
 title: Setup GitHub Integration
-description: Register the GitHub App, map a repository to your project, and log work by commenting @spantail on an issue.
+description: Register the GitHub App, link a repository to your project, and log work by commenting @spantail on an issue.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -23,7 +23,7 @@ the entry you log from its issues.
   [Quick start](/getting-started/) works and a local dev server does not.
 - You are the **instance administrator** — registering the App is an
   instance-wide, one-time action — and an **admin of the workspace** whose
-  project you will map to.
+  project you will link it to.
 - A GitHub repository you work in, owned by your account or by an organization
   you can install apps on.
 
@@ -59,20 +59,21 @@ the entry you log from its issues.
    Installations appear back on **Settings → System → GitHub** as their webhooks
    arrive.
 
-3. **Map the repository to your project.**
+3. **Link the repository to your project.**
 
-   A mapping says: *work logged from this repository belongs to this project.*
+   A link says: *work logged from this repository belongs to this project.*
 
    Open **Settings → Workspace → Integrations**. Repositories the App can reach
-   show up under **Unmapped repositories** — pick the project you created in
-   [Quick start](/getting-started/) for the one you want, and map it.
+   show up under **Unlinked repositories** — pick the project you created in
+   [Quick start](/getting-started/) for the one you want, and click **Link**.
 
-   ![The workspace integrations page: one repository mapped to a project, and
-   the form for adding a mapping by hand.](../../../assets/github/02-map-repo.png)
+   ![The workspace integrations page: one repository linked to a project, and
+   the form for linking a repository by hand.](../../../assets/github/02-map-repo.png)
 
-   One repository maps to one project across the whole instance. You can also add
-   any `owner/repo` by hand, which works even without the App — see
-   [GitHub integration](/admin/github-integration/) for what that degrades.
+   One repository is linked to one project across the whole instance. You can also
+   link any `owner/repo` by hand with **Link repository**, which works even
+   without the App — see [GitHub integration](/admin/github-integration/) for
+   what that degrades.
 
 4. **Connect your GitHub account.**
 
@@ -89,7 +90,7 @@ the entry you log from its issues.
 
 5. **Log work from an issue.**
 
-   On any issue or pull request of the mapped repository, comment:
+   On any issue or pull request of the linked repository, comment:
 
    ```text
    @spantail 2h yesterday
@@ -101,7 +102,7 @@ the entry you log from its issues.
    ✅ Logged 2h on 2026-07-05 (total on this issue: 3.5h)
    ```
 
-   The entry lands in the mapped project with the issue title as its description,
+   The entry lands in the linked project with the issue title as its description,
    the issue labels as tags, and a link back to the issue. Recent agent activity
    on that repository whose branch or pull request points at the issue are
    attached automatically — the ones you captured in
@@ -130,8 +131,8 @@ share, and discuss.
 
 ## Where to go next
 
-- [GitHub integration](/admin/github-integration/) — the full reference: manual
-  mappings, what the bot replies in each failure, and what uninstalling breaks.
+- [GitHub integration](/admin/github-integration/) — the full reference: linking
+  repositories by hand, what the bot replies in each failure, and what uninstalling breaks.
 - [Reports & messages](/guides/reports/) — turn all of it into a report.
 - [Logging work](/guides/logging-work/) and
   [Projects & timeline](/guides/projects-timeline/) — the day-to-day web app.

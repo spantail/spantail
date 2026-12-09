@@ -74,7 +74,7 @@ build a report without leaving your editor.
    work for a few minutes in a repository. Back in Spantail, the session
    appears as agent activity, with its tokens, agent time, and branch.
 
-   Where it appears depends on its repository. A repository mapped to a
+   Where it appears depends on its repository. A repository linked to a
    project (see [GitHub integration](/admin/github-integration/)) sends its
    sessions to that project. Otherwise the session goes to **Other**, which
    only you can see. To send one repository's sessions somewhere yourself,
@@ -93,9 +93,9 @@ build a report without leaving your editor.
    bug, 2h, project core`) to dictate the entry instead.
 
    `/spantail:log-work #123 2h yesterday` logs against a GitHub issue. The
-   server resolves the project from its repository mapping and fills in the
+   server resolves the project from its repository's link and fills in the
    issue title and labels — see
-   [GitHub integration](/admin/github-integration/) to set the mapping up.
+   [GitHub integration](/admin/github-integration/) to link the repository.
 
    `/spantail:create-report` composes a report. It always renders a preview
    and shows it to you before saving anything.
@@ -123,5 +123,5 @@ inside Claude Code. The same sign-in also covers Codex on this machine — see
   skills.
 - [CLI](/guides/tools/cli/) — `spantail signin`, `status`, and `signout`.
 - [MCP](/guides/tools/mcp/) — connect other AI clients to the same tools.
-- [GitHub integration](/admin/github-integration/) — map repositories to
+- [GitHub integration](/admin/github-integration/) — link repositories to
   projects so their sessions and `#123` find the right project.

@@ -1,18 +1,18 @@
 ---
 title: GitHub integration
-description: Register the instance's GitHub App, install it, map repositories to projects, and let members connect their GitHub accounts.
+description: Register the instance's GitHub App, install it, link repositories to projects, and let members connect their GitHub accounts.
 ---
 
 The GitHub integration lets your team log work without leaving GitHub:
 
 - **From a comment** — `@spantail 2h yesterday` on any issue or pull request logs a work
-  entry against the mapped project. The bot reacts with 👍 and replies with the running
+  entry against the linked project. The bot reacts with 👍 and replies with the running
   total on that issue.
 - **From Claude Code** — `/spantail:log-work #123 2h` logs against a GitHub issue; the
   server fills in the issue title and labels and links matching AI agent sessions (shown in the app as agent activity).
 
 Four pieces make this work, in setup order: the **App** (instance admin, once), an
-**installation** (repo owner, once per account/org), **repo mappings** (workspace admins),
+**installation** (repo owner, once per account/org), **repository links** (workspace admins),
 and each member's **GitHub connection** (self-service).
 
 ## 1. Register the App (instance admin)
@@ -39,35 +39,36 @@ or organization whose repositories you want to log work from, and select reposit
 Later installs are done from the App's GitHub page (linked from the settings screen).
 Installations appear on **Settings → System → GitHub** as webhooks arrive.
 
-## 3. Map repositories to projects (workspace admin)
+## 3. Link repositories to projects (workspace admin)
 
-**Settings → Workspace → Integrations.** A mapping says "work logged from this repository
-belongs to this project". Mappings are the single source of truth — the Claude Code plugin
-never stores a project id.
+**Settings → Workspace → Integrations.** Linking a repository to a project says "work logged
+from this repository belongs to this project". These links are the single source of truth —
+the Claude Code plugin never stores a project id.
 
-- **From an installation** — repositories the App can reach appear under *Unmapped
-  repositories*; pick a project for each one you want.
-- **Manually** — add any `owner/repo` by name. This works **without the App**: the `#N`
-  log-work form keeps working (entries then carry just the issue link, without title and
-  labels), while comment commands need the App.
+- **From an installation** — repositories the App can reach appear under *Unlinked
+  repositories*; pick a project for each one you want and click **Link**.
+- **Manually** — enter any `owner/repo` by name, pick its project, and click **Link
+  repository**. This works
+  **without the App**: the `#N` log-work form keeps working (entries then carry just the issue
+  link, without title and labels), while comment commands need the App.
 
-One repository maps to one project across the whole instance.
+One repository is linked to one project across the whole instance.
 
-### Mappings also place agent activity
+### Links also place agent activity
 
-A mapping decides where **agent activity** in the repository goes, not only work logged from
-GitHub. It is set once per repository for the whole team: every member's sessions in that
-repository land in the mapped project, in every clone and worktree, with no setup on their side.
+A repository's link decides where **agent activity** in the repository goes, not only work
+logged from GitHub. It is set once per repository for the whole team: every member's sessions in that
+repository land in the linked project, in every clone and worktree, with no setup on their side.
 
-- **Bounded by workspace membership.** A mapping places only the activity of the workspace's
+- **Bounded by workspace membership.** A link places only the activity of the workspace's
   members. Someone who is not a member keeps their activity in **Other**, which only they can
-  see — a mapping never moves anyone's activity into a workspace they do not belong to.
+  see — a link never moves anyone's activity into a workspace they do not belong to.
 - **A link file wins.** A destination named in the repository's link file, or at launch, takes
-  precedence over the mapping.
-- **Changes apply going forward.** Adding, changing, or removing a mapping applies to sessions
+  precedence over the repository's link to a project.
+- **Changes apply going forward.** Adding, changing, or removing a link applies to sessions
   that start afterwards; earlier sessions stay where they are.
 
-Instance admins and workspace admins edit mappings; members can read them. See
+Instance admins and workspace admins link and unlink repositories; members can see the links. See
 [Where sessions go](/guides/capturing-agents/#where-sessions-go) for the full rules.
 
 ## 4. Connect your GitHub account (every member)
@@ -81,7 +82,7 @@ this connect link.
 
 ## Using it
 
-On any issue or PR of a mapped repository, comment:
+On any issue or PR of a linked repository, comment:
 
 ```text
 @spantail <duration> [date]
@@ -101,8 +102,8 @@ bot deliberately ignores everyone else — no replies to outsiders.
 
 ## Removing pieces
 
-- **Uninstall / suspend** (on GitHub) — comment commands stop for those repos; mappings
+- **Uninstall / suspend** (on GitHub) — comment commands stop for those repos; links
   and history stay.
-- **Remove the App configuration** (Settings → System → GitHub) — mappings survive, so
+- **Remove the App configuration** (Settings → System → GitHub) — links survive, so
   `#N` log-work keeps working in the degraded, link-only form.
 - **Disconnect GitHub** (member) — their comments stop logging until reconnected.

@@ -72,7 +72,7 @@ Claude Code のセッションが作業と並んで表示され、エディタ�
    数分作業してから Spantail に戻ると、セッションがエージェント活動として、トークン、
    エージェントの稼働時間、ブランチとともに表示されます。
 
-   どこに表示されるかはリポジトリで決まります。プロジェクトに対応付けたリポジトリ
+   どこに表示されるかはリポジトリで決まります。プロジェクトに紐付けたリポジトリ
    （[GitHub 連携](/ja/admin/github-integration/)を参照）のセッションは、そのプロジェクトに
    入ります。そうでなければ、自分だけが見られる**その他**に入ります。あるリポジトリのセッションの
    記録先を自分で指定するには、そのリポジトリで `/spantail:link` を実行します。
@@ -89,7 +89,7 @@ Claude Code のセッションが作業と並んで表示され、エディタ�
    project core`）を渡せば、その内容で記録します。
 
    `/spantail:log-work #123 2h yesterday` は GitHub の Issue に対して記録します。サーバーが
-   リポジトリの対応付けからプロジェクトを決め、Issue のタイトルとラベルを埋めます。対応付けの
+   リポジトリの紐付けからプロジェクトを決め、Issue のタイトルとラベルを埋めます。紐付けの
    設定は [GitHub 連携](/ja/admin/github-integration/)を参照してください。
 
    `/spantail:create-report` はレポートを作ります。必ずプレビューを表示し、保存する前に
@@ -117,5 +117,5 @@ Codex も取り込まれます。
 - [Claude プラグイン](/ja/guides/tools/claude-plugin/) — フックが送るものと、スキル。
 - [CLI](/ja/guides/tools/cli/) — `spantail signin`、`status`、`signout`。
 - [MCP](/ja/guides/tools/mcp/) — 他の AI クライアントから同じツールに接続する。
-- [GitHub 連携](/ja/admin/github-integration/) — リポジトリとプロジェクトを対応付け、
+- [GitHub 連携](/ja/admin/github-integration/) — リポジトリをプロジェクトに紐付け、
   セッションと `#123` が正しいプロジェクトに入るようにする。
