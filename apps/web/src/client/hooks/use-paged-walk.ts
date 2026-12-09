@@ -29,10 +29,13 @@ export function usePagedWalk<T extends { id: string }>({
 	});
 	const items = useMemo(() => query.data?.pages.flat() ?? [], [query.data]);
 	const index = items.findIndex((item) => item.id === id);
+	// A failed page stops the walk instead of retrying it in a loop; the query's
+	// next refetch (window focus, a change to the list) clears the error.
 	const needsMore =
 		id !== undefined &&
 		query.hasNextPage &&
 		!query.isFetchingNextPage &&
+		!query.isFetchNextPageError &&
 		(index === -1 || index === items.length - 1);
 	const { fetchNextPage } = query;
 	useEffect(() => {

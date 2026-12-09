@@ -521,9 +521,25 @@ export function registerSpantailTools(
 			description:
 				"List the reports owned by the token owner (metadata only: each " +
 				"report's id, name, filters, template id, and note — not the rendered " +
-				"body). Fetch the rendered Markdown of one with get_report.",
+				"body), newest first, a page at a time. Fetch the rendered Markdown " +
+				"of one with get_report.",
+			inputSchema: {
+				limit: z
+					.number()
+					.int()
+					.min(1)
+					.max(200)
+					.optional()
+					.describe("Max results (default 50)"),
+				offset: z
+					.number()
+					.int()
+					.min(0)
+					.optional()
+					.describe("Rows to skip for pagination"),
+			},
 		},
-		() => run(() => client.listReports()),
+		({ limit, offset }) => run(() => client.listReports({ limit, offset })),
 	);
 
 	server.registerTool(
