@@ -60,6 +60,16 @@ https://<your-instance>/api/v2
 認証できます。サインインしたマシンは、取り込み用トークンでエージェント活動を送信します。モデル全体、トークン形式、スコープは [認証](/ja/api/authentication/) を
 参照してください。
 
+各エンドポイントのバッジは、呼び出せる人を表します。
+
+| バッジ | 呼び出せる人 |
+| --- | --- |
+| <Badge text="public" variant="tip" /> | サインインの有無を問わず誰でも。 |
+| <Badge text="scope: read" variant="note" />、<Badge text="scope: write" variant="caution" />、<Badge text="scope: admin" variant="danger" /> | サインイン済みのユーザー。Personal Access Token はそのスコープも必要です。操作に要る役割（ワークスペース管理者など）は各ページに書いています。 |
+| <Badge text="instance admin" variant="danger" /> | インスタンス管理者。Personal Access Token は `admin` スコープが必要です。 |
+| <Badge text="session only" variant="default" /> | ブラウザのセッションだけ。Personal Access Token は拒否します。 |
+| <Badge text="ingest token" variant="note" /> | サインインしたマシンの取り込み用トークンだけ。 |
+
 ## 日付と時刻
 
 タイムゾーンはユーザー単位の概念です（`user.timezone`、`null` は UTC）。ワークスペースや
@@ -86,6 +96,18 @@ curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&
 一覧エンドポイントはリソースごとのクエリパラメータを受け付けます。通常は `workspaceId`（必須）に
 加え、任意の `projectId`、`userId`、`tag`、`from`/`to` の日付範囲です。正確なパラメータは各リソースの
 ページに記載しています。
+
+## 集計
+
+一覧には、同じ絞り込みでページングのない集計 `GET /…/summary` があります。たとえば
+[作業記録](/ja/api/work-entries/#集計)と[エージェントのセッション](/ja/api/agent-sessions/#集計)です。
+`groupBy` でまとめるキーを 4 つまで選びます（選ばなければ全体が 1 つのまとまり）。どのまとまりにも件数
+（`entryCount`、`sessionCount`）が付きます。
+
+- **トークンは常にエージェントごとです。** セッションの集計では各まとまりの `byAgent` に入り、
+  エージェントをまたいで足した欄はありません。
+- **不明は 0 ではありません。** エージェントが報告していない値は、一覧では `null` です。集計では分かっている
+  分だけを足し、不明の件数（`unknownTokensCount`、`unknownAgentTimeCount`）を添えます。
 
 ## 知らないフィールド
 

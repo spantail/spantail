@@ -176,7 +176,7 @@ curl "https://<your-instance>/api/v2/workspaces/wrk_demo/linked-repositories" \
 
 ### App 設定の取得
 
-`GET /api/v2/instance/github` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者。App の表示用フィールドとインストールを返します。
 
@@ -203,7 +203,7 @@ App が未登録のとき `app` は `null` です。
 
 ### App の登録
 
-`POST /api/v2/instance/github/app/manifest` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/instance/github/app/manifest` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者。GitHub の
 [App マニフェストフロー](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest)
@@ -219,14 +219,14 @@ App が未登録のとき `app` は `null` です。
 
 ### App の削除
 
-`DELETE /api/v2/instance/github/app` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/instance/github/app` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者。App 設定と、記録済みのインストールを削除します。対応付けは残るため、`#N` の作業記録はリンクのみの縮退モードで
 動き続けます。`204 No Content` を返します。
 
 ### インストールのリポジトリ一覧
 
-`GET /api/v2/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github/installations/:installationId/repos` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者。GitHub からライブで読み取り — 指定インストールが到達できるリポジトリと、それぞれが
 すでにプロジェクトに対応付け済みかどうかを返します。

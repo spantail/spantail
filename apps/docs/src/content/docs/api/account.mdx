@@ -114,6 +114,14 @@ curl -X PUT "https://<your-instance>/api/v2/me/avatar" \
 Removes the caller's avatar; `imageUrl` falls back to `null` (initials are shown everywhere).
 Returns `204 No Content`.
 
+## Get a user's avatar
+
+`GET /api/v2/users/:userId/avatar` <Badge text="scope: read" variant="note" />
+
+Returns a user's uploaded avatar as raw image bytes (not JSON) — what every `imageUrl` in a
+response points at. Any signed-in caller may read it. Returns `404` when the user has no
+uploaded avatar.
+
 ## GitHub connection
 
 Connecting a GitHub account lets you log work from GitHub issues (see

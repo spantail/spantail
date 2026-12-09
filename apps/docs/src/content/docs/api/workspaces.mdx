@@ -179,8 +179,8 @@ Uploads the logo. Workspace admins only. The request body is the raw image bytes
 
 <Aside type="note">
 Allowed types are `image/png`, `image/jpeg`, and `image/webp`. SVG is intentionally excluded.
-The maximum size is 1 MB. A wrong type, an empty file, or an oversized upload returns
-`400 bad_request`.
+The maximum size is 1 MB. Another type returns `415 unsupported_media_type`, an oversized
+upload `413 payload_too_large`, and an empty file `400 bad_request`.
 </Aside>
 
 ```bash

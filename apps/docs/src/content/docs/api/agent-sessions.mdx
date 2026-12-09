@@ -47,7 +47,7 @@ A session the caller cannot read answers `404`, as if it did not exist.
 
 ## List sessions
 
-`GET /api/v2/agent-sessions`
+`GET /api/v2/agent-sessions` <Badge text="scope: read" variant="note" />
 
 Pass **exactly one** of `workspaceId`, `destination=other`, `ingestTokenId`, or `scope=mine`. Sessions come most recently active
 first, or most recently started first with `sort=started`.
@@ -118,7 +118,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ## Summary
 
-`GET /api/v2/agent-sessions/summary`
+`GET /api/v2/agent-sessions/summary` <Badge text="scope: read" variant="note" />
 
 Takes the same query as the list, without `limit`, `offset`, and `sort`, plus `groupBy`: up to
 four of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, comma-separated
@@ -184,7 +184,7 @@ answer `404` for a session that is not yours or not in Other.
 
 ### Assign only this session
 
-`POST /api/v2/agent-sessions/{id}/assign` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/agent-sessions/:id/assign` <Badge text="scope: write" variant="caution" />
 
 Moves this one session to a workspace you are a member of (not archived), with an optional
 project of that workspace. Ingest never moves it again. Answers `204`, or `400` when the
@@ -196,7 +196,7 @@ workspace or project cannot take it.
 
 ### Link this repository
 
-`POST /api/v2/agent-sessions/{id}/link-repository` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/agent-sessions/:id/link-repository` <Badge text="scope: admin" variant="danger" />
 
 Maps the session's GitHub repository to a project, as
 [creating a repository mapping](/api/github/) does, and needs the same permission: an instance
@@ -212,13 +212,13 @@ has no GitHub repository, and `409 conflict` when the repository is already mapp
 
 ## Get a session
 
-`GET /api/v2/agent-sessions/{id}`
+`GET /api/v2/agent-sessions/:id` <Badge text="scope: read" variant="note" />
 
 Returns one session object, or `404` when it does not exist or you cannot read it.
 
 ## Get a work entry's linked sessions
 
-`GET /api/v2/work-entries/{id}/agent-sessions` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/:id/agent-sessions` <Badge text="scope: read" variant="note" />
 
 Returns the sessions a work entry is linked to, most recently active first, as session objects.
 You need read access to the work entry, and only the linked sessions you could read in its
@@ -226,7 +226,7 @@ workspace are returned — a link never shows you more. A work entry you cannot 
 
 ## Get a session's linked work entries
 
-`GET /api/v2/agent-sessions/{id}/work-entries` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/:id/work-entries` <Badge text="scope: read" variant="note" />
 
 Returns the [work entries](/api/work-entries/#the-work-entry-object) a session is linked to, newest
 first, up to 50. You need read access to the session, and only the linked entries you could read
@@ -234,7 +234,7 @@ are returned. A session you cannot read answers `404`.
 
 ## Get a session's GitHub issues and pull requests
 
-`GET /api/v2/agent-sessions/{id}/github-items` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/:id/github-items` <Badge text="scope: read" variant="note" />
 
 Returns the GitHub issues and pull requests in the session's `refs`, each as
 `{ repo, number, item }`. `item` is GitHub's `kind`, `title`, and `state` from the GitHub App,
@@ -272,7 +272,7 @@ For sessions, each row carries the linked work entries as
 
 ## Delete sessions
 
-`POST /api/v2/agent-sessions/delete`
+`POST /api/v2/agent-sessions/delete` <Badge text="scope: write" variant="caution" />
 
 Deletes **your own** sessions, with their events. Nobody else can delete them, admins included.
 Send one of:

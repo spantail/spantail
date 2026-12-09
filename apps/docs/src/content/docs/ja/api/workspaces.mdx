@@ -181,7 +181,8 @@ curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo" \
 
 <Aside type="note">
 許可される種別は `image/png`、`image/jpeg`、`image/webp` です。SVG は意図的に除外されています。
-最大サイズは 1 MB です。種別の誤り・空ファイル・サイズ超過は `400 bad_request` を返します。
+最大サイズは 1 MB です。ほかの種別は `415 unsupported_media_type`、サイズ超過は `413 payload_too_large`、
+空ファイルは `400 bad_request` を返します。
 </Aside>
 
 ```bash

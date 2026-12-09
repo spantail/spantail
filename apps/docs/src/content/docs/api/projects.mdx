@@ -180,6 +180,43 @@ Only an archived project can be deleted. Deleting an `active` project returns `4
 archive it first.
 </Aside>
 
+## Get the project icon
+
+`GET /api/v2/projects/:id/icon` <Badge text="scope: read" variant="note" />
+
+Returns the raw icon image bytes (not JSON), served through the Worker so access to the project's
+workspace is checked on every load. Returns `404` when no icon is set. The response carries an
+`ETag`; a matching `If-None-Match` yields `304 Not Modified`.
+
+## Upload the project icon
+
+`PUT /api/v2/projects/:id/icon` <Badge text="scope: admin" variant="danger" />
+
+Uploads the icon. Workspace admins only. The request body is the raw image bytes, with the
+`Content-Type` set to the image type.
+
+<Aside type="note">
+Allowed types are `image/png`, `image/jpeg`, and `image/webp`. SVG is intentionally excluded.
+The maximum size is 1 MB. Another type returns `415 unsupported_media_type`, an oversized
+upload `413 payload_too_large`, and an empty file `400 bad_request`.
+</Aside>
+
+```bash
+curl -X PUT "https://<your-instance>/api/v2/projects/prj_site/icon" \
+  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Content-Type: image/png" \
+  --data-binary @icon.png
+```
+
+Returns the updated project object, with `iconUrl` pointing at the new icon.
+
+## Delete the project icon
+
+`DELETE /api/v2/projects/:id/icon` <Badge text="scope: admin" variant="danger" />
+
+Removes the icon; the project's `iconUrl` becomes `null`. Workspace admins only. Returns
+`204 No Content`.
+
 ## List project members
 
 `GET /api/v2/projects/:id/members` <Badge text="scope: read" variant="note" />

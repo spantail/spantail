@@ -207,6 +207,7 @@ export default defineConfig({
 									{ slug: "api/agent-sessions" },
 									{ slug: "api/agent-session-ingest" },
 									{ slug: "api/agents" },
+									{ slug: "api/search" },
 								],
 							},
 							{

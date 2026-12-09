@@ -5,8 +5,8 @@ description: 呼び出し元のメッセージの読み取りと管理、およ�
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-**メッセージ**は、呼び出し元に送られてきたものです（いまはレポート）。ルートは、それを受け取る
-フォルダの名前をとって `/inbox` 以下にあります。レポートが送信されると、各受信者は凍結・
+**メッセージ**は、呼び出し元に送られてきたものです（いまはレポート）。ルートは
+`/api/v2/messages` 以下にあります。レポートが送信されると、各受信者は凍結・
 レンダリング済みのコピーを**受信トレイ**に受け取り、送信者は**送信済み**フォルダに記録を残します。
 フォルダは呼び出し元自身のメッセージに対するサーバー側のフィルタで、各ルートは呼び出し元に
 スコープされるため、他人のメールボックスを読み書きすることはできません
@@ -53,7 +53,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `recipientImageUrls` | (string \| null)[] | sent のみ: 「To: …」要約用の受信者アバター URL。`recipientNames` と対応。 |
 | `recipientCount` | integer | sent のみ: 受信者数。 |
 
-単一アイテムを開く（`GET /inbox/:id`）と、同じフィールドに加えて `renderedMarkdown`（凍結された
+単一アイテムを開く（`GET /api/v2/messages/:id`）と、同じフィールドに加えて `renderedMarkdown`（凍結された
 レンダリング済み本文）が返ります。送信アイテムにはさらに `recipients`（受信者の全リスト。各要素は
 `id`、`name`、`email`、`imageUrl`）が含まれます。
 
@@ -71,7 +71,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | 名前 | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
 | `folder` | string | いいえ | `inbox`、`starred`、`sent`、`archive`、`trash` のいずれか（既定 `inbox`）。 |
-| `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。各フォルダの件数は `GET /messages/counts` で取れます。 |
+| `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。各フォルダの件数は `GET /api/v2/messages/counts` で取れます。 |
 | `offset` | integer | いいえ | スキップ行数（既定 0）。 |
 | `ownerUserId` | string | いいえ | インスタンス管理者のみ: 他ユーザーのメールボックスを読む。 |
 | `workspaceId` | string | いいえ | ワークスペース管理者: そのワークスペースの単一ワークスペースレポートの配信を、受信者横断で読む。 |

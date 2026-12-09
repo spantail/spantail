@@ -3,7 +3,7 @@ title: エージェント
 description: 活動が報告する AI プロバイダーアカウントから自動で登録される、自分のエージェントの一覧と名前の変更。
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 **エージェント**は、作業させるものです。活動が報告する AI プロバイダーアカウントから自動で登録され、
 追加する操作はありません。製品とアカウントごとに 1 つあります。
@@ -33,7 +33,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 自分のエージェントを一覧する
 
-`GET /api/v2/agents`
+`GET /api/v2/agents` <Badge text="scope: read" variant="note" />
 
 セッションを 1 つ以上動かした自分のエージェントを、製品、登録順に返します。
 
@@ -59,7 +59,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## エージェントの名前を変える
 
-`PATCH /api/v2/agents/{id}`
+`PATCH /api/v2/agents/:id` <Badge text="scope: write" variant="caution" />
 
 本文: `{ "name": string | null }`（前後の空白を除いて 50 文字以内）。`null` か空の名前で、付けた名前を外します。
 名前を変えたエージェントを返します。自分のエージェントでなければ `404` です。

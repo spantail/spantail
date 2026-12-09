@@ -1,0 +1,52 @@
+---
+title: 検索
+description: 呼び出し元が読める作業記録と、自分のレポートを検索します。
+---
+
+import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Web アプリの上部の検索です。意味ではなく文字で照合します。作業記録の説明やタグ、レポートの名前に、
+大文字と小文字を区別せずに部分一致するものを探します。
+
+## 検索
+
+`GET /api/v2/search` <Badge text="scope: read" variant="note" />
+
+| クエリ | 型 | 説明 |
+| --- | --- | --- |
+| `q` | string | 探す文字列。前後の空白を除いて 1〜100 文字。 |
+
+一致したものを種類ごとに、それぞれ新しい順に最大 8 件返します。
+
+- `workEntries`: 呼び出し元が見られるすべてのワークスペースの、読める[作業記録](/ja/api/work-entries/#作業記録オブジェクト)。
+  形は作業記録オブジェクトそのままです。
+- `reports`: 呼び出し元自身のレポート。`{ id, name }` だけです。
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/search?q=login" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
+</TabItem>
+<TabItem label="Response">
+```json
+{
+  "workEntries": [
+    {
+      "id": "we_1",
+      "workspaceId": "wrk_demo",
+      "projectId": "prj_site",
+      "entryDate": "2026-06-28",
+      "durationMinutes": 90,
+      "description": "Fix the login redirect",
+      "tags": ["bugfix"]
+    }
+  ],
+  "reports": [{ "id": "rep_q2", "name": "Login work — June" }]
+}
+```
+</TabItem>
+</Tabs>
+
+上の作業記録は一部を省いています。実際には作業記録オブジェクトのすべての欄が入ります。

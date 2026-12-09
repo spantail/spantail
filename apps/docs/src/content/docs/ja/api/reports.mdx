@@ -33,7 +33,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `updatedAt` | string | ISO 8601 の最終更新時刻。 |
 
 一覧のペイロードでは `reportContentId` と `renderedMarkdown` は省略されます。
-[`GET /reports/:id`](#レポートの取得) でオンデマンドに取得してください。
+[`GET /api/v2/reports/:id`](#レポートの取得) でオンデマンドに取得してください。
 
 ### filters オブジェクト
 
@@ -70,7 +70,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `projectId` | string | いいえ | プロジェクトにスコープされたレポートに絞り込み。 |
 | `from` | string | いいえ | 期間がこの日付以降に重なるレポートを残す `YYYY-MM-DD`。 |
 | `to` | string | いいえ | 期間がこの日付以前に重なるレポートを残す `YYYY-MM-DD`。 |
-| `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。絞り込み後の全体の件数は `GET /reports/summary` で取れます。 |
+| `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。絞り込み後の全体の件数は `GET /api/v2/reports/summary` で取れます。 |
 | `offset` | integer | いいえ | スキップ行数（既定 0）。 |
 
 <Tabs>
@@ -250,7 +250,7 @@ curl -X POST "https://<your-instance>/api/v2/reports" \
 
 所有者のみ。編集はレポートのフィールドを変更し、ドキュメントを **再レンダリング** して、新しい不変の
 コンテンツバージョンを追加します。`version` は 1 つ増えます。リクエストボディは作成と同じ形（`name`・
-`templateId`・`filters` をすべて送信）です。`GET /:id` と同じゲートが適用されます。所有者はすべての
+`templateId`・`filters` をすべて送信）です。`GET /api/v2/reports/:id` と同じゲートが適用されます。所有者はすべての
 フィルタ対象ワークスペースに所属している必要があり、テンプレートは有効でなければならず、レンダリング
 エラーは `400` を返します。
 

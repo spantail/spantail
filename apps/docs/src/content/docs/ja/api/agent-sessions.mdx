@@ -50,7 +50,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## セッションを一覧する
 
-`GET /api/v2/agent-sessions`
+`GET /api/v2/agent-sessions` <Badge text="scope: read" variant="note" />
 
 `workspaceId`、`destination=other`、`ingestTokenId`、`scope=mine` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
 `sort=started` を渡すと、最近始まったものから並びます。
@@ -121,7 +121,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ## 集計
 
-`GET /api/v2/agent-sessions/summary`
+`GET /api/v2/agent-sessions/summary` <Badge text="scope: read" variant="note" />
 
 一覧と同じクエリ（`limit`・`offset`・`sort` を除く）に加えて、`groupBy` を受け取ります。`agent`・
 `product`・`date`・`workspace`・`project`・`user`・`bot` から 4 つまでをカンマで区切って渡します
@@ -185,7 +185,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ### このセッションだけ割り当てる
 
-`POST /api/v2/agent-sessions/{id}/assign` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/agent-sessions/:id/assign` <Badge text="scope: write" variant="caution" />
 
 このセッションだけを、自分がメンバーの（アーカイブされていない）ワークスペースに、任意でその
 ワークスペースのプロジェクトを指定して移します。取り込みで再び動くことはありません。`204` を返し、
@@ -197,7 +197,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ### このリポジトリを紐付ける
 
-`POST /api/v2/agent-sessions/{id}/link-repository` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/agent-sessions/:id/link-repository` <Badge text="scope: admin" variant="danger" />
 
 セッションの GitHub リポジトリをプロジェクトに対応付けます。
 [リポジトリの対応付けを作る](/ja/api/github/)のと同じで、必要な権限も同じです（インスタンスの
@@ -213,13 +213,13 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ## セッションを取得する
 
-`GET /api/v2/agent-sessions/{id}`
+`GET /api/v2/agent-sessions/:id` <Badge text="scope: read" variant="note" />
 
 セッションのオブジェクトを 1 つ返します。存在しないか、読めない場合は `404` です。
 
 ## 作業記録に紐づくセッションを取得する
 
-`GET /api/v2/work-entries/{id}/agent-sessions` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/:id/agent-sessions` <Badge text="scope: read" variant="note" />
 
 作業記録に紐づくセッションを、最近活動したものから、セッションのオブジェクトの一覧で返します。
 作業記録を読める必要があり、返るのは、そのワークスペースで自分が読めるセッションだけです。
@@ -227,7 +227,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ## セッションに紐づく作業記録を取得する
 
-`GET /api/v2/agent-sessions/{id}/work-entries` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/:id/work-entries` <Badge text="scope: read" variant="note" />
 
 セッションに紐づく[作業記録](/ja/api/work-entries/#作業記録オブジェクト)を、新しいものから最大 50 件返します。
 セッションを読める必要があり、返るのは自分が読める作業記録だけです。読めないセッションには
@@ -235,7 +235,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ## セッションの GitHub の Issue・PR を取得する
 
-`GET /api/v2/agent-sessions/{id}/github-items` <Badge text="scope: read" variant="note" />
+`GET /api/v2/agent-sessions/:id/github-items` <Badge text="scope: read" variant="note" />
 
 セッションの `refs` にある GitHub の Issue・PR を、それぞれ `{ repo, number, item }` で返します。
 `item` は GitHub App から得た `kind`・`title`・`state` で、セッションのワークスペースにマッピングされた
@@ -271,7 +271,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 ## セッションを削除する
 
-`POST /api/v2/agent-sessions/delete`
+`POST /api/v2/agent-sessions/delete` <Badge text="scope: write" variant="caution" />
 
 **自分の**セッションを、そのイベントと一緒に削除します。管理者を含め、他の人は削除できません。
 次のどちらかを送ります。

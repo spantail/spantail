@@ -34,7 +34,7 @@ generation date resolve in the owner's timezone at render time. See
 | `updatedAt` | string | ISO 8601 last-update instant. |
 
 List payloads omit `reportContentId` and `renderedMarkdown`; fetch them on demand with
-[`GET /reports/:id`](#get-a-report).
+[`GET /api/v2/reports/:id`](#get-a-report).
 
 ### The filters object
 
@@ -72,7 +72,7 @@ workspaces the owner no longer fully belongs to.
 | `projectId` | string | no | Filter to reports scoped to a project. |
 | `from` | string | no | Keep reports whose period overlaps on/after this date `YYYY-MM-DD`. |
 | `to` | string | no | Keep reports whose period overlaps on/before this date `YYYY-MM-DD`. |
-| `limit` | integer | no | Page size, 1–200 (default 50). `GET /reports/summary` counts the whole filtered set. |
+| `limit` | integer | no | Page size, 1–200 (default 50). `GET /api/v2/reports/summary` counts the whole filtered set. |
 | `offset` | integer | no | Rows to skip (default 0). |
 
 <Tabs>
@@ -252,7 +252,7 @@ Anyone else gets `404`.
 
 Owner only. Editing changes the report's fields, **re-renders** the document, and appends a new
 immutable content version — `version` is bumped by one. The request body is the same shape as
-create (all of `name`, `templateId`, and `filters` are sent). The same gates as `GET /:id` apply:
+create (all of `name`, `templateId`, and `filters` are sent). The same gates as `GET /api/v2/reports/:id` apply:
 the owner must still belong to every filtered workspace, the template must be enabled, and a render
 error returns `400`.
 

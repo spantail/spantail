@@ -11,9 +11,9 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 オンボーディングには、インスタンスがメールを送信できるかで分かれる、相互排他な 2 つの経路があります。
 
-- **メール配信オフ** → 管理者がユーザーを直接作成する（`POST /users`）。一度きりの生成パスワードが
+- **メール配信オフ** → 管理者がユーザーを直接作成する（`POST /api/v2/users`）。一度きりの生成パスワードが
   返るので、別経路で本人へ伝える。
-- **メール配信オン** → 管理者が招待を送る（`POST /invitations`）。受諾時に本人がパスワードを設定する。
+- **メール配信オン** → 管理者が招待を送る（`POST /api/v2/invitations`）。受諾時に本人がパスワードを設定する。
 
 メールの切り替えは [Instance settings](/ja/api/instance/) を参照してください。
 
@@ -32,7 +32,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## ユーザーの一覧
 
-`GET /api/v2/users` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/users` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。インスタンスの全ユーザーを、連携済みのソーシャルプロバイダ付きで返します。
 
@@ -63,7 +63,7 @@ curl "https://<your-instance>/api/v2/users" \
 
 ## ユーザーの作成
 
-`POST /api/v2/users` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/users` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。アカウントを直接作成します。これは **メールオフ** の経路です。メール配信が
 有効な場合、このエンドポイントは `403` を返すので、代わりにユーザーを招待してください。メールの重複は
@@ -112,7 +112,7 @@ curl -X POST "https://<your-instance>/api/v2/users" \
 
 ## ユーザーの更新
 
-`PATCH /api/v2/users/:id` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/users/:id` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。各フィールドは任意で、変更分だけを送ります。
 
@@ -140,7 +140,7 @@ curl -X PATCH "https://<your-instance>/api/v2/users/usr_bo" \
 
 ## ユーザーの削除
 
-`DELETE /api/v2/users/:id` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/users/:id` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。`204 No Content` を返します。
 
@@ -164,7 +164,7 @@ curl -X PATCH "https://<your-instance>/api/v2/users/usr_bo" \
 
 ## 招待の一覧
 
-`GET /api/v2/invitations` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/invitations` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。保留中（未受諾・未期限切れ）の招待を返します。
 
@@ -194,7 +194,7 @@ curl "https://<your-instance>/api/v2/invitations" \
 
 ## 招待の作成
 
-`POST /api/v2/invitations` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/invitations` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。受諾リンク付きの招待メールを送信します。これは **メールオン** の経路です。
 メール配信が無効な場合、このエンドポイントは `403` を返すので、代わりにユーザーを直接作成してください。
@@ -220,7 +220,7 @@ curl -X POST "https://<your-instance>/api/v2/invitations" \
 
 ## 招待のキャンセル
 
-`DELETE /api/v2/invitations/:id` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/invitations/:id` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。保留中の招待をキャンセルします。招待が見つからない場合は `404`、成功時は
 `204 No Content` を返します。
