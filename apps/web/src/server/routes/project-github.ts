@@ -1,6 +1,7 @@
 import {
 	type AgentSessionTokenTotals,
 	agentSessionTokenTotals,
+	githubItemKey,
 	type ProjectGithubItem,
 	parseGithubRef,
 	projectGithubItemQuerySchema,
@@ -20,7 +21,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
-import { githubFactsInWorkspace, githubItemKey } from "../lib/github/items";
+import { githubFactsInWorkspace } from "../lib/github/items";
 import { requireWorkspaceAccess, resolveEntryAccess } from "../lib/permissions";
 import { validate } from "../lib/validate";
 import { requireScope } from "../middleware/auth";

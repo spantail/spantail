@@ -1,4 +1,4 @@
-import type { GithubItemFacts } from "@spantail/core";
+import { type GithubItemFacts, githubItemKey } from "@spantail/core";
 import {
 	type Database,
 	type GithubItemRow,
@@ -129,10 +129,6 @@ async function fillGithubItems(
 	);
 	return filled;
 }
-
-/** (repo, number) as one key; the full name lowercased, as stored. */
-export const githubItemKey = (repo: string, number: number) =>
-	`${repo.toLowerCase()}#${number}`;
 
 /**
  * GitHub's facts for issues and pull requests, by {@link githubItemKey}:

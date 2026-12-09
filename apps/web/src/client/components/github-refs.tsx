@@ -54,13 +54,24 @@ function githubRefUrl(ref: GithubIssueRef): string {
  * A compact "#N" chip naming the issue or pull request. It labels rows that
  * are themselves buttons, so it is not a link; the detail panels link it.
  */
-export function GithubRefChip({ issue }: { issue: GithubIssueRef }) {
+export function GithubRefChip({
+	issue,
+	item = null,
+}: {
+	issue: GithubIssueRef;
+	/** GitHub's facts, when known: the issue / PR icon in its state's colour. */
+	item?: GithubItemFacts | null;
+}) {
 	return (
 		<span
-			title={`${issue.fullName}#${issue.number}`}
+			title={`${issue.fullName}#${issue.number}${item ? ` ${item.title}` : ""}`}
 			className="text-muted-foreground inline-flex items-center gap-1 rounded-md border px-1.5 py-px font-mono text-[11px] tabular-nums"
 		>
-			<GitHubIcon className="size-3" decorative />
+			{item ? (
+				<GithubKindIcon item={item} className="size-3" />
+			) : (
+				<GitHubIcon className="size-3" decorative />
+			)}
 			<span className="sr-only">{issue.fullName}</span>#{issue.number}
 		</span>
 	);

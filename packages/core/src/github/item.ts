@@ -22,3 +22,7 @@ export const githubRefItemSchema = z.object({
 	item: githubItemFactsSchema.nullable(),
 });
 export type GithubRefItem = z.infer<typeof githubRefItemSchema>;
+
+/** (repo, number) as one key; the full name lowercased, as stored. */
+export const githubItemKey = (repo: string, number: number) =>
+	`${repo.toLowerCase()}#${number}`;

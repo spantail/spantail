@@ -37,6 +37,27 @@ const HEADINGS_TOP = PROJECT_TITLE_HEIGHT + 44;
 // The widest possible range, for "anything ever".
 const EVER_FROM = "2000-01-01";
 
+interface GithubListQuery {
+	from: string;
+	to: string;
+	userId?: string;
+	botName?: string;
+}
+
+/**
+ * A project's issues and pull requests for a period and filter: the GitHub
+ * tab's list, whose facts the other tabs' "#12" chips also read.
+ */
+export const projectGithubQuery = (
+	projectId: string,
+	q: GithubListQuery,
+	timezone: string,
+) => ({
+	// Sessions fall on days in the viewer's timezone.
+	queryKey: ["project-github", projectId, q, timezone],
+	queryFn: () => api.listProjectGithubItems(projectId, q),
+});
+
 /**
  * The project page's GitHub tab: the issues and pull requests the period's
  * work entries and sessions point at, newest activity first. The period and
@@ -81,16 +102,8 @@ export function GithubTab({
 	const timezone = useUserTimezone();
 	const today = useToday();
 	const narrowed = userId !== undefined;
-	const list = (q: {
-		from: string;
-		to: string;
-		userId?: string;
-		botName?: string;
-	}) => ({
-		// Sessions fall on days in the viewer's timezone.
-		queryKey: ["project-github", projectId, q, timezone],
-		queryFn: () => api.listProjectGithubItems(projectId, q),
-	});
+	const list = (q: GithubListQuery) =>
+		projectGithubQuery(projectId, q, timezone);
 	const items = useQuery(list({ from, to, userId, botName }));
 	const rows = items.data ?? [];
 	const empty = items.isSuccess && rows.length === 0;

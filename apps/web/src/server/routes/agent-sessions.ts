@@ -5,6 +5,7 @@ import {
 	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
 	type GithubRefItem,
+	githubItemKey,
 	type LinkAgentSessionRepositoryResult,
 	type ListAgentSessionsQuery,
 	linkAgentSessionRepositoryInputSchema,
@@ -39,7 +40,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
-import { githubFactsInWorkspace, githubItemKey } from "../lib/github/items";
+import { githubFactsInWorkspace } from "../lib/github/items";
 import { createRepoMapping } from "../lib/github/repo-mapping";
 import {
 	isWorkspaceAdmin,

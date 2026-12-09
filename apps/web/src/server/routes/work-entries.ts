@@ -1,6 +1,7 @@
 import {
 	createWorkEntriesBatchInputSchema,
 	createWorkEntryInputSchema,
+	githubItemKey,
 	linkLookupQuerySchema,
 	listWorkEntriesQuerySchema,
 	MAX_LINKED_AGENT_ENTRIES,
@@ -42,7 +43,7 @@ import { Hono } from "hono";
 
 import { serializeAgentEntry } from "../lib/agent-entry";
 import { AppError } from "../lib/errors";
-import { githubFactsInWorkspace, githubItemKey } from "../lib/github/items";
+import { githubFactsInWorkspace } from "../lib/github/items";
 import {
 	isWorkspaceAdmin,
 	requireProjectAccess,

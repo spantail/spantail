@@ -3,6 +3,9 @@ import {
 	type AgentTokenStats,
 	agentSessionTokenTotals,
 	formatDuration,
+	type GithubIssueRef,
+	type GithubItemFacts,
+	githubItemKey,
 	headlineTokens,
 	type Project,
 	resolveDateRange,
@@ -41,7 +44,7 @@ import {
 import { captureGuideUrl } from "@/components/home/capture-guide";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
-import { GithubTab } from "@/components/project/github-tab";
+import { GithubTab, projectGithubQuery } from "@/components/project/github-tab";
 import {
 	type MemberColumn,
 	MemberDays,
@@ -204,6 +207,23 @@ function ProjectView({
 		userId,
 		botName,
 	};
+	// GitHub's facts on the period's issues and pull requests (the GitHub
+	// tab's list): the other tabs' "#12" chips show issue or PR by them.
+	const githubItems = useQuery(
+		projectGithubQuery(
+			project.id,
+			{ from: range.from, to: range.to, userId, botName },
+			timezone,
+		),
+	);
+	const githubFacts = new Map(
+		(githubItems.data ?? []).map((row) => [
+			githubItemKey(row.repo, row.number),
+			row.item,
+		]),
+	);
+	const factsOf: FactsOf = (ref) =>
+		githubFacts.get(githubItemKey(ref.fullName, ref.number)) ?? null;
 
 	const periodLabel =
 		typeof period === "string"
@@ -898,6 +918,7 @@ function ProjectView({
 						scope={scope}
 						person={person}
 						stats={workQueryResult}
+						factsOf={factsOf}
 						blank={loaded && <ProjectBlank {...blankCopy("work", "tab")} />}
 					/>
 				) : tab === "ai" ? (
@@ -906,6 +927,7 @@ function ProjectView({
 						person={person}
 						order={tokensByMember.map((item) => item.key)}
 						stats={tokens}
+						factsOf={factsOf}
 						blank={loaded && <ProjectBlank {...blankCopy("ai", "tab")} />}
 					/>
 				) : (
@@ -942,6 +964,9 @@ interface TabScope {
 
 type Person = (userId: string) => { name: string; imageUrl: string | null };
 
+/** GitHub's facts on an issue or pull request, when known. */
+type FactsOf = (ref: GithubIssueRef) => GithubItemFacts | null;
+
 /** A tab's totals: the server's, for the member headings and day bands. */
 interface StatsQuery<T> {
 	data: T | undefined;
@@ -977,11 +1002,13 @@ function WorkTab({
 	scope,
 	person,
 	stats,
+	factsOf,
 	blank,
 }: {
 	scope: TabScope;
 	person: Person;
 	stats: StatsQuery<WorkEntryStats>;
+	factsOf: FactsOf;
 	blank: React.ReactNode;
 }) {
 	const { t } = useTranslation();
@@ -1074,6 +1101,7 @@ function WorkTab({
 					item={(entry) => (
 						<MemberEntry
 							entry={entry}
+							factsOf={factsOf}
 							selected={entry.id === selectedKey}
 							onSelect={() => openView(entry)}
 						/>
@@ -1094,12 +1122,14 @@ function AgentsTab({
 	person,
 	order,
 	stats,
+	factsOf,
 	blank,
 }: {
 	scope: TabScope;
 	person: Person;
 	order: string[];
 	stats: StatsQuery<AgentTokenStats>;
+	factsOf: FactsOf;
 	blank: React.ReactNode;
 }) {
 	const { t } = useTranslation();
@@ -1233,6 +1263,7 @@ function AgentsTab({
 						item={(session) => (
 							<MemberSession
 								session={session}
+								factsOf={factsOf}
 								selected={session.id === viewingId}
 								onSelect={() => setViewingId(session.id)}
 							/>
@@ -1329,10 +1360,12 @@ function SessionsTotal({
  */
 function MemberSession({
 	session,
+	factsOf,
 	selected,
 	onSelect,
 }: {
 	session: AgentSession;
+	factsOf: FactsOf;
 	selected: boolean;
 	onSelect: () => void;
 }) {
@@ -1391,7 +1424,7 @@ function MemberSession({
 					)}
 					{githubRef ? (
 						<span className="min-w-0 shrink">
-							<GithubRefChip issue={githubRef} />
+							<GithubRefChip issue={githubRef} item={factsOf(githubRef)} />
 						</span>
 					) : (
 						branch &&
@@ -1418,10 +1451,12 @@ const DEFAULT_BRANCHES = ["main", "master"];
 /** A work entry in its member's column: what and how long, refs and tags. */
 function MemberEntry({
 	entry,
+	factsOf,
 	selected,
 	onSelect,
 }: {
 	entry: WorkEntry;
+	factsOf: FactsOf;
 	selected: boolean;
 	onSelect: () => void;
 }) {
@@ -1460,6 +1495,7 @@ function MemberEntry({
 						<GithubRefChip
 							key={`${issue.fullName}#${issue.number}`}
 							issue={issue}
+							item={factsOf(issue)}
 						/>
 					))}
 					{entry.tags.map((tag) => (
