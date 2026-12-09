@@ -373,18 +373,22 @@ it("drops project memberships when a user leaves the workspace", async () => {
 	expect(members.map((m) => m.userId)).not.toContain(aliceId);
 });
 
-it("returns the caller's own project ids for the entry picker", async () => {
+it("narrows project members to the caller with userId=me", async () => {
 	const { alice, ws, projectA } = await setup();
 	const mine = (await (
-		await apiGet(`/api/v2/workspaces/${ws.id}/projects/mine`, alice)
-	).json()) as string[];
-	expect(mine).toEqual([projectA.id]);
+		await apiGet(`/api/v2/workspaces/${ws.id}/project-members?userId=me`, alice)
+	).json()) as Array<{ projectId: string; userId: string }>;
+	expect(mine.map((m) => m.projectId)).toEqual([projectA.id]);
+	expect(
+		(await apiGet(`/api/v2/workspaces/${ws.id}/project-members?mine=1`, alice))
+			.status,
+	).toBe(400);
 });
 
 it("exposes project members for the workspace avatar stacks", async () => {
 	const { owner, aliceId, bobId, ws, projectA, projectB } = await setup();
 	const rows = (await (
-		await apiGet(`/api/v2/workspaces/${ws.id}/projects/members`, owner)
+		await apiGet(`/api/v2/workspaces/${ws.id}/project-members`, owner)
 	).json()) as Array<{ projectId: string; userId: string }>;
 	expect(rows).toContainEqual(
 		expect.objectContaining({ projectId: projectA.id, userId: aliceId }),

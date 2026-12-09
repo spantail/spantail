@@ -23,9 +23,14 @@ export async function listProjectMembers(db: Database, projectId: string) {
 
 /**
  * All project memberships across a workspace's projects in one query, for the
- * projects table's avatar stacks. Avoids a per-project round trip.
+ * projects table's avatar stacks. Avoids a per-project round trip. `userId`
+ * narrows it to one user's memberships.
  */
-export async function listMembersByProject(db: Database, workspaceId: string) {
+export async function listMembersByProject(
+	db: Database,
+	workspaceId: string,
+	userId?: string,
+) {
 	return db
 		.select({
 			projectId: projectMembers.projectId,
@@ -36,7 +41,12 @@ export async function listMembersByProject(db: Database, workspaceId: string) {
 		.from(projectMembers)
 		.innerJoin(projects, eq(projectMembers.projectId, projects.id))
 		.innerJoin(user, eq(projectMembers.userId, user.id))
-		.where(eq(projects.workspaceId, workspaceId))
+		.where(
+			and(
+				eq(projects.workspaceId, workspaceId),
+				userId === undefined ? undefined : eq(projectMembers.userId, userId),
+			),
+		)
 		.orderBy(projectMembers.createdAt);
 }
 
@@ -56,25 +66,6 @@ export async function isProjectMember(
 		)
 		.get();
 	return row !== undefined;
-}
-
-/** Project ids the user belongs to within one workspace. */
-export async function listProjectIdsForMember(
-	db: Database,
-	workspaceId: string,
-	userId: string,
-): Promise<string[]> {
-	const rows = await db
-		.select({ projectId: projectMembers.projectId })
-		.from(projectMembers)
-		.innerJoin(projects, eq(projectMembers.projectId, projects.id))
-		.where(
-			and(
-				eq(projects.workspaceId, workspaceId),
-				eq(projectMembers.userId, userId),
-			),
-		);
-	return rows.map((r) => r.projectId);
 }
 
 /** Project ids the user belongs to across several workspaces (report scope). */
