@@ -84,13 +84,13 @@ export function MemberDays<Row>({
 	}, []);
 
 	const n = columns.length;
-	const perView = Math.max(
-		1,
-		Math.min(n, Math.floor((inner + GAP) / (MIN_COL + GAP))),
-	);
-	const sliding = n > perView;
-	// A peek of the next column says there is more to the side.
+	const columnsIn = (room: number) =>
+		Math.max(1, Math.floor((room + GAP) / (MIN_COL + GAP)));
+	const sliding = n > columnsIn(inner);
+	// A peek of the next column says there is more to the side; the columns
+	// in view fit beside it, each still at least MIN_COL wide.
 	const peek = sliding ? 48 : 0;
+	const perView = Math.min(n, columnsIn(inner - peek));
 	const colW = inner > 0 ? (inner - GAP * (perView - 1) - peek) / perView : 0;
 	const step = colW + GAP;
 	const maxX = Math.max(0, n * step - GAP - inner);
