@@ -168,7 +168,9 @@ function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
 				{formatCompactNumber(headlineTokens(known))}
 				{unknown > 0 && <UnknownMark count={unknown} />}
 			</span>
-			<TokenSplit totals={known} className="block text-[11px] font-normal" />
+			<span className="block">
+				<TokenSplit totals={known} className="text-[11px] font-normal" />
+			</span>
 		</>
 	);
 }
