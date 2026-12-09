@@ -985,12 +985,16 @@ export class SpantailClient {
 		return this.request("GET", "/agent-sessions", { query });
 	}
 
-	/** Totals for the same filters as listAgentSessions; unknown stays null. */
-	getAgentSessionSummary(
-		query: AgentSessionSummaryQueryData,
-	): Promise<AgentSessionSummary> {
+	/**
+	 * Sessions for the same filters as listAgentSessions, grouped by up to
+	 * three keys: counts, agent time, unknown counts, and tokens per agent.
+	 */
+	getAgentSessionSummary({
+		groupBy,
+		...query
+	}: AgentSessionSummaryQueryData): Promise<AgentSessionSummary> {
 		return this.request("GET", "/agent-sessions/summary", {
-			query,
+			query: { ...query, groupBy: groupBy?.join(",") },
 		});
 	}
 
@@ -1043,7 +1047,7 @@ export class SpantailClient {
 	 * filters as listAgentSessions; never added up across agents.
 	 */
 	getAgentTokenStats(
-		query: AgentSessionSummaryQueryData,
+		query: Omit<ListAgentSessionsQueryData, "limit" | "offset">,
 	): Promise<AgentTokenStats> {
 		return this.request("GET", "/agent-sessions/tokens", {
 			query,

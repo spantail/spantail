@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
 	AgentExportTooLargeError,
+	type AgentSessionSummaryFact,
 	agentSessionBranchesSchema,
 	agentSessionTokenTotals,
+	buildAgentSessionSummary,
 	listAgentSessionsQuerySchema,
 	MAX_RECORDS_PER_EXPORT,
 	mapClaudeCodeLogs,
@@ -505,5 +507,111 @@ describe("mapCodexLogs", () => {
 				NOW,
 			),
 		).toEqual([]);
+	});
+});
+
+describe("buildAgentSessionSummary", () => {
+	const fact = (
+		agentId: string | null,
+		startedAt: string,
+		agentTimeMs: number | null,
+		input: number | null,
+	): AgentSessionSummaryFact => ({
+		agentId,
+		product: "claude_code",
+		userId: "u1",
+		workspaceId: "w1",
+		projectId: null,
+		botName: null,
+		startedAt: new Date(startedAt),
+		agentTimeMs,
+		usage:
+			input === null
+				? null
+				: [
+						{
+							model: "m",
+							inputTokens: input,
+							outputTokens: 1,
+							cacheReadTokens: 0,
+							cacheCreationTokens: 0,
+						},
+					],
+	});
+	const facts = [
+		fact("a1", "2026-06-01T10:00:00Z", 60_000, 10),
+		fact("a2", "2026-06-01T11:00:00Z", null, 20),
+		fact("a1", "2026-06-01T23:30:00Z", 30_000, null),
+	];
+
+	it("groups by day in the viewer's timezone, tokens only per agent", () => {
+		const summary = buildAgentSessionSummary(
+			facts,
+			["date"],
+			"Asia/Tokyo",
+			new Map(),
+		);
+		// 23:30 UTC is the next day in Tokyo.
+		expect(summary.groups.map((g) => [g.key.date, g.sessionCount])).toEqual([
+			["2026-06-01", 2],
+			["2026-06-02", 1],
+		]);
+		const [day] = summary.groups;
+		expect(day).toMatchObject({
+			agentTimeMs: 60_000,
+			unknownAgentTimeCount: 1,
+			unknownTokensCount: 0,
+		});
+		expect(day).not.toHaveProperty("tokens");
+		expect(day?.byAgent.map((a) => [a.agentId, a.tokens?.inputTokens])).toEqual(
+			[
+				["a1", 10],
+				["a2", 20],
+			],
+		);
+	});
+
+	it("keeps two users' bots of the same name apart", () => {
+		const bot = (userId: string): AgentSessionSummaryFact => ({
+			...fact("a1", "2026-06-01T10:00:00Z", 60_000, 10),
+			userId,
+			botName: "nightly",
+		});
+		const summary = buildAgentSessionSummary(
+			[bot("u1"), bot("u2"), bot("u2")],
+			["bot"],
+			"UTC",
+			new Map(),
+		);
+		expect(
+			summary.groups.map((g) => [g.key.userId, g.key.botName, g.sessionCount]),
+		).toEqual([
+			["u1", "nightly", 1],
+			["u2", "nightly", 2],
+		]);
+	});
+
+	it("keeps unknown apart and makes one group without keys", () => {
+		const summary = buildAgentSessionSummary(facts, [], "UTC", new Map());
+		expect(summary.groups).toHaveLength(1);
+		const a1 = summary.groups[0]?.byAgent.find((a) => a.agentId === "a1");
+		expect(a1).toMatchObject({
+			sessionCount: 2,
+			agentTimeMs: 90_000,
+			unknownTokensCount: 1,
+			tokens: { inputTokens: 10 },
+		});
+		// Every quantity unknown: null, not 0.
+		const none = buildAgentSessionSummary(
+			[fact(null, "2026-06-01T10:00:00Z", null, null)],
+			["agent"],
+			"UTC",
+			new Map(),
+		);
+		expect(none.groups[0]).toMatchObject({
+			key: { agentId: null },
+			agentTimeMs: null,
+			byAgent: [{ agentId: null, tokens: null, unknownTokensCount: 1 }],
+		});
 	});
 });

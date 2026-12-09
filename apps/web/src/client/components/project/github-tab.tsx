@@ -30,6 +30,7 @@ import { useToday } from "@/hooks/use-today";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { formatCompactNumber, formatDay } from "@/lib/format";
+import { tokensAcrossAgents } from "@/lib/tokens-across-agents";
 import { cn } from "@/lib/utils";
 
 // The table's headings pin under the title row and the tab row.
@@ -396,7 +397,10 @@ function GithubRow({
  */
 function RowTokens({ row }: { row: ProjectGithubItem }) {
 	const { t } = useTranslation();
-	if (!row.tokens) {
+	// The item's total: every member's agents together (a screen choice; the
+	// API keeps tokens per agent).
+	const tokens = tokensAcrossAgents(row.tokensByAgent);
+	if (!tokens) {
 		return (
 			<span className="text-muted-foreground">
 				{row.unknownSessions > 0 ? t("agentSessions.unknown") : "—"}
@@ -406,10 +410,10 @@ function RowTokens({ row }: { row: ProjectGithubItem }) {
 	return (
 		<span className="inline-flex items-baseline gap-2 tabular-nums">
 			<span className="inline-flex items-center gap-1">
-				{formatCompactNumber(headlineTokens(row.tokens))}
+				{formatCompactNumber(headlineTokens(tokens))}
 				{row.unknownSessions > 0 && <UnknownMark count={row.unknownSessions} />}
 			</span>
-			<TokenSplit totals={row.tokens} className="text-[11px]" />
+			<TokenSplit totals={tokens} className="text-[11px]" />
 		</span>
 	);
 }

@@ -1,12 +1,21 @@
 import { parseArgs } from "node:util";
 
-import type { AgentSession, AgentSessionProduct } from "@spantail/core";
+import type {
+	AgentSession,
+	AgentSessionGroupKey,
+	AgentSessionProduct,
+	AgentSessionSummary,
+	ListAgentSessionsQueryData,
+} from "@spantail/core";
 import {
+	agentSessionGroupKeys,
 	agentSessionProductSchema,
 	aiAgentDisplayName,
 	formatDuration,
 	localDateSchema,
 } from "@spantail/core";
+
+import type { SpantailClient } from "@spantail/sdk";
 
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
@@ -20,15 +29,8 @@ import {
 
 const DEFAULT_LIMIT = 20;
 
-const USAGE = `Usage: spantail sessions list [options]
-
-Lists agent sessions, most recently active first: a workspace's sessions you
-can read, or your own in Other (--other). The ID column is the input to
-\`spantail log --session\` and \`spantail entries edit --session\`. A quantity
-the agent did not report shows as "unknown", never 0.
-
-Options:
-  --workspace <slug>   Workspace (default: the configured default workspace)
+// The filter options list and summary share.
+const FILTER_HELP = `  --workspace <slug>   Workspace (default: the configured default workspace)
   --other              Your own sessions in Other instead of a workspace's
   --project <slug>     Only this project's sessions
   --agent <id>         Only this agent's sessions (ids from \`spantail agents list\`)
@@ -36,40 +38,55 @@ Options:
   --bot <name>         Only the sessions a bot ran, by the name it claimed
   --from <YYYY-MM-DD>  Only sessions started on or after this date
   --to <YYYY-MM-DD>    Only sessions started on or before this date
-  --limit <n>          Maximum sessions to show (default: ${DEFAULT_LIMIT}, max: 200)
-  --offset <n>         Sessions to skip, for the next page
-  -h, --help           Show this help
 `;
 
-export async function sessionsList(
-	args: string[],
+const FILTER_OPTIONS = {
+	workspace: { type: "string" },
+	other: { type: "boolean" },
+	project: { type: "string" },
+	agent: { type: "string" },
+	product: { type: "string" },
+	bot: { type: "string" },
+	from: { type: "string" },
+	to: { type: "string" },
+	help: { type: "boolean", short: "h" },
+} as const;
+
+type FilterValues = {
+	workspace?: string;
+	other?: boolean;
+	project?: string;
+	agent?: string;
+	product?: string;
+	bot?: string;
+	from?: string;
+	to?: string;
+};
+
+/**
+ * The API filters for the flags, and the project slugs to show for ids. A
+ * workspace's sessions by default; with `other`, the caller's own in Other;
+ * with `mine`, all the caller's own (summary only).
+ */
+async function resolveFilters(
+	client: SpantailClient,
 	ctx: CliContext,
-): Promise<number> {
-	const { values } = parseArgs({
-		args,
-		options: {
-			workspace: { type: "string" },
-			other: { type: "boolean" },
-			project: { type: "string" },
-			agent: { type: "string" },
-			product: { type: "string" },
-			bot: { type: "string" },
-			from: { type: "string" },
-			to: { type: "string" },
-			limit: { type: "string" },
-			offset: { type: "string" },
-			help: { type: "boolean", short: "h" },
-		},
-	});
-	if (values.help) {
-		ctx.stdout.write(USAGE);
-		return 0;
+	values: FilterValues,
+	mine = false,
+): Promise<{
+	query: Omit<ListAgentSessionsQueryData, "limit" | "offset">;
+	slugById: Map<string, string>;
+}> {
+	if ((values.other || mine) && values.workspace !== undefined) {
+		throw new UsageError(
+			"--workspace cannot be combined with --other or --mine",
+		);
 	}
-	if (values.other && values.workspace !== undefined) {
-		throw new UsageError("--workspace and --other are mutually exclusive");
+	if (values.other && mine) {
+		throw new UsageError("--other and --mine are mutually exclusive");
 	}
-	if (values.other && values.project !== undefined) {
-		throw new UsageError("sessions in Other have no project; drop --project");
+	if ((values.other || mine) && values.project !== undefined) {
+		throw new UsageError("--project needs a workspace; drop --other or --mine");
 	}
 	for (const flag of ["from", "to"] as const) {
 		const value = values[flag];
@@ -87,43 +104,72 @@ export async function sessionsList(
 		}
 		product = parsed.data;
 	}
-	const limit = integerFlag("limit", values.limit, DEFAULT_LIMIT, 1, 200);
-	const offset = integerFlag("offset", values.offset, 0, 0);
-
-	const client = createClient(ctx, requireConnection(ctx));
-	const filters = {
+	const common = {
 		agentId: values.agent,
 		product,
 		botName: values.bot,
 		from: values.from,
 		to: values.to,
-		limit,
-		offset,
 	};
-	let sessions: AgentSession[];
-	// Sessions reference projects by id; the table shows slugs.
-	let slugById = new Map<string, string>();
 	if (values.other) {
-		sessions = await client.listAgentSessions({
-			...filters,
-			destination: "other",
-		});
-	} else {
-		const workspace = await resolveWorkspace(
-			client,
-			requireWorkspaceSlug(ctx, values.workspace),
-		);
-		const projectId = values.project
-			? (await resolveProject(client, workspace, values.project)).id
-			: undefined;
-		const projects = await client.listProjects(workspace.id);
-		slugById = new Map(projects.map((p) => [p.id, p.slug]));
-		sessions = await client.listAgentSessions({
-			...filters,
-			workspaceId: workspace.id,
-			projectId,
-		});
+		return {
+			query: { ...common, destination: "other" },
+			slugById: new Map(),
+		};
 	}
+	if (mine) {
+		return { query: { ...common, scope: "mine" }, slugById: new Map() };
+	}
+	const workspace = await resolveWorkspace(
+		client,
+		requireWorkspaceSlug(ctx, values.workspace),
+	);
+	const projectId = values.project
+		? (await resolveProject(client, workspace, values.project)).id
+		: undefined;
+	// Sessions reference projects by id; the tables show slugs.
+	const projects = await client.listProjects(workspace.id);
+	return {
+		query: { ...common, workspaceId: workspace.id, projectId },
+		slugById: new Map(projects.map((p) => [p.id, p.slug])),
+	};
+}
+
+const USAGE = `Usage: spantail sessions list [options]
+
+Lists agent sessions, most recently active first: a workspace's sessions you
+can read, or your own in Other (--other). The ID column is the input to
+\`spantail log --session\` and \`spantail entries edit --session\`. A quantity
+the agent did not report shows as "unknown", never 0.
+
+Options:
+${FILTER_HELP}  --limit <n>          Maximum sessions to show (default: ${DEFAULT_LIMIT}, max: 200)
+  --offset <n>         Sessions to skip, for the next page
+  -h, --help           Show this help
+`;
+
+export async function sessionsList(
+	args: string[],
+	ctx: CliContext,
+): Promise<number> {
+	const { values } = parseArgs({
+		args,
+		options: {
+			...FILTER_OPTIONS,
+			limit: { type: "string" },
+			offset: { type: "string" },
+		},
+	});
+	if (values.help) {
+		ctx.stdout.write(USAGE);
+		return 0;
+	}
+	const limit = integerFlag("limit", values.limit, DEFAULT_LIMIT, 1, 200);
+	const offset = integerFlag("offset", values.offset, 0, 0);
+
+	const client = createClient(ctx, requireConnection(ctx));
+	const { query, slugById } = await resolveFilters(client, ctx, values);
+	const sessions = await client.listAgentSessions({ ...query, limit, offset });
 	if (sessions.length === 0) {
 		ctx.stderr.write("No sessions found.\n");
 		return 0;
@@ -163,6 +209,114 @@ export async function sessionsList(
 			: `${sessions.length} sessions\n`,
 	);
 	return 0;
+}
+
+const SUMMARY_USAGE = `Usage: spantail sessions summary [options]
+
+Summarizes agent sessions, grouped by up to three keys: per group, how many
+sessions, their agent time, and per agent its tokens. Tokens are never added up
+across agents. A quantity the agent did not report is not counted as 0: the
+UNKNOWN columns say how many sessions left it unknown.
+
+Options:
+${FILTER_HELP}  --mine               All your own sessions: Other and every workspace
+  --group-by <keys>    Comma-separated: agent, product, date, workspace, project,
+                       user, bot (at most three; none: one group)
+  -h, --help           Show this help
+`;
+
+export async function sessionsSummary(
+	args: string[],
+	ctx: CliContext,
+): Promise<number> {
+	const { values } = parseArgs({
+		args,
+		options: {
+			...FILTER_OPTIONS,
+			mine: { type: "boolean" },
+			"group-by": { type: "string" },
+		},
+	});
+	if (values.help) {
+		ctx.stdout.write(SUMMARY_USAGE);
+		return 0;
+	}
+	const groupBy = (values["group-by"]?.split(",") ?? []).map((key) => {
+		const parsed = agentSessionGroupKeys.find((k) => k === key.trim());
+		if (!parsed) {
+			throw new UsageError(
+				`invalid --group-by key "${key}"; use ${agentSessionGroupKeys.join(", ")}`,
+			);
+		}
+		return parsed;
+	});
+	if (groupBy.length > 3 || new Set(groupBy).size !== groupBy.length) {
+		throw new UsageError("--group-by takes up to three different keys");
+	}
+
+	const client = createClient(ctx, requireConnection(ctx));
+	const { query, slugById } = await resolveFilters(
+		client,
+		ctx,
+		values,
+		values.mine,
+	);
+	const summary = await client.getAgentSessionSummary({ ...query, groupBy });
+	if (summary.groups.length === 0) {
+		ctx.stderr.write("No sessions found.\n");
+		return 0;
+	}
+	const agentName = (id: string | null) => {
+		const agent = summary.agents.find((a) => a.id === id);
+		return agent ? aiAgentDisplayName(agent) : "(no agent)";
+	};
+	ctx.stdout.write(
+		`${formatTable(
+			[
+				...groupBy.map((key) => key.toUpperCase()),
+				"AGENT",
+				"SESSIONS",
+				"AGENT TIME",
+				"TOKENS (IN/OUT)",
+				"UNKNOWN TIME",
+				"UNKNOWN TOKENS",
+			],
+			summary.groups.flatMap((group) =>
+				group.byAgent.map((row) => [
+					...groupBy.map((key) => keyCell(group.key, key, slugById)),
+					agentName(row.agentId),
+					String(row.sessionCount),
+					row.agentTimeMs === null
+						? "unknown"
+						: formatDuration(Math.round(row.agentTimeMs / 60_000)),
+					row.tokens
+						? `${row.tokens.inputTokens}/${row.tokens.outputTokens}`
+						: "unknown",
+					String(row.unknownAgentTimeCount),
+					String(row.unknownTokensCount),
+				]),
+			),
+		)}\n`,
+	);
+	return 0;
+}
+
+/** A group's value for one key, as the summary table shows it. */
+function keyCell(
+	key: AgentSessionSummary["groups"][number]["key"],
+	by: AgentSessionGroupKey,
+	slugById: Map<string, string>,
+): string {
+	if (by === "agent") return key.agentId ?? "";
+	if (by === "product") return key.product ?? "";
+	if (by === "date") return key.date ?? "";
+	if (by === "workspace") return key.workspaceId ?? "(Other)";
+	if (by === "project")
+		return key.projectId
+			? (slugById.get(key.projectId) ?? key.projectId)
+			: "(no project)";
+	if (by === "user") return key.userId ?? "";
+	return key.botName ?? "";
 }
 
 const AGENTS_USAGE = `Usage: spantail agents list

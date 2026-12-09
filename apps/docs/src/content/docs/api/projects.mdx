@@ -254,9 +254,9 @@ Each item has `repo` and `number`; `item` — GitHub's `kind` (`issue` or `pull_
 `title`, and `state` (`open`, `closed`, or `merged`) from the GitHub App, or `null` until GitHub
 has said; `lastActivityDate`, the newest day of the period's matching activity on it;
 `workMinutes`, the work logged on it (`null` when no readable work entry carries it);
-`tokens`, the known usage of its sessions — every member's agents together, as `workMinutes`
-is every member's — or `null` when none is known; and `unknownSessions`, how many of its
-sessions have unknown usage (left out of `tokens`, never counted as 0).
+`tokensByAgent`, the known usage of its sessions per agent (`{ agentId, tokens }`, never added
+up across agents; empty when none is known); and `unknownSessions`, how many of its sessions
+have unknown usage (left out, never counted as 0).
 
 ## Get one of a project's issues or pull requests
 

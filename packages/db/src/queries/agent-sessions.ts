@@ -4,7 +4,7 @@ import {
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
 	type AgentSessionProduct,
-	type AgentSessionSummary,
+	type AgentSessionSummaryFact,
 	type AgentTokenStatsSession,
 	aiAgentAccount,
 	aiAgentAccountKey,
@@ -689,60 +689,25 @@ export async function listAgentSessionsForReport(
 		.orderBy(asc(agentSessions.startedAt), asc(agentSessions.id));
 }
 
-/**
- * Totals over every session matching the filter. Unknown is never added as 0:
- * a total sums only the sessions whose quantity is known, and is null when
- * none is.
- */
-export async function getAgentSessionSummary(
+/** The facts a session summary is built from, for every matching session. */
+export async function listAgentSessionSummaryFacts(
 	db: Database,
 	filter: AgentSessionFilter,
-): Promise<AgentSessionSummary> {
-	const where = and(...agentSessionConditions(filter));
-	const [counts] = await db
+): Promise<AgentSessionSummaryFact[]> {
+	return db
 		.select({
-			sessionCount: sql<number>`count(*)`,
-			unknownTokensCount: sql<number>`coalesce(sum(${agentSessions.usage} is null), 0)`,
-			unknownAgentTimeCount: sql<number>`coalesce(sum(${agentSessions.agentTimeMs} is null), 0)`,
-			agentTimeMs: sql<number | null>`sum(${agentSessions.agentTimeMs})`,
+			agentId: agentSessions.agentId,
+			product: agentSessions.product,
+			userId: agentSessions.userId,
+			workspaceId: agentSessions.workspaceId,
+			projectId: agentSessions.projectId,
+			botName: agentSessions.claimedBotName,
+			startedAt: agentSessions.startedAt,
+			agentTimeMs: agentSessions.agentTimeMs,
+			usage: agentSessions.usage,
 		})
 		.from(agentSessions)
-		.where(where);
-	const sessionCount = Number(counts?.sessionCount ?? 0);
-	const unknownTokensCount = Number(counts?.unknownTokensCount ?? 0);
-	let tokens: AgentSessionSummary["tokens"] = null;
-	if (sessionCount > unknownTokensCount) {
-		const [sums] = await db
-			.select({
-				inputTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.inputTokens')), 0)`,
-				outputTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.outputTokens')), 0)`,
-				cacheReadTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.cacheReadTokens')), 0)`,
-				cacheCreationTokens: sql<number>`coalesce(sum(json_extract(u.value, '$.cacheCreationTokens')), 0)`,
-			})
-			.from(agentSessions)
-			.innerJoin(sql`json_each(${agentSessions.usage}) as u`, sql`true`)
-			.where(where);
-		const inputTokens = Number(sums?.inputTokens ?? 0);
-		const outputTokens = Number(sums?.outputTokens ?? 0);
-		const cacheReadTokens = Number(sums?.cacheReadTokens ?? 0);
-		const cacheCreationTokens = Number(sums?.cacheCreationTokens ?? 0);
-		tokens = {
-			inputTokens,
-			outputTokens,
-			cacheReadTokens,
-			cacheCreationTokens,
-			totalTokens:
-				inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens,
-		};
-	}
-	return {
-		sessionCount,
-		tokens,
-		unknownTokensCount,
-		agentTimeMs:
-			counts?.agentTimeMs == null ? null : Number(counts.agentTimeMs),
-		unknownAgentTimeCount: Number(counts?.unknownAgentTimeCount ?? 0),
-	};
+		.where(and(...agentSessionConditions(filter)));
 }
 
 /**
