@@ -400,7 +400,7 @@ export function GithubItemBody({
 							{t(
 								key === "entries"
 									? "projectPage.tabs.work"
-									: "entries.agentSessions.title",
+									: "projectPage.github.sessions",
 							)}
 						</button>
 					))}
