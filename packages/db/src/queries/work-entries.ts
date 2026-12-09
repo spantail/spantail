@@ -9,7 +9,6 @@ import {
 	inArray,
 	lte,
 	or,
-	type SQL,
 	sql,
 } from "drizzle-orm";
 
@@ -568,49 +567,52 @@ export async function listWorkEntries(
 		.offset(query.offset);
 }
 
-const groupColumns = {
-	date: { name: "date", column: sql`${workEntries.entryDate}` },
-	project: { name: "projectId", column: sql`${workEntries.projectId}` },
-	user: { name: "userId", column: sql`${workEntries.userId}` },
-	tag: { name: "tag", column: sql`tag.value` },
-} satisfies Record<WorkEntryGroupKey, { name: string; column: SQL }>;
+const groupNames = {
+	date: "date",
+	project: "projectId",
+	user: "userId",
+	tag: "tag",
+} as const satisfies Record<WorkEntryGroupKey, string>;
 
 /**
  * Sums the minutes and counts the entries matching the same filters as
  * `listWorkEntries`, grouped by up to three keys (none: one group over
- * everything). Grouped by tag, an entry counts in each of its tags' groups, or
- * in the `null` group when it has none. Groups are ordered by their keys.
+ * everything). Grouped by tag, an entry counts once in each of its tags'
+ * groups, or in the `null` group when it has none. Groups are ordered by their
+ * keys.
  */
 export async function summarizeWorkEntries(
 	db: Database,
 	query: WorkEntryFilter,
 	groupBy: WorkEntryGroupKey[],
 ): Promise<WorkEntrySummary> {
-	const columns = groupBy.map((key) => groupColumns[key]);
-	const keyColumns = columns.map(
-		(c, i) => sql`${c.column} as ${sql.identifier(`k${i}`)}`,
-	);
-	const tagJoin = groupBy.includes("tag")
-		? sql`left join json_each(${workEntries.tags}) as tag`
-		: sql``;
+	const names = groupBy.map((key) => groupNames[key]);
 	const keyList = sql.join(
-		columns.map((c) => c.column),
+		names.map((name) => sql.identifier(name)),
 		sql`, `,
 	);
+	// One row per entry, or per entry and distinct tag: a tag listed twice on
+	// an entry still counts the entry once.
+	const tag = groupBy.includes("tag");
+	const rowsInScope = sql`
+		select distinct ${workEntries.id} as id, ${workEntries.entryDate} as date,
+			${workEntries.projectId} as projectId, ${workEntries.userId} as userId,
+			${workEntries.durationMinutes} as minutes${tag ? sql`, tag.value as tag` : sql``}
+		from ${workEntries}${tag ? sql` left join json_each(${workEntries.tags}) as tag` : sql``}
+		where ${and(...workEntryConditions(query))}`;
 	const rows = await db.all<Record<string, string | number | null>>(sql`
-		select ${sql.join([...keyColumns, sql`sum(${workEntries.durationMinutes}) as minutes`, sql`count(*) as entryCount`], sql`, `)}
-		from ${workEntries} ${tagJoin}
-		where ${and(...workEntryConditions(query))}
-		${columns.length > 0 ? sql`group by ${keyList} order by ${keyList}` : sql``}
+		select ${names.length > 0 ? sql`${keyList}, ` : sql``}sum(minutes) as minutes, count(*) as entryCount
+		from (${rowsInScope})
+		${names.length > 0 ? sql`group by ${keyList} order by ${keyList}` : sql``}
 	`);
 	return {
 		// Ungrouped, SQL answers an empty set with one all-zero row; drop it, as a
 		// grouped query has no groups then.
 		groups: rows
-			.filter((row) => columns.length > 0 || Number(row.entryCount) > 0)
+			.filter((row) => names.length > 0 || Number(row.entryCount) > 0)
 			.map((row) => ({
 				key: Object.fromEntries(
-					columns.map((c, i) => [c.name, row[`k${i}`] ?? null]),
+					names.map((name) => [name, row[name] ?? null]),
 				) as WorkEntrySummary["groups"][number]["key"],
 				minutes: Number(row.minutes ?? 0),
 				entryCount: Number(row.entryCount),

@@ -391,7 +391,8 @@ async function setupStats() {
 		);
 	await mk(ctx.admin, ctx.project.id, "2026-06-01", 60, ["ci", "infra"]);
 	await mk(ctx.admin, p2.id, "2026-06-02", 30, []);
-	await mk(ctx.member, ctx.project.id, "2026-06-02", 45, ["infra"]);
+	// A tag listed twice still counts the entry once under it.
+	await mk(ctx.member, ctx.project.id, "2026-06-02", 45, ["infra", "infra"]);
 	return {
 		...ctx,
 		p2,
