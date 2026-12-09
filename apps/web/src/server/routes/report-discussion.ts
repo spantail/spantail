@@ -1,7 +1,7 @@
 import type { AuthUser } from "@spantail/core";
 import {
 	createCommentInputSchema,
-	toggleReactionInputSchema,
+	reactionInputSchema,
 	updateCommentInputSchema,
 } from "@spantail/core";
 import {
@@ -17,7 +17,6 @@ import {
 	listUsersByIds,
 	type ReportReactionRow,
 	removeReportReaction,
-	toggleReportReaction,
 	updateReportComment,
 } from "@spantail/db";
 import type { Context } from "hono";
@@ -93,7 +92,7 @@ async function setReaction(
 	commentId: string | null,
 	reacted: boolean,
 ): Promise<ReportReactionRow[]> {
-	const { emoji } = validate(toggleReactionInputSchema, {
+	const { emoji } = validate(reactionInputSchema, {
 		emoji: c.req.param("emoji"),
 	});
 	const target = { reportContentId, commentId, userId: user.id, emoji };
@@ -175,22 +174,8 @@ export const reportDiscussionRoutes = new Hono<AppEnv>()
 			),
 		});
 	})
-	.put("/:id/reactions", async (c) => {
-		const reportContentId = c.req.param("id");
-		const { user } = await requireParticipant(c, reportContentId, "write");
-		const { emoji } = validate(toggleReactionInputSchema, await c.req.json());
-		await toggleReportReaction(c.var.db, {
-			reportContentId,
-			commentId: null,
-			userId: user.id,
-			userName: user.name,
-			emoji,
-		});
-		const reactions = await listReportReactions(c.var.db, reportContentId);
-		publishToReportParticipants(c, reportContentId);
-		return c.json(toReactionSummaries(bodyReactions(reactions), user.id));
-	})
-	// Explicit-state variants of the toggle above: PUT adds, DELETE removes.
+	// The caller's reaction set to an explicit state: PUT adds, DELETE
+	// removes; repeating either changes nothing.
 	.put("/:id/reactions/:emoji", async (c) => {
 		const reportContentId = c.req.param("id");
 		const { user } = await requireParticipant(c, reportContentId, "write");
@@ -256,26 +241,6 @@ export const reportDiscussionRoutes = new Hono<AppEnv>()
 		if (!deleted) throw new AppError("not_found", "Comment not found");
 		publishToReportParticipants(c, reportContentId);
 		return c.body(null, 204);
-	})
-	.put("/:id/comments/:commentId/reactions", async (c) => {
-		const reportContentId = c.req.param("id");
-		const commentId = c.req.param("commentId");
-		const { user } = await requireParticipant(c, reportContentId, "write");
-		// Validate the comment belongs to this content version so a reaction
-		// can't target another version's comment.
-		await requireComment(c, commentId, reportContentId);
-		const { emoji } = validate(toggleReactionInputSchema, await c.req.json());
-		await toggleReportReaction(c.var.db, {
-			reportContentId,
-			commentId,
-			userId: user.id,
-			userName: user.name,
-			emoji,
-		});
-		const reactions = await listReportReactions(c.var.db, reportContentId);
-		const byComment = reactionsByComment(reactions);
-		publishToReportParticipants(c, reportContentId);
-		return c.json(toReactionSummaries(byComment.get(commentId) ?? [], user.id));
 	})
 	.put("/:id/comments/:commentId/reactions/:emoji", async (c) => {
 		const reportContentId = c.req.param("id");

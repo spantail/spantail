@@ -70,7 +70,7 @@ export type CreateCommentInput = z.infer<typeof createCommentInputSchema>;
 export const updateCommentInputSchema = createCommentInputSchema;
 export type UpdateCommentInput = z.infer<typeof updateCommentInputSchema>;
 
-export const toggleReactionInputSchema = z.strictObject({
+/** A reaction's emoji, as given in the path of PUT/DELETE …/reactions/:emoji. */
+export const reactionInputSchema = z.strictObject({
 	emoji: reactionEmojiSchema,
 });
-export type ToggleReactionInput = z.infer<typeof toggleReactionInputSchema>;

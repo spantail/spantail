@@ -777,25 +777,10 @@ export class SpantailClient {
 		);
 	}
 
-	/** Toggles an emoji on the version's body; returns the body's reaction
-	 * summary. */
-	toggleReportReaction(
-		reportContentId: string,
-		emoji: ReactionEmoji,
-	): Promise<ReactionSummary[]> {
-		return this.request(
-			"PUT",
-			`/report-contents/${reportContentId}/reactions`,
-			{
-				body: { emoji },
-			},
-		);
-	}
-
 	/**
 	 * Sets the caller's emoji on the version's body to an explicit state —
-	 * added when `reacted` is true, removed when false. Unlike
-	 * toggleReportReaction, repeating it is a no-op. Returns the body's reaction
+	 * added when `reacted` is true, removed when false. Repeating it is a
+	 * no-op. Returns the body's reaction
 	 * summary.
 	 */
 	setReportReaction(
@@ -838,19 +823,6 @@ export class SpantailClient {
 		return this.request(
 			"DELETE",
 			`/report-contents/${reportContentId}/comments/${commentId}`,
-		);
-	}
-
-	/** Toggles an emoji on a comment; returns that comment's reaction summary. */
-	toggleReportCommentReaction(
-		reportContentId: string,
-		commentId: string,
-		emoji: ReactionEmoji,
-	): Promise<ReactionSummary[]> {
-		return this.request(
-			"PUT",
-			`/report-contents/${reportContentId}/comments/${commentId}/reactions`,
-			{ body: { emoji } },
 		);
 	}
 

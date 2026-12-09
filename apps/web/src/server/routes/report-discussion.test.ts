@@ -119,8 +119,8 @@ it("blocks mutations until the version has been shared", async () => {
 		(
 			await apiJson(
 				"PUT",
-				`/api/v2/report-contents/${contentId}/reactions`,
-				{ emoji: "+1" },
+				`/api/v2/report-contents/${contentId}/reactions/+1`,
+				undefined,
 				owner,
 			)
 		).status,
@@ -159,56 +159,6 @@ it("lets the sender and recipient share one comment thread", async () => {
 	expect(ownerView.comments).toHaveLength(1);
 	expect(ownerView.comments[0]?.editable).toBe(false);
 	expect(ownerView.comments[0]?.body).toBe("Looks good **to me**");
-});
-
-it("toggles body and comment reactions idempotently", async () => {
-	const { owner, member, report, contentId, memberId } = await setup();
-	await send(report, owner, memberId);
-
-	// Add a body reaction.
-	const added = (await (
-		await apiJson(
-			"PUT",
-			`/api/v2/report-contents/${contentId}/reactions`,
-			{ emoji: "+1" },
-			owner,
-		)
-	).json()) as Array<{ emoji: string; count: number; reactedByMe: boolean }>;
-	expect(added).toEqual([
-		{ emoji: "+1", count: 1, reactedByMe: true, userNames: ["Owner"] },
-	]);
-
-	// Same emoji again removes it.
-	const removed = (await (
-		await apiJson(
-			"PUT",
-			`/api/v2/report-contents/${contentId}/reactions`,
-			{ emoji: "+1" },
-			owner,
-		)
-	).json()) as unknown[];
-	expect(removed).toHaveLength(0);
-
-	// Comment-level reaction targets the comment, not the body.
-	const comment = (await (
-		await apiJson(
-			"POST",
-			`/api/v2/report-contents/${contentId}/comments`,
-			{ body: "nice" },
-			member,
-		)
-	).json()) as { id: string };
-	await apiJson(
-		"PUT",
-		`/api/v2/report-contents/${contentId}/comments/${comment.id}/reactions`,
-		{ emoji: "heart" },
-		owner,
-	);
-	const view = await getDiscussion(contentId, member);
-	expect(view.reactions).toHaveLength(0);
-	expect(view.comments[0]?.reactions).toEqual([
-		{ emoji: "heart", count: 1, reactedByMe: false, userNames: ["Owner"] },
-	]);
 });
 
 it("sets body and comment reactions to an explicit state", async () => {
@@ -343,8 +293,8 @@ it("rejects a comment-level reaction on a comment not in the version", async () 
 		(
 			await apiJson(
 				"PUT",
-				`/api/v2/report-contents/${contentId}/comments/nonexistent/reactions`,
-				{ emoji: "eyes" },
+				`/api/v2/report-contents/${contentId}/comments/nonexistent/reactions/eyes`,
+				undefined,
 				owner,
 			)
 		).status,
@@ -464,8 +414,8 @@ it("cascades report deletion to its comments and reactions", async () => {
 	);
 	await apiJson(
 		"PUT",
-		`/api/v2/report-contents/${contentId}/reactions`,
-		{ emoji: "rocket" },
+		`/api/v2/report-contents/${contentId}/reactions/rocket`,
+		undefined,
 		owner,
 	);
 	expect((await getDiscussion(contentId, owner)).comments).toHaveLength(1);

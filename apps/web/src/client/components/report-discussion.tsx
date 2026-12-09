@@ -199,8 +199,14 @@ function CommentItem({
 		invalidateReportDiscussion(queryClient, reportContentId);
 
 	const reactionMutation = useMutation({
-		mutationFn: (emoji: ReactionEmoji) =>
-			api.toggleReportCommentReaction(reportContentId, comment.id, emoji),
+		mutationFn: ({
+			emoji,
+			reacted,
+		}: {
+			emoji: ReactionEmoji;
+			reacted: boolean;
+		}) =>
+			api.setReportCommentReaction(reportContentId, comment.id, emoji, reacted),
 		onSuccess: invalidate,
 	});
 	const updateMutation = useMutation({
@@ -304,7 +310,12 @@ function CommentItem({
 					<ReactionBar
 						size="sm"
 						reactions={comment.reactions}
-						onToggle={(emoji) => reactionMutation.mutate(emoji)}
+						onToggle={(emoji) =>
+							reactionMutation.mutate({
+								emoji,
+								reacted: !isMine(comment.reactions, emoji),
+							})
+						}
 						disabled={reactionMutation.isPending}
 					/>
 				</div>
@@ -364,8 +375,13 @@ export function ReportDiscussion({
 		invalidateReportDiscussion(queryClient, reportContentId);
 
 	const bodyReactionMutation = useMutation({
-		mutationFn: (emoji: ReactionEmoji) =>
-			api.toggleReportReaction(reportContentId, emoji),
+		mutationFn: ({
+			emoji,
+			reacted,
+		}: {
+			emoji: ReactionEmoji;
+			reacted: boolean;
+		}) => api.setReportReaction(reportContentId, emoji, reacted),
 		onSuccess: invalidate,
 	});
 	const addMutation = useMutation({
@@ -389,7 +405,12 @@ export function ReportDiscussion({
 		<section className="flex flex-col gap-5">
 			<ReactionBar
 				reactions={data.reactions}
-				onToggle={(emoji) => bodyReactionMutation.mutate(emoji)}
+				onToggle={(emoji) =>
+					bodyReactionMutation.mutate({
+						emoji,
+						reacted: !isMine(data.reactions, emoji),
+					})
+				}
 				disabled={bodyReactionMutation.isPending}
 			/>
 
@@ -434,4 +455,9 @@ export function ReportDiscussion({
 			</div>
 		</section>
 	);
+}
+
+/** Whether the caller has reacted with this emoji: a click flips it. */
+function isMine(reactions: ReactionSummary[], emoji: ReactionEmoji): boolean {
+	return reactions.some((r) => r.emoji === emoji && r.reactedByMe);
 }
