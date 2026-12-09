@@ -347,6 +347,20 @@ function ProjectView({
 	});
 	// Each member's tokens of one kind — input + output, input, or output —
 	// every agent of theirs together, most first.
+	// Sessions of unknown usage, per member and in all: marked beside the
+	// Tokens card's figures, never added as 0.
+	const unknownByUser = new Map<string, number>();
+	for (const b of tokens.data?.byUserDate ?? []) {
+		if (b.unknownSessions > 0)
+			unknownByUser.set(
+				b.userId,
+				(unknownByUser.get(b.userId) ?? 0) + b.unknownSessions,
+			);
+	}
+	const unknownSessions = [...unknownByUser.values()].reduce(
+		(sum, n) => sum + n,
+		0,
+	);
 	const tokensOf = (kind: TokenKind): DonutItem[] => {
 		const byUser = new Map<string, number>();
 		for (const row of tokens.data?.agents ?? []) {
@@ -370,6 +384,9 @@ function ProjectView({
 					value,
 					hue: hueFromString(p.name),
 					lead: <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={16} />,
+					note: unknownByUser.has(id) ? (
+						<UnknownMark count={unknownByUser.get(id) ?? 0} />
+					) : undefined,
 				};
 			});
 	};
@@ -811,6 +828,11 @@ function ProjectView({
 						periodLabel={periodLabel}
 						items={tokenItems}
 						total={tokenItems.reduce((sum, item) => sum + item.value, 0)}
+						totalNote={
+							unknownSessions > 0 ? (
+								<UnknownMark count={unknownSessions} />
+							) : undefined
+						}
 						formatValue={formatCompactNumber}
 						formatTotal={formatCompactNumber}
 						centerCaption={t(`projectPage.tokenCaption.${tokenKind}`)}

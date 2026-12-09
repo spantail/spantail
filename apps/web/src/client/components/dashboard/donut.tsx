@@ -19,6 +19,8 @@ export interface DonutItem {
 	project?: Pick<Project, "name" | "hue" | "iconUrl"> | null;
 	/** Shown in the legend instead of a swatch (e.g. a member's avatar). */
 	lead?: ReactNode;
+	/** Shown in the legend before the share (e.g. an unknown-usage mark). */
+	note?: ReactNode;
 }
 
 interface DonutProps {
@@ -38,6 +40,8 @@ interface DonutProps {
 	centerCaption?: string;
 	/** Shown instead of the ring when there is nothing to chart. */
 	empty?: ReactNode;
+	/** Shown right after the header total (e.g. an unknown-usage mark). */
+	totalNote?: ReactNode;
 	/**
 	 * The total without the period (the project page): on the header's right,
 	 * or beside the title when an `action` takes the right.
@@ -69,6 +73,7 @@ export function Donut({
 	action,
 	centerCaption = periodLabel,
 	empty,
+	totalNote,
 	totalOnly = false,
 	className,
 }: DonutProps) {
@@ -90,8 +95,9 @@ export function Donut({
 					<CardTitle className="text-sm font-semibold">{title}</CardTitle>
 					{action &&
 						(totalOnly ? (
-							<span className="text-muted-foreground text-sm tabular-nums">
+							<span className="text-muted-foreground inline-flex items-center gap-1 self-center text-sm tabular-nums">
 								{formatTotal(total)}
+								{totalNote}
 							</span>
 						) : (
 							<span className="text-muted-foreground text-xs">
@@ -101,8 +107,9 @@ export function Donut({
 				</div>
 				{action ??
 					(totalOnly ? (
-						<span className="text-muted-foreground text-sm tabular-nums">
+						<span className="text-muted-foreground inline-flex items-center gap-1 text-sm tabular-nums">
 							{formatTotal(total)}
+							{totalNote}
 						</span>
 					) : (
 						<span className="text-muted-foreground text-xs tabular-nums">
@@ -202,6 +209,7 @@ export function Donut({
 									<span className="flex-1 truncate" title={item.label}>
 										{item.label}
 									</span>
+									{item.note}
 									<span className="text-muted-foreground tabular-nums">
 										{Math.round((item.value / total) * 100)}%
 									</span>
