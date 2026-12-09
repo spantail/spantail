@@ -47,5 +47,8 @@ export function usePagedWalk<T extends { id: string }>({
 		index,
 		prev: index > 0 ? items[index - 1] : undefined,
 		next: index >= 0 ? items[index + 1] : undefined,
+		// Whether `next` is settled: loaded, or the item is the list's last. At a
+		// loaded page's edge it is not, until the next page arrives.
+		nextKnown: index >= 0 && (index < items.length - 1 || !query.hasNextPage),
 	};
 }

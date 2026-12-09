@@ -99,7 +99,10 @@ export function MessageList({
 	// screen (e.g. the j-then-e flow on a cold folder).
 	const applyFlag = (flag: "star" | "archive" | "trash") => {
 		if (actions.pending || !selectedId) return;
-		const list = fullItems.some((i) => i.id === selectedId) ? fullItems : items;
+		// At a loaded page's edge the walk is still fetching the message after
+		// this one; acting now would take a page boundary for the folder's end.
+		if (walk.index >= 0 && !walk.nextKnown) return;
+		const list = walk.index >= 0 ? fullItems : items;
 		const idx = list.findIndex((i) => i.id === selectedId);
 		const item = list[idx];
 		if (!item) return;
