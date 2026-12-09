@@ -576,7 +576,7 @@ const groupNames = {
 
 /**
  * Sums the minutes and counts the entries matching the same filters as
- * `listWorkEntries`, grouped by up to three keys (none: one group over
+ * `listWorkEntries`, grouped by up to four keys (none: one group over
  * everything). Grouped by tag, an entry counts once in each of its tags'
  * groups, or in the `null` group when it has none. Groups are ordered by their
  * keys.

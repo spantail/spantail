@@ -380,7 +380,7 @@ export async function entriesDelete(
 
 const STATS_USAGE = `Usage: spantail entries stats [options]
 
-Summarizes work entries, grouped by up to three keys: per group, the time
+Summarizes work entries, grouped by up to four keys: per group, the time
 logged and how many entries. Grouped by tag, an entry counts under each of its
 tags, so tag groups overlap.
 
@@ -392,7 +392,7 @@ Options:
   --from <YYYY-MM-DD>   Only entries on or after this date
   --to <YYYY-MM-DD>     Only entries on or before this date
   --group-by <keys>     Comma-separated: date, project, user, tag (at most
-                        three; none: one group)
+                        four; none: one group)
   -h, --help            Show this help
 `;
 
@@ -427,7 +427,7 @@ export async function entriesStats(
 		return parsed;
 	});
 	if (groupBy.length > 3 || new Set(groupBy).size !== groupBy.length) {
-		throw new UsageError("--group-by takes up to three different keys");
+		throw new UsageError("--group-by takes up to four different keys");
 	}
 	for (const flag of ["from", "to"] as const) {
 		const value = values[flag];

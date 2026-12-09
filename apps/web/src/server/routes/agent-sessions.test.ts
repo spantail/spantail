@@ -394,7 +394,7 @@ it("groups the summary by the keys asked for, and rejects others", async () => {
 	expect(byUser.groups.map((g) => g.sessionCount)).toEqual([1, 1, 1]);
 	expect(new Set(byUser.groups.map((g) => g.key.userId)).size).toBe(3);
 	expect(byUser.groups.map((g) => g.key.userId)).toContain(u.admin);
-	for (const groupBy of ["user,user", "a,b", "agent,date,user,bot"]) {
+	for (const groupBy of ["user,user", "a,b", "agent,date,user,bot,project"]) {
 		expect(
 			(
 				await apiGet(

@@ -507,7 +507,7 @@ export class SpantailClient {
 		return this.request("GET", "/work-entries", { query });
 	}
 
-	/** Minutes and entry counts per group (`groupBy`, up to three keys). */
+	/** Minutes and entry counts per group (`groupBy`, up to four keys). */
 	getWorkEntrySummary({
 		groupBy,
 		...query
@@ -954,7 +954,7 @@ export class SpantailClient {
 
 	/**
 	 * Sessions for the same filters as listAgentSessions, grouped by up to
-	 * three keys: counts, agent time, unknown counts, and tokens per agent.
+	 * four keys: counts, agent time, unknown counts, and tokens per agent.
 	 */
 	getAgentSessionSummary({
 		groupBy,

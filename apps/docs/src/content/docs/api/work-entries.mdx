@@ -291,12 +291,12 @@ Only the author may delete an entry. Returns `204 No Content`.
 `GET /api/v2/work-entries/summary` <Badge text="scope: read" variant="note" />
 
 Sums the entries matching the same filters as listing (`workspaceId` required; plus
-`projectId`, `userId`, `tag`, `agentId`, `from`, `to`), grouped by up to three keys. No
+`projectId`, `userId`, `tag`, `agentId`, `from`, `to`), grouped by up to four keys. No
 pagination.
 
 | Query | Description |
 | --- | --- |
-| `groupBy` | Comma-separated keys: `date`, `project`, `user`, `tag` (at most three, each once). Omitted: one group over everything. |
+| `groupBy` | Comma-separated keys: `date`, `project`, `user`, `tag` (at most four, each once). Omitted: one group over everything. |
 
 Each group has its `key` (a field per `groupBy` key: `date`, `projectId`, `userId`, `tag`), the
 `minutes` logged, and the `entryCount`. Groups are ordered by their keys, and only groups with

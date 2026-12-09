@@ -213,7 +213,7 @@ export async function sessionsList(
 
 const SUMMARY_USAGE = `Usage: spantail sessions summary [options]
 
-Summarizes agent sessions, grouped by up to three keys: per group, how many
+Summarizes agent sessions, grouped by up to four keys: per group, how many
 sessions, their agent time, and per agent its tokens. Tokens are never added up
 across agents. A quantity the agent did not report is not counted as 0: the
 UNKNOWN columns say how many sessions left it unknown.
@@ -221,7 +221,7 @@ UNKNOWN columns say how many sessions left it unknown.
 Options:
 ${FILTER_HELP}  --mine               All your own sessions: Other and every workspace
   --group-by <keys>    Comma-separated: agent, product, date, workspace, project,
-                       user, bot (at most three; none: one group)
+                       user, bot (at most four; none: one group)
   -h, --help           Show this help
 `;
 
@@ -251,7 +251,7 @@ export async function sessionsSummary(
 		return parsed;
 	});
 	if (groupBy.length > 3 || new Set(groupBy).size !== groupBy.length) {
-		throw new UsageError("--group-by takes up to three different keys");
+		throw new UsageError("--group-by takes up to four different keys");
 	}
 
 	const client = createClient(ctx, requireConnection(ctx));

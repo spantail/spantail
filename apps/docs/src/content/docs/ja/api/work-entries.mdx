@@ -290,11 +290,11 @@ curl -X PATCH "https://<your-instance>/api/v2/work-entries/we_01J8" \
 `GET /api/v2/work-entries/summary` <Badge text="scope: read" variant="note" />
 
 一覧と同じ絞り込み（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`agentId`、`from`、`to`）の作業記録を、
-3 つまでのキーでまとめて合計します。ページングはありません。
+4 つまでのキーでまとめて合計します。ページングはありません。
 
 | クエリ | 説明 |
 | --- | --- |
-| `groupBy` | カンマ区切りのキー: `date`、`project`、`user`、`tag`（3 つまで、同じキーは 1 回）。省くと全体が 1 つのまとまりになります。 |
+| `groupBy` | カンマ区切りのキー: `date`、`project`、`user`、`tag`（4 つまで、同じキーは 1 回）。省くと全体が 1 つのまとまりになります。 |
 
 まとまりごとに、`key`（`groupBy` のキーごとの欄: `date`、`projectId`、`userId`、`tag`）、記録した `minutes`、件数の
 `entryCount` を返します。まとまりはキーの順に並び、作業記録のあるまとまりだけが現れます（抜けている日付はクライアントで

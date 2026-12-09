@@ -118,7 +118,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `GET /api/v2/agent-sessions/summary`
 
 Takes the same query as the list, without `limit`, `offset`, and `sort`, plus `groupBy`: up to
-three of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, comma-separated
+four of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, comma-separated
 (`groupBy=date,agent`). Without it, every matching session is one group. A session counts on
 the day of its `startedAt` in your timezone.
 
