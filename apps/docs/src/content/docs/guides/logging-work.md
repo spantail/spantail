@@ -25,7 +25,7 @@ Click the **+** button on the dashboard, or press <kbd>C</kbd> (when you're not
 typing in a field). The entry dialog opens.
 
 ![The new-entry dialog with the date, duration, description, project, and tag
-fields.](../../../assets/logging-work/02-new-entry.png)
+fields.](../../../assets/logging-work/02-log-work-dialog.png)
 
 Fill in:
 
@@ -62,7 +62,7 @@ one, along with its GitHub issues and pull requests. The
 toggle appears only when creating an entry, not when editing.
 
 ![The Log work dialog with the "Keep entering" toggle in the
-footer.](../../../assets/logging-work/03-keep-entering.png)
+footer.](../../../assets/logging-work/03-keep-entering-dialog.png)
 
 ### Project-scoped vs. workspace-wide
 
