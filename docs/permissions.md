@@ -18,7 +18,8 @@ For the entities this model governs — what they are and how they relate — se
 Business logic lives in `packages/core`/`packages/db`; the REST API (`/api/v1`, and
 `/api/v2` alongside it in V2) is the only enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
 intentionally exposes only a usability-driven subset of what the API allows — **the API and
-MCP are not constrained by the UI and follow this spec directly.**
+MCP are not constrained by the UI and follow this spec directly** (the "Web is minimal; the API is
+complete" invariant in [`conventions.md`](./conventions.md#architecture-invariants)).
 
 ## Roles
 
