@@ -19,7 +19,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `product` | string | セッションが動いた AI コーディングツール（製品）。`claude_code` か `codex`。 |
 | `agent` | object \| null | セッションを動かした[エージェント](/ja/api/agents/)。`{ id, product, kind, name, ordinal }` の形で、セッションを読める人に見える内容だけを返し、アカウントのことは含みません。`kind` は `seat`・`api_key`・`unknown` のいずれかです。`name` はユーザーが付けた名前で、付けていなければ `null` です。そのときはアプリが製品・`kind`・`ordinal`（同じ製品のシートが複数あるときの、そのシートの順番）から組み立てます。取り込みで必ず設定されます。 |
 | `botName` | string \| null | セッションを動かした[ボット](/ja/guides/capturing-agents/#ボット)の、名乗った名前（[取り込み](/ja/api/agent-session-ingest/)の `botName`）。ユーザーが直接動かしたときや、ボット名が届かなかったときは null。セッションを読める人全員に見えます。 |
-| `externalSessionId` | string | エージェント自身のセッション ID（Claude Code の `session.id`）。 |
+| `productSessionId` | string | エージェント自身のセッション ID（Claude Code の `session.id`）。 |
 | `userId` | string \| null | セッションのユーザー。どのセッションにもユーザーがいます。V2 はユーザーのいない活動を取り込みません。 |
 | `workspaceId` | string \| null | ワークスペース。セッションが**その他**にある間は null。 |
 | `projectId` | string \| null | プロジェクト（あれば）。 |
@@ -51,13 +51,13 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `GET /api/v2/agent-sessions`
 
-`workspaceId`、`unclassified=true`、`ingestTokenId` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
+`workspaceId`、`destination=other`、`ingestTokenId` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
 `sort=started` を渡すと、最近始まったものから並びます。
 
 | クエリ | 型 | 説明 |
 | --- | --- | --- |
 | `workspaceId` | string | そのワークスペースの、自分が読めるセッション。 |
-| `unclassified` | `true` | 自分のその他のセッション。`projectId` とは一緒に使えません。 |
+| `destination` | `other` | 自分のその他のセッション。`projectId` とは一緒に使えません。 |
 | `ingestTokenId` | string | 自分のサインイン中の端末（[サインイン中の端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
@@ -89,7 +89,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
       "name": null,
       "ordinal": null
     },
-    "externalSessionId": "5f1c…",
+    "productSessionId": "5f1c…",
     "userId": "u_…",
     "workspaceId": "ws_…",
     "projectId": "p_…",
@@ -232,7 +232,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 
 `from` から `to`（上と同じ）に始まった自分のセッションを、最近活動したものから、セッションの
 オブジェクトの一覧で返します。各オブジェクトには、自分の作業記録がそのセッションに紐づいているかを
-示す `hasWorkEntry` が加わります。`workspaceId`（自分のワークスペース）、`other=true`（その他だけ。
+示す `hasWorkEntry` が加わります。`workspaceId`（自分のワークスペース）、`destination=other`（その他だけ。
 `workspaceId` とは併用不可）、`agentId`、`botName` で絞り込めます。ワークスペースの中では、
 `projectId`（そのプロジェクト）か `noProject=true`（プロジェクトのないセッション。`projectId` とは
 併用不可）でも絞り込めます。ページ分けは `limit`（既定 50、最大 200）と `offset` です。

@@ -1212,7 +1212,7 @@ it("links the created entry to the caller's own agent entries", async () => {
 			entryDate: "2026-06-01",
 			durationMinutes: 20,
 			description: "from sessions",
-			agentEntryIds: [a, b],
+			agentSessionIds: [a, b],
 		},
 		admin,
 	);
@@ -1228,7 +1228,7 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 	// *read* it — reading is not enough to link someone else's work.
 	const adminEntry = await ingest("owned-by-admin", { projectId: project.id });
 
-	const create = (cookie: string, agentEntryIds: string[]) =>
+	const create = (cookie: string, agentSessionIds: string[]) =>
 		apiJson(
 			"POST",
 			"/api/v2/work-entries",
@@ -1238,7 +1238,7 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 				entryDate: "2026-06-01",
 				durationMinutes: 20,
 				description: "attempt",
-				agentEntryIds,
+				agentSessionIds,
 			},
 			cookie,
 		);
@@ -1272,7 +1272,7 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 			entryDate: "2026-06-01",
 			durationMinutes: 20,
 			description: "attempt",
-			agentEntryIds: [adminEntry],
+			agentSessionIds: [adminEntry],
 		},
 		admin,
 	);
@@ -1283,7 +1283,7 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 	expect(await db.select().from(schema.workEntryAgentEntries)).toHaveLength(0);
 });
 
-it("caps agentEntryIds per entry", async () => {
+it("caps agentSessionIds per entry", async () => {
 	const { admin, ws, project } = await setupWithAgentIngest();
 	const res = await apiJson(
 		"POST",
@@ -1294,7 +1294,7 @@ it("caps agentEntryIds per entry", async () => {
 			entryDate: "2026-06-01",
 			durationMinutes: 20,
 			description: "too many",
-			agentEntryIds: Array.from({ length: 51 }, (_, i) => `id-${i}`),
+			agentSessionIds: Array.from({ length: 51 }, (_, i) => `id-${i}`),
 		},
 		admin,
 	);
@@ -1324,22 +1324,22 @@ it("links the caller's own agent entry via sessionId, best-effort", async () => 
 	// The caller's own session links; explicit ids and the session merge
 	// without duplicating (the session row is also named explicitly).
 	const linked = await create(admin, {
-		sessionId: "cc-live",
-		agentEntryIds: [own],
+		productSessionId: "cc-live",
+		agentSessionIds: [own],
 	});
 	expect(linked.status).toBe(201);
 	const entry = (await linked.json()) as { id: string };
 	expect(await linkRowsFor(entry.id)).toEqual([own]);
 
 	// A session id with no matching entry is not an error — nothing links.
-	const noMatch = await create(admin, { sessionId: "never-ingested" });
+	const noMatch = await create(admin, { productSessionId: "never-ingested" });
 	expect(noMatch.status).toBe(201);
 	const noMatchEntry = (await noMatch.json()) as { id: string };
 	expect(await linkRowsFor(noMatchEntry.id)).toEqual([]);
 
 	// A colleague naming the admin's session id links nothing (owner scope),
 	// while the create itself still succeeds.
-	const foreign = await create(member, { sessionId: "cc-live" });
+	const foreign = await create(member, { productSessionId: "cc-live" });
 	expect(foreign.status).toBe(201);
 	const foreignEntry = (await foreign.json()) as { id: string };
 	expect(await linkRowsFor(foreignEntry.id)).toEqual([]);
@@ -1361,7 +1361,7 @@ it("cascades link rows when either side is deleted", async () => {
 					entryDate: "2026-06-01",
 					durationMinutes: 20,
 					description: "linked",
-					agentEntryIds: [a, b],
+					agentSessionIds: [a, b],
 				},
 				admin,
 			)
@@ -1482,7 +1482,7 @@ async function createLinkedEntry(
 	cookie: string,
 	wsId: string,
 	projectId: string | null,
-	agentEntryIds: string[],
+	agentSessionIds: string[],
 ): Promise<string> {
 	const res = await apiJson(
 		"POST",
@@ -1493,7 +1493,7 @@ async function createLinkedEntry(
 			entryDate: "2026-06-01",
 			durationMinutes: 20,
 			description: "from sessions",
-			agentEntryIds,
+			agentSessionIds,
 		},
 		cookie,
 	);
@@ -1576,7 +1576,7 @@ async function insertV2Session(
 		id: string;
 		workspaceId: string;
 		projectId?: string;
-		externalSessionId?: string;
+		productSessionId?: string;
 		startedAt?: string;
 	},
 ): Promise<string> {
@@ -1589,7 +1589,7 @@ async function insertV2Session(
 			id: input.id,
 			userId: me.user.id,
 			product: "codex",
-			externalSessionId: input.externalSessionId ?? input.id,
+			productSessionId: input.productSessionId ?? input.id,
 			workspaceId: input.workspaceId,
 			projectId: input.projectId ?? null,
 			destinationSource: "mapping",
@@ -1641,7 +1641,7 @@ it("links the caller's V2 session by its external id", async () => {
 	const own = await insertV2Session(admin, {
 		id: "v2-own",
 		workspaceId: ws.id,
-		externalSessionId: "codex-conv-1",
+		productSessionId: "codex-conv-1",
 	});
 	const res = await apiJson(
 		"POST",
@@ -1652,7 +1652,7 @@ it("links the caller's V2 session by its external id", async () => {
 			entryDate: "2026-06-01",
 			durationMinutes: 20,
 			description: "from the live session",
-			sessionId: "codex-conv-1",
+			productSessionId: "codex-conv-1",
 		},
 		admin,
 	);
@@ -1712,7 +1712,7 @@ it("rejects linking another user's V2 session", async () => {
 			entryDate: "2026-06-01",
 			durationMinutes: 20,
 			description: "not mine",
-			agentEntryIds: [foreign],
+			agentSessionIds: [foreign],
 		},
 		member,
 	);
@@ -1740,7 +1740,7 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 			userId: memberId,
 			product: agentId === "a-1" ? "claude_code" : "codex",
 			agentId,
-			externalSessionId: id,
+			productSessionId: id,
 			workspaceId: ws.id,
 			projectId: project.id,
 			startedAt: new Date("2026-06-01T10:00:00Z"),
@@ -1808,7 +1808,7 @@ it("does not narrow by agent through a session the caller cannot read", async ()
 		userId: memberId,
 		product: "claude_code",
 		agentId: "a-1",
-		externalSessionId: "s-1",
+		productSessionId: "s-1",
 		workspaceId: ws.id,
 		projectId: null,
 		startedAt: new Date("2026-06-01T10:00:00Z"),
@@ -1849,7 +1849,7 @@ it("reads a page of entries' linked sessions, and sessions' entries", async () =
 		userId: memberId,
 		product: "claude_code",
 		agentId: "a-1",
-		externalSessionId: "s-1",
+		productSessionId: "s-1",
 		workspaceId: ws.id,
 		projectId: project.id,
 		refs: ["github:acme/app#12"],
@@ -1999,7 +1999,7 @@ it("lets the author change an entry's links after it is created", async () => {
 		"PATCH",
 		`/api/v2/work-entries/${entryId}`,
 		{
-			agentEntryIds: [b],
+			agentSessionIds: [b],
 			githubRefs: [{ repo: "acme/web", number: 3 }],
 		},
 		admin,
@@ -2013,7 +2013,7 @@ it("lets the author change an entry's links after it is created", async () => {
 	const cleared = await apiJson(
 		"PATCH",
 		`/api/v2/work-entries/${entryId}`,
-		{ agentEntryIds: [], githubRefs: [] },
+		{ agentSessionIds: [], githubRefs: [] },
 		admin,
 	);
 	expect(
@@ -2041,7 +2041,7 @@ it("never lets an edit link someone else's session or touch another's entry", as
 	const res = await apiJson(
 		"PATCH",
 		`/api/v2/work-entries/${entryId}`,
-		{ agentEntryIds: [own, foreign] },
+		{ agentSessionIds: [own, foreign] },
 		member,
 	);
 	expect(res.status).toBe(400);

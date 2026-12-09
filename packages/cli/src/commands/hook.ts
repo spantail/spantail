@@ -92,7 +92,7 @@ function chunked(input: AgentSessionIngestInput): AgentSessionIngestInput[] {
 				? input
 				: withoutUndefined({
 						product: input.product,
-						sessionId: input.sessionId,
+						productSessionId: input.productSessionId,
 						botName: input.botName,
 					});
 		requests.push({
@@ -132,7 +132,7 @@ function claudeCodeIngest(
 	const repoRoot = projectDir ? (gitTopLevel(projectDir) ?? projectDir) : null;
 	return withoutUndefined({
 		product: "claude_code" as const,
-		sessionId: input.sessionId,
+		productSessionId: input.sessionId,
 		startedAt: facts?.startedAt,
 		endedAt: facts?.endedAt,
 		title: facts?.title,
@@ -160,7 +160,7 @@ function codexIngest(
 	});
 	return withoutUndefined({
 		product: "codex" as const,
-		sessionId: input.sessionId,
+		productSessionId: input.sessionId,
 		startedAt: facts?.startedAt,
 		title: readCodexTitle(codexDir(ctx), input.sessionId),
 		branch: inDir(input.cwd, gitBranch) ?? facts?.branch,

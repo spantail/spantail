@@ -290,8 +290,8 @@ export async function entriesEdit(
 	if (values.github?.length) patch.githubRefs = parseGithubFlags(values.github);
 	if (values["clear-github"]) patch.githubRefs = [];
 	if (values.session?.length)
-		patch.agentEntryIds = parseSessionFlags(values.session);
-	if (values["clear-sessions"]) patch.agentEntryIds = [];
+		patch.agentSessionIds = parseSessionFlags(values.session);
+	if (values["clear-sessions"]) patch.agentSessionIds = [];
 
 	const client = createClient(ctx, requireConnection(ctx));
 	if (values.project !== undefined) {

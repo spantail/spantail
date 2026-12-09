@@ -105,7 +105,7 @@ curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&from=2026
 | `endedAt` | string | いいえ | ISO 8601 終了時刻。 |
 | `note` | string | いいえ | 長文ノート（10000 文字以下）。 |
 | `tags` | string[] | いいえ | 最大 20 件のタグ。既定は `[]`。 |
-| `agentEntryIds` | string[] | いいえ | このエントリに紐づける [AI エージェントセッション](/ja/api/agent-sessions/)の ID（最大 50 件）。それぞれ、エントリのワークスペースにある自分のセッションである必要があります。単一作成のみで、一括作成では使えません。 |
+| `agentSessionIds` | string[] | いいえ | このエントリに紐づける [AI エージェントセッション](/ja/api/agent-sessions/)の ID（最大 50 件）。それぞれ、エントリのワークスペースにある自分のセッションである必要があります。単一作成のみで、一括作成では使えません。 |
 | `githubRefs` | object[] | いいえ | 最大 20 件の GitHub の Issue・PR。`{ "repo": "owner/repo", "number": 42 }` の形。重複はまとめられます。単一作成のみで、一括作成では使えません。 |
 
 <Tabs>
@@ -262,7 +262,7 @@ curl "https://<your-instance>/api/v2/work-entries/we_01/github-refs" \
 エントリを編集できるのは作成者だけです。ボディの各フィールドは任意で、変更分だけを送ります。
 制約は作成時と同じです。
 
-`agentEntryIds` と `githubRefs` は、指定するとエントリの紐付けを丸ごと置き換え（`[]` ですべて
+`agentSessionIds` と `githubRefs` は、指定するとエントリの紐付けを丸ごと置き換え（`[]` ですべて
 外れます）、省略するとそのまま残ります。作成時と同じく、紐付けるセッションはそれぞれ、エントリの
 ワークスペースにある自分のセッションである必要があります。
 

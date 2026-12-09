@@ -252,11 +252,11 @@ it("passes the sessions and issues to link when logging work", async () => {
 			projectId: "p1",
 			durationMinutes: 30,
 			description: "via mcp",
-			agentEntryIds: ["s1", "s2"],
+			agentSessionIds: ["s1", "s2"],
 		},
 	});
 	expect(calls.at(-1)?.args[0]).toMatchObject({
-		agentEntryIds: ["s1", "s2"],
+		agentSessionIds: ["s1", "s2"],
 	});
 
 	await client.callTool({
@@ -266,14 +266,14 @@ it("passes the sessions and issues to link when logging work", async () => {
 			issueNumber: 5,
 			args: "2h",
 			githubRefs: [{ repo: "acme/other", number: 9 }],
-			agentEntryIds: ["s1"],
+			agentSessionIds: ["s1"],
 		},
 	});
 	expect(calls.at(-1)?.method).toBe("logWorkFromGithub");
 	expect(calls.at(-1)?.args[0]).toMatchObject({
 		issueNumber: 5,
 		githubRefs: [{ repo: "acme/other", number: 9 }],
-		agentEntryIds: ["s1"],
+		agentSessionIds: ["s1"],
 	});
 });
 
@@ -286,13 +286,13 @@ it("replaces an entry's issues and sessions on update_entry", async () => {
 		arguments: {
 			id: "e1",
 			githubRefs: [{ repo: "acme/app", number: 7 }],
-			agentEntryIds: [],
+			agentSessionIds: [],
 		},
 	});
 	expect(calls.at(-1)?.method).toBe("updateWorkEntry");
 	expect(calls.at(-1)?.args).toEqual([
 		"e1",
-		{ githubRefs: [{ repo: "acme/app", number: 7 }], agentEntryIds: [] },
+		{ githubRefs: [{ repo: "acme/app", number: 7 }], agentSessionIds: [] },
 	]);
 });
 
@@ -852,7 +852,7 @@ it("routes the agent read tools to the api client", async () => {
 		name: "list_agent_sessions",
 		arguments: { other: true },
 	});
-	expect(calls.at(-1)?.args[0]).toEqual({ unclassified: true });
+	expect(calls.at(-1)?.args[0]).toEqual({ destination: "other" });
 
 	await client.callTool({
 		name: "get_agent_activity",
@@ -879,7 +879,7 @@ it("summarizes sessions with counts but no cross-agent tokens", async () => {
 	});
 	expect(calls.at(-1)?.method).toBe("getAgentSessionSummary");
 	expect(calls.at(-1)?.args[0]).toEqual({
-		unclassified: true,
+		destination: "other",
 		from: "2026-06-01",
 	});
 	const content = result.content as Array<{ type: string; text: string }>;

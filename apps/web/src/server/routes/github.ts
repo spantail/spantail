@@ -2,7 +2,7 @@ import {
 	githubLogWorkNote,
 	logWorkErrorReply,
 	logWorkFromGithubInputSchema,
-	MAX_LINKED_AGENT_ENTRIES,
+	MAX_LINKED_AGENT_SESSIONS,
 	parseLogWorkArgs,
 	repoFullNameFromUrl,
 	resolveUserTimezone,
@@ -87,7 +87,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 		const { membership } = await requireWorkspaceAccess(c, mapping.workspaceId);
 		await requireProjectAccess(c, mapping.projectId, membership, user.id);
 		// Sessions named by id: the caller's own, in the repository's workspace.
-		const namedSessionIds = [...new Set(input.agentEntryIds ?? [])];
+		const namedSessionIds = [...new Set(input.agentSessionIds ?? [])];
 		await requireOwnAgentSessions(
 			c,
 			user.id,
@@ -144,7 +144,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 			repoFullName: mapping.repoFullName,
 			issueNumber: input.issueNumber,
 			installationToken,
-			sessionId: input.sessionId,
+			productSessionId: input.productSessionId,
 		});
 
 		// Named sessions first, so the cap never drops one asked for by id.
@@ -153,7 +153,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 				...namedSessionIds,
 				...linkedEntries.map((linked) => linked.id),
 			]),
-		].slice(0, MAX_LINKED_AGENT_ENTRIES);
+		].slice(0, MAX_LINKED_AGENT_SESSIONS);
 		const entry = await createWorkEntryWithGithubRef(
 			c.var.db,
 			{
@@ -199,7 +199,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 					projectName: project.name,
 					issue: { number: input.issueNumber, title, url: issueUrl },
 					tags,
-					linkedAgentEntryIds: linkedIds,
+					linkedAgentSessionIds: linkedIds,
 					degraded: title === null,
 				},
 			},

@@ -52,7 +52,7 @@ export const agentActivityRoutes = new Hono<AppEnv>()
 			scope: {
 				kind: "own",
 				userId: user.id,
-				workspaceId: query.other ? null : query.workspaceId,
+				workspaceId: query.destination ? null : query.workspaceId,
 			},
 			projectId: query.noProject ? null : query.projectId,
 			agentId: query.agentId,

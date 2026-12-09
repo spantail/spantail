@@ -106,7 +106,7 @@ have access to the target project. Rate-limited per credential.
 | `endedAt` | string | no | ISO 8601 end instant. |
 | `note` | string | no | Long-form note (≤ 10000 chars). |
 | `tags` | string[] | no | Up to 20 tags. Defaults to `[]`. |
-| `agentEntryIds` | string[] | no | Ids of [AI agent sessions](/api/agent-sessions/) (shown in the app as agent activity) to link to this entry, up to 50. Each must be your own session in the entry's workspace. Only on the single-entry create, not the bulk one. |
+| `agentSessionIds` | string[] | no | Ids of [AI agent sessions](/api/agent-sessions/) (shown in the app as agent activity) to link to this entry, up to 50. Each must be your own session in the entry's workspace. Only on the single-entry create, not the bulk one. |
 | `githubRefs` | object[] | no | Up to 20 GitHub issues and pull requests, `{ "repo": "owner/repo", "number": 42 }`. Duplicates collapse. Only on the single-entry create, not the bulk one. |
 
 <Tabs>
@@ -263,7 +263,7 @@ curl "https://<your-instance>/api/v2/work-entries/we_01/github-refs" \
 Only the author may edit an entry. All body fields are optional; send just what changes.
 Fields accept the same constraints as on create.
 
-`agentEntryIds` and `githubRefs` replace the entry's links as a whole when present (send `[]`
+`agentSessionIds` and `githubRefs` replace the entry's links as a whole when present (send `[]`
 to remove them all) and leave them as they are when omitted. As on create, each linked session
 must be your own in the entry's workspace.
 

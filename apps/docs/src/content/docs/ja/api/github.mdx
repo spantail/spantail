@@ -37,9 +37,9 @@ git リモートしか知らないクライアントのために、GitHub の Is
 | `remotes` | string[] | はい | git リモートの fetch URL をそのまま（1〜10）。最初に対応付くものが採用されます。 |
 | `issueNumber` | integer | はい | Issue（またはプルリクエスト）番号。 |
 | `args` | string | はい | 入力どおりの `<duration> [date]` 文字列（200 文字以下）。 |
-| `sessionId` | string | いいえ | 呼び出し元の現在の AI エージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
+| `productSessionId` | string | いいえ | 呼び出し元の現在の AI エージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
 | `githubRefs` | object[] | いいえ | `issueNumber` のほかにエントリに付ける GitHub の Issue・PR（`{ "repo": "owner/repo", "number": 42 }`、19 件まで）。どのリポジトリでもよく、紐付けでの解決はしません。 |
-| `agentEntryIds` | string[] | いいえ | 下の照合で見つかるもののほかに紐付ける AI エージェントセッションの id（50 件まで）。どれも紐付けたワークスペースにある自分のセッションでなければならず、違えば `400` を返します。 |
+| `agentSessionIds` | string[] | いいえ | 下の照合で見つかるもののほかに紐付ける AI エージェントセッションの id（50 件まで）。どれも紐付けたワークスペースにある自分のセッションでなければならず、違えば `400` を返します。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -65,7 +65,7 @@ curl -X POST "https://<your-instance>/api/v2/github/log-work" \
     "projectName": "Website",
     "issue": { "number": 123, "title": "Fix the login redirect", "url": "https://github.com/acme/website/issues/123" },
     "tags": ["bug"],
-    "linkedAgentEntryIds": ["ae_01K2"],
+    "linkedAgentSessionIds": ["ae_01K2"],
     "degraded": false
   }
 }
@@ -83,8 +83,8 @@ curl -X POST "https://<your-instance>/api/v2/github/log-work" \
 作業記録が GitHub への到達可否に左右されることはありません。どちらの場合も、その Issue はエントリの
 `githubRefs` の 1 つになり、その Issue の累計は、それを持つすべてのエントリを合わせたものです。
 
-**AI エージェントセッションの紐づけ。** `linkedAgentEntryIds` は、対応付け先ワークスペースにある呼び出し元
-自身の AI エージェントセッションのうち、エントリに紐づいたものです。`sessionId` を指定した場合、そのセッション
+**AI エージェントセッションの紐づけ。** `linkedAgentSessionIds` は、対応付け先ワークスペースにある呼び出し元
+自身の AI エージェントセッションのうち、エントリに紐づいたものです。`productSessionId` を指定した場合、そのセッション
 は時期やリポジトリに関係なく紐づきます。それ以外の候補は同じリポジトリの直近 30 日のセッションで、
 `github:owner/repo#N` 参照、Issue 番号を含むブランチ名、または（App があれば）`#N` そのもの、もしくは
 `#N` をクローズするプルリクエストのブランチによって照合されます。

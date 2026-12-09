@@ -51,7 +51,7 @@ tool links the session you are in, and both `log_work` and `log_work_github` tak
 the ids of further sessions to link), when you log work from GitHub (matching
 sessions are linked for you), or by id afterwards: MCP `update_entry`, the CLI's
 `spantail entries edit --session` (ids from `spantail sessions list`), or the API
-(`agentEntryIds` on [creating or updating an entry](/api/work-entries/)). Your time stays on the entry
+(`agentSessionIds` on [creating or updating an entry](/api/work-entries/)). Your time stays on the entry
 and the agent's time stays on its sessions: linking adds nothing up. A link never
 lets anyone see activity they could not see before.
 

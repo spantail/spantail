@@ -74,7 +74,7 @@ export async function logCommand(
 	}
 
 	const githubRefs = parseGithubFlags(values.github ?? []);
-	const agentEntryIds = parseSessionFlags(values.session ?? []);
+	const agentSessionIds = parseSessionFlags(values.session ?? []);
 
 	const client = createClient(ctx, requireConnection(ctx));
 	const workspace = await resolveWorkspace(
@@ -94,7 +94,7 @@ export async function logCommand(
 		...(values.note ? { note: values.note } : {}),
 		...(values.tag?.length ? { tags: values.tag } : {}),
 		...(githubRefs.length ? { githubRefs } : {}),
-		...(agentEntryIds.length ? { agentEntryIds } : {}),
+		...(agentSessionIds.length ? { agentSessionIds } : {}),
 	});
 
 	ctx.stdout.write(

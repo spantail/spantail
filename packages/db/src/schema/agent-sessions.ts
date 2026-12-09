@@ -77,7 +77,7 @@ export const agentSessions = sqliteTable(
 		agentId: text("agent_id").references(() => aiAgents.id),
 		// The agent's own session id (Claude Code's `session.id`, Codex's
 		// `conversation.id`).
-		externalSessionId: text("external_session_id").notNull(),
+		productSessionId: text("external_session_id").notNull(),
 		// Null while unclassified.
 		workspaceId: text("workspace_id").references(() => workspaces.id, {
 			onDelete: "cascade",
@@ -127,7 +127,7 @@ export const agentSessions = sqliteTable(
 		uniqueIndex("agent_sessions_external_uq").on(
 			table.userId,
 			table.product,
-			table.externalSessionId,
+			table.productSessionId,
 		),
 		index("agent_sessions_user_idx").on(table.userId, table.startedAt),
 		index("agent_sessions_workspace_idx").on(

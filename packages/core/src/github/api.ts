@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import {
-	MAX_LINKED_AGENT_ENTRIES,
+	MAX_LINKED_AGENT_SESSIONS,
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	workEntryGithubRefSchema,
 	workEntrySchema,
@@ -23,8 +23,8 @@ export const logWorkFromGithubInputSchema = z.object({
 	args: z.string().max(200),
 	// The caller's current agent session (an external session id, e.g. Claude
 	// Code's session_id). Best-effort: the server links the caller's own agent
-	// entries whose sessionId matches, regardless of branch or refs.
-	sessionId: z.string().min(1).max(200).optional(),
+	// entries whose productSessionId matches, regardless of branch or refs.
+	productSessionId: z.string().min(1).max(200).optional(),
 	// Further issues and pull requests the entry also carries, besides #N.
 	githubRefs: z
 		.array(workEntryGithubRefSchema)
@@ -32,7 +32,10 @@ export const logWorkFromGithubInputSchema = z.object({
 		.optional(),
 	// Sessions to link by id, besides the ones the server matches: the
 	// caller's own, in the repository's workspace (as on creating an entry).
-	agentEntryIds: z.array(z.string()).max(MAX_LINKED_AGENT_ENTRIES).optional(),
+	agentSessionIds: z
+		.array(z.string())
+		.max(MAX_LINKED_AGENT_SESSIONS)
+		.optional(),
 });
 export type LogWorkFromGithubInput = z.infer<
 	typeof logWorkFromGithubInputSchema
@@ -51,7 +54,7 @@ export const logWorkFromGithubResultSchema = z.object({
 			url: z.string(),
 		}),
 		tags: z.array(z.string()),
-		linkedAgentEntryIds: z.array(z.string()),
+		linkedAgentSessionIds: z.array(z.string()),
 		// True when issue metadata could not be fetched (no App, or API failure)
 		// and the entry was created with the bare "#N" description.
 		degraded: z.boolean(),

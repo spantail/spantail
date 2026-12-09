@@ -1143,7 +1143,7 @@ export async function generateDataset(
 					userId: user.id,
 					product: "claude_code",
 					agentId: unknownAgentId(user.id, new Date(minTs)),
-					externalSessionId: sessionId,
+					productSessionId: sessionId,
 					workspaceId: ws.id,
 					projectId: project?.id ?? null,
 					destinationSource: "explicit",
@@ -1275,7 +1275,7 @@ export async function generateDataset(
 				runs.push({ agent: seat, slot: "21:05", bot: null, other: true });
 			}
 			for (const run of runs) {
-				const externalSessionId = `seed-v2-${user.key}-${date}-${run.slot}`;
+				const productSessionId = `seed-v2-${user.key}-${date}-${run.slot}`;
 				const ws = run.other
 					? null
 					: pick(userWorkspaces, roll(`ws:${run.slot}`));
@@ -1304,7 +1304,7 @@ export async function generateDataset(
 					userId: user.id,
 					product: run.agent.product,
 					agentId: run.agent.id,
-					externalSessionId,
+					productSessionId,
 					workspaceId: ws?.id ?? null,
 					projectId: project?.id ?? null,
 					destinationSource: ws ? "mapping" : null,

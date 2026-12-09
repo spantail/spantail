@@ -320,7 +320,7 @@ here so they are not mistaken for divergence:
   in Other — and list them first (`?ingestTokenId=`), to clean up after a lost or stolen
   machine. Another user's ingest token is not found, admins included.
 - **Work-entry → agent-entry links assert provenance, not visibility.** When a work entry is
-  created or edited with linked AI agent sessions (`agentEntryIds` on `POST` or `PATCH
+  created or edited with linked AI agent sessions (`agentSessionIds` on `POST` or `PATCH
   /api/v2/work-entries`), every linked session must be the caller's **own**, in the entry's
   workspace — being able to *read* a colleague's session (admin or project member) is not
   enough, since a link claims "my work came with this session". Only the entry's author changes

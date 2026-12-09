@@ -62,7 +62,7 @@ function batch(
 ): AgentSessionBatch {
 	return {
 		product: "claude_code",
-		externalSessionId: sessionId,
+		productSessionId: sessionId,
 		startedAt: new Date("2026-12-04T02:40:00Z"),
 		endedAt: new Date("2026-12-04T02:41:00Z"),
 		repositoryUrl: repositoryUrl && normalizeRepositoryUrl(repositoryUrl),

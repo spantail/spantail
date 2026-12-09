@@ -97,7 +97,7 @@ export function EntryDetailPanel({
 	// Agent sessions this entry is linked to. The server filters them by the
 	// workspace's session access, so a viewer sees only sessions they may read.
 	const linkedSessions = useQuery({
-		queryKey: ["work-entry-agent-entries", workspaceId, entry.id],
+		queryKey: ["work-entry-agent-sessions", workspaceId, entry.id],
 		queryFn: () => api.listWorkEntryAgentSessions(entry.id),
 	});
 	// The entry's issues and pull requests, each with the work logged on it.

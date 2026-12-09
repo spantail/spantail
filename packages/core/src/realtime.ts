@@ -9,7 +9,7 @@ import { z } from "zod";
 export const realtimeEventSchema = z.object({
 	type: z.enum([
 		"work-entry",
-		"agent-entry",
+		"agent-session",
 		"project",
 		"report-discussion",
 		"message",

@@ -81,7 +81,7 @@ function serializeAgentSession(
 		product: row.product,
 		agent,
 		botName: row.claimedBotName,
-		externalSessionId: row.externalSessionId,
+		productSessionId: row.productSessionId,
 		userId: row.userId,
 		workspaceId: row.workspaceId,
 		projectId: row.projectId,

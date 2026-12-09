@@ -436,7 +436,7 @@ it("links agent sessions by refs, branch convention, and PR lookup", async () =>
 				id,
 				userId: ctx.memberId,
 				product: "claude_code",
-				externalSessionId: id,
+				productSessionId: id,
 				workspaceId: ctx.ws.id,
 				projectId: ctx.project.id,
 				destinationSource: "explicit",
@@ -458,9 +458,9 @@ it("links agent sessions by refs, branch convention, and PR lookup", async () =>
 		args: "2h",
 	});
 	const { resolved } = (await res.json()) as {
-		resolved: { linkedAgentEntryIds: string[] };
+		resolved: { linkedAgentSessionIds: string[] };
 	};
-	expect(resolved.linkedAgentEntryIds.sort()).toEqual([
+	expect(resolved.linkedAgentSessionIds.sort()).toEqual([
 		"by-branch",
 		"by-pr",
 		"by-ref",
@@ -476,7 +476,7 @@ it("links the caller's current session by sessionId regardless of branch or refs
 			id: "live-session",
 			userId: ctx.memberId,
 			product: "claude_code",
-			externalSessionId: "cc-session-1",
+			productSessionId: "cc-session-1",
 			workspaceId: ctx.ws.id,
 			projectId: ctx.project.id,
 			destinationSource: "explicit",
@@ -491,14 +491,14 @@ it("links the caller's current session by sessionId regardless of branch or refs
 		remotes: REMOTES,
 		issueNumber: 5,
 		args: "2h",
-		sessionId: "cc-session-1",
+		productSessionId: "cc-session-1",
 	});
 	expect(res.status).toBe(201);
 	const { entry, resolved } = (await res.json()) as {
 		entry: { note: string };
-		resolved: { linkedAgentEntryIds: string[] };
+		resolved: { linkedAgentSessionIds: string[] };
 	};
-	expect(resolved.linkedAgentEntryIds).toEqual(["live-session"]);
+	expect(resolved.linkedAgentSessionIds).toEqual(["live-session"]);
 	// The linked session's title lands in the note, after the issue URL.
 	expect(entry.note).toBe(
 		"https://github.com/acme/spantail/issues/5\n\nAgent sessions:\n- Improve work entries",
@@ -525,7 +525,7 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 		id: "foreign-session",
 		userId: otherId,
 		product: "claude_code",
-		externalSessionId: "cc-session-1",
+		productSessionId: "cc-session-1",
 		workspaceId: ctx.ws.id,
 		projectId: ctx.project.id,
 		destinationSource: "explicit",
@@ -539,14 +539,14 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 		remotes: REMOTES,
 		issueNumber: 5,
 		args: "2h",
-		sessionId: "cc-session-1",
+		productSessionId: "cc-session-1",
 	});
 	expect(res.status).toBe(201);
 	const { entry, resolved } = (await res.json()) as {
 		entry: { note: string };
-		resolved: { linkedAgentEntryIds: string[] };
+		resolved: { linkedAgentSessionIds: string[] };
 	};
-	expect(resolved.linkedAgentEntryIds).toEqual([]);
+	expect(resolved.linkedAgentSessionIds).toEqual([]);
 	expect(entry.note).toBe("https://github.com/acme/spantail/issues/5");
 });
 
@@ -569,7 +569,7 @@ it("links sessions named by id and carries further issues", async () => {
 		id,
 		userId,
 		product: "claude_code" as const,
-		externalSessionId: id,
+		productSessionId: id,
 		workspaceId: ctx.ws.id,
 		projectId: ctx.project.id,
 		destinationSource: "explicit" as const,
@@ -589,15 +589,15 @@ it("links sessions named by id and carries further issues", async () => {
 		remotes: REMOTES,
 		issueNumber: 5,
 		args: "2h",
-		agentEntryIds: ["named-session"],
+		agentSessionIds: ["named-session"],
 		githubRefs: [{ repo: "Acme/Other", number: 9 }],
 	});
 	expect(res.status).toBe(201);
 	const { entry, resolved } = (await res.json()) as {
 		entry: { githubRefs: { repo: string; number: number }[] };
-		resolved: { linkedAgentEntryIds: string[] };
+		resolved: { linkedAgentSessionIds: string[] };
 	};
-	expect(resolved.linkedAgentEntryIds).toEqual(["named-session"]);
+	expect(resolved.linkedAgentSessionIds).toEqual(["named-session"]);
 	expect(entry.githubRefs).toEqual([
 		{ repo: "acme/other", number: 9 },
 		{ repo: "acme/spantail", number: 5 },
@@ -608,7 +608,7 @@ it("links sessions named by id and carries further issues", async () => {
 		remotes: REMOTES,
 		issueNumber: 5,
 		args: "2h",
-		agentEntryIds: ["foreign-named"],
+		agentSessionIds: ["foreign-named"],
 	});
 	expect(foreign.status).toBe(400);
 });
@@ -619,7 +619,7 @@ it("keeps the bare-URL note when linked sessions have no description", async () 
 		id: "untitled-session",
 		userId: ctx.memberId,
 		product: "claude_code",
-		externalSessionId: "cc-session-2",
+		productSessionId: "cc-session-2",
 		workspaceId: ctx.ws.id,
 		projectId: ctx.project.id,
 		destinationSource: "explicit",
@@ -632,14 +632,14 @@ it("keeps the bare-URL note when linked sessions have no description", async () 
 		remotes: REMOTES,
 		issueNumber: 5,
 		args: "2h",
-		sessionId: "cc-session-2",
+		productSessionId: "cc-session-2",
 	});
 	expect(res.status).toBe(201);
 	const { entry, resolved } = (await res.json()) as {
 		entry: { note: string };
-		resolved: { linkedAgentEntryIds: string[] };
+		resolved: { linkedAgentSessionIds: string[] };
 	};
-	expect(resolved.linkedAgentEntryIds).toEqual(["untitled-session"]);
+	expect(resolved.linkedAgentSessionIds).toEqual(["untitled-session"]);
 	expect(entry.note).toBe("https://github.com/acme/spantail/issues/5");
 });
 

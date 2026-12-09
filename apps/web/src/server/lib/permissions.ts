@@ -266,7 +266,7 @@ export async function requireOwnAgentSessions(
 	if (own.length !== ids.length) {
 		throw new AppError(
 			"bad_request",
-			"agentEntryIds contains an unknown or inaccessible agent entry",
+			"agentSessionIds contains an unknown or inaccessible agent entry",
 		);
 	}
 }

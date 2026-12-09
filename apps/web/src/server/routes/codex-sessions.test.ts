@@ -79,7 +79,7 @@ function ingest(token: string, body: Record<string, unknown>) {
 			"content-type": "application/json",
 			authorization: `Bearer ${token}`,
 		},
-		body: JSON.stringify({ product: "codex", sessionId: "c1", ...body }),
+		body: JSON.stringify({ product: "codex", productSessionId: "c1", ...body }),
 	});
 }
 
@@ -122,7 +122,7 @@ it("records a Codex conversation from its OTel logs, without tool content", asyn
 	expect(s).toMatchObject({
 		userId: user.id,
 		product: "codex",
-		externalSessionId: "c1",
+		productSessionId: "c1",
 		workspaceId: null,
 		startedAt: new Date("2026-12-04T02:46:58.750Z"),
 		endedAt: new Date("2026-12-04T02:47:04.545Z"),
@@ -227,7 +227,7 @@ it("sums completed turns into agent time, counting a repeated turn once", async 
 		},
 		body: JSON.stringify({
 			product: "claude_code",
-			sessionId: "s1",
+			productSessionId: "s1",
 			turns: [first],
 		}),
 	});

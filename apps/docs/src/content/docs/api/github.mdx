@@ -36,9 +36,9 @@ the workspace. The entry is logged as the caller.
 | `remotes` | string[] | yes | Git remote fetch URLs, verbatim (1–10). The first that maps to a project wins. |
 | `issueNumber` | integer | yes | The issue (or pull request) number. |
 | `args` | string | yes | The raw `<duration> [date]` string, exactly as typed (≤ 200 chars). |
-| `sessionId` | string | no | The caller's current AI agent session id (for example, Claude Code's `session_id`; 1–200 chars). When set, that session is linked to the entry regardless of its branch. |
+| `productSessionId` | string | no | The caller's current AI agent session id (for example, Claude Code's `session_id`; 1–200 chars). When set, that session is linked to the entry regardless of its branch. |
 | `githubRefs` | object[] | no | Further GitHub issues and pull requests the entry also carries, besides `issueNumber`: `{ "repo": "owner/repo", "number": 42 }`, up to 19. Any repository; they are not resolved against a mapping. |
-| `agentEntryIds` | string[] | no | Ids of AI agent sessions to link, besides the ones matched below, up to 50. Each must be your own session in the mapped workspace, or the request answers `400`. |
+| `agentSessionIds` | string[] | no | Ids of AI agent sessions to link, besides the ones matched below, up to 50. Each must be your own session in the mapped workspace, or the request answers `400`. |
 
 <Tabs>
 <TabItem label="curl">
@@ -64,7 +64,7 @@ curl -X POST "https://<your-instance>/api/v2/github/log-work" \
     "projectName": "Website",
     "issue": { "number": 123, "title": "Fix the login redirect", "url": "https://github.com/acme/website/issues/123" },
     "tags": ["bug"],
-    "linkedAgentEntryIds": ["ae_01K2"],
+    "linkedAgentSessionIds": ["ae_01K2"],
     "degraded": false
   }
 }
@@ -82,8 +82,8 @@ GitHub API, the entry is still created with the bare `#N` description, no tags, 
 `null`, and `degraded: true`. Logging never depends on GitHub being reachable. Either way the issue
 is one of the entry's `githubRefs`, and the running total on it covers every entry that carries it.
 
-**Agent-session linking.** `linkedAgentEntryIds` lists the caller's own AI agent sessions in the mapped
-workspace that were linked to the entry. When `sessionId` is given, that session is linked whatever
+**Agent-session linking.** `linkedAgentSessionIds` lists the caller's own AI agent sessions in the mapped
+workspace that were linked to the entry. When `productSessionId` is given, that session is linked whatever
 its age or repository. Beyond it, candidates are sessions from the last 30 days in the same
 repository, matched by a `github:owner/repo#N` reference, by a branch name that carries the issue
 number, or (with the App) by a branch whose pull request is or closes `#N`.

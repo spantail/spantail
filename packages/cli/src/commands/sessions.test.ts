@@ -26,7 +26,7 @@ function session(over: Record<string, unknown>) {
 		product: "claude_code",
 		agent,
 		botName: null,
-		externalSessionId: "x",
+		productSessionId: "x",
 		userId: "u1",
 		workspaceId: acme.id,
 		projectId: apiProject.id,
@@ -133,7 +133,7 @@ it("lists the caller's own sessions in Other", async () => {
 
 	expect(await runCli(["sessions", "list", "--other"], ctx)).toBe(0);
 	const query = stub.calls.at(-1)?.url.searchParams;
-	expect(query?.get("unclassified")).toBe("true");
+	expect(query?.get("destination")).toBe("other");
 	expect(query?.get("workspaceId")).toBeNull();
 	expect(stderr.text()).toBe("No sessions found.\n");
 });

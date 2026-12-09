@@ -46,7 +46,7 @@ export interface WorkEntryGithubRefValue {
 /**
  * The links of a work entry: the agent sessions it is linked to and the
  * GitHub issues and pull requests it carries. Callers validate ownership of
- * `agentSessionIds` and cap both lists (MAX_LINKED_AGENT_ENTRIES at 2 bound
+ * `agentSessionIds` and cap both lists (MAX_LINKED_AGENT_SESSIONS at 2 bound
  * parameters per row, MAX_WORK_ENTRY_GITHUB_REFS at 3) so each insert stays
  * under D1's 100-parameter cap.
  */

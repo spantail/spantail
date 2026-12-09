@@ -50,7 +50,7 @@ export type AgentActivity = z.infer<typeof agentActivitySchema>;
 /**
  * The caller's own sessions behind a card of the Agent activity page, most
  * recently active first: in one workspace they are a member of
- * (`workspaceId`), in Other (`other=true`), or anywhere (neither), narrowed by
+ * (`workspaceId`), in Other (`destination=other`), or anywhere (neither), narrowed by
  * agent and bot.
  */
 export const agentActivitySessionsQuerySchema = z
@@ -58,10 +58,7 @@ export const agentActivitySessionsQuerySchema = z
 		from: localDateSchema,
 		to: localDateSchema,
 		workspaceId: z.string().min(1).optional(),
-		other: z
-			.enum(["true", "false"])
-			.transform((v) => v === "true")
-			.optional(),
+		destination: z.enum(["other"]).optional(),
 		agentId: z.string().min(1).optional(),
 		botName: z.string().min(1).optional(),
 		// Within a workspace: one of its projects, or its sessions without one.
@@ -77,8 +74,8 @@ export const agentActivitySessionsQuerySchema = z
 		message: "from must not be after to",
 		path: ["from"],
 	})
-	.refine((q) => !(q.workspaceId && q.other), {
-		message: "Pass workspaceId or other=true, not both",
+	.refine((q) => !(q.workspaceId && q.destination), {
+		message: "Pass workspaceId or destination=other, not both",
 		path: ["workspaceId"],
 	})
 	.refine((q) => !((q.projectId || q.noProject) && !q.workspaceId), {
@@ -100,8 +97,8 @@ export type AgentActivitySession = z.infer<typeof agentActivitySessionSchema>;
 
 export type AgentActivitySessionsQueryData = Omit<
 	z.input<typeof agentActivitySessionsQuerySchema>,
-	"other" | "noProject" | "limit" | "offset"
-> & { other?: boolean; noProject?: boolean; limit?: number; offset?: number };
+	"noProject" | "limit" | "offset"
+> & { noProject?: boolean; limit?: number; offset?: number };
 
 /**
  * Assigns one of the caller's own sessions in Other to a workspace they are a

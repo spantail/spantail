@@ -35,7 +35,7 @@ it("turns connecting and V2 agent ingest off when the deployment says so", async
 		post("/api/otlp/v1/metrics", { resourceMetrics: [] }, token),
 		post(
 			"/api/v2/ingest/agent-sessions",
-			{ product: "claude_code", sessionId: "s1" },
+			{ product: "claude_code", productSessionId: "s1" },
 			token,
 		),
 	]);

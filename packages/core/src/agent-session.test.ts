@@ -93,7 +93,7 @@ describe("mapClaudeCodeLogs", () => {
 		expect(rest).toEqual([]);
 		expect(batch).toEqual({
 			product: "claude_code",
-			externalSessionId: "s1",
+			productSessionId: "s1",
 			startedAt: new Date("2026-12-04T02:40:00Z"),
 			endedAt: new Date("2026-12-04T02:42:00Z"),
 			repositoryUrl: "https://github.com/acme/app",
@@ -177,7 +177,7 @@ describe("mapClaudeCodeLogs", () => {
 			]),
 			NOW,
 		);
-		expect(two.map((b) => b.externalSessionId)).toEqual(["s1", "s2"]);
+		expect(two.map((b) => b.productSessionId)).toEqual(["s1", "s2"]);
 
 		const many = Array.from({ length: MAX_RECORDS_PER_EXPORT + 1 }, (_, i) =>
 			apiRequest("2026-12-04T02:41:00Z", `r${i}`),
@@ -233,7 +233,7 @@ describe("mapClaudeCodeMetrics", () => {
 			NOW,
 		);
 		expect(batch).toMatchObject({
-			externalSessionId: "s1",
+			productSessionId: "s1",
 			startedAt: new Date("2026-12-04T02:39:00Z"),
 			endedAt: null,
 			events: [],
@@ -318,18 +318,18 @@ describe("agentSessionTokenTotals", () => {
 });
 
 describe("listAgentSessionsQuerySchema", () => {
-	it("takes exactly one of a workspace or the unclassified scope", () => {
+	it("takes exactly one of a workspace or Other", () => {
 		expect(
-			listAgentSessionsQuerySchema.parse({ unclassified: "true" }),
-		).toMatchObject({ unclassified: true, limit: 50, offset: 0 });
+			listAgentSessionsQuerySchema.parse({ destination: "other" }),
+		).toMatchObject({ destination: "other", limit: 50, offset: 0 });
 		expect(
 			listAgentSessionsQuerySchema.parse({ workspaceId: "ws" }),
 		).toMatchObject({ workspaceId: "ws" });
 		for (const query of [
 			{},
-			{ unclassified: "false" },
-			{ workspaceId: "ws", unclassified: "true" },
-			{ unclassified: "true", projectId: "p" },
+			{ destination: "workspace" },
+			{ workspaceId: "ws", destination: "other" },
+			{ destination: "other", projectId: "p" },
 		]) {
 			expect(listAgentSessionsQuerySchema.safeParse(query).success).toBe(false);
 		}
@@ -403,7 +403,7 @@ describe("mapCodexLogs", () => {
 		);
 		expect(batch).toEqual({
 			product: "codex",
-			externalSessionId: "c1",
+			productSessionId: "c1",
 			startedAt: new Date("2026-12-04T02:46:58.750Z"),
 			endedAt: new Date("2026-12-04T02:47:06.336Z"),
 			repositoryUrl: null,

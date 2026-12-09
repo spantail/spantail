@@ -244,7 +244,7 @@ export async function insertV1AgentEntry(
 		id,
 		userId: agent.userId,
 		product: "claude_code",
-		externalSessionId: taken ? `${input.sessionId}~v1:${id}` : input.sessionId,
+		productSessionId: taken ? `${input.sessionId}~v1:${id}` : input.sessionId,
 		workspaceId: input.workspaceId,
 		projectId: input.projectId ?? null,
 		destinationSource: "explicit",

@@ -25,7 +25,7 @@ export function invalidateWorkEntryData(
 	client.invalidateQueries({ queryKey: ["work-entry-links", workspaceId] });
 	client.invalidateQueries({ queryKey: ["agent-session-links", workspaceId] });
 	client.invalidateQueries({
-		queryKey: ["work-entry-agent-entries", workspaceId],
+		queryKey: ["work-entry-agent-sessions", workspaceId],
 	});
 	client.invalidateQueries({
 		queryKey: ["work-entry-github-refs", workspaceId],

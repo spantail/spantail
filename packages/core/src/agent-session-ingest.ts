@@ -83,7 +83,7 @@ export const agentSessionIngestInputSchema = z
 		product: agentSessionProductSchema,
 		// The agent's own session id (Claude Code's `session.id`, Codex's
 		// `conversation.id`).
-		sessionId: z.string().min(1).max(200),
+		productSessionId: z.string().min(1).max(200),
 		startedAt: timestampSchema.optional(),
 		endedAt: timestampSchema.optional(),
 		// Kept only when it is one line of at most 200 characters and the user
@@ -214,7 +214,7 @@ export function mapAgentSessionIngest(
 	return {
 		batch: {
 			product: input.product,
-			externalSessionId: input.sessionId,
+			productSessionId: input.productSessionId,
 			startedAt: new Date(
 				times.length > 0 ? Math.min(...times) : now.getTime(),
 			),
