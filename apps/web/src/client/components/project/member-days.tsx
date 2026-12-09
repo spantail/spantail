@@ -17,8 +17,8 @@ const GAP = 24;
 // A heading's avatar and name (about 133px for "Alice Nakamura"), the gap,
 // and a large total with its marks ("12.3M ?" and "↓10.1M ↑2.2M", about
 // 167px) take about 312px, and a day band's amount (161px) beside the pinned
-// date (115px) about 284px: 330 fits both on one line and keeps three
-// columns beside the next one's peek on the widest page (about 1088px).
+// date (115px) about 284px: 330 fits both on one line and fits three columns
+// on the widest page (about 1088px).
 const MIN_COL = 330;
 // Room for the rows' hover fill, which bleeds 0.5rem past a column.
 const PAD = 8;
@@ -32,8 +32,9 @@ const HEADINGS_HEIGHT = 44;
  * member (at least 330px wide). Days run across every column: a band with the
  * date and each member's amount that day, over the members' rows that day.
  * The member headings pin under the tab row and the band of the day in view
- * under them. Columns that do not fit slide sideways (trackpad or a sideways
- * wheel); the content moves rather than a scroll box, so the pinned rows keep
+ * under them. Columns that fit share the width; when they do not, each
+ * keeps 330px and they slide sideways (trackpad or a sideways wheel); the
+ * content moves rather than a scroll box, so the pinned rows keep
  * working. The days and amounts come from outside (the server's totals), so
  * the rows shown so far never decide them; nearing the last day shown asks
  * for more.
@@ -85,14 +86,11 @@ export function MemberDays<Row>({
 	}, []);
 
 	const n = columns.length;
-	const columnsIn = (room: number) =>
-		Math.max(1, Math.floor((room + GAP) / (MIN_COL + GAP)));
-	const sliding = n > columnsIn(inner);
-	// A peek of the next column says there is more to the side; the columns
-	// in view fit beside it, each still at least MIN_COL wide.
-	const peek = sliding ? 48 : 0;
-	const perView = Math.min(n, columnsIn(inner - peek));
-	const colW = inner > 0 ? (inner - GAP * (perView - 1) - peek) / perView : 0;
+	// Columns that fit share the width; ones that do not keep MIN_COL and
+	// slide, the next one showing at the edge as far as it reaches.
+	const sliding = n * MIN_COL + (n - 1) * GAP > inner;
+	const colW =
+		inner > 0 ? (sliding ? MIN_COL : (inner - GAP * (n - 1)) / n) : 0;
 	const step = colW + GAP;
 	const maxX = Math.max(0, n * step - GAP - inner);
 	const x = Math.min(freeX, maxX);
