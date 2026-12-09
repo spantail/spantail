@@ -5,7 +5,6 @@ import {
 	CopyIcon,
 	HomeIcon,
 	SettingsIcon,
-	SparklesIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -85,35 +84,6 @@ function NavItems({ items }: { items: NavItem[] }) {
 					</SidebarMenuItem>
 				);
 			})}
-		</SidebarMenu>
-	);
-}
-
-// The workspace's V2 agent sessions. Always shown: agents are not registered,
-// so there is nothing to wait for before sessions can arrive.
-function SessionsNavItem() {
-	const { t } = useTranslation();
-	const { current } = useWorkspace();
-	const pathname = useRouterState({ select: (s) => s.location.pathname });
-	const dismissOnMobile = useDismissOnMobile();
-	if (!current) return null;
-	const isActive = pathname === `/w/${current.slug}/sessions`;
-	return (
-		<SidebarMenu>
-			<SidebarMenuItem>
-				<SidebarMenuButton
-					asChild
-					isActive={isActive}
-					tooltip={t("nav.agentSessions")}
-					onClick={dismissOnMobile}
-					className={cn("h-9", !isActive && "text-sidebar-foreground/70")}
-				>
-					<Link to="/w/$wsSlug/sessions" params={{ wsSlug: current.slug }}>
-						<SparklesIcon />
-						<span>{t("nav.agentSessions")}</span>
-					</Link>
-				</SidebarMenuButton>
-			</SidebarMenuItem>
 		</SidebarMenu>
 	);
 }
@@ -256,7 +226,6 @@ export function AppSidebar({ isAdmin }: { isAdmin: boolean }) {
 			<SidebarContent>
 				<SidebarGroup>
 					<NavItems items={MAIN_ITEMS} />
-					<SessionsNavItem />
 				</SidebarGroup>
 				<ProjectsGroup />
 			</SidebarContent>
