@@ -1,17 +1,14 @@
 import {
-	type AgentActivityRow,
 	type AgentProviderAccountFacts,
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
 	type AgentSessionProduct,
 	type AgentSessionSummaryFact,
-	type AgentTokenStatsSession,
 	aiAgentAccount,
 	aiAgentAccountKey,
 	CODEX_OTEL_REQUEST_ID_PREFIX,
 	repoFullNameFromUrl,
 	shiftDays,
-	todayInTimezone,
 	zonedDateTimeToUtc,
 } from "@spantail/core";
 import {
@@ -731,26 +728,6 @@ export async function listAgentSessionsWithRefs(
 		.orderBy(desc(lastActivityAt), desc(agentSessions.id));
 }
 
-export async function listAgentSessionTokenFacts(
-	db: Database,
-	filter: AgentSessionFilter,
-): Promise<AgentTokenStatsSession[]> {
-	const rows = await db
-		.select({
-			agentId: agentSessions.agentId,
-			userId: agentSessions.userId,
-			botName: agentSessions.claimedBotName,
-			projectId: agentSessions.projectId,
-			startedAt: agentSessions.startedAt,
-			usage: agentSessions.usage,
-		})
-		.from(agentSessions)
-		.where(and(...agentSessionConditions(filter)));
-	return rows.flatMap((row) =>
-		row.agentId ? [{ ...row, agentId: row.agentId }] : [],
-	);
-}
-
 export async function getAgentSessionById(
 	db: Database,
 	id: string,
@@ -980,120 +957,6 @@ async function deleteV1Copies(
 			and ${agentEntries.sessionId} = ${agentEvents.sessionId})`,
 	);
 	await db.delete(agentEntries).where(v1);
-}
-
-// Every real timezone's offset is a whole multiple of 15 minutes, so a
-// 15-minute bucket of UTC time never straddles a local midnight.
-const ACTIVITY_BUCKET_MS = 15 * 60_000;
-
-const addKnown = (a: number | null, b: number | null) =>
-	a === null ? b : b === null ? a : a + b;
-
-/**
- * The Agent activity page's rows: the user's own sessions started within
- * [from, to] (inclusive local dates in `timezone`), in Other or in a workspace
- * they are a member of, grouped by destination, agent, bot, and the local day
- * each started on. Tokens are summed in SQL from `usage` per 15-minute bucket,
- * then the buckets are folded into local days. A session whose usage is
- * unknown adds nothing and marks its group instead (unknown is never 0).
- */
-export async function listOwnAgentActivity(
-	db: Database,
-	filter: { userId: string; from: string; to: string; timezone: string },
-): Promise<AgentActivityRow[]> {
-	// A session whose usage is unknown keeps one row through the left join, so
-	// it is still counted as unknown; a known empty usage adds 0.
-	const tokens = (key: string) =>
-		sql<
-			number | null
-		>`sum(case when ${agentSessions.usage} is null then null else coalesce(json_extract(u.value, ${`$.${key}`}), 0) end)`;
-	// Inlined, not bound: a bound number may arrive as a REAL, which would
-	// turn the integer division into a fractional one.
-	const bucket = sql<number>`${agentSessions.startedAt} / ${sql.raw(String(ACTIVITY_BUCKET_MS))}`;
-	const rows = await db
-		.select({
-			workspaceId: agentSessions.workspaceId,
-			projectId: agentSessions.projectId,
-			agentId: agentSessions.agentId,
-			botName: agentSessions.claimedBotName,
-			bucket,
-			inputTokens: tokens("inputTokens"),
-			outputTokens: tokens("outputTokens"),
-			unknownTokens: sql<number>`max(${agentSessions.usage} is null)`,
-		})
-		.from(agentSessions)
-		.leftJoin(sql`json_each(${agentSessions.usage}) as u`, sql`true`)
-		.where(
-			and(
-				eq(agentSessions.userId, filter.userId),
-				// Ingest always sets the agent; the column is nullable only for
-				// D1's sake (see the schema).
-				isNotNull(agentSessions.agentId),
-				gte(
-					agentSessions.startedAt,
-					new Date(zonedDateTimeToUtc(filter.from, "00:00", filter.timezone)),
-				),
-				lt(
-					agentSessions.startedAt,
-					new Date(
-						zonedDateTimeToUtc(
-							shiftDays(filter.to, 1),
-							"00:00",
-							filter.timezone,
-						),
-					),
-				),
-				or(
-					isNull(agentSessions.workspaceId),
-					inArray(agentSessions.workspaceId, memberWorkspaceIds(filter.userId)),
-				),
-			),
-		)
-		.groupBy(
-			agentSessions.workspaceId,
-			agentSessions.projectId,
-			agentSessions.agentId,
-			agentSessions.claimedBotName,
-			bucket,
-		);
-
-	const days = new Map<string, AgentActivityRow>();
-	for (const row of rows) {
-		const date = todayInTimezone(
-			filter.timezone,
-			new Date(Number(row.bucket) * ACTIVITY_BUCKET_MS),
-		);
-		const inputTokens =
-			row.inputTokens === null ? null : Number(row.inputTokens);
-		const outputTokens =
-			row.outputTokens === null ? null : Number(row.outputTokens);
-		const unknownTokens = Number(row.unknownTokens) === 1;
-		const key = JSON.stringify([
-			row.workspaceId,
-			row.projectId,
-			row.agentId,
-			row.botName,
-			date,
-		]);
-		const day = days.get(key);
-		if (day) {
-			day.inputTokens = addKnown(day.inputTokens, inputTokens);
-			day.outputTokens = addKnown(day.outputTokens, outputTokens);
-			day.unknownTokens ||= unknownTokens;
-		} else {
-			days.set(key, {
-				workspaceId: row.workspaceId,
-				projectId: row.projectId,
-				agentId: row.agentId as string,
-				botName: row.botName,
-				date,
-				inputTokens,
-				outputTokens,
-				unknownTokens,
-			});
-		}
-	}
-	return [...days.values()];
 }
 
 /**

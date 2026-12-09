@@ -95,6 +95,8 @@ export const agentSessionSchema = z.object({
 	agentTimeMs: z.number().int().min(0).nullable(),
 	startedAt: z.string(),
 	endedAt: z.string().nullable(),
+	// Whether a work entry of the session's user is linked to it.
+	hasWorkEntry: z.boolean(),
 });
 export type AgentSession = z.infer<typeof agentSessionSchema>;
 
@@ -112,6 +114,11 @@ const agentSessionFilterFields = {
 	ingestTokenId: z.string().min(1).optional(),
 	scope: z.enum(["mine"]).optional(),
 	projectId: z.string().min(1).optional(),
+	// Within a workspace: only its sessions without a project.
+	noProject: z
+		.enum(["true", "false"])
+		.transform((v) => v === "true")
+		.optional(),
 	product: agentSessionProductSchema.optional(),
 	agentId: z.string().min(1).optional(),
 	// Narrows to one user's sessions within the scope (Home: the caller's own).
@@ -130,6 +137,7 @@ function refineScope(
 		ingestTokenId?: string;
 		scope?: "mine";
 		projectId?: string;
+		noProject?: boolean;
 	},
 	ctx: z.RefinementCtx,
 ): void {
@@ -154,6 +162,13 @@ function refineScope(
 			path: ["projectId"],
 		});
 	}
+	if (q.noProject && (!q.workspaceId || q.projectId)) {
+		ctx.addIssue({
+			code: "custom",
+			message: "noProject=true needs workspaceId and no projectId",
+			path: ["noProject"],
+		});
+	}
 }
 
 /** Filters for listing agent sessions (see agentSessionFilterFields). */
@@ -172,8 +187,8 @@ export type ListAgentSessionsQuery = z.infer<
 >;
 export type ListAgentSessionsQueryData = Omit<
 	z.input<typeof listAgentSessionsQuerySchema>,
-	"limit" | "offset"
-> & { limit?: number; offset?: number };
+	"limit" | "offset" | "noProject"
+> & { limit?: number; offset?: number; noProject?: boolean };
 
 /** What a session summary can group by. */
 export const agentSessionGroupKeys = [
@@ -188,7 +203,7 @@ export const agentSessionGroupKeys = [
 export type AgentSessionGroupKey = (typeof agentSessionGroupKeys)[number];
 
 /**
- * A session summary: the list's filters, without paging, and up to three
+ * A session summary: the list's filters, without paging, and up to four
  * keys to group by (`groupBy=date,user`; none: one group over everything).
  */
 export const agentSessionSummaryQuerySchema = z
@@ -201,7 +216,7 @@ export const agentSessionSummaryQuerySchema = z
 			.pipe(
 				z
 					.array(z.enum(agentSessionGroupKeys))
-					.max(3)
+					.max(4)
 					.refine((keys) => new Set(keys).size === keys.length, {
 						message: "groupBy lists a key twice",
 					}),
@@ -213,8 +228,8 @@ export type AgentSessionSummaryQuery = z.infer<
 >;
 export type AgentSessionSummaryQueryData = Omit<
 	z.input<typeof agentSessionSummaryQuerySchema>,
-	"groupBy"
-> & { groupBy?: AgentSessionGroupKey[] };
+	"groupBy" | "noProject"
+> & { groupBy?: AgentSessionGroupKey[]; noProject?: boolean };
 
 /**
  * Deletes the caller's own agent sessions: the listed `ids` (all-or-nothing),
@@ -326,65 +341,6 @@ export const agentSessionSummarySchema = z.object({
 export type AgentSessionSummary = z.infer<typeof agentSessionSummarySchema>;
 
 /** Tokens of one agent over a group of its sessions (a day or a project). */
-const agentTokenBucketFields = {
-	tokens: agentSessionTokenTotalsSchema,
-};
-
-/**
- * Tokens per agent over every session matching the list's filters, for charts
- * that show agents side by side: tokens are never added up across agents, and
- * session counts are not part of it. `tokens` sums the sessions whose usage is
- * known and is null when none is; `partlyUnknown` says some sessions were left
- * out. `byDate` (ascending; the day of `startedAt` in the viewer's timezone)
- * and `byProject` hold only known usage. Agents are ordered by their known
- * input + output tokens, most first.
- */
-export const agentTokenStatsSchema = z.object({
-	agents: z.array(
-		z.object({
-			agent: aiAgentSummarySchema,
-			// The agent's user: an agent belongs to one user.
-			userId: z.string().nullable(),
-			tokens: agentSessionTokenTotalsSchema.nullable(),
-			partlyUnknown: z.boolean(),
-			byDate: z.array(
-				z.object({ date: localDateSchema, ...agentTokenBucketFields }),
-			),
-			byProject: z.array(
-				z.object({
-					projectId: z.string().nullable(),
-					...agentTokenBucketFields,
-				}),
-			),
-		}),
-	),
-	// The bots that ran any of the sessions, each its user and claimed name.
-	bots: z.array(z.object({ userId: z.string(), name: z.string() })),
-	// Every day with a session, its usage known or not (ascending).
-	dates: z.array(localDateSchema),
-	// Each user's sessions per day (ascending by date), any agent's: how many,
-	// how many of unknown usage, and the known ones' tokens per agent.
-	byUserDate: z.array(
-		z.object({
-			userId: z.string(),
-			date: localDateSchema,
-			sessions: z.number().int().min(0),
-			unknownSessions: z.number().int().min(0),
-			tokensByAgent: tokensByAgentSchema,
-		}),
-	),
-});
-export type AgentTokenStats = z.infer<typeof agentTokenStatsSchema>;
-
-/** One session's facts the per-agent token stats are built from. */
-export interface AgentTokenStatsSession {
-	agentId: string;
-	userId: string | null;
-	botName: string | null;
-	projectId: string | null;
-	startedAt: Date;
-	usage: AgentSessionModelUsage[] | null;
-}
 
 const emptyTotals = (): AgentSessionTokenTotals => ({
 	inputTokens: 0,
@@ -403,16 +359,6 @@ function addTotals(
 	into.cacheReadTokens += add.cacheReadTokens;
 	into.cacheCreationTokens += add.cacheCreationTokens;
 	into.totalTokens += add.totalTokens;
-}
-
-function addToBucket<K>(
-	map: Map<K, AgentSessionTokenTotals>,
-	key: K,
-	totals: AgentSessionTokenTotals,
-): void {
-	const bucket = map.get(key) ?? emptyTotals();
-	addTotals(bucket, totals);
-	map.set(key, bucket);
 }
 
 /** The tokens an agent's headline figure shows: input + output, no cache. */
@@ -532,110 +478,6 @@ export function buildAgentSessionSummary(
 			const agent = agents.get(id);
 			return agent ? [agent] : [];
 		}),
-	};
-}
-
-/**
- * Builds {@link AgentTokenStats} from sessions, each counted on the day of its
- * start in `timezone` (docs/data-model.md: a session's calendar day is derived
- * from `startedAt` at read time). `agents` resolves an agent id to its summary;
- * a session whose agent it cannot resolve is left out.
- */
-export function buildAgentTokenStats(
-	sessions: AgentTokenStatsSession[],
-	timezone: string,
-	agents: Map<string, AiAgentSummary>,
-): AgentTokenStats {
-	interface Acc {
-		agent: AiAgentSummary;
-		userId: string | null;
-		tokens: AgentSessionTokenTotals | null;
-		partlyUnknown: boolean;
-		byDate: Map<string, AgentSessionTokenTotals>;
-		byProject: Map<string | null, AgentSessionTokenTotals>;
-	}
-	const byAgent = new Map<string, Acc>();
-	const bots = new Map<string, { userId: string; name: string }>();
-	const dates = new Set<string>();
-	const byUserDate = new Map<string, AgentTokenStats["byUserDate"][number]>();
-	for (const session of sessions) {
-		if (session.userId) {
-			const date = todayInTimezone(timezone, session.startedAt);
-			const key = JSON.stringify([session.userId, date]);
-			const day = byUserDate.get(key) ?? {
-				userId: session.userId,
-				date,
-				sessions: 0,
-				unknownSessions: 0,
-				tokensByAgent: [],
-			};
-			byUserDate.set(key, day);
-			day.sessions += 1;
-			const totals = agentSessionTokenTotals(session.usage);
-			if (totals) addTokensByAgent(day.tokensByAgent, session.agentId, totals);
-			else day.unknownSessions += 1;
-		}
-		const agent = agents.get(session.agentId);
-		if (!agent) continue;
-		dates.add(todayInTimezone(timezone, session.startedAt));
-		if (session.userId && session.botName) {
-			bots.set(JSON.stringify([session.userId, session.botName]), {
-				userId: session.userId,
-				name: session.botName,
-			});
-		}
-		let acc = byAgent.get(agent.id);
-		if (!acc) {
-			acc = {
-				agent,
-				userId: session.userId,
-				tokens: null,
-				partlyUnknown: false,
-				byDate: new Map(),
-				byProject: new Map(),
-			};
-			byAgent.set(agent.id, acc);
-		}
-		const totals = agentSessionTokenTotals(session.usage);
-		if (!totals) {
-			acc.partlyUnknown = true;
-			continue;
-		}
-		acc.tokens ??= emptyTotals();
-		addTotals(acc.tokens, totals);
-		addToBucket(
-			acc.byDate,
-			todayInTimezone(timezone, session.startedAt),
-			totals,
-		);
-		addToBucket(acc.byProject, session.projectId, totals);
-	}
-	const known = (acc: Acc) => (acc.tokens ? headlineTokens(acc.tokens) : -1);
-	return {
-		agents: [...byAgent.values()]
-			.sort((a, b) => known(b) - known(a))
-			.map((acc) => ({
-				agent: acc.agent,
-				userId: acc.userId,
-				tokens: acc.tokens,
-				// Partly unknown only when some usage is known; all unknown is null.
-				partlyUnknown: acc.tokens !== null && acc.partlyUnknown,
-				byDate: [...acc.byDate]
-					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-					.map(([date, tokens]) => ({ date, tokens })),
-				byProject: [...acc.byProject]
-					.sort(([, a], [, b]) => headlineTokens(b) - headlineTokens(a))
-					.map(([projectId, tokens]) => ({ projectId, tokens })),
-			})),
-		dates: [...dates].sort(),
-		byUserDate: [...byUserDate.values()].sort(
-			(a, b) =>
-				a.date.localeCompare(b.date) || a.userId.localeCompare(b.userId),
-		),
-		bots: [...bots.values()].sort(
-			(a, b) =>
-				a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId),
-		),
 	};
 }
 

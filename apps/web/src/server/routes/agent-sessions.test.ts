@@ -1,9 +1,5 @@
 import { env } from "cloudflare:workers";
-import type {
-	AgentSession,
-	AgentSessionSummary,
-	AgentTokenStats,
-} from "@spantail/core";
+import type { AgentSession, AgentSessionSummary } from "@spantail/core";
 import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
 
@@ -191,6 +187,7 @@ it("returns the V2 fields, most recently active first", async () => {
 		agentTimeMs: 90_000,
 		startedAt: "2026-12-03T10:00:00.000Z",
 		endedAt: "2026-12-03T10:30:00.000Z",
+		hasWorkEntry: false,
 	});
 	// Unknown quantities are null, not 0.
 	const unknown = sessions.find((s) => s.id === "s-admin");
@@ -221,7 +218,7 @@ it("shows a bot's session, with its bot name, to everyone who can see it", async
 	}
 });
 
-it("narrows to one user's bot, and names the bots in the token totals", async () => {
+it("narrows to one user's bot, and groups the summary by bot", async () => {
 	const { member, carol, ws, project, ids: u } = await setup();
 	await createDb(env.DB).insert(schema.aiAgents).values({
 		id: "a-carol",
@@ -262,15 +259,16 @@ it("narrows to one user's bot, and names the bots in the token totals", async ()
 	expect(
 		ids(await list(carol, "destination=other&botName=nightly-bot")),
 	).toEqual(["s-other-bot"]);
+	// Grouped by bot, each group names the bot and its user (none: null).
 	const res = await apiGet(
-		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&projectId=${project.id}`,
+		`/api/v2/agent-sessions/summary?workspaceId=${ws.id}&projectId=${project.id}&groupBy=bot`,
 		member,
 	);
-	const stats = (await res.json()) as AgentTokenStats;
-	expect(stats.agents.map((row) => row.userId)).toEqual([u.carol]);
-	expect(stats.bots).toEqual([
-		{ userId: u.carol, name: "nightly-bot" },
-		{ userId: u.carol, name: "review-bot" },
+	const summary = (await res.json()) as AgentSessionSummary;
+	expect(summary.groups.map((group) => group.key)).toEqual([
+		{ botName: "nightly-bot", userId: u.carol },
+		{ botName: "review-bot", userId: u.carol },
+		{ botName: null, userId: u.carol },
 	]);
 });
 
@@ -394,7 +392,7 @@ it("groups the summary by the keys asked for, and rejects others", async () => {
 	expect(byUser.groups.map((g) => g.sessionCount)).toEqual([1, 1, 1]);
 	expect(new Set(byUser.groups.map((g) => g.key.userId)).size).toBe(3);
 	expect(byUser.groups.map((g) => g.key.userId)).toContain(u.admin);
-	for (const groupBy of ["user,user", "a,b", "agent,date,user,bot"]) {
+	for (const groupBy of ["user,user", "a,b", "agent,date,user,bot,project"]) {
 		expect(
 			(
 				await apiGet(
@@ -417,8 +415,8 @@ it("narrows to one user's sessions", async () => {
 	).toBe(1);
 });
 
-it("totals tokens per agent, never across agents, by day and project", async () => {
-	const { member, ws, project, ids: u } = await seed();
+it("keeps tokens per agent by day in the viewer's timezone", async () => {
+	const { member, ws, ids: u } = await seed();
 	const db = createDb(env.DB);
 	await db.insert(schema.aiAgents).values([
 		{
@@ -458,73 +456,42 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, member);
 
 	const res = await apiGet(
-		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&userId=${u.member}`,
+		`/api/v2/agent-sessions/summary?workspaceId=${ws.id}&userId=${u.member}&groupBy=date`,
 		member,
 	);
 	expect(res.status).toBe(200);
-	const stats = (await res.json()) as AgentTokenStats;
-	const totals = (input: number, output: number, cache = 1) => ({
+	const summary = (await res.json()) as AgentSessionSummary;
+	const totals = (input: number, output: number) => ({
 		inputTokens: input,
 		outputTokens: output,
-		cacheReadTokens: 100 * cache,
-		cacheCreationTokens: 10 * cache,
-		totalTokens: input + output + 110 * cache,
+		cacheReadTokens: 100,
+		cacheCreationTokens: 10,
+		totalTokens: input + output + 110,
 	});
-	expect(stats.agents).toEqual([
+	// Each day's tokens stay per agent; the unknown-usage session is counted,
+	// not added as 0, and its day counts all the same.
+	expect(
+		summary.groups.map((group) => ({
+			date: group.key.date,
+			sessionCount: group.sessionCount,
+			unknownTokensCount: group.unknownTokensCount,
+			byAgent: group.byAgent.map((row) => [row.agentId, row.tokens]),
+		})),
+	).toEqual([
 		{
-			agent: {
-				id: "a-seat",
-				product: "claude_code",
-				kind: "seat",
-				name: null,
-				ordinal: null,
-			},
-			userId: u.member,
-			tokens: totals(6, 52, 2),
-			partlyUnknown: false,
-			byDate: [
-				{ date: "2026-12-03", tokens: totals(5, 50) },
-				{ date: "2026-12-04", tokens: totals(1, 2) },
-			],
-			byProject: [
-				{ projectId: project.id, tokens: totals(5, 50) },
-				{ projectId: null, tokens: totals(1, 2) },
-			],
-		},
-		{
-			agent: {
-				id: "a-codex",
-				product: "codex",
-				kind: "api_key",
-				name: null,
-				ordinal: null,
-			},
-			userId: u.member,
-			tokens: null,
-			partlyUnknown: false,
-			byDate: [],
-			byProject: [],
-		},
-	]);
-	expect(stats.bots).toEqual([]);
-	// The unknown-usage session counts as a day of activity all the same.
-	expect(stats.dates).toEqual(["2026-12-03", "2026-12-04"]);
-	// A member's day, across their agents: its sessions, the unknown ones
-	// counted rather than added as 0, and the known tokens per agent.
-	expect(stats.byUserDate).toEqual([
-		{
-			userId: u.member,
 			date: "2026-12-03",
-			sessions: 2,
-			unknownSessions: 1,
-			tokensByAgent: [{ agentId: "a-seat", tokens: totals(5, 50) }],
+			sessionCount: 2,
+			unknownTokensCount: 1,
+			byAgent: [
+				["a-codex", null],
+				["a-seat", totals(5, 50)],
+			],
 		},
 		{
-			userId: u.member,
 			date: "2026-12-04",
-			sessions: 1,
-			unknownSessions: 0,
-			tokensByAgent: [{ agentId: "a-seat", tokens: totals(1, 2) }],
+			sessionCount: 1,
+			unknownTokensCount: 0,
+			byAgent: [["a-seat", totals(1, 2)]],
 		},
 	]);
 });

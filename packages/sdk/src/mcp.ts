@@ -399,7 +399,7 @@ export function registerSpantailTools(
 			title: "Summarize work entries",
 			description:
 				"Work entries matching the same filters as list_entries, grouped by up " +
-				"to three keys (groupBy: date, project, user, tag; none: one group over " +
+				"to four keys (groupBy: date, project, user, tag; none: one group over " +
 				"everything). Each group has the minutes logged and how many entries. " +
 				"Grouped by tag, an entry counts under each of its tags (untagged ones " +
 				"under tag null), so tag groups overlap: do not add them up.",
@@ -416,7 +416,7 @@ export function registerSpantailTools(
 					.describe("End date YYYY-MM-DD (inclusive)"),
 				groupBy: z
 					.array(z.enum(workEntryGroupKeys))
-					.max(3)
+					.max(4)
 					.optional()
 					.describe('Keys to group by, e.g. ["date", "project"]'),
 			},
@@ -435,7 +435,7 @@ export function registerSpantailTools(
 				"(the activity that belongs to no workspace). Each session has its agent, " +
 				"product, bot, project, title, start and end, agent time, tokens per " +
 				"model, and references. A quantity the agent did not report is null, " +
-				"never 0. For tokens over a period use get_agent_activity instead.",
+				"never 0. For totals over a period use get_agent_session_summary instead.",
 			inputSchema: {
 				...agentSessionFilterInput,
 				limit: z
@@ -468,7 +468,7 @@ export function registerSpantailTools(
 			title: "Summarize agent sessions",
 			description:
 				"Agent sessions matching the same filters as list_agent_sessions " +
-				"(or all your own with mine: true), grouped by up to three keys " +
+				"(or all your own with mine: true), grouped by up to four keys " +
 				"(groupBy: agent, product, date, workspace, project, user, bot; none: " +
 				"one group over everything). Each group has its session count, agent " +
 				"time in milliseconds (summed over the sessions that reported it; " +
@@ -486,7 +486,7 @@ export function registerSpantailTools(
 					),
 				groupBy: z
 					.array(z.enum(agentSessionGroupKeys))
-					.max(3)
+					.max(4)
 					.optional()
 					.describe('Keys to group by, e.g. ["date", "agent"]'),
 			},
@@ -499,25 +499,6 @@ export function registerSpantailTools(
 					...(mine ? { scope: "mine" as const } : {}),
 				}),
 			),
-	);
-
-	server.registerTool(
-		"get_agent_activity",
-		{
-			title: "Get your agent activity",
-			description:
-				"Your own agents' input and output tokens over a period, across every " +
-				"workspace you belong to and Other: one row per destination (workspace " +
-				"or Other), project, agent, bot, and day the sessions started on. Tokens " +
-				"are per agent: never add them up across agents. A token count is null " +
-				"when no session in the row reported it, and unknownTokens is true when " +
-				"some session in it did not.",
-			inputSchema: {
-				from: localDateSchema.describe("Start date YYYY-MM-DD (inclusive)"),
-				to: localDateSchema.describe("End date YYYY-MM-DD (inclusive)"),
-			},
-		},
-		(input) => run(() => client.getAgentActivity(input)),
 	);
 
 	server.registerTool(

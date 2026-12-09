@@ -2,16 +2,11 @@ import type {
 	AcceptInvitationInput,
 	AddProjectMemberInput,
 	AddWorkspaceMemberInputData,
-	AgentActivity,
-	AgentActivityQuery,
-	AgentActivitySession,
-	AgentActivitySessionsQueryData,
 	AgentSession,
 	AgentSessionIngestInput,
 	AgentSessionLinks,
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
-	AgentTokenStats,
 	AiAgent,
 	ApiToken,
 	AssignAgentSessionInput,
@@ -507,7 +502,7 @@ export class SpantailClient {
 		return this.request("GET", "/work-entries", { query });
 	}
 
-	/** Minutes and entry counts per group (`groupBy`, up to three keys). */
+	/** Minutes and entry counts per group (`groupBy`, up to four keys). */
 	getWorkEntrySummary({
 		groupBy,
 		...query
@@ -954,7 +949,7 @@ export class SpantailClient {
 
 	/**
 	 * Sessions for the same filters as listAgentSessions, grouped by up to
-	 * three keys: counts, agent time, unknown counts, and tokens per agent.
+	 * four keys: counts, agent time, unknown counts, and tokens per agent.
 	 */
 	getAgentSessionSummary({
 		groupBy,
@@ -1010,18 +1005,6 @@ export class SpantailClient {
 	}
 
 	/**
-	 * Tokens per agent — in total, per day, and per project — for the same
-	 * filters as listAgentSessions; never added up across agents.
-	 */
-	getAgentTokenStats(
-		query: Omit<ListAgentSessionsQueryData, "limit" | "offset">,
-	): Promise<AgentTokenStats> {
-		return this.request("GET", "/agent-sessions/tokens", {
-			query,
-		});
-	}
-
-	/**
 	 * Deletes the caller's own sessions: the listed ids (all-or-nothing) or
 	 * everything one of their connected machines sent.
 	 */
@@ -1030,23 +1013,6 @@ export class SpantailClient {
 	): Promise<{ count: number }> {
 		return this.request("POST", "/agent-sessions/delete", {
 			body: input,
-		});
-	}
-
-	/**
-	 * The caller's own tokens per destination (workspace or Other), agent,
-	 * bot, and day, for the Agent activity page.
-	 */
-	getAgentActivity(query: AgentActivityQuery): Promise<AgentActivity> {
-		return this.request("GET", "/agent-activity", { query });
-	}
-
-	/** The caller's own sessions behind a card of the Agent activity page. */
-	listAgentActivitySessions(
-		query: AgentActivitySessionsQueryData,
-	): Promise<AgentActivitySession[]> {
-		return this.request("GET", "/agent-activity/sessions", {
-			query,
 		});
 	}
 

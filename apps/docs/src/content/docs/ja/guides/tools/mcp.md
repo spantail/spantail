@@ -55,7 +55,7 @@ claude mcp add spantail -- spantail mcp
 | `log_work_github` | リポジトリの中から、GitHub の Issue・PR の番号を指定して作業を記録。プロジェクトはリポジトリの紐付けから決まり、タイトルとラベルが入り、当てはまるセッションが紐付く。ほかの Issue・PR や、紐付けるセッションも追加できる。 |
 | `log_work_batch` | 最大 100 件の作業記録を 1 回のアトミックなリクエストで作成（全件か 0 件か）。`externalId` 付きのエントリは重複せずアップサートされます。 |
 | `list_entries` | 作業記録を一覧（任意のフィルタ付き）。 |
-| `get_work_entry_summary` | `list_entries` と同じ絞り込みの作業記録を、3 つまでのキー（`groupBy`: date・project・user・tag）でまとめて、記録した分数と件数を返す。作業記録はタグごとに数えるので、タグのまとまりは重なる。 |
+| `get_work_entry_summary` | `list_entries` と同じ絞り込みの作業記録を、4 つまでのキー（`groupBy`: date・project・user・tag）でまとめて、記録した分数と件数を返す。作業記録はタグごとに数えるので、タグのまとまりは重なる。 |
 | `update_entry` | 自分の作業記録を更新。GitHub の Issue・PR と紐付けたセッションは、送れば置き換え（`[]` で外す）、送らなければそのまま。 |
 | `delete_entry` | 自分の作業記録を削除。 |
 | `search` | 作業記録とレポートをテキストで検索。 |
@@ -79,8 +79,7 @@ claude mcp add spantail -- spantail mcp
 | `add_report_reaction` | レポートの本文かコメントに自分のリアクション（例: `+1`）を付ける。すでに付いていればそのまま残ります。 |
 | `remove_report_reaction` | レポートの本文かコメントから自分のリアクションを外す。付いていなければ何もしません。 |
 | `list_agent_sessions` | エージェントのセッションを一覧。読めるワークスペースのもの、またはその他にある自分のもので、プロジェクト・エージェント・製品・ボット・日付で絞り込める。不明な値は 0 ではなく null。 |
-| `get_agent_activity` | 期間中の自分のエージェントの入力・出力トークン。ワークスペース（その他を含む）・プロジェクト・エージェント・ボット・日ごと。トークンはエージェントをまたいで合算しない。 |
-| `get_agent_session_summary` | `list_agent_sessions` と同じ絞り込み（`mine: true` で自分のものすべて）のセッションを、3 つまでのキー（`groupBy`: agent・product・date・workspace・project・user・bot）でまとめて、件数、稼働時間、稼働時間やトークンが不明な件数、エージェントごとのトークンを返す。トークンはエージェントをまたいで合算しない。 |
+| `get_agent_session_summary` | `list_agent_sessions` と同じ絞り込み（`mine: true` で自分のものすべて）のセッションを、4 つまでのキー（`groupBy`: agent・product・date・workspace・project・user・bot）でまとめて、件数、稼働時間、稼働時間やトークンが不明な件数、エージェントごとのトークンを返す。トークンはエージェントをまたいで合算しない。 |
 | `list_agents` | 自分のエージェントを、アカウントから作った名前か付けた名前とともに一覧。 |
 
 ### stdio 専用ツール

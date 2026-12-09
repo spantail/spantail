@@ -31,6 +31,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `agentTimeMs` | integer \| null | 稼働時間（ミリ秒）。エージェントが応答を生成したりツールを実行したりしていた時間です。**null は不明を表します。** |
 | `startedAt` | string | ISO 8601（UTC）。 |
 | `endedAt` | string \| null | ISO 8601（UTC）。最後に届いた活動の時刻か、エージェントが報告した終了の時刻。 |
+| `hasWorkEntry` | boolean | セッションのユーザーの[作業記録](/ja/api/work-entries/)が紐づいているかどうか。 |
 
 エージェントが報告していない量は `0` ではなく `null` です。経過時間はフィールドにありません。必要なら
 `endedAt - startedAt` で求めてください。モデル呼び出しごとの生のイベントを読み出すエンドポイントは
@@ -61,6 +62,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `scope` | `mine` | 自分のすべてのセッション（その他と、メンバーになっているすべてのワークスペース）。`projectId` とは一緒に使えません。 |
 | `ingestTokenId` | string | 自分のサインイン中の端末（[サインイン中の端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
+| `noProject` | `true`、任意 | ワークスペースのセッションのうち、プロジェクトのないものだけ。`workspaceId` が必要で、`projectId` とは一緒に使えません。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
 | `agentId` | string、任意 | この[エージェント](/ja/api/agents/)のセッションだけ。 |
 | `userId` | string、任意 | このユーザーのセッションだけ（たとえば自分の分）。 |
@@ -109,7 +111,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
     ],
     "agentTimeMs": 90000,
     "startedAt": "2026-12-03T10:00:00.000Z",
-    "endedAt": "2026-12-03T10:30:00.000Z"
+    "endedAt": "2026-12-03T10:30:00.000Z",
+    "hasWorkEntry": false
   }
 ]
 ```
@@ -121,7 +124,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `GET /api/v2/agent-sessions/summary`
 
 一覧と同じクエリ（`limit`・`offset`・`sort` を除く）に加えて、`groupBy` を受け取ります。`agent`・
-`product`・`date`・`workspace`・`project`・`user`・`bot` から 3 つまでをカンマで区切って渡します
+`product`・`date`・`workspace`・`project`・`user`・`bot` から 4 つまでをカンマで区切って渡します
 （`groupBy=date,agent`）。渡さなければ、当てはまるすべてのセッションで 1 つのまとまりです。セッションは、
 自分のタイムゾーンで `startedAt` の日に入ります。
 
@@ -174,99 +177,6 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 ```
 </TabItem>
 </Tabs>
-
-## エージェントごとのトークン
-
-`GET /api/v2/agent-sessions/tokens`
-
-一覧と同じクエリ（`limit` と `offset` を除く）を受け取り、当てはまるセッションのトークンをエージェントごとに
-返します。エージェントをまたいで合算せず、セッション数も含みません。エージェントごとの `tokens` は使用量が
-分かっているセッションだけを足し、1 つも分かっていなければ `null` です。使用量が不明で除いたセッションが
-あると `partlyUnknown` が `true` になります。`byDate`（日付の昇順。セッションは自分のタイムゾーンでの
-`startedAt` の日に入ります）と `byProject`（プロジェクトの無いセッションは `projectId` が `null`）には
-分かっている使用量だけが入ります。エージェントはトークン（入力 + 出力）の多い順です。各エージェントには
-`userId`（エージェントは 1 人のユーザーのもの）が付き、`bots` にはいずれかのセッションを実行したボットが、
-ユーザーと名乗った名前の組で並びます。`dates` には、使用量が分かっているかどうかにかかわらず、セッションの
-ある日がすべて並びます。`byUserDate` は、ユーザーごと・日ごとのセッションです（日付の昇順。どのエージェントの
-ものも含みます）。件数（`sessions`）、使用量が不明な件数（`unknownSessions`）、分かっている分のエージェント
-ごとのトークン（`tokensByAgent`）が入ります。
-
-<Tabs>
-<TabItem label="Response (200)">
-```json
-{
-  "agents": [
-    {
-      "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
-      "userId": "u_…",
-      "tokens": {
-        "inputTokens": 6,
-        "outputTokens": 52,
-        "cacheReadTokens": 200,
-        "cacheCreationTokens": 20,
-        "totalTokens": 278
-      },
-      "partlyUnknown": false,
-      "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
-      "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
-    }
-  ],
-  "bots": [{ "userId": "u_…", "name": "review-bot" }],
-  "dates": ["2026-12-03"],
-  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokensByAgent": [{ "agentId": "agt_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }] }]
-}
-```
-</TabItem>
-</Tabs>
-
-## ワークスペースをまたいだ自分の活動
-
-`GET /api/v2/agent-activity?from=YYYY-MM-DD&to=YYYY-MM-DD`
-
-エージェント活動のページが使います。自分のセッション（その他と、自分がメンバーのワークスペースの
-もの）のうち、`from` から `to`（どちらも必須。自分のタイムゾーンでのローカル日付で、両端を含む）
-に始まったものだけを読み、記録先・プロジェクト・エージェント・ボット・開始したローカル日ごとの
-入力・出力トークンを返します。`workspaceId` が `null` ならその他、`projectId` が `null` なら
-プロジェクトなし、`botName` が `null` ならボットなしです。
-トークンはエージェントをまたいで合算しません。足すのは同じ `agentId` の行だけにしてください。
-行のどのセッションもトークンを報告していなければトークン数は `null`、一部が報告していなければ
-`unknownTokens` が `true` です（そのトークンは含めず、0 として足しません）。`agents` は行に出てくる
-エージェントの一覧です。
-
-<Tabs>
-<TabItem label="Response (200)">
-```json
-{
-  "agents": [
-    { "id": "agt_1", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null }
-  ],
-  "rows": [
-    {
-      "workspaceId": null,
-      "projectId": null,
-      "agentId": "agt_1",
-      "botName": "docs-bot",
-      "date": "2026-12-03",
-      "inputTokens": 1200,
-      "outputTokens": 340,
-      "unknownTokens": false
-    }
-  ]
-}
-```
-</TabItem>
-</Tabs>
-
-### 自分のセッション
-
-`GET /api/v2/agent-activity/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD` <Badge text="scope: read" variant="note" />
-
-`from` から `to`（上と同じ）に始まった自分のセッションを、最近活動したものから、セッションの
-オブジェクトの一覧で返します。各オブジェクトには、自分の作業記録がそのセッションに紐づいているかを
-示す `hasWorkEntry` が加わります。`workspaceId`（自分のワークスペース）、`destination=other`（その他だけ。
-`workspaceId` とは併用不可）、`agentId`、`botName` で絞り込めます。ワークスペースの中では、
-`projectId`（そのプロジェクト）か `noProject=true`（プロジェクトのないセッション。`projectId` とは
-併用不可）でも絞り込めます。ページ分けは `limit`（既定 50、最大 200）と `offset` です。
 
 ## その他のセッションを振り分ける
 

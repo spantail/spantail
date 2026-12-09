@@ -30,6 +30,7 @@ product, such as Claude Code or Codex — with the subagents it started counted 
 | `agentTimeMs` | integer \| null | Agent time in milliseconds: the time the agent spent generating responses and running tools. **Null means unknown.** |
 | `startedAt` | string | ISO 8601 UTC. |
 | `endedAt` | string \| null | ISO 8601 UTC: the last activity received, or the end the agent reported. |
+| `hasWorkEntry` | boolean | Whether a [work entry](/api/work-entries/) of the session's user is linked to it. |
 
 A quantity the agent has not reported is `null`, never `0`. Elapsed time is not a field: compute
 `endedAt - startedAt` when you need it. Raw per-model-call events have no read endpoint.
@@ -58,6 +59,7 @@ first, or most recently started first with `sort=started`.
 | `scope` | `mine` | All your own sessions: in Other and in every workspace you are a member of. Cannot be combined with `projectId`. |
 | `ingestTokenId` | string | Your own sessions that arrived through one of your signed-in devices (the id from [listing signed-in devices](/api/connect/)), in any workspace or in Other, revoked or not. Another user's machine answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
+| `noProject` | `true`, optional | Only the workspace's sessions without a project. Needs `workspaceId`; cannot be combined with `projectId`. |
 | `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
 | `agentId` | string, optional | Only the sessions of this [agent](/api/agents/). |
 | `userId` | string, optional | Only this user's sessions (for example your own). |
@@ -106,7 +108,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
     ],
     "agentTimeMs": 90000,
     "startedAt": "2026-12-03T10:00:00.000Z",
-    "endedAt": "2026-12-03T10:30:00.000Z"
+    "endedAt": "2026-12-03T10:30:00.000Z",
+    "hasWorkEntry": false
   }
 ]
 ```
@@ -118,7 +121,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `GET /api/v2/agent-sessions/summary`
 
 Takes the same query as the list, without `limit`, `offset`, and `sort`, plus `groupBy`: up to
-three of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, comma-separated
+four of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, comma-separated
 (`groupBy=date,agent`). Without it, every matching session is one group. A session counts on
 the day of its `startedAt` in your timezone.
 
@@ -173,98 +176,6 @@ not. `agents` names every agent the groups mention.
 ```
 </TabItem>
 </Tabs>
-
-## Tokens per agent
-
-`GET /api/v2/agent-sessions/tokens`
-
-Takes the same query as the list, without `limit` and `offset`, and returns the tokens of every
-matching session per agent — never added up across agents, and without session counts. For each
-agent, `tokens` sums the sessions whose usage is known and is `null` when none is;
-`partlyUnknown` is `true` when some sessions were left out because their usage is unknown.
-`byDate` (ascending; a session counts on the day of its `startedAt` in your timezone) and
-`byProject` (`projectId` is `null` for sessions without a project) hold only known usage.
-Agents come most tokens (input + output) first. Each agent names its `userId` (an agent belongs
-to one user), `bots` lists the bots that ran any of the sessions, each its user and claimed
-name, and `dates` lists every day with a session, its usage known or not. `byUserDate` gives
-each user's sessions per day (ascending by date), any agent's: how many (`sessions`), how many
-of unknown usage (`unknownSessions`), and the known ones' tokens per agent (`tokensByAgent`).
-
-<Tabs>
-<TabItem label="Response (200)">
-```json
-{
-  "agents": [
-    {
-      "agent": { "id": "7d2e…", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null },
-      "userId": "u_…",
-      "tokens": {
-        "inputTokens": 6,
-        "outputTokens": 52,
-        "cacheReadTokens": 200,
-        "cacheCreationTokens": 20,
-        "totalTokens": 278
-      },
-      "partlyUnknown": false,
-      "byDate": [{ "date": "2026-12-03", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }],
-      "byProject": [{ "projectId": "p_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
-    }
-  ],
-  "bots": [{ "userId": "u_…", "name": "review-bot" }],
-  "dates": ["2026-12-03"],
-  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokensByAgent": [{ "agentId": "agt_…", "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }] }]
-}
-```
-</TabItem>
-</Tabs>
-
-## Your activity across workspaces
-
-`GET /api/v2/agent-activity?from=YYYY-MM-DD&to=YYYY-MM-DD`
-
-Backs the Agent activity page. Reads only your own sessions — in Other and in the workspaces you
-are a member of — that started between `from` and `to` (both required, inclusive local dates in
-your timezone), and returns their input and output tokens per destination, project, agent,
-bot, and the local day each started on. `workspaceId` is `null` for Other, `projectId` is `null`
-without a project, and `botName` is `null` without a bot. Tokens are never added up across agents: add up rows of the same `agentId` only. A token
-count is `null` when no session in the row reported its tokens, and `unknownTokens` is `true`
-when some session in it did not (its tokens are left out, never added as 0). `agents` lists the
-agents the rows name.
-
-<Tabs>
-<TabItem label="Response (200)">
-```json
-{
-  "agents": [
-    { "id": "agt_1", "product": "claude_code", "kind": "seat", "name": null, "ordinal": null }
-  ],
-  "rows": [
-    {
-      "workspaceId": null,
-      "projectId": null,
-      "agentId": "agt_1",
-      "botName": "docs-bot",
-      "date": "2026-12-03",
-      "inputTokens": 1200,
-      "outputTokens": 340,
-      "unknownTokens": false
-    }
-  ]
-}
-```
-</TabItem>
-</Tabs>
-
-### Your sessions
-
-`GET /api/v2/agent-activity/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD` <Badge text="scope: read" variant="note" />
-
-Lists your own sessions that started between `from` and `to` (as above), most recently active
-first, as session objects with one more field, `hasWorkEntry`: whether a work entry of yours is
-linked to the session. Narrow them with `workspaceId` (one of your workspaces), `destination=other`
-(Other only; not with `workspaceId`), `agentId`, or `botName`, and within a workspace by
-`projectId` (one of its projects) or `noProject=true` (sessions without a project; not with
-`projectId`). Pages with `limit` (default 50, up to 200) and `offset`.
 
 ## Sort a session in Other
 

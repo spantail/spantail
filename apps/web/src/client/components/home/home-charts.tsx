@@ -1,5 +1,4 @@
 import {
-	type AgentTokenStats,
 	aiAgentDisplayName,
 	formatDuration,
 	headlineTokens,
@@ -28,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCompactNumber } from "@/lib/format";
+import type { TokenViews } from "@/lib/session-summary";
 import type { WorkViews } from "@/lib/work-summary";
 
 // The per-project widget's quantity: work time, or one agent's tokens.
@@ -47,7 +47,7 @@ export function HomeCharts({
 	periodLabel,
 }: {
 	work: WorkViews;
-	tokens: AgentTokenStats;
+	tokens: TokenViews;
 	projects: Project[];
 	from: string;
 	to: string;

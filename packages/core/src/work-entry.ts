@@ -266,7 +266,7 @@ export type ListWorkEntriesQueryData = Omit<
 > & { limit?: number; offset?: number };
 
 /**
- * A work-entry summary: the list's filters, without paging, and up to three
+ * A work-entry summary: the list's filters, without paging, and up to four
  * keys to group by (`groupBy=date,user`; none: one group over everything).
  */
 export const workEntrySummaryQuerySchema = listWorkEntriesQuerySchema
@@ -279,7 +279,7 @@ export const workEntrySummaryQuerySchema = listWorkEntriesQuerySchema
 			.pipe(
 				z
 					.array(z.enum(workEntryGroupKeys))
-					.max(3)
+					.max(4)
 					.refine((keys) => new Set(keys).size === keys.length, {
 						message: "groupBy lists a key twice",
 					}),

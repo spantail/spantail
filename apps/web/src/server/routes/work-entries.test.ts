@@ -531,7 +531,15 @@ it("returns no groups for an empty range, and rejects bad groupBy", async () => 
 			),
 		).toEqual({ groups: [] });
 	}
-	for (const groupBy of ["agent", "date,date", "date,user,tag,project"]) {
+	expect(
+		(
+			await apiGet(
+				`/api/v2/work-entries/summary?workspaceId=${ws.id}&groupBy=date,user,tag,project`,
+				admin,
+			)
+		).status,
+	).toBe(200);
+	for (const groupBy of ["agent", "date,date", "date,user,tag,project,date"]) {
 		expect(
 			(
 				await apiGet(
