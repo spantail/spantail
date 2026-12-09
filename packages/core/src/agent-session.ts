@@ -482,7 +482,12 @@ export function buildAgentSessionSummary(
 			else if (k === "workspace") key.workspaceId = session.workspaceId;
 			else if (k === "project") key.projectId = session.projectId;
 			else if (k === "user") key.userId = session.userId;
-			else key.botName = session.botName;
+			else {
+				// A bot is its user and the name it claimed: two users' bots of
+				// the same name are two bots.
+				key.botName = session.botName;
+				key.userId = session.userId;
+			}
 		}
 		return key;
 	};

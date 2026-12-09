@@ -126,7 +126,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 自分のタイムゾーンで `startedAt` の日に入ります。
 
 各まとまりには、`key`（`groupBy` の各キーの値。エージェントがまだ無い、プロジェクトが無い、ボットが無い、
-その他のときは `null`）、`sessionCount`、`agentTimeMs`、`unknownAgentTimeCount`、`unknownTokensCount` と、
+その他のときは `null`。ボットはユーザーと名乗った名前の組なので、`bot` では `botName` と `userId` の両方が入ります）、`sessionCount`、`agentTimeMs`、`unknownAgentTimeCount`、`unknownTokensCount` と、
 同じ数字をエージェントごとにまとめ、`tokens` を加えた `byAgent` が入ります。トークンは**エージェントごとだけ**
 で、エージェントをまたいで合算しません（製品や契約が違うため）。稼働時間は時間なので合算します。不明を 0 と
 して足すことはありません。数字は報告のあったセッションだけを足し、1 つも無ければ `null` で、隣の

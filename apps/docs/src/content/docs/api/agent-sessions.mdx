@@ -123,7 +123,8 @@ three of `agent`, `product`, `date`, `workspace`, `project`, `user`, and `bot`, 
 the day of its `startedAt` in your timezone.
 
 Each group has its `key` (the group's value for each `groupBy` key; `null` for none — no agent
-yet, no project, no bot, or Other), `sessionCount`, `agentTimeMs`, `unknownAgentTimeCount`, and
+yet, no project, no bot, or Other; a bot is its user and the name it claimed, so `bot` sets both
+`botName` and `userId`), `sessionCount`, `agentTimeMs`, `unknownAgentTimeCount`, and
 `unknownTokensCount`, and `byAgent`: the same figures per agent, with its `tokens`. Tokens come
 **only per agent** — they are never added up across agents, whose products and contracts differ.
 Agent time, a time, is added up. Unknown is never added as 0: a figure sums only the sessions

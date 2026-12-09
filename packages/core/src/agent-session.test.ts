@@ -571,6 +571,26 @@ describe("buildAgentSessionSummary", () => {
 		);
 	});
 
+	it("keeps two users' bots of the same name apart", () => {
+		const bot = (userId: string): AgentSessionSummaryFact => ({
+			...fact("a1", "2026-06-01T10:00:00Z", 60_000, 10),
+			userId,
+			botName: "nightly",
+		});
+		const summary = buildAgentSessionSummary(
+			[bot("u1"), bot("u2"), bot("u2")],
+			["bot"],
+			"UTC",
+			new Map(),
+		);
+		expect(
+			summary.groups.map((g) => [g.key.userId, g.key.botName, g.sessionCount]),
+		).toEqual([
+			["u1", "nightly", 1],
+			["u2", "nightly", 2],
+		]);
+	});
+
 	it("keeps unknown apart and makes one group without keys", () => {
 		const summary = buildAgentSessionSummary(facts, [], "UTC", new Map());
 		expect(summary.groups).toHaveLength(1);
