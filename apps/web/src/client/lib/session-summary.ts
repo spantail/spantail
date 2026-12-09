@@ -74,7 +74,6 @@ export function tokenViews(summary: AgentSessionSummary) {
 		row.tokens ? headlineTokens(row.tokens) : -1;
 	agents.sort((a, b) => known(b) - known(a));
 
-	const bots = new Map<string, { userId: string; name: string }>();
 	const byUserDate = new Map<
 		string,
 		{
@@ -89,10 +88,7 @@ export function tokenViews(summary: AgentSessionSummary) {
 		}
 	>();
 	for (const group of groups) {
-		const { userId, date, botName } = group.key;
-		if (userId && botName) {
-			bots.set(JSON.stringify([userId, botName]), { userId, name: botName });
-		}
+		const { userId, date } = group.key;
 		if (!userId || !date) continue;
 		const id = JSON.stringify([userId, date]);
 		const day = byUserDate.get(id) ?? {
@@ -114,7 +110,6 @@ export function tokenViews(summary: AgentSessionSummary) {
 	}
 	return {
 		agents,
-		bots: [...bots.values()],
 		// Every day with a session, its usage known or not (ascending).
 		dates: [
 			...new Set(groups.flatMap((g) => (g.key.date ? [g.key.date] : []))),
