@@ -4,11 +4,13 @@ import {
 	assignAgentSessionInputSchema,
 	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
+	type GithubRefItem,
 	type LinkAgentSessionRepositoryResult,
 	type ListAgentSessionsQuery,
 	linkAgentSessionRepositoryInputSchema,
 	linkLookupQuerySchema,
 	listAgentSessionsQuerySchema,
+	parseGithubRef,
 	repoFullNameFromUrl,
 	resolveUserTimezone,
 } from "@spantail/core";
@@ -37,6 +39,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
+import { githubFactsInWorkspace, githubItemKey } from "../lib/github/items";
 import { createRepoMapping } from "../lib/github/repo-mapping";
 import {
 	isWorkspaceAdmin,
@@ -323,6 +326,43 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 	.get("/:id", async (c) => {
 		const { row } = await requireReadableSession(c, c.req.param("id"));
 		return c.json((await serializeAgentSessions(c, [row]))[0]);
+	})
+	// The session's GitHub issues and pull requests with GitHub's facts, for
+	// the panel: only repositories mapped to the session's workspace (none in
+	// Other); a reference alone grants nothing.
+	.get("/:id/github-items", async (c) => {
+		const { row } = await requireReadableSession(c, c.req.param("id"));
+		const refs = [
+			...new Map(
+				(row.refs ?? []).flatMap((ref) => {
+					const parsed = parseGithubRef(ref);
+					return parsed
+						? [
+								[
+									githubItemKey(parsed.fullName, parsed.number),
+									{ repo: parsed.fullName, number: parsed.number },
+								] as const,
+							]
+						: [];
+				}),
+			).values(),
+		];
+		const facts = row.workspaceId
+			? await githubFactsInWorkspace(
+					c.env.BETTER_AUTH_SECRET,
+					c.var.db,
+					row.workspaceId,
+					refs,
+				)
+			: new Map();
+		return c.json(
+			refs.map(
+				(ref): GithubRefItem => ({
+					...ref,
+					item: facts.get(githubItemKey(ref.repo, ref.number)) ?? null,
+				}),
+			),
+		);
 	})
 	// The work entries linked to the session that the caller may read — a
 	// link never widens visibility. With their GitHub refs, for the panel.

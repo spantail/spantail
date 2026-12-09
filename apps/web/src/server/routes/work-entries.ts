@@ -8,6 +8,7 @@ import {
 	resolveUserTimezone,
 	todayInTimezone,
 	updateWorkEntryInputSchema,
+	type WorkEntryGithubRefTotal,
 	type WorkEntrySource,
 	workEntryStatsQuerySchema,
 	workEntryTagsQuerySchema,
@@ -41,6 +42,7 @@ import { Hono } from "hono";
 
 import { serializeAgentEntry } from "../lib/agent-entry";
 import { AppError } from "../lib/errors";
+import { githubFactsInWorkspace, githubItemKey } from "../lib/github/items";
 import {
 	isWorkspaceAdmin,
 	requireProjectAccess,
@@ -417,13 +419,21 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			c.req.param("id"),
 		);
 		const { githubRefs } = await serializeEntry(c, entry);
-		const totals = await sumWorkForGithubRefs(c.var.db, {
-			workspaceId: entry.workspaceId,
-			refs: githubRefs,
-			access: resolveEntryAccess(entry.workspaceId, membership, user.id),
-		});
+		const [totals, facts] = await Promise.all([
+			sumWorkForGithubRefs(c.var.db, {
+				workspaceId: entry.workspaceId,
+				refs: githubRefs,
+				access: resolveEntryAccess(entry.workspaceId, membership, user.id),
+			}),
+			githubFactsInWorkspace(
+				c.env.BETTER_AUTH_SECRET,
+				c.var.db,
+				entry.workspaceId,
+				githubRefs,
+			),
+		]);
 		return c.json(
-			githubRefs.map((ref) => {
+			githubRefs.map((ref): WorkEntryGithubRefTotal => {
 				const total = totals.find(
 					(t) => t.repo === ref.repo && t.number === ref.number,
 				);
@@ -431,6 +441,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 					...ref,
 					totalMinutes: total?.totalMinutes ?? 0,
 					entryCount: total?.entryCount ?? 0,
+					item: facts.get(githubItemKey(ref.repo, ref.number)) ?? null,
 				};
 			}),
 		);

@@ -5,19 +5,8 @@ import {
 	agentSessionTokenTotalsSchema,
 } from "./agent-session";
 import { localDateSchema } from "./common";
+import { githubItemFactsSchema } from "./github/item";
 import { workEntrySchema } from "./work-entry";
-
-/**
- * GitHub's facts about an issue or pull request, from the App: whether it is
- * an issue or a pull request, its title, and its state. Unknown (null) until
- * GitHub has told the instance.
- */
-export const githubItemFactsSchema = z.object({
-	kind: z.enum(["issue", "pull_request"]),
-	title: z.string(),
-	state: z.enum(["open", "closed", "merged"]),
-});
-export type GithubItemFacts = z.infer<typeof githubItemFactsSchema>;
 
 /**
  * Lists a project's issues and pull requests: the ones a work entry or an

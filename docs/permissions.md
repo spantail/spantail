@@ -223,7 +223,9 @@ Notes:
   ask; each issue's or pull request's work time and tokens add up only the work entries and
   sessions the caller can read under the rules above, so a total never reveals hidden activity,
   and one the caller can read nothing behind is not listed. GitHub's facts about it (title,
-  state) are shown only for a repository mapped to the project's workspace: anyone may put any
+  state) are shown only for a repository mapped to the project's workspace — here, and in a work
+  entry's (`/work-entries/:id/github-refs`) and a session's (`/agent-sessions/:id/github-items`)
+  GitHub section, for the entry's or session's workspace: anyone may put any
   reference on their own work entry, so a reference grants nothing, and another workspace's
   repository stays named by its number.
 - **The Agent activity page reads only the caller's own sessions** (`GET /api/v2/agent-activity`,

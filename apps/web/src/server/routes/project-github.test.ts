@@ -390,3 +390,39 @@ it("tells nothing of a repository the workspace has not mapped", async () => {
 	expect(res.status).toBe(200);
 	expect(((await res.json()) as ProjectGithubItemDetail).item).toBeNull();
 });
+
+it("gives the panels GitHub's facts on mapped repositories only", async () => {
+	const { member, project, db, ws } = await seed();
+	await upsertGithubItem(db, {
+		repoFullName: "acme/app",
+		number: 1,
+		kind: "issue",
+		title: "Login redirect",
+		state: "open",
+	});
+	const facts = { kind: "issue", title: "Login redirect", state: "open" };
+	const entryRefs = async () => {
+		const entries = (await (
+			await apiGet(
+				`/api/v1/work-entries?workspaceId=${ws.id}&projectId=${project.id}&from=2026-12-03&to=2026-12-03`,
+				member,
+			)
+		).json()) as { id: string }[];
+		return (await (
+			await apiGet(`/api/v1/work-entries/${entries[0]?.id}/github-refs`, member)
+		).json()) as { number: number; item: unknown }[];
+	};
+	const sessionItems = async () =>
+		(await (
+			await apiGet("/api/v2/agent-sessions/s-codex/github-items", member)
+		).json()) as { number: number; item: unknown }[];
+	// Not mapped to the workspace yet: named by number only.
+	expect((await entryRefs())[0]?.item).toBeNull();
+	expect((await sessionItems()).map((x) => x.item)).toEqual([null, null]);
+	await mapRepo(db, "acme/app", ws, project);
+	expect((await entryRefs())[0]?.item).toEqual(facts);
+	expect((await sessionItems()).map((x) => [x.number, x.item])).toEqual([
+		[1, facts],
+		[3, null],
+	]);
+});

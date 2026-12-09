@@ -294,6 +294,16 @@ Returns the [work entries](/api/work-entries/#the-work-entry-object) a session i
 first, up to 50. You need read access to the session, and only the linked entries you could read
 are returned. A session you cannot read answers `404`.
 
+## Get a session's GitHub issues and pull requests
+
+`GET /api/v2/agent-sessions/{id}/github-items` <Badge text="scope: read" variant="note" />
+
+Returns the GitHub issues and pull requests in the session's `refs`, each as
+`{ repo, number, item }`. `item` is GitHub's `kind`, `title`, and `state` from the GitHub App,
+for a repository mapped to the session's workspace; it is `null` for any other repository, for a
+session in Other, or until GitHub has said. You need read access to the session; a session you
+cannot read answers `404`.
+
 ## Links of a page of rows
 
 `GET /api/v2/work-entries/links` <Badge text="scope: read" variant="note" />

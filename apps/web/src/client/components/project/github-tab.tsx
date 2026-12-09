@@ -12,14 +12,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DetailPanel } from "@/components/detail-panel";
-import { TokenSplit } from "@/components/home/token-split";
 import {
-	ExternalMark,
 	GithubKindIcon,
 	GithubStateBadge,
 	githubItemLabel,
-	githubItemUrl,
-} from "@/components/project/github-item";
+} from "@/components/github-refs";
+import { TokenSplit } from "@/components/home/token-split";
+import { ExternalMark, githubItemUrl } from "@/components/project/github-item";
 import { PROJECT_TITLE_HEIGHT } from "@/components/project/member-days";
 import {
 	type BlankCopy,

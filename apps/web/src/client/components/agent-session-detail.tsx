@@ -83,6 +83,13 @@ export function AgentSessionDetail({
 		combine: (results): WorkEntryGithubRefTotal[] =>
 			results.flatMap((r) => r.data ?? []),
 	});
+	// GitHub's facts on the session's own refs (a linked entry's come with
+	// its totals).
+	const githubItems = useQuery({
+		queryKey: ["agent-session-github-items", session.id],
+		queryFn: () => api.listAgentSessionGithubItems(session.id),
+		enabled: (session.refs ?? []).some((ref) => parseGithubRef(ref)),
+	});
 	// Refs that are not GitHub issues stay visible, unlinked.
 	const otherRefs = (session.refs ?? []).filter((ref) => !parseGithubRef(ref));
 	const startedOn = todayInTimezone(timezone, new Date(session.startedAt));
@@ -302,7 +309,11 @@ export function AgentSessionDetail({
 			{refs.length > 0 && (
 				<section className="flex flex-col gap-2">
 					<MetaLabel>{t("entries.links.githubSection")}</MetaLabel>
-					<GithubRefList refs={refs} totals={githubTotals} />
+					<GithubRefList
+						refs={refs}
+						totals={githubTotals}
+						items={githubItems.data}
+					/>
 				</section>
 			)}
 

@@ -12,12 +12,11 @@ import {
 	type DockedPanelProps,
 } from "@/components/docked-panel";
 import { EntryDetailPanel } from "@/components/entry-detail-panel";
+import { GithubKindIcon, githubItemLabel } from "@/components/github-refs";
 import { PersonAvatar } from "@/components/person-avatar";
 import {
 	ExternalMark,
 	GithubItemBody,
-	GithubKindIcon,
-	githubItemLabel,
 	githubItemUrl,
 } from "@/components/project/github-item";
 import { SortOther } from "@/components/sort-other";

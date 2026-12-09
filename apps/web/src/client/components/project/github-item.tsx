@@ -17,10 +17,14 @@ import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { aiAgentName } from "@/components/ai-agent-label";
-import { entryGithubRefs, GithubRefChip } from "@/components/github-refs";
+import {
+	entryGithubRefs,
+	GithubRefChip,
+	GithubStateBadge,
+	githubItemLabel,
+} from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
-import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UnknownMark } from "@/components/unknown-mark";
@@ -35,97 +39,6 @@ type Person = (userId: string) => { name: string; imageUrl: string | null };
 /** An issue's or pull request's page on GitHub (GitHub redirects `/issues/N`). */
 export const githubItemUrl = (repo: string, number: number) =>
 	`${repoUrlFromFullName(repo)}/issues/${number}`;
-
-/** "PR #12" or "Issue #12" when GitHub said which; "#12" until then. */
-export function githubItemLabel(
-	t: (key: string) => string,
-	item: GithubItemFacts | null,
-	number: number,
-): string {
-	if (!item) return `#${number}`;
-	return `${t(item.kind === "pull_request" ? "projectPage.github.pr" : "projectPage.github.issue")} #${number}`;
-}
-
-const STATE_COLOR: Record<GithubItemFacts["state"], string> = {
-	open: "oklch(0.6 0.15 150)",
-	merged: "oklch(0.6 0.17 300)",
-	closed: "oklch(0.58 0.02 260)",
-};
-
-/** An issue's or pull request's state, as a coloured pill. */
-export function GithubStateBadge({
-	state,
-}: {
-	state: GithubItemFacts["state"];
-}) {
-	const { t } = useTranslation();
-	const color = STATE_COLOR[state];
-	return (
-		<span
-			className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
-			style={{
-				color,
-				background: `color-mix(in oklch, ${color} 14%, transparent)`,
-			}}
-		>
-			<span className="size-1.5 rounded-full" style={{ background: color }} />
-			{t(`projectPage.github.state.${state}`)}
-		</span>
-	);
-}
-
-/**
- * Issue or pull request at a glance, as on GitHub: a ring with a dot (issue)
- * or the branch-and-arrow mark (pull request), in its state's colour. Until
- * GitHub has said (no App), neither kind nor state is known: the GitHub
- * mark, muted.
- */
-export function GithubKindIcon({
-	item,
-	className,
-}: {
-	item: GithubItemFacts | null;
-	className?: string;
-}) {
-	const { t } = useTranslation();
-	if (!item)
-		return (
-			<GitHubIcon
-				className={cn("text-muted-foreground size-4 shrink-0", className)}
-			/>
-		);
-	const pr = item.kind === "pull_request";
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={cn("size-4 shrink-0", className)}
-			style={{ color: STATE_COLOR[item.state] }}
-			role="img"
-			aria-label={t(pr ? "projectPage.github.pr" : "projectPage.github.issue")}
-		>
-			{pr ? (
-				<>
-					<circle cx="6" cy="6" r="2.5" />
-					<circle cx="6" cy="18" r="2.5" />
-					<circle cx="18" cy="18" r="2.5" />
-					<path d="M6 8.5v7" />
-					<path d="M18 15.5V9a3 3 0 0 0-3-3h-3.5" />
-					<path d="M14 3.5 11.5 6 14 8.5" />
-				</>
-			) : (
-				<>
-					<circle cx="12" cy="12" r="9" />
-					<circle cx="12" cy="12" r="1.6" fill="currentColor" />
-				</>
-			)}
-		</svg>
-	);
-}
 
 /**
  * The tokens of some sessions as one figure: every member's agents together

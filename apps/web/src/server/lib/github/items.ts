@@ -1,3 +1,4 @@
+import type { GithubItemFacts } from "@spantail/core";
 import {
 	type Database,
 	type GithubItemRow,
@@ -5,6 +6,8 @@ import {
 	getGithubAppConfig,
 	getGithubRepoMappingByFullName,
 	listGithubInstallations,
+	listGithubItems,
+	listGithubRepoMappingsByWorkspace,
 	upsertGithubItem,
 } from "@spantail/db";
 
@@ -69,7 +72,7 @@ const FILL_LIMIT = 20;
  * App, an unmapped repository, or a failing GitHub call leaves the item
  * named by its number.
  */
-export async function fillGithubItems(
+async function fillGithubItems(
 	authSecret: string,
 	db: Database,
 	refs: { repo: string; number: number }[],
@@ -125,4 +128,47 @@ export async function fillGithubItems(
 		}),
 	);
 	return filled;
+}
+
+/** (repo, number) as one key; the full name lowercased, as stored. */
+export const githubItemKey = (repo: string, number: number) =>
+	`${repo.toLowerCase()}#${number}`;
+
+/**
+ * GitHub's facts for issues and pull requests, by {@link githubItemKey}:
+ * cached ones, the rest fetched once. Only for repositories mapped to the
+ * workspace: anyone may put any reference on their own work entry, so a
+ * reference grants nothing, and another workspace's repository stays named
+ * by its number.
+ */
+export async function githubFactsInWorkspace(
+	authSecret: string,
+	db: Database,
+	workspaceId: string,
+	allRefs: { repo: string; number: number }[],
+): Promise<Map<string, GithubItemFacts>> {
+	const mapped = new Set(
+		(await listGithubRepoMappingsByWorkspace(db, workspaceId)).map((m) =>
+			m.repoFullName.toLowerCase(),
+		),
+	);
+	const refs = allRefs
+		.map((ref) => ({ repo: ref.repo.toLowerCase(), number: ref.number }))
+		.filter((ref) => mapped.has(ref.repo));
+	if (refs.length === 0) return new Map();
+	const cached = await listGithubItems(db, refs);
+	const known = new Set(
+		cached.map((row) => githubItemKey(row.repoFullName, row.number)),
+	);
+	const filled = await fillGithubItems(
+		authSecret,
+		db,
+		refs.filter((ref) => !known.has(githubItemKey(ref.repo, ref.number))),
+	);
+	return new Map(
+		[...cached, ...filled].map((row) => [
+			githubItemKey(row.repoFullName, row.number),
+			{ kind: row.kind, title: row.title, state: row.state },
+		]),
+	);
 }

@@ -2259,14 +2259,26 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 	);
 	expect(asMember.status).toBe(200);
 	expect(await asMember.json()).toEqual([
-		{ repo: "acme/web", number: 316, totalMinutes: 120, entryCount: 2 },
+		{
+			repo: "acme/web",
+			number: 316,
+			totalMinutes: 120,
+			entryCount: 2,
+			item: null,
+		},
 	]);
 	const asAdmin = await apiGet(
 		`/api/v1/work-entries/${mine.id}/github-refs`,
 		admin,
 	);
 	expect(await asAdmin.json()).toEqual([
-		{ repo: "acme/web", number: 316, totalMinutes: 720, entryCount: 3 },
+		{
+			repo: "acme/web",
+			number: 316,
+			totalMinutes: 720,
+			entryCount: 3,
+			item: null,
+		},
 	]);
 });
 

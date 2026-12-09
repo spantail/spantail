@@ -48,6 +48,7 @@ import type {
 	GithubInstallationRepo,
 	GithubManifestInitInput,
 	GithubMapping,
+	GithubRefItem,
 	GithubUnmappedRepo,
 	IngestConnection,
 	InstanceVersion,
@@ -1171,6 +1172,18 @@ export class SpantailClient {
 		return this.request(
 			"GET",
 			`/agent-sessions/${encodeURIComponent(id)}/work-entries`,
+			{ version: "v2" },
+		);
+	}
+
+	/**
+	 * An agent session's GitHub issues and pull requests with GitHub's facts
+	 * (null for a repository not mapped to its workspace).
+	 */
+	listAgentSessionGithubItems(id: string): Promise<GithubRefItem[]> {
+		return this.request(
+			"GET",
+			`/agent-sessions/${encodeURIComponent(id)}/github-items`,
 			{ version: "v2" },
 		);
 	}
