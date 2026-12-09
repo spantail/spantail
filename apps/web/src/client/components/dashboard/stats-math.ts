@@ -3,7 +3,7 @@ import { shiftDays } from "@spantail/core";
 export interface DateBucket {
 	date: string;
 	minutes: number;
-	count: number;
+	entryCount: number;
 }
 
 /** One zero-filled day in a daily-bar window. */
@@ -43,7 +43,7 @@ export function sumWindow(
 			row.date >= from && row.date <= to
 				? {
 						minutes: acc.minutes + row.minutes,
-						count: acc.count + row.count,
+						count: acc.count + row.entryCount,
 					}
 				: acc,
 		{ minutes: 0, count: 0 },
@@ -76,7 +76,7 @@ export function buildDailyWindow(
 		return {
 			date,
 			minutes: row?.minutes ?? 0,
-			count: row?.count ?? 0,
+			count: row?.entryCount ?? 0,
 			isWeekend: isWeekend(date),
 		};
 	});

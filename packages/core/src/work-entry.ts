@@ -217,33 +217,34 @@ export const updateWorkEntryInputSchema = z
 	.partial();
 export type UpdateWorkEntryInput = z.infer<typeof updateWorkEntryInputSchema>;
 
-const statBucketFields = {
-	minutes: z.number().int().min(0),
-	count: z.number().int().min(0),
-};
+/** What a work-entry summary can group by. */
+export const workEntryGroupKeys = ["date", "project", "user", "tag"] as const;
+export type WorkEntryGroupKey = (typeof workEntryGroupKeys)[number];
 
-/** Aggregated work-entry stats for an arbitrary list-style filter. */
-export const workEntryStatsSchema = z.object({
-	totalMinutes: z.number().int().min(0),
-	entryCount: z.number().int().min(0),
-	// Ascending by date; only dates that have entries (clients zero-fill).
-	byDate: z.array(z.object({ date: localDateSchema, ...statBucketFields })),
-	// Descending by minutes. projectId is null for entries whose project was deleted.
-	byProject: z.array(
-		z.object({ projectId: z.string().nullable(), ...statBucketFields }),
-	),
-	byUser: z.array(z.object({ userId: z.string(), ...statBucketFields })),
-	// Each user's dates, ascending by date: a member's work on a day without
-	// loading the entries.
-	byUserDate: z.array(
+/**
+ * A work-entry summary: per group, the minutes logged and the number of
+ * entries. Grouped by `tag`, an entry counts once in each of its tags' groups
+ * (and in a `tag: null` group when it has none), so tag groups overlap.
+ */
+export const workEntrySummarySchema = z.object({
+	groups: z.array(
 		z.object({
-			userId: z.string(),
-			date: localDateSchema,
-			...statBucketFields,
+			// The group's value for each `groupBy` key; projectId is null for an
+			// entry with no project.
+			key: z
+				.object({
+					date: localDateSchema,
+					projectId: z.string().nullable(),
+					userId: z.string(),
+					tag: z.string().nullable(),
+				})
+				.partial(),
+			minutes: z.number().int().min(0),
+			entryCount: z.number().int().min(0),
 		}),
 	),
 });
-export type WorkEntryStats = z.infer<typeof workEntryStatsSchema>;
+export type WorkEntrySummary = z.infer<typeof workEntrySummarySchema>;
 
 export const listWorkEntriesQuerySchema = z.strictObject({
 	workspaceId: z.string(),
@@ -264,12 +265,31 @@ export type ListWorkEntriesQueryData = Omit<
 	"limit" | "offset"
 > & { limit?: number; offset?: number };
 
-export const workEntryStatsQuerySchema = listWorkEntriesQuerySchema.omit({
-	limit: true,
-	offset: true,
-});
-// No coerce fields remain after the omit, so infer doubles as the input type.
-export type WorkEntryStatsQuery = z.infer<typeof workEntryStatsQuerySchema>;
+/**
+ * A work-entry summary: the list's filters, without paging, and up to three
+ * keys to group by (`groupBy=date,user`; none: one group over everything).
+ */
+export const workEntrySummaryQuerySchema = listWorkEntriesQuerySchema
+	.omit({ limit: true, offset: true })
+	.extend({
+		groupBy: z
+			.string()
+			.optional()
+			.transform((v) => (v ? v.split(",") : []))
+			.pipe(
+				z
+					.array(z.enum(workEntryGroupKeys))
+					.max(3)
+					.refine((keys) => new Set(keys).size === keys.length, {
+						message: "groupBy lists a key twice",
+					}),
+			),
+	});
+export type WorkEntrySummaryQuery = z.infer<typeof workEntrySummaryQuerySchema>;
+export type WorkEntrySummaryQueryData = Omit<
+	z.input<typeof workEntrySummaryQuerySchema>,
+	"groupBy"
+> & { groupBy?: WorkEntryGroupKey[] };
 
 // Distinct tags in scope, for populating the tag filter dropdown.
 export const workEntryTagsQuerySchema = z.strictObject({

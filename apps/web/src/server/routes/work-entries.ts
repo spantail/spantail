@@ -11,7 +11,7 @@ import {
 	updateWorkEntryInputSchema,
 	type WorkEntryGithubRefTotal,
 	type WorkEntrySource,
-	workEntryStatsQuerySchema,
+	workEntrySummaryQuerySchema,
 	workEntryTagsQuerySchema,
 } from "@spantail/core";
 import {
@@ -21,7 +21,6 @@ import {
 	getProjectById,
 	getWorkEntryById,
 	getWorkEntryOwnersByIds,
-	getWorkEntryStats,
 	isProjectMember,
 	listAgentSessionsForWorkEntry,
 	listMembers,
@@ -30,6 +29,7 @@ import {
 	listWorkEntryLinks,
 	listWorkEntryTags,
 	type MembershipRow,
+	summarizeWorkEntries,
 	sumWorkForGithubRefs,
 	updateWorkEntry,
 	WorkEntryOwnershipConflictError,
@@ -341,13 +341,18 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		});
 		return c.json({ count: rows.length }, 201);
 	})
-	// Registered before "/:id" so "stats" is not captured as an entry id.
+	// Registered before "/:id" so "summary" is not captured as an entry id.
 	.get("/summary", async (c) => {
 		const { user } = requireScope(c, "read");
-		const query = validate(workEntryStatsQuerySchema, c.req.query());
+		const { groupBy, ...query } = validate(
+			workEntrySummaryQuerySchema,
+			c.req.query(),
+		);
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		const access = resolveEntryAccess(query.workspaceId, membership, user.id);
-		return c.json(await getWorkEntryStats(c.var.db, { ...query, access }));
+		return c.json(
+			await summarizeWorkEntries(c.var.db, { ...query, access }, groupBy),
+		);
 	})
 	// Likewise registered before "/:id" so "tags" is not captured as an entry id.
 	.get("/tags", async (c) => {

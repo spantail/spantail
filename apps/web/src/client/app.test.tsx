@@ -68,14 +68,7 @@ function json(body: unknown): Response {
 	});
 }
 
-const zeroStats = {
-	totalMinutes: 0,
-	entryCount: 0,
-	byDate: [],
-	byProject: [],
-	byUser: [],
-	byUserDate: [],
-};
+const zeroStats = { groups: [] };
 
 const projectPayload = {
 	slug: "website",

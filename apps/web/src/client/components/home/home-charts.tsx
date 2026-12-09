@@ -4,7 +4,6 @@ import {
 	formatDuration,
 	headlineTokens,
 	type Project,
-	type WorkEntryStats,
 } from "@spantail/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCompactNumber } from "@/lib/format";
+import type { WorkViews } from "@/lib/work-summary";
 
 // The per-project widget's quantity: work time, or one agent's tokens.
 const WORK_TIME = "work-time";
@@ -46,7 +46,7 @@ export function HomeCharts({
 	to,
 	periodLabel,
 }: {
-	work: WorkEntryStats;
+	work: WorkViews;
 	tokens: AgentTokenStats;
 	projects: Project[];
 	from: string;

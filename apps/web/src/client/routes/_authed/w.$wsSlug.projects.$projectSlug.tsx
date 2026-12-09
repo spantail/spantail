@@ -13,7 +13,6 @@ import {
 	shiftDays,
 	todayInTimezone,
 	type WorkEntry,
-	type WorkEntryStats,
 	type WorkspaceWithRole,
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
@@ -84,6 +83,7 @@ import { formatCompactNumber, formatDateRange, formatDay } from "@/lib/format";
 import { hueFromString } from "@/lib/hue";
 import { tokensAcrossAgents } from "@/lib/tokens-across-agents";
 import { cn } from "@/lib/utils";
+import { type WorkViews, workViews } from "@/lib/work-summary";
 import { useWorkspace } from "@/lib/workspace";
 
 /** Who the page is narrowed to: a member, or one member's bot. */
@@ -161,7 +161,7 @@ function ProjectPage() {
 }
 
 /** Days with something, from stats' per-day buckets. */
-const datesOfWork = (stats: WorkEntryStats | undefined) =>
+const datesOfWork = (stats: WorkViews | undefined) =>
 	(stats?.byDate ?? []).filter((d) => d.minutes > 0).map((d) => d.date);
 // Every day with a session, its usage known or not.
 const datesOfTokens = (stats: AgentTokenStats | undefined) =>
@@ -252,9 +252,15 @@ function ProjectView({
 	// Work time: the period (narrowed), and for the blank states every date of
 	// the project, of the narrowed member, and the period for everyone.
 	const workQuery = (q: { userId?: string; from?: string; to?: string }) => ({
-		queryKey: ["work-entry-stats", workspaceId, "project", project.id, q],
+		queryKey: ["work-entry-summary", workspaceId, "project", project.id, q],
 		queryFn: () =>
-			api.getWorkEntryStats({ workspaceId, projectId: project.id, ...q }),
+			api.getWorkEntrySummary({
+				workspaceId,
+				projectId: project.id,
+				...q,
+				groupBy: ["user", "date"],
+			}),
+		select: workViews,
 	});
 	const workQueryResult = useQuery({
 		...workQuery({ userId, from: range.from, to: range.to }),
@@ -1008,7 +1014,7 @@ function WorkTab({
 }: {
 	scope: TabScope;
 	person: Person;
-	stats: StatsQuery<WorkEntryStats>;
+	stats: StatsQuery<WorkViews>;
 	factsOf: FactsOf;
 	blank: React.ReactNode;
 }) {
@@ -1030,7 +1036,7 @@ function WorkTab({
 		members,
 		days: daysOf(buckets),
 		countOf: (id, day) =>
-			(day ? on.get(`${id} ${day}`) : byUser.get(id))?.count ?? 0,
+			(day ? on.get(`${id} ${day}`) : byUser.get(id))?.entryCount ?? 0,
 		dayOf: (entry: WorkEntry) => entry.entryDate,
 		fetchPage: (id, offset, limit) =>
 			api.listWorkEntries({

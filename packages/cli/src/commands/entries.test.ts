@@ -302,7 +302,7 @@ it("refuses to delete non-interactively without --yes", async () => {
 	expect(stderr.text()).toContain("pass --yes");
 });
 
-it("shows stats tables with resolved names", async () => {
+it("shows the summary grouped by project and user, with resolved names", async () => {
 	const stub = fakeApi([
 		{ path: "/workspaces", body: [acme] },
 		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
@@ -310,13 +310,12 @@ it("shows stats tables with resolved names", async () => {
 		{
 			path: "/work-entries/summary",
 			body: {
-				totalMinutes: 150,
-				entryCount: 2,
-				byDate: [{ date: "2026-06-12", minutes: 150, count: 2 }],
-				byProject: [{ projectId: apiProject.id, minutes: 150, count: 2 }],
-				byUser: [{ userId: "u1", minutes: 150, count: 2 }],
-				byUserDate: [
-					{ userId: "u1", date: "2026-06-12", minutes: 150, count: 2 },
+				groups: [
+					{
+						key: { projectId: apiProject.id, userId: "u1" },
+						minutes: 150,
+						entryCount: 2,
+					},
 				],
 			},
 		},
@@ -324,12 +323,31 @@ it("shows stats tables with resolved names", async () => {
 	const { ctx, stdout, configDir } = createTestContext({ fetch: stub.fetch });
 	loggedIn(configDir);
 
-	expect(await runCli(["entries", "stats"], ctx)).toBe(0);
+	expect(
+		await runCli(["entries", "stats", "--group-by", "project,user"], ctx),
+	).toBe(0);
 	const text = stdout.text();
-	expect(text).toContain("Total 2h 30m across 2 entries");
-	expect(text).toContain("BY DATE");
+	expect(text).toContain("PROJECT");
+	expect(text).toContain("USER");
 	expect(text).toContain("api");
 	expect(text).toContain("Alice");
+	expect(text).toContain("2h 30m");
+	const query = stub.calls.find((call) =>
+		call.url.pathname.endsWith("/work-entries/summary"),
+	)?.url.searchParams;
+	expect(query?.get("groupBy")).toBe("project,user");
+});
+
+it("rejects an unknown --group-by key", async () => {
+	const { ctx, stderr, configDir } = createTestContext({
+		fetch: fakeApi([]).fetch,
+	});
+	loggedIn(configDir);
+
+	expect(await runCli(["entries", "stats", "--group-by", "agent"], ctx)).toBe(
+		2,
+	);
+	expect(stderr.text()).toContain('invalid --group-by key "agent"');
 });
 
 it("passes stats filters and resolves the user email", async () => {
@@ -339,14 +357,7 @@ it("passes stats filters and resolves the user email", async () => {
 		{ path: `/workspaces/${acme.id}/members`, body: [memberFixture()] },
 		{
 			path: "/work-entries/summary",
-			body: {
-				totalMinutes: 0,
-				entryCount: 0,
-				byDate: [],
-				byProject: [],
-				byUser: [],
-				byUserDate: [],
-			},
+			body: { groups: [] },
 		},
 	]);
 	const { ctx, configDir } = createTestContext({ fetch: stub.fetch });

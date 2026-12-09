@@ -285,28 +285,38 @@ curl -X PATCH "https://<your-instance>/api/v2/work-entries/we_01J8" \
 
 削除できるのは作成者だけです。`204 No Content` を返します。
 
-## 統計
+## 集計
 
 `GET /api/v2/work-entries/summary` <Badge text="scope: read" variant="note" />
 
-一覧と同じフィルタ集合（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`agentId`、`from`、`to`）で
-集計した合計を返します。ページングはありません。
+一覧と同じ絞り込み（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`agentId`、`from`、`to`）の作業記録を、
+3 つまでのキーでまとめて合計します。ページングはありません。
+
+| クエリ | 説明 |
+| --- | --- |
+| `groupBy` | カンマ区切りのキー: `date`、`project`、`user`、`tag`（3 つまで、同じキーは 1 回）。省くと全体が 1 つのまとまりになります。 |
+
+まとまりごとに、`key`（`groupBy` のキーごとの欄: `date`、`projectId`、`userId`、`tag`）、記録した `minutes`、件数の
+`entryCount` を返します。まとまりはキーの順に並び、作業記録のあるまとまりだけが現れます（抜けている日付はクライアントで
+ゼロ埋めします）。対象が空なら、まとまりはありません。
+
+- プロジェクトのない作業記録は、`projectId` が `null` です。
+- `tag` でまとめると、作業記録はタグごとに 1 回ずつ数え、タグがなければ `tag: null` に入ります。タグのまとまりは
+  重なるので、足し合わせると同じ作業記録を何度も数えます。
+
+```bash
+curl "https://<your-instance>/api/v2/work-entries/summary?workspaceId=wrk_demo&groupBy=date,project" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
 
 ```json
 {
-  "totalMinutes": 1830,
-  "entryCount": 24,
-  "byDate": [{ "date": "2026-06-28", "minutes": 90, "count": 1 }],
-  "byProject": [{ "projectId": "prj_site", "minutes": 1200, "count": 16 }],
-  "byUser": [{ "userId": "usr_ana", "minutes": 1830, "count": 24 }],
-  "byUserDate": [{ "userId": "usr_ana", "date": "2026-06-28", "minutes": 90, "count": 1 }]
+  "groups": [
+    { "key": { "date": "2026-06-28", "projectId": "prj_site" }, "minutes": 90, "entryCount": 1 },
+    { "key": { "date": "2026-06-29", "projectId": "prj_app" }, "minutes": 120, "entryCount": 2 }
+  ]
 }
 ```
-
-`byProject` には、プロジェクトが削除されたエントリ向けに `projectId` が `null` のバケットが含まれる
-ことがあります。`byDate` と `byUserDate` にはエントリのある日付だけが現れます（クライアント側でゼロ埋めします）。
-`byUserDate` はユーザーごと・日付ごとの作業です（日付の昇順）。エントリを読み込まなくても、メンバーのその日の
-作業を表示できます。
 
 ## タグ
 

@@ -374,6 +374,7 @@ async function setupStats() {
 		projectId: string,
 		date: string,
 		minutes: number,
+		tags: string[],
 	) =>
 		apiJson(
 			"POST",
@@ -384,12 +385,13 @@ async function setupStats() {
 				entryDate: date,
 				durationMinutes: minutes,
 				description: "x",
+				tags,
 			},
 			cookie,
 		);
-	await mk(ctx.admin, ctx.project.id, "2026-06-01", 60);
-	await mk(ctx.admin, p2.id, "2026-06-02", 30);
-	await mk(ctx.member, ctx.project.id, "2026-06-02", 45);
+	await mk(ctx.admin, ctx.project.id, "2026-06-01", 60, ["ci", "infra"]);
+	await mk(ctx.admin, p2.id, "2026-06-02", 30, []);
+	await mk(ctx.member, ctx.project.id, "2026-06-02", 45, ["infra"]);
 	return {
 		...ctx,
 		p2,
@@ -398,109 +400,146 @@ async function setupStats() {
 	};
 }
 
-type Stats = {
-	totalMinutes: number;
-	entryCount: number;
-	byDate: Array<{ date: string; minutes: number; count: number }>;
-	byProject: Array<{ projectId: string; minutes: number; count: number }>;
-	byUser: Array<{ userId: string; minutes: number; count: number }>;
-	byUserDate: Array<{
-		userId: string;
-		date: string;
+type Summary = {
+	groups: Array<{
+		key: Record<string, string | null>;
 		minutes: number;
-		count: number;
+		entryCount: number;
 	}>;
 };
 
-const getStats = async (query: string, cookie: string) =>
+const getSummary = async (query: string, cookie: string) =>
 	(await (
 		await apiGet(`/api/v2/work-entries/summary?${query}`, cookie)
-	).json()) as Stats;
+	).json()) as Summary;
 
-it("aggregates totals, by-date, by-project, and by-user stats", async () => {
+it("sums minutes and counts entries per group", async () => {
 	const { admin, ws, project, p2, adminId, memberId } = await setupStats();
 
-	// Also proves "/stats" is not captured by the "/:id" route.
-	const stats = await getStats(`workspaceId=${ws.id}`, admin);
-	expect(stats.totalMinutes).toBe(135);
-	expect(stats.entryCount).toBe(3);
-	expect(stats.byDate).toEqual([
-		{ date: "2026-06-01", minutes: 60, count: 1 },
-		{ date: "2026-06-02", minutes: 75, count: 2 },
+	// Also proves "/summary" is not captured by the "/:id" route.
+	expect((await getSummary(`workspaceId=${ws.id}`, admin)).groups).toEqual([
+		{ key: {}, minutes: 135, entryCount: 3 },
 	]);
-	expect(stats.byProject).toEqual([
-		{ projectId: project.id, minutes: 105, count: 2 },
-		{ projectId: p2.id, minutes: 30, count: 1 },
+	expect(
+		(await getSummary(`workspaceId=${ws.id}&groupBy=date`, admin)).groups,
+	).toEqual([
+		{ key: { date: "2026-06-01" }, minutes: 60, entryCount: 1 },
+		{ key: { date: "2026-06-02" }, minutes: 75, entryCount: 2 },
 	]);
-	expect(stats.byUser).toEqual([
-		{ userId: adminId, minutes: 90, count: 2 },
-		{ userId: memberId, minutes: 45, count: 1 },
-	]);
-	expect(stats.byUserDate).toHaveLength(3);
-	expect(stats.byUserDate).toEqual(
+	const byProject = (
+		await getSummary(`workspaceId=${ws.id}&groupBy=project`, admin)
+	).groups;
+	expect(byProject).toHaveLength(2);
+	expect(byProject).toEqual(
 		expect.arrayContaining([
-			{ userId: adminId, date: "2026-06-01", minutes: 60, count: 1 },
-			{ userId: adminId, date: "2026-06-02", minutes: 30, count: 1 },
-			{ userId: memberId, date: "2026-06-02", minutes: 45, count: 1 },
+			{ key: { projectId: project.id }, minutes: 105, entryCount: 2 },
+			{ key: { projectId: p2.id }, minutes: 30, entryCount: 1 },
+		]),
+	);
+	const byUserDate = (
+		await getSummary(`workspaceId=${ws.id}&groupBy=user,date`, admin)
+	).groups;
+	expect(byUserDate).toHaveLength(3);
+	expect(byUserDate).toEqual(
+		expect.arrayContaining([
+			{
+				key: { userId: adminId, date: "2026-06-01" },
+				minutes: 60,
+				entryCount: 1,
+			},
+			{
+				key: { userId: adminId, date: "2026-06-02" },
+				minutes: 30,
+				entryCount: 1,
+			},
+			{
+				key: { userId: memberId, date: "2026-06-02" },
+				minutes: 45,
+				entryCount: 1,
+			},
 		]),
 	);
 });
 
-it("filters stats by user and project", async () => {
+it("counts an entry under each of its tags, and untagged ones under null", async () => {
+	const { admin, ws } = await setupStats();
+	expect(
+		(await getSummary(`workspaceId=${ws.id}&groupBy=tag`, admin)).groups,
+	).toEqual([
+		{ key: { tag: null }, minutes: 30, entryCount: 1 },
+		{ key: { tag: "ci" }, minutes: 60, entryCount: 1 },
+		{ key: { tag: "infra" }, minutes: 105, entryCount: 2 },
+	]);
+});
+
+it("filters the summary by user and project", async () => {
 	const { admin, member, ws, project, p2, adminId, memberId } =
 		await setupStats();
 
-	const mine = await getStats(`workspaceId=${ws.id}&userId=${adminId}`, member);
-	expect(mine.totalMinutes).toBe(90);
-	expect(mine.entryCount).toBe(2);
-	expect(mine.byProject).toEqual([
-		{ projectId: project.id, minutes: 60, count: 1 },
-		{ projectId: p2.id, minutes: 30, count: 1 },
-	]);
+	const mine = await getSummary(
+		`workspaceId=${ws.id}&userId=${adminId}&groupBy=project`,
+		member,
+	);
+	expect(mine.groups).toEqual(
+		expect.arrayContaining([
+			{ key: { projectId: project.id }, minutes: 60, entryCount: 1 },
+			{ key: { projectId: p2.id }, minutes: 30, entryCount: 1 },
+		]),
+	);
 
-	const p1 = await getStats(
-		`workspaceId=${ws.id}&projectId=${project.id}`,
+	const p1 = await getSummary(
+		`workspaceId=${ws.id}&projectId=${project.id}&groupBy=user`,
 		admin,
 	);
-	expect(p1.totalMinutes).toBe(105);
-	expect(p1.byUser).toEqual([
-		{ userId: adminId, minutes: 60, count: 1 },
-		{ userId: memberId, minutes: 45, count: 1 },
-	]);
+	expect(p1.groups).toEqual(
+		expect.arrayContaining([
+			{ key: { userId: adminId }, minutes: 60, entryCount: 1 },
+			{ key: { userId: memberId }, minutes: 45, entryCount: 1 },
+		]),
+	);
 });
 
-it("applies inclusive from and to boundaries to stats", async () => {
+it("applies inclusive from and to boundaries to the summary", async () => {
 	const { admin, ws } = await setupStats();
 
-	const second = await getStats(
-		`workspaceId=${ws.id}&from=2026-06-02&to=2026-06-02`,
-		admin,
-	);
-	expect(second.totalMinutes).toBe(75);
-	expect(second.entryCount).toBe(2);
-
-	const first = await getStats(
-		`workspaceId=${ws.id}&from=2026-06-01&to=2026-06-01`,
-		admin,
-	);
-	expect(first.totalMinutes).toBe(60);
-	expect(first.entryCount).toBe(1);
+	expect(
+		(
+			await getSummary(
+				`workspaceId=${ws.id}&from=2026-06-02&to=2026-06-02`,
+				admin,
+			)
+		).groups,
+	).toEqual([{ key: {}, minutes: 75, entryCount: 2 }]);
+	expect(
+		(
+			await getSummary(
+				`workspaceId=${ws.id}&from=2026-06-01&to=2026-06-01`,
+				admin,
+			)
+		).groups,
+	).toEqual([{ key: {}, minutes: 60, entryCount: 1 }]);
 });
 
-it("returns zeroed stats for an empty range", async () => {
+it("returns no groups for an empty range, and rejects bad groupBy", async () => {
 	const { admin, ws } = await setupStats();
-	const stats = await getStats(
-		`workspaceId=${ws.id}&from=2030-01-01&to=2030-01-02`,
-		admin,
-	);
-	expect(stats).toEqual({
-		totalMinutes: 0,
-		entryCount: 0,
-		byDate: [],
-		byProject: [],
-		byUser: [],
-		byUserDate: [],
-	});
+	for (const groupBy of ["", "&groupBy=date"]) {
+		expect(
+			await getSummary(
+				`workspaceId=${ws.id}&from=2030-01-01&to=2030-01-02${groupBy}`,
+				admin,
+			),
+		).toEqual({ groups: [] });
+	}
+	for (const groupBy of ["agent", "date,date", "date,user,tag,project"]) {
+		expect(
+			(
+				await apiGet(
+					`/api/v2/work-entries/summary?workspaceId=${ws.id}&groupBy=${groupBy}`,
+					admin,
+				)
+			).status,
+		).toBe(400);
+	}
 });
 
 it("rejects invalid stats queries", async () => {
@@ -1777,8 +1816,8 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 			`/api/v2/work-entries/summary?workspaceId=${ws.id}&agentId=a-2`,
 			member,
 		)
-	).json()) as { totalMinutes: number; entryCount: number };
-	expect(stats).toMatchObject({ totalMinutes: 20, entryCount: 1 });
+	).json()) as { groups: unknown[] };
+	expect(stats.groups).toEqual([{ key: {}, minutes: 20, entryCount: 1 }]);
 });
 
 it("does not narrow by agent through a session the caller cannot read", async () => {

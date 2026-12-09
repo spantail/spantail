@@ -171,6 +171,7 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 		"get_message",
 		"get_report",
 		"get_report_discussion",
+		"get_work_entry_summary",
 		"list_agent_sessions",
 		"list_agents",
 		"list_entries",

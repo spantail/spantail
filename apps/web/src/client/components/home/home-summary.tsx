@@ -3,7 +3,6 @@ import {
 	formatDuration,
 	headlineTokens,
 	shiftDays,
-	type WorkEntryStats,
 } from "@spantail/core";
 import { ChevronRightIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +15,7 @@ import { TokenSplit } from "@/components/home/token-split";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCompactNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { WorkViews } from "@/lib/work-summary";
 
 /**
  * Home's summary: the period's work time with its entry and day counts, and
@@ -31,7 +31,7 @@ export function HomeSummary({
 	from,
 	to,
 }: {
-	work: WorkEntryStats;
+	work: WorkViews;
 	tokens: AgentTokenStats;
 	/** Whether the user has ever had an agent session. */
 	connected: boolean;

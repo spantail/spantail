@@ -24,6 +24,7 @@ function makeStub() {
 		}),
 		createWorkEntriesBatch: record("createWorkEntriesBatch", { count: 2 }),
 		listWorkEntries: record("listWorkEntries", []),
+		getWorkEntrySummary: record("getWorkEntrySummary", { groups: [] }),
 		updateWorkEntry: record("updateWorkEntry", { id: "e1" }),
 		deleteWorkEntry: record("deleteWorkEntry", undefined),
 		listReportTemplates: record("listReportTemplates", [{ id: "tmpl-1" }]),
@@ -117,6 +118,7 @@ it("exposes the thirty-two spantail tools", async () => {
 		"get_message",
 		"get_report",
 		"get_report_discussion",
+		"get_work_entry_summary",
 		"list_agent_sessions",
 		"list_agents",
 		"list_entries",
@@ -887,6 +889,27 @@ it("summarizes sessions grouped by the keys asked for", async () => {
 	const bad = await client.callTool({
 		name: "get_agent_session_summary",
 		arguments: { mine: true, groupBy: ["team"] },
+	});
+	expect(bad.isError).toBe(true);
+});
+
+it("summarizes work entries grouped by the keys asked for", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({
+		name: "get_work_entry_summary",
+		arguments: { workspaceId: "ws-1", groupBy: ["date", "project"] },
+	});
+	expect(calls.at(-1)?.method).toBe("getWorkEntrySummary");
+	expect(calls.at(-1)?.args[0]).toEqual({
+		workspaceId: "ws-1",
+		groupBy: ["date", "project"],
+	});
+
+	const bad = await client.callTool({
+		name: "get_work_entry_summary",
+		arguments: { workspaceId: "ws-1", groupBy: ["agent"] },
 	});
 	expect(bad.isError).toBe(true);
 });
