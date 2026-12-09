@@ -1,0 +1,428 @@
+import { env } from "cloudflare:workers";
+import type {
+	ProjectGithubItem,
+	ProjectGithubItemDetail,
+} from "@spantail/core";
+import { createDb, schema, upsertGithubItem } from "@spantail/db";
+import { expect, it } from "vitest";
+
+import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
+
+async function userId(cookie: string): Promise<string> {
+	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+		user: { id: string };
+	};
+	return me.user.id;
+}
+
+// The workspace owner, a project member, and a workspace member outside the
+// project.
+async function setup() {
+	const admin = await signUpUser("Admin", "admin@example.com");
+	const member = await signUpUser("Member", "member@example.com");
+	const outsider = await signUpUser("Outsider", "outsider@example.com");
+	const ws = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/workspaces",
+			{ slug: "acme", name: "Acme" },
+			admin,
+		)
+	).json()) as { id: string };
+	for (const email of ["member@example.com", "outsider@example.com"]) {
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/members`,
+			{ email },
+			admin,
+		);
+	}
+	const project = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${ws.id}/projects`,
+			{ slug: "app", name: "App" },
+			admin,
+		)
+	).json()) as { id: string };
+	const ids = {
+		admin: await userId(admin),
+		member: await userId(member),
+	};
+	await apiJson(
+		"POST",
+		`/api/v1/projects/${project.id}/members`,
+		{ userId: ids.member },
+		admin,
+	);
+	const db = createDb(env.DB);
+	await db.insert(schema.aiAgents).values([
+		{
+			id: "a-seat",
+			userId: ids.member,
+			product: "claude_code",
+			accountKey: "seat:1",
+		},
+		{
+			id: "a-codex",
+			userId: ids.member,
+			product: "codex",
+			accountKey: "api_key",
+		},
+	]);
+	return { admin, member, outsider, ws, project, ids, db };
+}
+
+const usage = (input: number, output: number) => [
+	{
+		model: "claude-opus-5-5",
+		inputTokens: input,
+		outputTokens: output,
+		cacheReadTokens: 0,
+		cacheCreationTokens: 0,
+	},
+];
+
+async function seed() {
+	const ctx = await setup();
+	const { db, ws, project, ids, member, admin } = ctx;
+	// The member's entries on #1 (in the period and before it) and on #2.
+	for (const [date, minutes, refs] of [
+		["2026-12-03", 60, [{ repo: "acme/app", number: 1 }]],
+		["2026-11-01", 30, [{ repo: "acme/app", number: 1 }]],
+		["2026-12-04", 45, [{ repo: "Acme/App", number: 2 }]],
+	] as const) {
+		const res = await apiJson(
+			"POST",
+			"/api/v1/work-entries",
+			{
+				workspaceId: ws.id,
+				projectId: project.id,
+				entryDate: date,
+				durationMinutes: minutes,
+				description: `Work on ${refs[0]?.number}`,
+				githubRefs: refs,
+			},
+			member,
+		);
+		expect(res.status).toBe(201);
+	}
+	// The admin's entry on #1: counts in #1's total.
+	await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			entryDate: "2026-12-05",
+			durationMinutes: 15,
+			description: "Review",
+			githubRefs: [{ repo: "acme/app", number: 1 }],
+		},
+		admin,
+	);
+	// Two agents on #1 (one by a bot, one of unknown usage), one on #3 only.
+	await db.insert(schema.agentSessions).values([
+		{
+			id: "s-seat",
+			userId: ids.member,
+			product: "claude_code",
+			agentId: "a-seat",
+			externalSessionId: "s-seat",
+			workspaceId: ws.id,
+			projectId: project.id,
+			refs: ["github:acme/app#1"],
+			usage: usage(100, 20),
+			startedAt: new Date("2026-12-03T10:00:00Z"),
+		},
+		{
+			id: "s-seat-2",
+			userId: ids.member,
+			product: "claude_code",
+			agentId: "a-seat",
+			externalSessionId: "s-seat-2",
+			workspaceId: ws.id,
+			projectId: project.id,
+			refs: ["github:acme/app#1"],
+			usage: usage(10, 2),
+			claimedBotName: "nightly-bot",
+			startedAt: new Date("2026-12-06T10:00:00Z"),
+		},
+		{
+			id: "s-codex",
+			userId: ids.member,
+			product: "codex",
+			agentId: "a-codex",
+			externalSessionId: "s-codex",
+			workspaceId: ws.id,
+			projectId: project.id,
+			refs: ["github:acme/app#1", "github:acme/app#3"],
+			startedAt: new Date("2026-12-02T10:00:00Z"),
+		},
+	]);
+	return ctx;
+}
+
+async function list(
+	cookie: string,
+	projectId: string,
+	query = "from=2026-12-01&to=2026-12-31",
+): Promise<ProjectGithubItem[]> {
+	const res = await apiGet(
+		`/api/v2/projects/${projectId}/github?${query}`,
+		cookie,
+	);
+	expect(res.status).toBe(200);
+	return (await res.json()) as ProjectGithubItem[];
+}
+
+it("lists the period's issues and pull requests with their whole totals", async () => {
+	const { admin, project } = await seed();
+	const items = await list(admin, project.id);
+	expect(items.map((x) => [x.repo, x.number, x.lastActivityDate])).toEqual([
+		["acme/app", 1, "2026-12-06"],
+		["acme/app", 2, "2026-12-04"],
+		["acme/app", 3, "2026-12-02"],
+	]);
+	const [first, second, third] = items;
+	// Every entry on #1, whatever its date or author.
+	expect(first?.workMinutes).toBe(105);
+	// Every agent's sessions on it together, like its work time; the one of
+	// unknown usage is counted, not added as 0.
+	expect([first?.tokens?.inputTokens, first?.tokens?.outputTokens]).toEqual([
+		110, 22,
+	]);
+	expect(first?.unknownSessions).toBe(1);
+	expect([second?.tokens, second?.unknownSessions]).toEqual([null, 0]);
+	expect(third?.workMinutes).toBeNull();
+	// Only unknown usage: unknown, not 0.
+	expect([third?.tokens, third?.unknownSessions]).toEqual([null, 1]);
+	// Without the App, GitHub's facts are unknown.
+	expect(first?.item).toBeNull();
+});
+
+it("lists by the period and the filter, totals stay whole", async () => {
+	const { admin, project, ids } = await seed();
+	const november = await list(
+		admin,
+		project.id,
+		"from=2026-11-01&to=2026-11-30",
+	);
+	expect(november.map((x) => x.number)).toEqual([1]);
+	expect(november[0]?.workMinutes).toBe(105);
+	const bot = await list(
+		admin,
+		project.id,
+		`from=2026-12-01&to=2026-12-31&userId=${ids.member}&botName=nightly-bot`,
+	);
+	expect(bot.map((x) => x.number)).toEqual([1]);
+	const adminOnly = await list(
+		admin,
+		project.id,
+		`from=2026-12-01&to=2026-12-31&userId=${ids.admin}`,
+	);
+	expect(adminOnly.map((x) => x.number)).toEqual([1]);
+});
+
+// The workspace's mapping of a repository to the project.
+const mapRepo = (
+	db: ReturnType<typeof createDb>,
+	repo: string,
+	ws: { id: string },
+	project: { id: string },
+) =>
+	db.insert(schema.githubRepoMappings).values({
+		id: `m-${repo}`,
+		repoFullName: repo,
+		projectId: project.id,
+		workspaceId: ws.id,
+		source: "manual",
+	});
+
+it("shows GitHub's facts when known", async () => {
+	const { admin, project, db, ws } = await seed();
+	await mapRepo(db, "acme/app", ws, project);
+	await upsertGithubItem(db, {
+		repoFullName: "Acme/App",
+		number: 2,
+		kind: "pull_request",
+		title: "Add pagination",
+		state: "merged",
+	});
+	const items = await list(admin, project.id);
+	expect(items.find((x) => x.number === 2)?.item).toEqual({
+		kind: "pull_request",
+		title: "Add pagination",
+		state: "merged",
+	});
+});
+
+it("counts only what the caller may read", async () => {
+	const { outsider, project } = await seed();
+	// Outside the project: none of its entries or sessions are readable.
+	expect(await list(outsider, project.id)).toEqual([]);
+});
+
+it("returns one issue's entries and sessions, any date", async () => {
+	const { admin, project } = await seed();
+	const res = await apiGet(
+		`/api/v2/projects/${project.id}/github/item?repo=acme/app&number=1`,
+		admin,
+	);
+	expect(res.status).toBe(200);
+	const detail = (await res.json()) as ProjectGithubItemDetail;
+	expect(detail.workEntries.map((e) => e.entryDate)).toEqual([
+		"2026-12-05",
+		"2026-12-03",
+		"2026-11-01",
+	]);
+	expect(detail.agentSessions.map((s) => s.id).sort()).toEqual([
+		"s-codex",
+		"s-seat",
+		"s-seat-2",
+	]);
+});
+
+it("hides an item the caller can read nothing on", async () => {
+	const { outsider, admin, project, db } = await seed();
+	await upsertGithubItem(db, {
+		repoFullName: "acme/app",
+		number: 1,
+		kind: "issue",
+		title: "Private plans",
+		state: "open",
+	});
+	// The outsider reads none of the project's activity on #1.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/projects/${project.id}/github/item?repo=acme/app&number=1`,
+				outsider,
+			)
+		).status,
+	).toBe(404);
+	// Nor anything on an item the project never pointed at.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/projects/${project.id}/github/item?repo=other/secret&number=9`,
+				admin,
+			)
+		).status,
+	).toBe(404);
+});
+
+it("counts a session once on an item its refs name twice", async () => {
+	const { admin, project, ws, ids, db } = await setup();
+	await db.insert(schema.agentSessions).values({
+		id: "s-twice",
+		userId: ids.member,
+		product: "claude_code",
+		agentId: "a-seat",
+		externalSessionId: "s-twice",
+		workspaceId: ws.id,
+		projectId: project.id,
+		refs: ["github:Acme/App#1", "github:acme/app#1"],
+		usage: usage(5, 1),
+		startedAt: new Date("2026-12-03T10:00:00Z"),
+	});
+	const [item] = await list(admin, project.id);
+	expect(item?.tokens?.inputTokens).toBe(5);
+});
+
+it("answers 404 for a project outside the caller's workspaces", async () => {
+	const { project } = await seed();
+	const stranger = await signUpUser("Stranger", "stranger@example.com");
+	const res = await apiGet(
+		`/api/v2/projects/${project.id}/github?from=2026-12-01&to=2026-12-31`,
+		stranger,
+	);
+	expect([403, 404]).toContain(res.status);
+});
+
+it("tells nothing of a repository the workspace has not mapped", async () => {
+	const { admin, member, project, db, ws } = await seed();
+	// Another workspace's private repository, its facts in the cache.
+	const other = (await (
+		await apiJson(
+			"POST",
+			"/api/v1/workspaces",
+			{ slug: "other", name: "Other" },
+			admin,
+		)
+	).json()) as { id: string };
+	const otherProject = (await (
+		await apiJson(
+			"POST",
+			`/api/v1/workspaces/${other.id}/projects`,
+			{ slug: "secret", name: "Secret" },
+			admin,
+		)
+	).json()) as { id: string };
+	await mapRepo(db, "other/private", other, otherProject);
+	await upsertGithubItem(db, {
+		repoFullName: "other/private",
+		number: 1,
+		kind: "issue",
+		title: "Private plans",
+		state: "open",
+	});
+	// A reference anyone may put on their own entry grants nothing.
+	await apiJson(
+		"POST",
+		"/api/v1/work-entries",
+		{
+			workspaceId: ws.id,
+			projectId: project.id,
+			entryDate: "2026-12-04",
+			durationMinutes: 15,
+			description: "Probe",
+			githubRefs: [{ repo: "other/private", number: 1 }],
+		},
+		member,
+	);
+	const items = await list(member, project.id);
+	expect(items.find((x) => x.repo === "other/private")?.item).toBeNull();
+	const res = await apiGet(
+		`/api/v2/projects/${project.id}/github/item?repo=other/private&number=1`,
+		member,
+	);
+	expect(res.status).toBe(200);
+	expect(((await res.json()) as ProjectGithubItemDetail).item).toBeNull();
+});
+
+it("gives the panels GitHub's facts on mapped repositories only", async () => {
+	const { member, project, db, ws } = await seed();
+	await upsertGithubItem(db, {
+		repoFullName: "acme/app",
+		number: 1,
+		kind: "issue",
+		title: "Login redirect",
+		state: "open",
+	});
+	const facts = { kind: "issue", title: "Login redirect", state: "open" };
+	const entryRefs = async () => {
+		const entries = (await (
+			await apiGet(
+				`/api/v1/work-entries?workspaceId=${ws.id}&projectId=${project.id}&from=2026-12-03&to=2026-12-03`,
+				member,
+			)
+		).json()) as { id: string }[];
+		return (await (
+			await apiGet(`/api/v1/work-entries/${entries[0]?.id}/github-refs`, member)
+		).json()) as { number: number; item: unknown }[];
+	};
+	const sessionItems = async () =>
+		(await (
+			await apiGet("/api/v2/agent-sessions/s-codex/github-items", member)
+		).json()) as { number: number; item: unknown }[];
+	// Not mapped to the workspace yet: named by number only.
+	expect((await entryRefs())[0]?.item).toBeNull();
+	expect((await sessionItems()).map((x) => x.item)).toEqual([null, null]);
+	await mapRepo(db, "acme/app", ws, project);
+	expect((await entryRefs())[0]?.item).toEqual(facts);
+	expect((await sessionItems()).map((x) => [x.number, x.item])).toEqual([
+		[1, facts],
+		[3, null],
+	]);
+});

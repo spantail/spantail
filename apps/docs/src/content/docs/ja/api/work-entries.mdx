@@ -258,9 +258,11 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
 `GET /api/v1/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
 
 作業記録の GitHub の Issue・PR を、それぞれに記録された作業の累計とともに返します:
-`{ repo, number, totalMinutes, entryCount }`。累計は、同じ Issue・PR を持つ、その作業記録の
-ワークスペースの作業記録のうち、自分が読めるものを日付を問わず数えます。読み取りアクセスは
-作業記録本体と同じです。
+`{ repo, number, totalMinutes, entryCount, item }`。累計は、同じ Issue・PR を持つ、その作業記録の
+ワークスペースの作業記録のうち、自分が読めるものを日付を問わず数えます。`item` は GitHub App から
+得た `kind`（`issue` または `pull_request`）・`title`・`state`（`open`・`closed`・`merged`）で、
+作業記録のワークスペースにマッピングされたリポジトリのときだけ入ります。それ以外のリポジトリや、
+GitHub から届く前は `null` です。読み取りアクセスは作業記録本体と同じです。
 
 ```bash
 curl "https://<your-instance>/api/v1/work-entries/we_01/github-refs" \

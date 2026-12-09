@@ -258,9 +258,11 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
 `GET /api/v1/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
 
 Returns the entry's GitHub issues and pull requests, each with the work logged on it in total:
-`{ repo, number, totalMinutes, entryCount }`. The totals count every work entry in the entry's
+`{ repo, number, totalMinutes, entryCount, item }`. The totals count every work entry in the entry's
 workspace that carries the same issue or pull request and that you can read — whatever its date.
-Same read access as the entry itself.
+`item` is GitHub's `kind` (`issue` or `pull_request`), `title`, and `state` (`open`, `closed`, or
+`merged`) from the GitHub App, for a repository mapped to the entry's workspace; it is `null` for
+any other repository, or until GitHub has said. Same read access as the entry itself.
 
 ```bash
 curl "https://<your-instance>/api/v1/work-entries/we_01/github-refs" \

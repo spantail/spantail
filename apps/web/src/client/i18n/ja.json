@@ -339,7 +339,9 @@
 			"noSessions": "このワークスペースに自分のセッションはありません。",
 			"moreSelected_other": "一覧にない紐付け済みのセッションが {{count}} 件あります。",
 			"githubSection": "GitHub",
-			"githubTotal_other": "累計 {{duration}} · {{count}}件"
+			"githubTotalLabel": "累計",
+			"githubTotal_one": "{{duration}} · 作業記録 {{count}} 件",
+			"githubTotal_other": "{{duration}} · 作業記録 {{count}} 件"
 		}
 	},
 	"reports": {
@@ -1131,7 +1133,8 @@
 		"workTimeCaption": "作業時間",
 		"tabs": {
 			"work": "作業記録",
-			"ai": "エージェント"
+			"ai": "エージェント",
+			"gh": "GitHub"
 		},
 		"noEntriesThisDay": "この日の作業記録はありません",
 		"inPeriod": {
@@ -1175,7 +1178,14 @@
 			"reposLinked": "リポジトリは紐付け済み",
 			"linkRepo": "このプロジェクトにリポジトリを紐付ける",
 			"linkRepoAction": "リポジトリを紐付ける",
-			"linkRepoAdmin": "紐付けはワークスペース管理者が行います。"
+			"linkRepoAdmin": "紐付けはワークスペース管理者が行います。",
+			"githubNoun": "Issue・PR",
+			"githubNever": "まだ Issue・PR がありません",
+			"githubNeverText": "作業記録に Issue・PR を紐付けるか、セッションが Issue・PR を参照すると、ここに並びます。",
+			"connectApp": "GitHub App を接続すると、タイトルと状態も出ます",
+			"connectAppAction": "GitHub App を接続",
+			"appMissing": "GitHub App が未接続のため、番号だけが出ます",
+			"appMissingNote": "接続はインスタンス管理者が行います。"
 		},
 		"retry": "再試行",
 		"tokenKindLabel": "表示するトークン",
@@ -1190,8 +1200,28 @@
 			"output": "出力"
 		},
 		"noSessionsThisDay": "この日のセッションはありません",
-		"plusUnknown": "＋不明 {{count}} 件",
 		"unknownSessions_one": "トークン数が不明なセッションが {{count}} 件あります",
-		"unknownSessions_other": "トークン数が不明なセッションが {{count}} 件あります"
+		"unknownSessions_other": "トークン数が不明なセッションが {{count}} 件あります",
+		"github": {
+			"pr": "PR",
+			"issue": "Issue",
+			"state": {
+				"open": "オープン",
+				"merged": "マージ済み",
+				"closed": "クローズ"
+			},
+			"members": "メンバー",
+			"noEntries": "作業記録はありません。",
+			"noSessions": "セッションはありません。",
+			"sessions": "セッション",
+			"showFewer": "少なく表示",
+			"showAll": "すべて表示（ほか{{count}}件）",
+			"prev": "前の Issue・PR",
+			"next": "次の Issue・PR",
+			"back": "Issue・PR に戻る",
+			"item": "Issue・PR",
+			"stateLabel": "状態",
+			"lastUpdated": "最終更新"
+		}
 	}
 }

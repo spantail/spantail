@@ -48,6 +48,7 @@ import type {
 	GithubInstallationRepo,
 	GithubManifestInitInput,
 	GithubMapping,
+	GithubRefItem,
 	GithubUnmappedRepo,
 	IngestConnection,
 	InstanceVersion,
@@ -72,6 +73,9 @@ import type {
 	PollConnectInput,
 	PreviewReportInput,
 	Project,
+	ProjectGithubItem,
+	ProjectGithubItemDetail,
+	ProjectGithubQuery,
 	ProjectMember,
 	ProjectMemberAvatar,
 	ReactionEmoji,
@@ -1047,6 +1051,32 @@ export class SpantailClient {
 	}
 
 	/**
+	 * A project's GitHub issues and pull requests that its work entries or
+	 * agent sessions of the period point at, each with its whole work time and
+	 * each agent's tokens (never added up across agents).
+	 */
+	listProjectGithubItems(
+		projectId: string,
+		query: ProjectGithubQuery,
+	): Promise<ProjectGithubItem[]> {
+		return this.request("GET", `/projects/${projectId}/github`, {
+			query,
+			version: "v2",
+		});
+	}
+
+	/** One issue or pull request of a project: its work entries and sessions. */
+	getProjectGithubItem(
+		projectId: string,
+		ref: { repo: string; number: number },
+	): Promise<ProjectGithubItemDetail> {
+		return this.request("GET", `/projects/${projectId}/github/item`, {
+			query: ref,
+			version: "v2",
+		});
+	}
+
+	/**
 	 * Tokens per agent — in total, per day, and per project — for the same
 	 * filters as listAgentSessions; never added up across agents.
 	 */
@@ -1142,6 +1172,18 @@ export class SpantailClient {
 		return this.request(
 			"GET",
 			`/agent-sessions/${encodeURIComponent(id)}/work-entries`,
+			{ version: "v2" },
+		);
+	}
+
+	/**
+	 * An agent session's GitHub issues and pull requests with GitHub's facts
+	 * (null for a repository not mapped to its workspace).
+	 */
+	listAgentSessionGithubItems(id: string): Promise<GithubRefItem[]> {
+		return this.request(
+			"GET",
+			`/agent-sessions/${encodeURIComponent(id)}/github-items`,
 			{ version: "v2" },
 		);
 	}

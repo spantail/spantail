@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+import {
+	agentSessionSchema,
+	agentSessionTokenTotalsSchema,
+} from "./agent-session";
+import { localDateSchema } from "./common";
+import { githubItemFactsSchema } from "./github/item";
+import { workEntrySchema } from "./work-entry";
+
+/**
+ * Lists a project's issues and pull requests: the ones a work entry or an
+ * agent session of the period points at, narrowed like the project page (to
+ * a member, or to one member's bot).
+ */
+export const projectGithubQuerySchema = z.object({
+	from: localDateSchema,
+	to: localDateSchema,
+	userId: z.string().min(1).optional(),
+	botName: z.string().min(1).optional(),
+});
+export type ProjectGithubQuery = z.infer<typeof projectGithubQuerySchema>;
+
+/**
+ * One issue or pull request of a project. The period and the filter only
+ * pick which are listed: `lastActivityDate` is the newest day of the
+ * period's matching work entries and sessions on it, while `workMinutes`,
+ * `tokens`, and `unknownSessions` are its whole total in the project — any
+ * date, any member — over what the caller may read. `tokens` adds up every
+ * member's agents, as `workMinutes` adds up every member: the item's figure.
+ */
+export const projectGithubItemSchema = z.object({
+	repo: z.string(),
+	number: z.number().int().positive(),
+	item: githubItemFactsSchema.nullable(),
+	lastActivityDate: localDateSchema,
+	// Null when no readable work entry carries it.
+	workMinutes: z.number().int().min(0).nullable(),
+	// Known usage of the sessions on it, summed; null when none is known.
+	tokens: agentSessionTokenTotalsSchema.nullable(),
+	// Sessions on it whose usage is unknown: left out, never counted as 0.
+	unknownSessions: z.number().int().min(0),
+});
+export type ProjectGithubItem = z.infer<typeof projectGithubItemSchema>;
+
+/** One issue or pull request of a project, in full: everything on it. */
+export const projectGithubItemQuerySchema = z.object({
+	repo: z.string().min(1),
+	number: z.coerce.number().int().positive(),
+});
+
+export const projectGithubItemDetailSchema = z.object({
+	repo: z.string(),
+	number: z.number().int().positive(),
+	item: githubItemFactsSchema.nullable(),
+	// The project's readable work entries and agent sessions on it, any date.
+	workEntries: z.array(workEntrySchema),
+	agentSessions: z.array(agentSessionSchema),
+});
+export type ProjectGithubItemDetail = z.infer<
+	typeof projectGithubItemDetailSchema
+>;

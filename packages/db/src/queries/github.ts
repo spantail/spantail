@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
 import { workEntries } from "../schema/domain";
@@ -6,6 +6,7 @@ import {
 	githubAppConfig,
 	githubIdentities,
 	githubInstallations,
+	githubItems,
 	githubRepoMappings,
 	workEntryGithubLinks,
 	workEntryGithubRefs,
@@ -21,6 +22,7 @@ export type GithubInstallationRow = typeof githubInstallations.$inferSelect;
 export type GithubRepoMappingRow = typeof githubRepoMappings.$inferSelect;
 export type GithubIdentityRow = typeof githubIdentities.$inferSelect;
 export type WorkEntryGithubRefRow = typeof workEntryGithubRefs.$inferSelect;
+export type GithubItemRow = typeof githubItems.$inferSelect;
 
 // One Spantail deployment owns exactly one BYO App.
 const SINGLETON_ID = "singleton";
@@ -399,4 +401,54 @@ export async function sumWorkEntryMinutesForGithubIssue(
 		)
 		.get();
 	return row?.total ?? 0;
+}
+
+/** Records GitHub's current facts about an issue or pull request. */
+export async function upsertGithubItem(
+	db: Database,
+	item: Omit<GithubItemRow, "updatedAt">,
+): Promise<void> {
+	const repoFullName = item.repoFullName.toLowerCase();
+	await db
+		.insert(githubItems)
+		.values({ ...item, repoFullName })
+		.onConflictDoUpdate({
+			target: [githubItems.repoFullName, githubItems.number],
+			set: {
+				kind: item.kind,
+				title: item.title,
+				state: item.state,
+				updatedAt: new Date(),
+			},
+		});
+}
+
+// Pairs bound per statement (two parameters each), under D1's 100 cap.
+const ITEM_CHUNK = 45;
+
+/** The cached facts of the given issues and pull requests that have any. */
+export async function listGithubItems(
+	db: Database,
+	refs: { repo: string; number: number }[],
+): Promise<GithubItemRow[]> {
+	const rows: GithubItemRow[] = [];
+	for (let i = 0; i < refs.length; i += ITEM_CHUNK) {
+		const chunk = refs.slice(i, i + ITEM_CHUNK);
+		rows.push(
+			...(await db
+				.select()
+				.from(githubItems)
+				.where(
+					or(
+						...chunk.map((ref) =>
+							and(
+								eq(githubItems.repoFullName, ref.repo.toLowerCase()),
+								eq(githubItems.number, ref.number),
+							),
+						),
+					),
+				)),
+		);
+	}
+	return rows;
 }

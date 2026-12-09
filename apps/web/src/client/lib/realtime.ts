@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import {
 	invalidateMail,
+	invalidateProjectGithub,
 	invalidateReportDiscussion,
 	invalidateWorkEntryData,
 } from "./query";
@@ -40,6 +41,8 @@ function applyRealtimeEvent(qc: QueryClient, ev: RealtimeEvent): void {
 				qc.invalidateQueries({
 					queryKey: ["agent-sessions", ev.workspaceId],
 				});
+				// Sessions count toward a project's issues and pull requests.
+				invalidateProjectGithub(qc);
 				// Rows annotated with their links (Home's timelines).
 				qc.invalidateQueries({
 					queryKey: ["work-entry-links", ev.workspaceId],

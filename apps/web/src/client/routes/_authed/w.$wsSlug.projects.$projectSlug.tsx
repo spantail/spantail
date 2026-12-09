@@ -3,6 +3,9 @@ import {
 	type AgentTokenStats,
 	agentSessionTokenTotals,
 	formatDuration,
+	type GithubIssueRef,
+	type GithubItemFacts,
+	githubItemKey,
 	headlineTokens,
 	type Project,
 	resolveDateRange,
@@ -14,12 +17,7 @@ import {
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-	BotIcon,
-	CircleHelpIcon,
-	SettingsIcon,
-	SlidersHorizontalIcon,
-} from "lucide-react";
+import { BotIcon, SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
@@ -46,6 +44,7 @@ import {
 import { captureGuideUrl } from "@/components/home/capture-guide";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
+import { GithubTab, projectGithubQuery } from "@/components/project/github-tab";
 import {
 	type MemberColumn,
 	MemberDays,
@@ -73,11 +72,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { UnknownMark } from "@/components/unknown-mark";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useMemberPages } from "@/hooks/use-member-pages";
@@ -188,7 +183,8 @@ function ProjectView({
 	const { t, i18n } = useTranslation();
 	const timezone = useUserTimezone();
 	const navigate = useNavigate();
-	const { openCreate, closeView } = useEntryDialog();
+	const { openCreate, openEdit, closeView } = useEntryDialog();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const workspaceId = workspace.id;
 	const admin = workspace.role === "owner" || workspace.role === "admin";
 	const archived = project.status === "archived";
@@ -198,7 +194,7 @@ function ProjectView({
 	const range = resolveDateRange(period, timezone);
 	const [filter, setFilter] = useState<MemberFilter | null>(null);
 	const [dailyMode, setDailyMode] = useState<"time" | "tokens">("time");
-	const [tab, setTab] = useState<"work" | "ai">("work");
+	const [tab, setTab] = useState<"work" | "ai" | "gh">("work");
 	const userId = filter?.userId;
 	const botName = filter?.kind === "bot" ? filter.name : undefined;
 	const isBot = filter?.kind === "bot";
@@ -211,6 +207,23 @@ function ProjectView({
 		userId,
 		botName,
 	};
+	// GitHub's facts on the period's issues and pull requests (the GitHub
+	// tab's list): the other tabs' "#12" chips show issue or PR by them.
+	const githubItems = useQuery(
+		projectGithubQuery(
+			project.id,
+			{ from: range.from, to: range.to, userId, botName },
+			timezone,
+		),
+	);
+	const githubFacts = new Map(
+		(githubItems.data ?? []).map((row) => [
+			githubItemKey(row.repo, row.number),
+			row.item,
+		]),
+	);
+	const factsOf: FactsOf = (ref) =>
+		githubFacts.get(githubItemKey(ref.fullName, ref.number)) ?? null;
 
 	const periodLabel =
 		typeof period === "string"
@@ -877,7 +890,7 @@ function ProjectView({
 					className="bg-background sticky z-[15] -mx-4 flex h-11 items-end gap-1 border-b px-4 md:-mx-8 md:px-8"
 					style={{ top: PROJECT_TITLE_HEIGHT }}
 				>
-					{(["work", "ai"] as const).map((key) => (
+					{(["work", "ai", "gh"] as const).map((key) => (
 						<button
 							key={key}
 							type="button"
@@ -905,15 +918,33 @@ function ProjectView({
 						scope={scope}
 						person={person}
 						stats={workQueryResult}
+						factsOf={factsOf}
 						blank={loaded && <ProjectBlank {...blankCopy("work", "tab")} />}
 					/>
-				) : (
+				) : tab === "ai" ? (
 					<AgentsTab
 						scope={scope}
 						person={person}
 						order={tokensByMember.map((item) => item.key)}
 						stats={tokens}
+						factsOf={factsOf}
 						blank={loaded && <ProjectBlank {...blankCopy("ai", "tab")} />}
+					/>
+				) : (
+					<GithubTab
+						projectId={project.id}
+						from={range.from}
+						to={range.to}
+						userId={userId}
+						botName={botName}
+						instanceAdmin={Boolean(me.data?.user.isAdmin)}
+						archived={archived}
+						filterLabel={filterLabel}
+						inPeriod={inPeriod}
+						onJump={jumpTo}
+						onClearFilter={() => changeFilter(null)}
+						personOf={person}
+						onEditEntry={openEdit}
 					/>
 				)}
 			</section>
@@ -932,6 +963,9 @@ interface TabScope {
 }
 
 type Person = (userId: string) => { name: string; imageUrl: string | null };
+
+/** GitHub's facts on an issue or pull request, when known. */
+type FactsOf = (ref: GithubIssueRef) => GithubItemFacts | null;
 
 /** A tab's totals: the server's, for the member headings and day bands. */
 interface StatsQuery<T> {
@@ -968,11 +1002,13 @@ function WorkTab({
 	scope,
 	person,
 	stats,
+	factsOf,
 	blank,
 }: {
 	scope: TabScope;
 	person: Person;
 	stats: StatsQuery<WorkEntryStats>;
+	factsOf: FactsOf;
 	blank: React.ReactNode;
 }) {
 	const { t } = useTranslation();
@@ -1065,6 +1101,7 @@ function WorkTab({
 					item={(entry) => (
 						<MemberEntry
 							entry={entry}
+							factsOf={factsOf}
 							selected={entry.id === selectedKey}
 							onSelect={() => openView(entry)}
 						/>
@@ -1085,12 +1122,14 @@ function AgentsTab({
 	person,
 	order,
 	stats,
+	factsOf,
 	blank,
 }: {
 	scope: TabScope;
 	person: Person;
 	order: string[];
 	stats: StatsQuery<AgentTokenStats>;
+	factsOf: FactsOf;
 	blank: React.ReactNode;
 }) {
 	const { t } = useTranslation();
@@ -1224,6 +1263,7 @@ function AgentsTab({
 						item={(session) => (
 							<MemberSession
 								session={session}
+								factsOf={factsOf}
 								selected={session.id === viewingId}
 								onSelect={() => setViewingId(session.id)}
 							/>
@@ -1315,38 +1355,17 @@ function SessionsTotal({
 }
 
 /**
- * A mark beside a total that leaves out sessions of unknown usage: how many,
- * on hover or focus, so the heading stays one line.
- */
-function UnknownMark({ count }: { count: number }) {
-	const { t } = useTranslation();
-	const label = t("projectPage.unknownSessions", { count });
-	return (
-		<Tooltip>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					aria-label={label}
-					className="text-muted-foreground hover:text-foreground inline-flex"
-				>
-					<CircleHelpIcon aria-hidden className="size-3.5" />
-				</button>
-			</TooltipTrigger>
-			<TooltipContent>{label}</TooltipContent>
-		</Tooltip>
-	);
-}
-
-/**
  * A session in its member's column: title and tokens, then its agent, the
  * member's bot, and its pull request or issue (or branch), with the split.
  */
 function MemberSession({
 	session,
+	factsOf,
 	selected,
 	onSelect,
 }: {
 	session: AgentSession;
+	factsOf: FactsOf;
 	selected: boolean;
 	onSelect: () => void;
 }) {
@@ -1405,7 +1424,7 @@ function MemberSession({
 					)}
 					{githubRef ? (
 						<span className="min-w-0 shrink">
-							<GithubRefChip issue={githubRef} />
+							<GithubRefChip issue={githubRef} item={factsOf(githubRef)} />
 						</span>
 					) : (
 						branch &&
@@ -1432,10 +1451,12 @@ const DEFAULT_BRANCHES = ["main", "master"];
 /** A work entry in its member's column: what and how long, refs and tags. */
 function MemberEntry({
 	entry,
+	factsOf,
 	selected,
 	onSelect,
 }: {
 	entry: WorkEntry;
+	factsOf: FactsOf;
 	selected: boolean;
 	onSelect: () => void;
 }) {
@@ -1474,6 +1495,7 @@ function MemberEntry({
 						<GithubRefChip
 							key={`${issue.fullName}#${issue.number}`}
 							issue={issue}
+							item={factsOf(issue)}
 						/>
 					))}
 					{entry.tags.map((tag) => (

@@ -342,8 +342,9 @@
 			"moreSelected_one": "{{count}} more linked session is not listed.",
 			"moreSelected_other": "{{count}} more linked sessions are not listed.",
 			"githubSection": "GitHub",
-			"githubTotal_one": "{{duration}} logged in total · {{count}} entry",
-			"githubTotal_other": "{{duration}} logged in total · {{count}} entries"
+			"githubTotalLabel": "Total",
+			"githubTotal_one": "{{duration}} · {{count}} entry",
+			"githubTotal_other": "{{duration}} · {{count}} entries"
 		}
 	},
 	"reports": {
@@ -1135,7 +1136,8 @@
 		"workTimeCaption": "work time",
 		"tabs": {
 			"work": "Work entries",
-			"ai": "Agents"
+			"ai": "Agents",
+			"gh": "GitHub"
 		},
 		"noEntriesThisDay": "No work entries this day",
 		"inPeriod": {
@@ -1179,7 +1181,14 @@
 			"reposLinked": "Repositories linked",
 			"linkRepo": "Link a repository to this project",
 			"linkRepoAction": "Link a repository",
-			"linkRepoAdmin": "A workspace admin sets this up."
+			"linkRepoAdmin": "A workspace admin sets this up.",
+			"githubNoun": "issues or PRs",
+			"githubNever": "No issues or PRs yet",
+			"githubNeverText": "Issues and PRs show up here once a work entry is linked to one, or a session refers to one.",
+			"connectApp": "Connect the GitHub App to show titles and states too",
+			"connectAppAction": "Connect the GitHub App",
+			"appMissing": "The GitHub App isn't connected, so only numbers show",
+			"appMissingNote": "An instance admin connects it."
 		},
 		"retry": "Try again",
 		"tokenKindLabel": "Tokens shown",
@@ -1194,8 +1203,28 @@
 			"output": "output"
 		},
 		"noSessionsThisDay": "No sessions this day",
-		"plusUnknown": "+ {{count}} unknown",
 		"unknownSessions_one": "{{count}} session has unknown tokens",
-		"unknownSessions_other": "{{count}} sessions have unknown tokens"
+		"unknownSessions_other": "{{count}} sessions have unknown tokens",
+		"github": {
+			"pr": "PR",
+			"issue": "Issue",
+			"state": {
+				"open": "Open",
+				"merged": "Merged",
+				"closed": "Closed"
+			},
+			"members": "Members",
+			"noEntries": "No work entries.",
+			"noSessions": "No sessions.",
+			"sessions": "Sessions",
+			"showFewer": "Show fewer",
+			"showAll": "Show all ({{count}} more)",
+			"prev": "Previous issue or PR",
+			"next": "Next issue or PR",
+			"back": "Back to issue / PR",
+			"item": "Issue / PR",
+			"stateLabel": "State",
+			"lastUpdated": "Last updated"
+		}
 	}
 }

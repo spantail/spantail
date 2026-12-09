@@ -234,3 +234,34 @@ Removes a user from the project. Workspace admins only. Returns `204 No Content`
 curl -X DELETE "https://<your-instance>/api/v1/projects/prj_site/members/usr_ana" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
+
+## List a project's issues and pull requests
+
+`GET /api/v2/projects/:id/github` <Badge text="scope: read" variant="note" />
+
+Lists the GitHub issues and pull requests that the project's work entries and agent sessions of a
+period point at — newest activity first — for any member of the project's workspace. The period
+and the filter only pick which are listed; each one's numbers are its whole total in the project,
+any date and any member, counting only the work entries and sessions you can read.
+
+| Query | Type | Description |
+| --- | --- | --- |
+| `from`, `to` | `YYYY-MM-DD` | Inclusive dates in your timezone. A session counts on the day it started. |
+| `userId` | string, optional | Only what this member logged or ran (their bots included). |
+| `botName` | string, optional | Only this bot's sessions, by the name it claimed; with `userId`, one member's bot. Bots log no work entries. |
+
+Each item has `repo` and `number`; `item` — GitHub's `kind` (`issue` or `pull_request`),
+`title`, and `state` (`open`, `closed`, or `merged`) from the GitHub App, or `null` until GitHub
+has said; `lastActivityDate`, the newest day of the period's matching activity on it;
+`workMinutes`, the work logged on it (`null` when no readable work entry carries it);
+`tokens`, the known usage of its sessions — every member's agents together, as `workMinutes`
+is every member's — or `null` when none is known; and `unknownSessions`, how many of its
+sessions have unknown usage (left out of `tokens`, never counted as 0).
+
+## Get one of a project's issues or pull requests
+
+`GET /api/v2/projects/:id/github/item?repo=owner/name&number=12` <Badge text="scope: read" variant="note" />
+
+Returns the issue or pull request (`repo`, `number`, `item` as above) with every work entry
+(`workEntries`) and agent session (`agentSessions`) of the project on it that you can read, any
+date.

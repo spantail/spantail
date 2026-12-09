@@ -6,6 +6,7 @@ import {
 	getGithubIdentityByUserId,
 	getGithubInstallation,
 	listGithubInstallations,
+	listGithubItems,
 	schema,
 	updateUser,
 } from "@spantail/db";
@@ -311,6 +312,65 @@ it("maintains installations from installation webhooks", async () => {
 
 	await post({ action: "deleted", installation: { id: 900 } });
 	expect(await getGithubInstallation(db(), 900)).toBeUndefined();
+});
+
+it("keeps mapped repos' issue and pull request facts from their webhooks", async () => {
+	await seedIntegration();
+	const post = async (event: string, payload: unknown) => {
+		const body = JSON.stringify(payload);
+		return appFetch("/api/github/webhook", {
+			method: "POST",
+			headers: {
+				"x-github-event": event,
+				"x-hub-signature-256": await signWebhookBody(TEST_WEBHOOK_SECRET, body),
+			},
+			body,
+		});
+	};
+	const repository = { full_name: "Acme/Spantail" };
+	expect(
+		(
+			await post("issues", {
+				action: "opened",
+				repository,
+				issue: { number: 7, title: "Crash on save", state: "open" },
+			})
+		).status,
+	).toBe(204);
+	await post("pull_request", {
+		action: "closed",
+		repository,
+		pull_request: {
+			number: 8,
+			title: "Fix the crash",
+			state: "closed",
+			merged: true,
+		},
+	});
+	// Not mapped: nothing is kept.
+	await post("issues", {
+		action: "opened",
+		repository: { full_name: "someone/else" },
+		issue: { number: 1, title: "Elsewhere", state: "open" },
+	});
+	const items = await listGithubItems(db(), [
+		{ repo: "acme/spantail", number: 7 },
+		{ repo: "acme/spantail", number: 8 },
+		{ repo: "someone/else", number: 1 },
+	]);
+	expect(
+		items
+			.map(({ number, kind, title, state }) => ({ number, kind, title, state }))
+			.sort((a, b) => a.number - b.number),
+	).toEqual([
+		{ number: 7, kind: "issue", title: "Crash on save", state: "open" },
+		{
+			number: 8,
+			kind: "pull_request",
+			title: "Fix the crash",
+			state: "merged",
+		},
+	]);
 });
 
 it("logs work end-to-end from a signed issue_comment webhook", async () => {

@@ -297,6 +297,15 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 セッションを読める必要があり、返るのは自分が読める作業記録だけです。読めないセッションには
 `404` を返します。
 
+## セッションの GitHub の Issue・PR を取得する
+
+`GET /api/v2/agent-sessions/{id}/github-items` <Badge text="scope: read" variant="note" />
+
+セッションの `refs` にある GitHub の Issue・PR を、それぞれ `{ repo, number, item }` で返します。
+`item` は GitHub App から得た `kind`・`title`・`state` で、セッションのワークスペースにマッピングされた
+リポジトリのときだけ入ります。それ以外のリポジトリや、Other のセッション、GitHub から届く前は `null` です。
+セッションを読める必要があり、読めないセッションには `404` を返します。
+
 ## 一覧のページ分の紐付けを取得する
 
 `GET /api/v2/work-entries/links` <Badge text="scope: read" variant="note" />

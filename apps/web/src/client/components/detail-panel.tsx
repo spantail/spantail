@@ -1,4 +1,4 @@
-import type { AgentSession, WorkEntry } from "@spantail/core";
+import type { AgentSession, GithubItemFacts, WorkEntry } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,16 +12,39 @@ import {
 	type DockedPanelProps,
 } from "@/components/docked-panel";
 import { EntryDetailPanel } from "@/components/entry-detail-panel";
+import { GithubKindIcon, githubItemLabel } from "@/components/github-refs";
 import { PersonAvatar } from "@/components/person-avatar";
+import {
+	ExternalMark,
+	GithubItemBody,
+	githubItemUrl,
+} from "@/components/project/github-item";
 import { SortOther } from "@/components/sort-other";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 
-/** What a docked detail panel shows: a session or a work entry. */
+/**
+ * What a docked detail panel shows: a session, a work entry, or one of a
+ * project's GitHub issues and pull requests.
+ */
 export type DetailItem =
 	| { kind: "session"; session: AgentSession }
-	| { kind: "entry"; entry: WorkEntry };
+	| { kind: "entry"; entry: WorkEntry }
+	| {
+			kind: "github";
+			projectId: string;
+			repo: string;
+			number: number;
+			item: GithubItemFacts | null;
+	  };
+
+const idOf = (item: DetailItem) =>
+	item.kind === "session"
+		? item.session.id
+		: item.kind === "entry"
+			? item.entry.id
+			: `${item.repo}#${item.number}`;
 
 interface DetailPanelProps {
 	/** The row opened from the caller's list. */
@@ -58,16 +81,15 @@ export function DetailPanel({
 	const { t } = useTranslation();
 	const [sub, setSub] = useState<DetailItem | null>(null);
 	// A new row from the list starts again from itself.
-	const itemId = item.kind === "session" ? item.session.id : item.entry.id;
+	const itemId = idOf(item);
 	const [openedId, setOpenedId] = useState(itemId);
 	if (openedId !== itemId) {
 		setOpenedId(itemId);
 		setSub(null);
 	}
 	const open = (next: DetailItem) => {
-		const nextId = next.kind === "session" ? next.session.id : next.entry.id;
 		// Opening the row's own item again is the way back.
-		setSub(next.kind === item.kind && nextId === itemId ? null : next);
+		setSub(next.kind === item.kind && idOf(next) === itemId ? null : next);
 	};
 	// A work entry opened in the panel follows its edits: keyed under the
 	// workspace's work entries, which saving one invalidates.
@@ -84,31 +106,75 @@ export function DetailPanel({
 			: (sub ?? item);
 	// The header moves through the caller's list, so it is named after its rows.
 	const labels =
-		item.kind === "session"
+		item.kind === "github"
 			? {
-					prev: t("agents.panel.prevSession"),
-					next: t("agents.panel.nextSession"),
+					prev: t("projectPage.github.prev"),
+					next: t("projectPage.github.next"),
 					close: t("agents.panel.close"),
 					resize: t("agents.panel.resize"),
 					moveHint: t("agents.panel.moveHint"),
 				}
-			: {
-					prev: t("entries.panel.prevEntry"),
-					next: t("entries.panel.nextEntry"),
-					close: t("entries.panel.close"),
-					resize: t("entries.panel.resize"),
-					moveHint: t("entries.panel.moveHint"),
-				};
+			: item.kind === "session"
+				? {
+						prev: t("agents.panel.prevSession"),
+						next: t("agents.panel.nextSession"),
+						close: t("agents.panel.close"),
+						resize: t("agents.panel.resize"),
+						moveHint: t("agents.panel.moveHint"),
+					}
+				: {
+						prev: t("entries.panel.prevEntry"),
+						next: t("entries.panel.nextEntry"),
+						close: t("entries.panel.close"),
+						resize: t("entries.panel.resize"),
+						moveHint: t("entries.panel.moveHint"),
+					};
 	const back = sub
 		? {
 				label:
-					item.kind === "session"
-						? t("agentSessions.panel.backToSession")
-						: t("agentSessions.panel.backToEntry"),
+					item.kind === "github"
+						? t("projectPage.github.back")
+						: item.kind === "session"
+							? t("agentSessions.panel.backToSession")
+							: t("agentSessions.panel.backToEntry"),
 				onClick: () => setSub(null),
 			}
 		: undefined;
 
+	if (shown.kind === "github") {
+		return (
+			<DockedPanel
+				{...nav}
+				labels={labels}
+				back={back}
+				title={
+					<span className="flex items-start gap-2">
+						<GithubKindIcon item={shown.item} className="mt-1.5" />
+						<a
+							href={githubItemUrl(shown.repo, shown.number)}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="decoration-foreground/20 hover:decoration-foreground underline underline-offset-4"
+						>
+							{shown.item?.title ??
+								githubItemLabel(t, shown.item, shown.number)}
+							<ExternalMark />
+						</a>
+					</span>
+				}
+			>
+				<GithubItemBody
+					projectId={shown.projectId}
+					repo={shown.repo}
+					number={shown.number}
+					item={shown.item}
+					personOf={personOf ?? ((id) => ({ name: id, imageUrl: null }))}
+					onOpenEntry={(entry) => open({ kind: "entry", entry })}
+					onOpenSession={(session) => open({ kind: "session", session })}
+				/>
+			</DockedPanel>
+		);
+	}
 	if (shown.kind === "session") {
 		return (
 			<AgentSessionPanel

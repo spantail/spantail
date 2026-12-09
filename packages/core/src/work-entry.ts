@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { localDateSchema } from "./common";
 import { MAX_DURATION_MINUTES } from "./duration";
+import { githubItemFactsSchema } from "./github/item";
 import { githubRepoFullNameSchema } from "./github/repo";
 
 export const tagSchema = z
@@ -39,11 +40,14 @@ export type WorkEntryGithubRef = z.infer<typeof workEntryGithubRefSchema>;
 
 /**
  * One of a work entry's issues or pull requests with the work logged on it:
- * the time and number of the readable entries in the workspace that carry it.
+ * the time and number of the readable entries in the workspace that carry it,
+ * and GitHub's facts (null for a repository not mapped to the workspace, or
+ * before GitHub has said).
  */
 export const workEntryGithubRefTotalSchema = workEntryGithubRefSchema.extend({
 	totalMinutes: z.number().int().min(0),
 	entryCount: z.number().int().min(0),
+	item: githubItemFactsSchema.nullable(),
 });
 export type WorkEntryGithubRefTotal = z.infer<
 	typeof workEntryGithubRefTotalSchema

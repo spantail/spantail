@@ -71,9 +71,10 @@ async function githubRequest<T>(
 
 export interface GithubIssue {
 	title: string;
+	state: string;
 	labels: { name: string }[];
 	html_url: string;
-	pull_request?: unknown;
+	pull_request?: { merged_at?: string | null } | null;
 }
 
 export async function getIssue(

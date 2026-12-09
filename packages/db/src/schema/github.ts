@@ -180,3 +180,25 @@ export const workEntryGithubLinks = sqliteTable(
 		),
 	],
 );
+
+/**
+ * GitHub's own facts about an issue or pull request a work entry or an agent
+ * session points at: whether it is an issue or a pull request, its title,
+ * and its state. A cache, keyed like `work_entry_github_links` (lowercased
+ * full name, number): the App's `issues` and `pull_request` webhooks keep it
+ * current, and a missing row is fetched once through the App when the
+ * project page lists the item. Without the App it stays empty and the item
+ * is named by its number.
+ */
+export const githubItems = sqliteTable(
+	"github_items",
+	{
+		repoFullName: text("repo_full_name").notNull(),
+		number: integer("number").notNull(),
+		kind: text("kind", { enum: ["issue", "pull_request"] }).notNull(),
+		title: text("title").notNull(),
+		state: text("state", { enum: ["open", "closed", "merged"] }).notNull(),
+		updatedAt: updatedAtMs(),
+	},
+	(table) => [primaryKey({ columns: [table.repoFullName, table.number] })],
+);
