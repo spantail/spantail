@@ -55,7 +55,8 @@ token as a Bearer credential instead.
 |---|---|
 | `list_workspaces` | List your workspaces (call first to resolve ids). |
 | `list_projects` | List the projects in a workspace. |
-| `log_work` | Create a work entry, optionally with GitHub issues and pull requests. |
+| `log_work` | Create a work entry, optionally with GitHub issues and pull requests and the agent sessions to link. |
+| `log_work_github` | Log work against a GitHub issue or pull request by its number, from inside a repository: the server picks the project from the repository's link, fills the title and labels, and links matching sessions. Further issues and pull requests, and sessions to link, can be added. |
 | `log_work_batch` | Create up to 100 work entries in one atomic request (all or none). Entries with an `externalId` upsert instead of duplicating. |
 | `list_entries` | List work entries, with optional filters. |
 | `update_entry` | Update one of your work entries. |
@@ -80,8 +81,9 @@ token as a Bearer credential instead.
 | `delete_report_comment` | Delete a comment you wrote. |
 | `add_report_reaction` | Add your reaction (e.g. `+1`) to a report's body or one of its comments. Adding one that is already there keeps it. |
 | `remove_report_reaction` | Remove your reaction from a report's body or a comment. Removing one that is not there does nothing. |
-| `get_agent_stats` | Aggregated AI-agent activity for a date window (totals, by date, by agent). |
-| `list_agent_entries` | List AI-agent session entries with duration, token usage, and context. |
+| `list_agent_sessions` | List agent sessions — a workspace's that you can read, or your own in Other — narrowed by project, agent, product, bot, and dates. Unknown quantities are null, never 0. |
+| `get_agent_activity` | Your own agents' input and output tokens for a period, per workspace (Other included), project, agent, bot, and day. Tokens are never added up across agents. |
+| `list_agents` | Your agents, with the name built from the account or the one you gave it. |
 
 ### Stdio-only tools
 

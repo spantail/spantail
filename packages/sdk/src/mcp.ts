@@ -1,9 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ReportFilters, ReportFiltersInput } from "@spantail/core";
 import {
+	agentSessionProductSchema,
 	batchWorkEntryItemSchema,
 	dateRangePresetSchema,
 	localDateSchema,
+	MAX_LINKED_AGENT_ENTRIES,
 	MAX_WORK_ENTRIES_PER_BATCH,
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	mailFolderSchema,
@@ -160,6 +162,17 @@ function assembleReportFilters(
  * the REST API via the given SpantailClient; the same registration is used by
  * the remote /mcp endpoint (loopback fetch) and the stdio CLI server.
  */
+// The sessions to link to a new work entry, by id (from list_agent_sessions).
+const agentEntryIdsInput = z
+	.array(z.string().min(1))
+	.max(MAX_LINKED_AGENT_ENTRIES)
+	.optional()
+	.describe(
+		"Optional ids of agent sessions to link (from list_agent_sessions): your " +
+			"own sessions in the entry's workspace. Linking adds nothing up — the " +
+			"work time stays on the entry and the agent's on its sessions.",
+	);
+
 export function registerSpantailTools(
 	server: McpServer,
 	client: SpantailClient,
@@ -220,6 +233,7 @@ export function registerSpantailTools(
 					.describe(
 						'Optional GitHub issues and pull requests the work belongs to, e.g. [{ "repo": "owner/repo", "number": 42 }]',
 					),
+				agentEntryIds: agentEntryIdsInput,
 				sessionId: z
 					.string()
 					.min(1)
@@ -304,6 +318,14 @@ export function registerSpantailTools(
 							"plugin) — the server links the current session's agent entry " +
 							"even when no branch or PR signal matches. Omit when unset.",
 					),
+				githubRefs: z
+					.array(workEntryGithubRefSchema)
+					.max(MAX_WORK_ENTRY_GITHUB_REFS - 1)
+					.optional()
+					.describe(
+						'Optional further GitHub issues and pull requests the work also belongs to, besides #N, e.g. [{ "repo": "owner/repo", "number": 42 }]',
+					),
+				agentEntryIds: agentEntryIdsInput,
 			},
 		},
 		(input) => run(() => client.logWorkFromGithub(input)),
@@ -339,53 +361,47 @@ export function registerSpantailTools(
 	);
 
 	server.registerTool(
-		"get_agent_stats",
+		"list_agent_sessions",
 		{
-			title: "Get agent activity stats",
+			title: "List agent sessions",
 			description:
-				"Aggregated AI-agent session activity in a workspace over a date window: " +
-				"total minutes, token usage, and session counts, bucketed by date and by " +
-				"agent. These are agent sessions (not human work entries). Prefer this " +
-				"over list_agent_entries for overviews; drill into sessions afterwards.",
+				"List AI agent sessions (one run of an agent each; separate from human " +
+				"work entries — use list_entries for those), most recently active first: " +
+				"one workspace's sessions you can read, or your own sessions in Other " +
+				"(the activity that belongs to no workspace). Each session has its agent, " +
+				"product, bot, project, title, start and end, agent time, tokens per " +
+				"model, and references. A quantity the agent did not report is null, " +
+				"never 0. For tokens over a period use get_agent_activity instead.",
 			inputSchema: {
-				workspaceId: z.string().describe("Workspace id"),
+				workspaceId: z
+					.string()
+					.optional()
+					.describe("Workspace id; omit and set other: true for Other"),
+				other: z
+					.boolean()
+					.optional()
+					.describe("true lists your own sessions in Other instead"),
+				projectId: z.string().optional().describe("Only this project's"),
 				agentId: z
 					.string()
 					.optional()
-					.describe(
-						"Filter to a single agent (an agentId from list_agent_entries)",
-					),
-				from: localDateSchema.describe("Start date YYYY-MM-DD (inclusive)"),
-				to: localDateSchema.describe("End date YYYY-MM-DD (inclusive)"),
-			},
-		},
-		(input) => run(() => client.getAgentEntryStats(input)),
-	);
-
-	server.registerTool(
-		"list_agent_entries",
-		{
-			title: "List agent entries",
-			description:
-				"List AI-agent session entries in a workspace, newest first — one entry " +
-				"per agent session with duration, token usage, and context (models, " +
-				"branches, repositories, refs). These are agent sessions, separate from " +
-				"human work entries (use list_entries for those). For totals over a " +
-				"period use get_agent_stats instead.",
-			inputSchema: {
-				workspaceId: z.string().describe("Workspace id"),
-				agentId: z
-					.string()
+					.describe("Only this agent's (an id from list_agents)"),
+				product: agentSessionProductSchema
 					.optional()
-					.describe(
-						"Filter to a single agent (an agentId from list_agent_entries)",
-					),
+					.describe("Only this product's: claude_code or codex"),
+				botName: z
+					.string()
+					.min(1)
+					.optional()
+					.describe("Only the sessions a bot ran, by the name it claimed"),
 				from: localDateSchema
 					.optional()
-					.describe("Start date YYYY-MM-DD (inclusive)"),
+					.describe(
+						"Start date YYYY-MM-DD (inclusive), by the session's start",
+					),
 				to: localDateSchema
 					.optional()
-					.describe("End date YYYY-MM-DD (inclusive)"),
+					.describe("End date YYYY-MM-DD (inclusive), by the session's start"),
 				limit: z
 					.number()
 					.int()
@@ -401,7 +417,46 @@ export function registerSpantailTools(
 					.describe("Rows to skip for pagination"),
 			},
 		},
-		(input) => run(() => client.listAgentEntries(input)),
+		({ other, ...input }) =>
+			run(() =>
+				client.listAgentSessions({
+					...input,
+					...(other ? { unclassified: true } : {}),
+				}),
+			),
+	);
+
+	server.registerTool(
+		"get_agent_activity",
+		{
+			title: "Get your agent activity",
+			description:
+				"Your own agents' input and output tokens over a period, across every " +
+				"workspace you belong to and Other: one row per destination (workspace " +
+				"or Other), project, agent, bot, and day the sessions started on. Tokens " +
+				"are per agent: never add them up across agents. A token count is null " +
+				"when no session in the row reported it, and unknownTokens is true when " +
+				"some session in it did not.",
+			inputSchema: {
+				from: localDateSchema.describe("Start date YYYY-MM-DD (inclusive)"),
+				to: localDateSchema.describe("End date YYYY-MM-DD (inclusive)"),
+			},
+		},
+		(input) => run(() => client.getAgentActivity(input)),
+	);
+
+	server.registerTool(
+		"list_agents",
+		{
+			title: "List your agents",
+			description:
+				"Your own agents — each registered from one of your AI provider " +
+				"accounts for one product (Claude Code, Codex) — with the name built " +
+				"from it or the one you gave it. Use an agent's id to narrow " +
+				"list_agent_sessions.",
+			inputSchema: {},
+		},
+		() => run(() => client.listAiAgents()),
 	);
 
 	server.registerTool(

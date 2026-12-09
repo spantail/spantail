@@ -47,8 +47,9 @@ Save to add the entry to the timeline.
 
 The dialog does not link [agent sessions](/guides/capturing-agents/). An entry is
 linked to sessions when you log work from inside a coding agent (the MCP `log_work`
-tool links the session you are in), when you log work from GitHub (matching sessions
-are linked for you), or through the API (`agentEntryIds` on
+tool links the session you are in, and both `log_work` and `log_work_github` take
+the ids of further sessions to link), when you log work from GitHub (matching
+sessions are linked for you), or through the API (`agentEntryIds` on
 [creating or updating an entry](/api/work-entries/)). Your time stays on the entry
 and the agent's time stays on its sessions: linking adds nothing up. A link never
 lets anyone see activity they could not see before.

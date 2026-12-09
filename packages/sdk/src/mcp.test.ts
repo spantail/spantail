@@ -17,6 +17,7 @@ function makeStub() {
 	const stub = {
 		listWorkspaces: record("listWorkspaces", [{ id: "ws1", name: "Acme" }]),
 		listProjects: record("listProjects", [{ id: "p1" }]),
+		logWorkFromGithub: record("logWorkFromGithub", { entry: { id: "e2" } }),
 		createWorkEntry: record("createWorkEntry", {
 			id: "e1",
 			entryDate: "2026-06-11",
@@ -55,16 +56,9 @@ function makeStub() {
 		]),
 		sendReport: record("sendReport", { delivered: 1 }),
 		listReportSends: record("listReportSends", [{ id: "b1" }]),
-		listAgentEntries: record("listAgentEntries", [{ id: "ae1" }]),
-		getAgentEntryStats: record("getAgentEntryStats", {
-			totalMinutes: 42,
-			totalTokens: 18400,
-			totalInputTokens: 12000,
-			totalOutputTokens: 6400,
-			entryCount: 1,
-			byDate: [],
-			byAgent: [],
-		}),
+		listAgentSessions: record("listAgentSessions", [{ id: "s1" }]),
+		getAgentActivity: record("getAgentActivity", { rows: [], agents: [] }),
+		listAiAgents: record("listAiAgents", [{ id: "agt1" }]),
 		listWorkspaceAgents: record("listWorkspaceAgents", [
 			{ id: "agt1", type: "claude_code", name: "Build bot" },
 		]),
@@ -105,7 +99,7 @@ async function connect(client: SpantailClient) {
 	return mcpClient;
 }
 
-it("exposes the thirty spantail tools", async () => {
+it("exposes the thirty-one spantail tools", async () => {
 	const { stub } = makeStub();
 	const client = await connect(stub);
 
@@ -116,11 +110,12 @@ it("exposes the thirty spantail tools", async () => {
 		"create_report",
 		"delete_entry",
 		"delete_report_comment",
-		"get_agent_stats",
+		"get_agent_activity",
 		"get_message",
 		"get_report",
 		"get_report_discussion",
-		"list_agent_entries",
+		"list_agent_sessions",
+		"list_agents",
 		"list_entries",
 		"list_messages",
 		"list_projects",
@@ -230,6 +225,42 @@ it("routes tool calls to the api client and returns json text", async () => {
 	const content = result.content as Array<{ type: string; text: string }>;
 	expect(JSON.parse(content[0]?.text ?? "")).toMatchObject({ id: "e1" });
 	expect(result.isError).toBeFalsy();
+});
+
+it("passes the sessions and issues to link when logging work", async () => {
+	const { stub, calls } = makeStub();
+	const client = await connect(stub);
+
+	await client.callTool({
+		name: "log_work",
+		arguments: {
+			workspaceId: "ws1",
+			projectId: "p1",
+			durationMinutes: 30,
+			description: "via mcp",
+			agentEntryIds: ["s1", "s2"],
+		},
+	});
+	expect(calls.at(-1)?.args[0]).toMatchObject({
+		agentEntryIds: ["s1", "s2"],
+	});
+
+	await client.callTool({
+		name: "log_work_github",
+		arguments: {
+			remotes: ["git@github.com:acme/app.git"],
+			issueNumber: 5,
+			args: "2h",
+			githubRefs: [{ repo: "acme/other", number: 9 }],
+			agentEntryIds: ["s1"],
+		},
+	});
+	expect(calls.at(-1)?.method).toBe("logWorkFromGithub");
+	expect(calls.at(-1)?.args[0]).toMatchObject({
+		issueNumber: 5,
+		githubRefs: [{ repo: "acme/other", number: 9 }],
+		agentEntryIds: ["s1"],
+	});
 });
 
 it("maps api errors to tool errors", async () => {
@@ -763,48 +794,59 @@ it("routes the agent read tools to the api client", async () => {
 	const client = await connect(stub);
 
 	await client.callTool({
-		name: "get_agent_stats",
+		name: "list_agent_sessions",
 		arguments: {
 			workspaceId: "ws1",
 			agentId: "agt1",
+			product: "codex",
+			botName: "nightly",
 			from: "2026-06-01",
-			to: "2026-06-30",
+			limit: 10,
 		},
 	});
-	expect(calls.at(-1)?.method).toBe("getAgentEntryStats");
+	expect(calls.at(-1)?.method).toBe("listAgentSessions");
 	expect(calls.at(-1)?.args[0]).toEqual({
 		workspaceId: "ws1",
 		agentId: "agt1",
+		product: "codex",
+		botName: "nightly",
+		from: "2026-06-01",
+		limit: 10,
+	});
+
+	// Other: the caller's own sessions that belong to no workspace.
+	await client.callTool({
+		name: "list_agent_sessions",
+		arguments: { other: true },
+	});
+	expect(calls.at(-1)?.args[0]).toEqual({ unclassified: true });
+
+	await client.callTool({
+		name: "get_agent_activity",
+		arguments: { from: "2026-06-01", to: "2026-06-30" },
+	});
+	expect(calls.at(-1)?.method).toBe("getAgentActivity");
+	expect(calls.at(-1)?.args[0]).toEqual({
 		from: "2026-06-01",
 		to: "2026-06-30",
 	});
 
-	const entries = await client.callTool({
-		name: "list_agent_entries",
-		arguments: { workspaceId: "ws1", from: "2026-06-01", limit: 10 },
-	});
-	expect(calls.at(-1)?.method).toBe("listAgentEntries");
-	expect(calls.at(-1)?.args[0]).toEqual({
-		workspaceId: "ws1",
-		from: "2026-06-01",
-		limit: 10,
-	});
-	expect(entries.isError).toBeFalsy();
+	const agents = await client.callTool({ name: "list_agents", arguments: {} });
+	expect(calls.at(-1)?.method).toBe("listAiAgents");
+	expect(agents.isError).toBeFalsy();
 });
 
-it("requires a date window for get_agent_stats", async () => {
+it("requires a date window for get_agent_activity", async () => {
 	const { stub, calls } = makeStub();
 	const client = await connect(stub);
 
 	const result = await client.callTool({
-		name: "get_agent_stats",
-		arguments: { workspaceId: "ws1" },
+		name: "get_agent_activity",
+		arguments: { from: "2026-06-01" },
 	});
 
 	expect(result.isError).toBe(true);
-	expect(calls.some((call) => call.method === "getAgentEntryStats")).toBe(
-		false,
-	);
+	expect(calls.some((call) => call.method === "getAgentActivity")).toBe(false);
 });
 
 it("rejects invalid tool input", async () => {
