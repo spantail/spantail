@@ -342,8 +342,9 @@
 			"moreSelected_one": "{{count}} more linked session is not listed.",
 			"moreSelected_other": "{{count}} more linked sessions are not listed.",
 			"githubSection": "GitHub",
-			"githubTotal_one": "{{duration}} logged in total · {{count}} entry",
-			"githubTotal_other": "{{duration}} logged in total · {{count}} entries"
+			"githubTotalLabel": "Total",
+			"githubTotal_one": "{{duration}} · {{count}} entry",
+			"githubTotal_other": "{{duration}} · {{count}} entries"
 		}
 	},
 	"reports": {

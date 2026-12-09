@@ -95,7 +95,9 @@ export function GithubRefList({
 				const item =
 					total?.item ?? items.find((x) => same(x, ref))?.item ?? null;
 				const logged = total && total.entryCount > 0 && (
+					// The total over the issue: its label covers the time and the count.
 					<span className="text-muted-foreground inline-flex items-center gap-1 text-xs tabular-nums">
+						<span className="mr-1">{t("entries.links.githubTotalLabel")}</span>
 						<ClockIcon className="size-3" />
 						{t("entries.links.githubTotal", {
 							duration: formatDuration(total.totalMinutes),

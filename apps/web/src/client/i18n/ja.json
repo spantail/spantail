@@ -339,7 +339,9 @@
 			"noSessions": "このワークスペースに自分のセッションはありません。",
 			"moreSelected_other": "一覧にない紐付け済みのセッションが {{count}} 件あります。",
 			"githubSection": "GitHub",
-			"githubTotal_other": "累計 {{duration}} · {{count}}件"
+			"githubTotalLabel": "累計",
+			"githubTotal_one": "{{duration}} · 作業記録 {{count}} 件",
+			"githubTotal_other": "{{duration}} · 作業記録 {{count}} 件"
 		}
 	},
 	"reports": {
