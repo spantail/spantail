@@ -14,6 +14,7 @@ import {
 	reactionEmojiSchema,
 	tagSchema,
 	workEntryGithubRefSchema,
+	workEntryGroupKeys,
 } from "@spantail/core";
 import { z } from "zod";
 
@@ -390,6 +391,37 @@ export function registerSpantailTools(
 			},
 		},
 		(input) => run(() => client.listWorkEntries(input)),
+	);
+
+	server.registerTool(
+		"get_work_entry_summary",
+		{
+			title: "Summarize work entries",
+			description:
+				"Work entries matching the same filters as list_entries, grouped by up " +
+				"to three keys (groupBy: date, project, user, tag; none: one group over " +
+				"everything). Each group has the minutes logged and how many entries. " +
+				"Grouped by tag, an entry counts under each of its tags (untagged ones " +
+				"under tag null), so tag groups overlap: do not add them up.",
+			inputSchema: {
+				workspaceId: z.string().describe("Workspace id"),
+				projectId: z.string().optional().describe("Filter by project id"),
+				userId: z.string().optional().describe("Filter by author user id"),
+				tag: z.string().optional().describe("Only entries carrying this tag"),
+				from: localDateSchema
+					.optional()
+					.describe("Start date YYYY-MM-DD (inclusive)"),
+				to: localDateSchema
+					.optional()
+					.describe("End date YYYY-MM-DD (inclusive)"),
+				groupBy: z
+					.array(z.enum(workEntryGroupKeys))
+					.max(3)
+					.optional()
+					.describe('Keys to group by, e.g. ["date", "project"]'),
+			},
+		},
+		(input) => run(() => client.getWorkEntrySummary(input)),
 	);
 
 	server.registerTool(

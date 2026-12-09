@@ -1,7 +1,17 @@
 import { parseArgs } from "node:util";
 
-import type { UpdateWorkEntryInput, WorkEntry } from "@spantail/core";
-import { formatDuration, localDateSchema, parseDuration } from "@spantail/core";
+import type {
+	UpdateWorkEntryInput,
+	WorkEntry,
+	WorkEntryGroupKey,
+	WorkEntrySummary,
+} from "@spantail/core";
+import {
+	formatDuration,
+	localDateSchema,
+	parseDuration,
+	workEntryGroupKeys,
+} from "@spantail/core";
 import type { SpantailClient } from "@spantail/sdk";
 import { SpantailApiError } from "@spantail/sdk";
 
@@ -370,8 +380,9 @@ export async function entriesDelete(
 
 const STATS_USAGE = `Usage: spantail entries stats [options]
 
-Shows aggregated work-entry stats: totals plus by-date, by-project, and
-by-user breakdowns.
+Summarizes work entries, grouped by up to three keys: per group, the time
+logged and how many entries. Grouped by tag, an entry counts under each of its
+tags, so tag groups overlap.
 
 Options:
   --workspace <slug>    Workspace (default: the configured default workspace)
@@ -380,6 +391,8 @@ Options:
   --tag <tag>           Only entries carrying this tag
   --from <YYYY-MM-DD>   Only entries on or after this date
   --to <YYYY-MM-DD>     Only entries on or before this date
+  --group-by <keys>     Comma-separated: date, project, user, tag (at most
+                        three; none: one group)
   -h, --help            Show this help
 `;
 
@@ -396,12 +409,25 @@ export async function entriesStats(
 			tag: { type: "string" },
 			from: { type: "string" },
 			to: { type: "string" },
+			"group-by": { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
 	if (values.help) {
 		ctx.stdout.write(STATS_USAGE);
 		return 0;
+	}
+	const groupBy = (values["group-by"]?.split(",") ?? []).map((key) => {
+		const parsed = workEntryGroupKeys.find((k) => k === key.trim());
+		if (!parsed) {
+			throw new UsageError(
+				`invalid --group-by key "${key}"; use ${workEntryGroupKeys.join(", ")}`,
+			);
+		}
+		return parsed;
+	});
+	if (groupBy.length > 3 || new Set(groupBy).size !== groupBy.length) {
+		throw new UsageError("--group-by takes up to three different keys");
 	}
 	for (const flag of ["from", "to"] as const) {
 		const value = values[flag];
@@ -425,59 +451,49 @@ export async function entriesStats(
 		userId = (await resolveUsers(client, workspace, [values.user]))[0]?.userId;
 	}
 
-	const stats = await client.getWorkEntryStats({
+	const summary = await client.getWorkEntrySummary({
 		workspaceId: workspace.id,
 		projectId,
 		userId,
 		tag: values.tag,
 		from: values.from,
 		to: values.to,
+		groupBy,
 	});
-	if (stats.entryCount === 0) {
+	if (summary.groups.length === 0) {
 		ctx.stderr.write("No entries found.\n");
 		return 0;
 	}
 
-	ctx.stdout.write(
-		`Total ${formatDuration(stats.totalMinutes)} across ${stats.entryCount} entries\n`,
-	);
-	ctx.stdout.write(
-		`\nBY DATE\n${formatTable(
-			["DATE", "DURATION", "ENTRIES"],
-			stats.byDate.map((row) => [
-				row.date,
-				formatDuration(row.minutes),
-				String(row.count),
-			]),
-		)}\n`,
-	);
 	const slugById = new Map(projects.map((p) => [p.id, p.slug]));
+	const nameById = new Map(
+		groupBy.includes("user")
+			? (await client.listMembers(workspace.id)).map((m) => [m.userId, m.name])
+			: [],
+	);
+	const keyCell = (
+		key: WorkEntrySummary["groups"][number]["key"],
+		by: WorkEntryGroupKey,
+	): string => {
+		if (by === "date") return key.date ?? "";
+		if (by === "project")
+			return key.projectId
+				? (slugById.get(key.projectId) ?? key.projectId)
+				: "(no project)";
+		if (by === "user")
+			return key.userId ? (nameById.get(key.userId) ?? key.userId) : "";
+		return key.tag ?? "(no tag)";
+	};
 	ctx.stdout.write(
-		`\nBY PROJECT\n${formatTable(
-			["PROJECT", "DURATION", "ENTRIES"],
-			stats.byProject.map((row) => [
-				row.projectId
-					? (slugById.get(row.projectId) ?? row.projectId)
-					: "(no project)",
-				formatDuration(row.minutes),
-				String(row.count),
+		`${formatTable(
+			[...groupBy.map((key) => key.toUpperCase()), "DURATION", "ENTRIES"],
+			summary.groups.map((group) => [
+				...groupBy.map((key) => keyCell(group.key, key)),
+				formatDuration(group.minutes),
+				String(group.entryCount),
 			]),
 		)}\n`,
 	);
-	if (stats.byUser.length > 0) {
-		const members = await client.listMembers(workspace.id);
-		const nameById = new Map(members.map((m) => [m.userId, m.name]));
-		ctx.stdout.write(
-			`\nBY USER\n${formatTable(
-				["USER", "DURATION", "ENTRIES"],
-				stats.byUser.map((row) => [
-					nameById.get(row.userId) ?? row.userId,
-					formatDuration(row.minutes),
-					String(row.count),
-				]),
-			)}\n`,
-		);
-	}
 	return 0;
 }
 

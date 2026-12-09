@@ -101,7 +101,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `spantail entries view <id>` | 作業記録 1 件の全項目を、GitHub の Issue・PR と紐付けたセッションの id とともに表示。 |
 | `spantail entries edit <id>` | 自分の作業記録を更新（渡したフラグだけが変わります）。`--github` と `--session` は、作業記録の Issue・PR と紐付けたセッションを置き換えます（繰り返して複数指定）。`--clear-github` と `--clear-sessions` で外せます。 |
 | `spantail entries delete <id>` | 自分の作業記録を削除（`--yes` がなければ確認）。 |
-| `spantail entries stats` | 合計と日別／プロジェクト別／ユーザー別の集計。 |
+| `spantail entries stats` | 記録した時間と件数を、3 つまでのキー（`--group-by date,project,user,tag`。省くと全体の合計）でまとめる。タグのまとまりは重なる。 |
 | `spantail entries tags` | スコープ内のタグを 1 行 1 つで一覧。 |
 | `spantail entries import <file.jsonl>` | JSONL ファイルから作業記録を一括インポート（`--workspace`、`--project`、`--user`、`--dry-run`）。 |
 

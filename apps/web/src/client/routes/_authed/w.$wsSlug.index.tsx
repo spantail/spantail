@@ -45,6 +45,7 @@ import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatDateRange, formatDay } from "@/lib/format";
+import { workViews } from "@/lib/work-summary";
 import { useWorkspace } from "@/lib/workspace";
 
 const PAGE_SIZE = 50;
@@ -109,8 +110,10 @@ function HomePage({
 	const projects = useProjects();
 
 	const work = useQuery({
-		queryKey: ["work-entry-stats", workspaceId, scope],
-		queryFn: () => api.getWorkEntryStats(scope),
+		queryKey: ["work-entry-summary", workspaceId, scope],
+		queryFn: () =>
+			api.getWorkEntrySummary({ ...scope, groupBy: ["date", "project"] }),
+		select: workViews,
 	});
 	const tokens = useQuery({
 		queryKey: ["agent-token-stats", scope, timezone],

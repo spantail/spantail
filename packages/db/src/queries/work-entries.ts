@@ -1,3 +1,4 @@
+import type { WorkEntryGroupKey, WorkEntrySummary } from "@spantail/core";
 import {
 	and,
 	asc,
@@ -566,74 +567,56 @@ export async function listWorkEntries(
 		.offset(query.offset);
 }
 
-export interface WorkEntryStatsResult {
-	totalMinutes: number;
-	entryCount: number;
-	byDate: Array<{ date: string; minutes: number; count: number }>;
-	byProject: Array<{
-		projectId: string | null;
-		minutes: number;
-		count: number;
-	}>;
-	byUser: Array<{ userId: string; minutes: number; count: number }>;
-	byUserDate: Array<{
-		userId: string;
-		date: string;
-		minutes: number;
-		count: number;
-	}>;
-}
+const groupNames = {
+	date: "date",
+	project: "projectId",
+	user: "userId",
+	tag: "tag",
+} as const satisfies Record<WorkEntryGroupKey, string>;
 
-/** Aggregates entries matching the same filters as `listWorkEntries`. */
-export async function getWorkEntryStats(
+/**
+ * Sums the minutes and counts the entries matching the same filters as
+ * `listWorkEntries`, grouped by up to three keys (none: one group over
+ * everything). Grouped by tag, an entry counts once in each of its tags'
+ * groups, or in the `null` group when it has none. Groups are ordered by their
+ * keys.
+ */
+export async function summarizeWorkEntries(
 	db: Database,
 	query: WorkEntryFilter,
-): Promise<WorkEntryStatsResult> {
-	const conditions = workEntryConditions(query);
-	const minutes = sql<number>`sum(${workEntries.durationMinutes})`.mapWith(
-		Number,
+	groupBy: WorkEntryGroupKey[],
+): Promise<WorkEntrySummary> {
+	const names = groupBy.map((key) => groupNames[key]);
+	const keyList = sql.join(
+		names.map((name) => sql.identifier(name)),
+		sql`, `,
 	);
-	const count = sql<number>`count(*)`.mapWith(Number);
-
-	const [byDate, byProject, byUser, byUserDate] = await Promise.all([
-		db
-			.select({ date: workEntries.entryDate, minutes, count })
-			.from(workEntries)
-			.where(and(...conditions))
-			.groupBy(workEntries.entryDate)
-			.orderBy(asc(workEntries.entryDate)),
-		db
-			.select({ projectId: workEntries.projectId, minutes, count })
-			.from(workEntries)
-			.where(and(...conditions))
-			.groupBy(workEntries.projectId)
-			.orderBy(desc(minutes)),
-		db
-			.select({ userId: workEntries.userId, minutes, count })
-			.from(workEntries)
-			.where(and(...conditions))
-			.groupBy(workEntries.userId)
-			.orderBy(desc(minutes)),
-		db
-			.select({
-				userId: workEntries.userId,
-				date: workEntries.entryDate,
-				minutes,
-				count,
-			})
-			.from(workEntries)
-			.where(and(...conditions))
-			.groupBy(workEntries.userId, workEntries.entryDate)
-			.orderBy(asc(workEntries.entryDate), asc(workEntries.userId)),
-	]);
-
+	// One row per entry, or per entry and distinct tag: a tag listed twice on
+	// an entry still counts the entry once.
+	const tag = groupBy.includes("tag");
+	const rowsInScope = sql`
+		select distinct ${workEntries.id} as id, ${workEntries.entryDate} as date,
+			${workEntries.projectId} as projectId, ${workEntries.userId} as userId,
+			${workEntries.durationMinutes} as minutes${tag ? sql`, tag.value as tag` : sql``}
+		from ${workEntries}${tag ? sql` left join json_each(${workEntries.tags}) as tag` : sql``}
+		where ${and(...workEntryConditions(query))}`;
+	const rows = await db.all<Record<string, string | number | null>>(sql`
+		select ${names.length > 0 ? sql`${keyList}, ` : sql``}sum(minutes) as minutes, count(*) as entryCount
+		from (${rowsInScope})
+		${names.length > 0 ? sql`group by ${keyList} order by ${keyList}` : sql``}
+	`);
 	return {
-		totalMinutes: byDate.reduce((acc, row) => acc + row.minutes, 0),
-		entryCount: byDate.reduce((acc, row) => acc + row.count, 0),
-		byDate,
-		byProject,
-		byUser,
-		byUserDate,
+		// Ungrouped, SQL answers an empty set with one all-zero row; drop it, as a
+		// grouped query has no groups then.
+		groups: rows
+			.filter((row) => names.length > 0 || Number(row.entryCount) > 0)
+			.map((row) => ({
+				key: Object.fromEntries(
+					names.map((name) => [name, row[name] ?? null]),
+				) as WorkEntrySummary["groups"][number]["key"],
+				minutes: Number(row.minutes ?? 0),
+				entryCount: Number(row.entryCount),
+			})),
 	};
 }
 

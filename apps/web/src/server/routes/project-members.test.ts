@@ -103,8 +103,8 @@ it("scopes work-entry reads to project members, the author, and admins", async (
 	// Stats follow the same scope.
 	const aliceStats = (await (
 		await apiGet(`/api/v2/work-entries/summary?workspaceId=${ws.id}`, alice)
-	).json()) as { totalMinutes: number };
-	expect(aliceStats.totalMinutes).toBe(30);
+	).json()) as { groups: Array<{ minutes: number }> };
+	expect(aliceStats.groups).toEqual([{ key: {}, minutes: 30, entryCount: 1 }]);
 });
 
 it("hides a non-member's project entry by id (404, not 403)", async () => {

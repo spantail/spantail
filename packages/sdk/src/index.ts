@@ -103,8 +103,8 @@ import type {
 	WorkEntry,
 	WorkEntryGithubRefTotal,
 	WorkEntryLinks,
-	WorkEntryStats,
-	WorkEntryStatsQuery,
+	WorkEntrySummary,
+	WorkEntrySummaryQueryData,
 	WorkEntryTagsQuery,
 	Workspace,
 	WorkspaceMember,
@@ -507,8 +507,14 @@ export class SpantailClient {
 		return this.request("GET", "/work-entries", { query });
 	}
 
-	getWorkEntryStats(query: WorkEntryStatsQuery): Promise<WorkEntryStats> {
-		return this.request("GET", "/work-entries/summary", { query });
+	/** Minutes and entry counts per group (`groupBy`, up to three keys). */
+	getWorkEntrySummary({
+		groupBy,
+		...query
+	}: WorkEntrySummaryQueryData): Promise<WorkEntrySummary> {
+		return this.request("GET", "/work-entries/summary", {
+			query: { ...query, groupBy: groupBy?.join(",") },
+		});
 	}
 
 	listWorkEntryTags(query: WorkEntryTagsQuery): Promise<string[]> {

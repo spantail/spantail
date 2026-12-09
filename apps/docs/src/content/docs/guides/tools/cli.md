@@ -104,7 +104,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `spantail entries view <id>` | Print one work entry in full, with its GitHub issues and pull requests and the ids of its linked sessions. |
 | `spantail entries edit <id>` | Update fields of one of your entries; only the passed flags change. `--github` and `--session` replace the entry's issues and pull requests and its linked sessions (repeat for several); `--clear-github` and `--clear-sessions` remove them. |
 | `spantail entries delete <id>` | Delete one of your entries (asks unless `--yes`). |
-| `spantail entries stats` | Aggregated totals with by-date/project/user breakdowns. |
+| `spantail entries stats` | Time logged and entry counts, grouped by up to three keys (`--group-by date,project,user,tag`; none: one total). Tag groups overlap. |
 | `spantail entries tags` | List the distinct tags in scope, one per line. |
 | `spantail entries import <file.jsonl>` | Bulk-import work entries from a JSONL file (`--workspace`, `--project`, `--user`, `--dry-run`). |
 

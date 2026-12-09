@@ -24,9 +24,9 @@ it("counts inclusive days between dates", () => {
 
 it("sums an inclusive date window", () => {
 	const rows: DateBucket[] = [
-		{ date: "2026-06-10", minutes: 60, count: 1 },
-		{ date: "2026-06-11", minutes: 30, count: 2 },
-		{ date: "2026-06-12", minutes: 90, count: 1 },
+		{ date: "2026-06-10", minutes: 60, entryCount: 1 },
+		{ date: "2026-06-11", minutes: 30, entryCount: 2 },
+		{ date: "2026-06-12", minutes: 90, entryCount: 1 },
 	];
 	expect(sumWindow(rows, "2026-06-11", "2026-06-12")).toEqual({
 		minutes: 120,
@@ -52,8 +52,8 @@ it("returns null delta when the previous period had no activity", () => {
 
 it("zero-fills a contiguous daily window", () => {
 	const byDate = new Map<string, DateBucket>([
-		["2026-06-11", { date: "2026-06-11", minutes: 45, count: 1 }],
-		["2026-06-13", { date: "2026-06-13", minutes: 90, count: 2 }],
+		["2026-06-11", { date: "2026-06-11", minutes: 45, entryCount: 1 }],
+		["2026-06-13", { date: "2026-06-13", minutes: 90, entryCount: 2 }],
 	]);
 	const window = buildDailyWindow(byDate, "2026-06-11", 3);
 

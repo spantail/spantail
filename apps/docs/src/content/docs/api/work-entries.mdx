@@ -286,28 +286,39 @@ curl -X PATCH "https://<your-instance>/api/v2/work-entries/we_01J8" \
 
 Only the author may delete an entry. Returns `204 No Content`.
 
-## Stats
+## Summary
 
 `GET /api/v2/work-entries/summary` <Badge text="scope: read" variant="note" />
 
-Returns aggregated totals for the same filter set as listing (`workspaceId` required; plus
-`projectId`, `userId`, `tag`, `agentId`, `from`, `to`). No pagination.
+Sums the entries matching the same filters as listing (`workspaceId` required; plus
+`projectId`, `userId`, `tag`, `agentId`, `from`, `to`), grouped by up to three keys. No
+pagination.
+
+| Query | Description |
+| --- | --- |
+| `groupBy` | Comma-separated keys: `date`, `project`, `user`, `tag` (at most three, each once). Omitted: one group over everything. |
+
+Each group has its `key` (a field per `groupBy` key: `date`, `projectId`, `userId`, `tag`), the
+`minutes` logged, and the `entryCount`. Groups are ordered by their keys, and only groups with
+entries appear (clients zero-fill missing dates). An empty set has no groups.
+
+- `projectId` is `null` for entries with no project.
+- Grouped by `tag`, an entry counts once under each of its tags, and under `tag: null` when it
+  has none, so tag groups overlap: adding them up counts an entry more than once.
+
+```bash
+curl "https://<your-instance>/api/v2/work-entries/summary?workspaceId=wrk_demo&groupBy=date,project" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
 
 ```json
 {
-  "totalMinutes": 1830,
-  "entryCount": 24,
-  "byDate": [{ "date": "2026-06-28", "minutes": 90, "count": 1 }],
-  "byProject": [{ "projectId": "prj_site", "minutes": 1200, "count": 16 }],
-  "byUser": [{ "userId": "usr_ana", "minutes": 1830, "count": 24 }],
-  "byUserDate": [{ "userId": "usr_ana", "date": "2026-06-28", "minutes": 90, "count": 1 }]
+  "groups": [
+    { "key": { "date": "2026-06-28", "projectId": "prj_site" }, "minutes": 90, "entryCount": 1 },
+    { "key": { "date": "2026-06-29", "projectId": "prj_app" }, "minutes": 120, "entryCount": 2 }
+  ]
 }
 ```
-
-`byProject` may include a `null` `projectId` bucket for entries whose project was deleted.
-Only dates that have entries appear in `byDate` and `byUserDate`; clients zero-fill gaps.
-`byUserDate` gives each user's work per date (ascending by date), so a client can show a
-member's day without loading the entries.
 
 ## Tags
 
