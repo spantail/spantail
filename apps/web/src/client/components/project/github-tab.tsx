@@ -238,8 +238,8 @@ export function GithubTab({
 						<Heading>{t("projectPage.github.item")}</Heading>
 						<Heading>{t("projectPage.github.stateLabel")}</Heading>
 						<Heading>{t("projectPage.github.lastUpdated")}</Heading>
-						<Heading right>{t("projectPage.tabs.work")}</Heading>
-						<Heading right>{t("entries.agentSessions.title")}</Heading>
+						<Heading right>{t("home.summary.workTime")}</Heading>
+						<Heading right>{t("home.summary.tokens")}</Heading>
 					</tr>
 				</thead>
 				<tbody ref={listRef}>
