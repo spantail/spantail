@@ -168,7 +168,7 @@ these additions.
   pnpm exec wrangler d1 export spantail-db --remote --output=backup.sql
   pnpm exec wrangler d1 create spantail-dry-run
   pnpm exec wrangler d1 execute spantail-dry-run --remote --file=backup.sql
-  for f in ../../packages/db/migrations/00{19,20,21,22,23}_*.sql; do
+  for f in ../../packages/db/migrations/00{19..33}_*.sql; do
     pnpm exec wrangler d1 execute spantail-dry-run --remote --file="$f" || break
   done
   cd ../.. && pnpm db:check-v1-migration --remote --database spantail-dry-run
@@ -180,8 +180,9 @@ these additions.
 - **Check the carry-over on a dry run.** `pnpm db:check-v1-migration` compares the V1 sessions
   with their V2 copies — counts per user, workspace, and project, start times, tokens per kind,
   model calls, work-entry links — and exits non-zero when a figure that must match does not. It
-  reads the V1 tables, which `0034` drops, so run it on the dry-run copy above (whose loop stops
-  before `0034`), not after the real upgrade. Run it before migrating to see what to expect.
+  reads the V1 tables, which `0034` drops, so run it on the dry-run copy above, whose loop applies
+  `0019`–`0033` (the check needs the columns `0025` and `0033` add) and stops before `0034` — not
+  after the real upgrade. Run it before migrating to see what to expect.
 - **Count before and after.** Note the counts of work entries, reports, report versions,
   deliveries, share links, comments, and reactions before migrating, and compare them after.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
