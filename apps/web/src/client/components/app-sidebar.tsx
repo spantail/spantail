@@ -106,9 +106,9 @@ function ProjectsGroup() {
 	const dismissOnMobile = useDismissOnMobile();
 
 	if (!current) return null;
-	const active = (projects.data ?? [])
-		.filter((project) => project.status === "active")
-		.sort((a, b) => a.name.localeCompare(b.name));
+	const active = (projects.data ?? []).filter(
+		(project) => project.status === "active",
+	);
 
 	return (
 		<SidebarGroup>

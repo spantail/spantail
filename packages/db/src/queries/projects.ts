@@ -1,5 +1,5 @@
 import type { ProjectSymbol } from "@spantail/core";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
 import { projects } from "../schema/domain";
@@ -45,6 +45,8 @@ export async function getProjectBySlug(
 		.get();
 }
 
+/** A workspace's projects by name (ASCII case-insensitive), then id: the
+ * one order every project list shows. */
 export async function listProjects(
 	db: Database,
 	workspaceId: string,
@@ -53,7 +55,7 @@ export async function listProjects(
 		.select()
 		.from(projects)
 		.where(eq(projects.workspaceId, workspaceId))
-		.orderBy(projects.createdAt);
+		.orderBy(sql`${projects.name} collate nocase`, projects.id);
 }
 
 export async function listProjectsByIds(
