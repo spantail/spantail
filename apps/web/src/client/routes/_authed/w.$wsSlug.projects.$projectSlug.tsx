@@ -593,7 +593,24 @@ function ProjectView({
 				title={t(
 					tokensUnknown
 						? "projectPage.blank.tokensUnknown"
-						: "projectPage.blank.tokensZero",
+						: "projectPage.blank.tokensZero.total",
+				)}
+			/>
+		) : null;
+	// The Tokens card's own: known usage that has none of the kind it shows
+	// (output only, with Input picked) is zero, not "no activity".
+	const tokenKindZero =
+		agentRows.length > 0 &&
+		!tokensUnknown &&
+		tokenItems.every((item) => item.value === 0);
+	const tokenCardBlank =
+		tokensUnknown || tokenKindZero ? (
+			<ProjectBlank
+				size="card"
+				title={t(
+					tokensUnknown
+						? "projectPage.blank.tokensUnknown"
+						: `projectPage.blank.tokensZero.${tokenKind}`,
 				)}
 			/>
 		) : null;
@@ -804,7 +821,7 @@ function ProjectView({
 						}
 						empty={
 							loaded
-								? (unknownBlank ?? (
+								? (tokenCardBlank ?? (
 										<ProjectBlank size="card" {...blankCopy("ai", "card")} />
 									))
 								: null

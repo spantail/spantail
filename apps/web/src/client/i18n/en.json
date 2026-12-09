@@ -1167,7 +1167,11 @@
 			"jump": "Show the 30 days to {{date}}",
 			"clearFilter": "Clear the filter",
 			"tokensUnknown": "Tokens of these sessions are unknown.",
-			"tokensZero": "These sessions used no input or output tokens."
+			"tokensZero": {
+				"total": "These sessions used no input or output tokens.",
+				"input": "These sessions used no input tokens.",
+				"output": "These sessions used no output tokens."
+			}
 		},
 		"retry": "Try again",
 		"tokenKindLabel": "Tokens shown",
