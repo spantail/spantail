@@ -1184,7 +1184,7 @@
 			"linkRepoAdmin": "A workspace admin sets this up.",
 			"githubNoun": "issues or PRs",
 			"githubNever": "No issues or PRs yet",
-			"githubNeverText": "Issues and PRs show up here once a work entry is linked to one, or an agent session names one.",
+			"githubNeverText": "Issues and PRs show up here once a work entry is linked to one, or a session refers to one.",
 			"connectApp": "Connect the GitHub App to show titles and states too",
 			"connectAppAction": "Connect the GitHub App",
 			"appMissing": "The GitHub App isn't connected, so only numbers show",

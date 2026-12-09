@@ -1181,7 +1181,7 @@
 			"linkRepoAdmin": "紐付けはワークスペース管理者が行います。",
 			"githubNoun": "Issue・PR",
 			"githubNever": "まだ Issue・PR がありません",
-			"githubNeverText": "作業記録に Issue・PR を紐付けるか、エージェントのセッションが Issue・PR を参照すると、ここに並びます。",
+			"githubNeverText": "作業記録に Issue・PR を紐付けるか、セッションが Issue・PR を参照すると、ここに並びます。",
 			"connectApp": "GitHub App を接続すると、タイトルと状態も出ます",
 			"connectAppAction": "GitHub App を接続",
 			"appMissing": "GitHub App が未接続のため、番号だけが出ます",
