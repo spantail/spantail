@@ -95,7 +95,6 @@
 		"projects": "プロジェクト",
 		"projectsEmpty": "稼働中のプロジェクトはありません",
 		"copyProjectId": "プロジェクト ID をコピー",
-		"agentSessions": "セッション",
 		"agentsEmpty": "エージェントの記録はまだありません",
 		"agentActivity": "エージェント活動",
 		"reports": "レポート",
@@ -179,34 +178,12 @@
 		"hasWorkEntry": "記録あり"
 	},
 	"agentSessions": {
-		"title": "セッション",
 		"untitled": "タイトルなし",
 		"unknown": "不明",
 		"bot": "ボット: {{name}}",
-		"empty": "この期間のセッションはありません。",
 		"agents": {
 			"claude_code": "Claude Code",
 			"codex": "Codex"
-		},
-		"filter": {
-			"project": "プロジェクト",
-			"allProjects": "すべてのプロジェクト",
-			"product": "製品",
-			"allProducts": "すべての製品"
-		},
-		"column": {
-			"date": "日付",
-			"title": "セッション",
-			"project": "プロジェクト",
-			"agentTime": "エージェントの稼働時間",
-			"tokens": "トークン"
-		},
-		"summary": {
-			"sessions": "セッション",
-			"agentTime": "エージェントの稼働時間",
-			"tokens": "トークン",
-			"unknownCount_one": "{{count}}件は不明",
-			"unknownCount_other": "{{count}}件は不明"
 		},
 		"detail": {
 			"project": "プロジェクト",

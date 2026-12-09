@@ -1,20 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-	CheckIcon,
-	ChevronRightIcon,
-	CopyIcon,
-	HomeIcon,
-	SettingsIcon,
-	SparklesIcon,
-} from "lucide-react";
+import { CheckIcon, CopyIcon, HomeIcon, SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ProjectIcon } from "@/components/project-icon";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
 	Sidebar,
 	SidebarContent,
@@ -89,35 +77,6 @@ function NavItems({ items }: { items: NavItem[] }) {
 	);
 }
 
-// The workspace's V2 agent sessions. Always shown: agents are not registered,
-// so there is nothing to wait for before sessions can arrive.
-function SessionsNavItem() {
-	const { t } = useTranslation();
-	const { current } = useWorkspace();
-	const pathname = useRouterState({ select: (s) => s.location.pathname });
-	const dismissOnMobile = useDismissOnMobile();
-	if (!current) return null;
-	const isActive = pathname === `/w/${current.slug}/sessions`;
-	return (
-		<SidebarMenu>
-			<SidebarMenuItem>
-				<SidebarMenuButton
-					asChild
-					isActive={isActive}
-					tooltip={t("nav.agentSessions")}
-					onClick={dismissOnMobile}
-					className={cn("h-9", !isActive && "text-sidebar-foreground/70")}
-				>
-					<Link to="/w/$wsSlug/sessions" params={{ wsSlug: current.slug }}>
-						<SparklesIcon />
-						<span>{t("nav.agentSessions")}</span>
-					</Link>
-				</SidebarMenuButton>
-			</SidebarMenuItem>
-		</SidebarMenu>
-	);
-}
-
 // Copies a project id from its sidebar row. `SidebarMenuAction showOnHover`
 // already reveals on hover (desktop), shows on mobile, and hides when the
 // sidebar is collapsed to icons — no extra styling needed.
@@ -152,66 +111,57 @@ function ProjectsGroup() {
 		.sort((a, b) => a.name.localeCompare(b.name));
 
 	return (
-		<Collapsible defaultOpen className="group/collapsible">
-			<SidebarGroup>
-				<SidebarGroupLabel asChild>
-					<CollapsibleTrigger>
-						{t("nav.projects")}
-						<ChevronRightIcon className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
-					</CollapsibleTrigger>
-				</SidebarGroupLabel>
-				<CollapsibleContent>
-					<SidebarGroupContent>
-						{projects.isPending ? (
-							<SidebarMenu>
-								{[0, 1, 2].map((i) => (
-									<SidebarMenuItem key={i}>
-										<SidebarMenuSkeleton />
-									</SidebarMenuItem>
-								))}
-							</SidebarMenu>
-						) : active.length === 0 ? (
-							<p className="text-muted-foreground px-2 py-1 text-xs group-data-[collapsible=icon]:hidden">
-								{t("nav.projectsEmpty")}
-							</p>
-						) : (
-							<SidebarMenu className="gap-0.5">
-								{active.map((project) => {
-									const isActive =
-										pathname === `/w/${current.slug}/projects/${project.slug}`;
-									return (
-										<SidebarMenuItem key={project.id}>
-											<SidebarMenuButton
-												asChild
-												isActive={isActive}
-												tooltip={project.name}
-												onClick={dismissOnMobile}
-												className={cn(
-													"h-9",
-													!isActive && "text-sidebar-foreground/70",
-												)}
-											>
-												<Link
-													to="/w/$wsSlug/projects/$projectSlug"
-													params={{
-														wsSlug: current.slug,
-														projectSlug: project.slug,
-													}}
-												>
-													<ProjectIcon project={project} />
-													<span>{project.name}</span>
-												</Link>
-											</SidebarMenuButton>
-											<CopyProjectId id={project.id} />
-										</SidebarMenuItem>
-									);
-								})}
-							</SidebarMenu>
-						)}
-					</SidebarGroupContent>
-				</CollapsibleContent>
-			</SidebarGroup>
-		</Collapsible>
+		<SidebarGroup>
+			<SidebarGroupLabel>{t("nav.projects")}</SidebarGroupLabel>
+			<SidebarGroupContent>
+				{projects.isPending ? (
+					<SidebarMenu>
+						{[0, 1, 2].map((i) => (
+							<SidebarMenuItem key={i}>
+								<SidebarMenuSkeleton />
+							</SidebarMenuItem>
+						))}
+					</SidebarMenu>
+				) : active.length === 0 ? (
+					<p className="text-muted-foreground px-2 py-1 text-xs group-data-[collapsible=icon]:hidden">
+						{t("nav.projectsEmpty")}
+					</p>
+				) : (
+					<SidebarMenu className="gap-0.5">
+						{active.map((project) => {
+							const isActive =
+								pathname === `/w/${current.slug}/projects/${project.slug}`;
+							return (
+								<SidebarMenuItem key={project.id}>
+									<SidebarMenuButton
+										asChild
+										isActive={isActive}
+										tooltip={project.name}
+										onClick={dismissOnMobile}
+										className={cn(
+											"h-9",
+											!isActive && "text-sidebar-foreground/70",
+										)}
+									>
+										<Link
+											to="/w/$wsSlug/projects/$projectSlug"
+											params={{
+												wsSlug: current.slug,
+												projectSlug: project.slug,
+											}}
+										>
+											<ProjectIcon project={project} />
+											<span>{project.name}</span>
+										</Link>
+									</SidebarMenuButton>
+									<CopyProjectId id={project.id} />
+								</SidebarMenuItem>
+							);
+						})}
+					</SidebarMenu>
+				)}
+			</SidebarGroupContent>
+		</SidebarGroup>
 	);
 }
 
@@ -256,7 +206,6 @@ export function AppSidebar({ isAdmin }: { isAdmin: boolean }) {
 			<SidebarContent>
 				<SidebarGroup>
 					<NavItems items={MAIN_ITEMS} />
-					<SessionsNavItem />
 				</SidebarGroup>
 				<ProjectsGroup />
 			</SidebarContent>

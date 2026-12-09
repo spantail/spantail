@@ -61,6 +61,10 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
 
 - **One API.** Web, CLI, and MCP are all clients of the same REST API. Business logic never
   lives in a client; it lives in `packages/core`. Route handlers: validate → call core/db → respond.
+- **Web is minimal; the API is complete.** The web app shows what users need, as usable as it can
+  be — nothing more. The API (and the CLI and MCP on it) provides the whole spec: a capability is
+  never cut from the API because the web app has no screen for it. Add a screen only when users
+  need it. For what this means for access, see [`permissions.md`](./permissions.md).
 - **`/api/v1` grows by addition.** From `v1.0.0` on, endpoints and fields may be added but never
   removed or repurposed; a breaking change ships as `/api/v2` alongside. Until then (`0.x`) the API
   may still break — see [`releasing.md`](./releasing.md). This is what lets the CLI ship on its own

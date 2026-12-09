@@ -97,7 +97,6 @@
 		"projects": "Projects",
 		"projectsEmpty": "No active projects yet",
 		"copyProjectId": "Copy project ID",
-		"agentSessions": "Sessions",
 		"agentsEmpty": "No agent activity yet",
 		"agentActivity": "Agent activity",
 		"reports": "Reports",
@@ -181,34 +180,12 @@
 		"hasWorkEntry": "Logged"
 	},
 	"agentSessions": {
-		"title": "Sessions",
 		"untitled": "Untitled session",
 		"unknown": "Unknown",
 		"bot": "Bot: {{name}}",
-		"empty": "No sessions in this period.",
 		"agents": {
 			"claude_code": "Claude Code",
 			"codex": "Codex"
-		},
-		"filter": {
-			"project": "Project",
-			"allProjects": "All projects",
-			"product": "Product",
-			"allProducts": "All products"
-		},
-		"column": {
-			"date": "Date",
-			"title": "Session",
-			"project": "Project",
-			"agentTime": "Agent time",
-			"tokens": "Tokens"
-		},
-		"summary": {
-			"sessions": "Sessions",
-			"agentTime": "Agent time",
-			"tokens": "Tokens",
-			"unknownCount_one": "{{count}} session unknown",
-			"unknownCount_other": "{{count}} sessions unknown"
 		},
 		"detail": {
 			"project": "Project",
