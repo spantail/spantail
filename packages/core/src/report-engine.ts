@@ -261,10 +261,9 @@ const sumKnown = (values: Array<number | null>): number | null =>
 function agentTokens(sessions: ContextAgentSession[]): AgentTokens[] {
 	const byAgent = new Map<string, ContextAgentSession[]>();
 	for (const session of sessions) {
-		byAgent.set(session.agent_id, [
-			...(byAgent.get(session.agent_id) ?? []),
-			session,
-		]);
+		const own = byAgent.get(session.agent_id);
+		if (own) own.push(session);
+		else byAgent.set(session.agent_id, [session]);
 	}
 	return [...byAgent.values()]
 		.map((own) => {
@@ -292,7 +291,9 @@ function groupSessions(
 	for (const session of sessions) {
 		const key = keyOf(session);
 		if (key === null) continue;
-		groups.set(key, [...(groups.get(key) ?? []), session]);
+		const own = groups.get(key);
+		if (own) own.push(session);
+		else groups.set(key, [session]);
 	}
 	return [...groups.entries()]
 		.map(([key, own]) => ({
