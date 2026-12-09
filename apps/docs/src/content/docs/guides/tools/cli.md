@@ -154,7 +154,7 @@ updates those entries instead of duplicating them. Lines without an
 | `spantail report templates` | List the report templates and their ids. |
 | `spantail report create` | Create a report from a template and filters (`--template`, `--range` or `--from`/`--to`, `--project`, `--user`, `--tag`). |
 | `spantail report preview` | Render a report without saving it. |
-| `spantail report list` | List your saved reports with their ids. |
+| `spantail report list` | List your saved reports with their ids, 50 at a time; page with `--limit` and `--offset`. |
 | `spantail report view <id>` | Print a report's rendered Markdown to stdout (status to stderr). |
 | `spantail report edit <id>` | Re-render with changed fields; omitted flags keep current values. |
 | `spantail report delete <id>` | Delete a report (asks unless `--yes`). |
@@ -177,7 +177,7 @@ updates those entries instead of duplicating them. Lines without an
 
 | Command | Description |
 |---|---|
-| `spantail inbox list` | List a mailbox folder (`--folder inbox\|starred\|sent\|archive\|trash`). |
+| `spantail inbox list` | List a mailbox folder (`--folder inbox\|starred\|sent\|archive\|trash`), 50 at a time; page with `--limit` and `--offset`. |
 | `spantail inbox view <id>` | Print a received report snapshot (doesn't mark it read). |
 | `spantail inbox counts` | Per-folder counts, including unread. |
 | `spantail inbox read <id>` / `unread <id>` / `read-all` | Manage read state. |

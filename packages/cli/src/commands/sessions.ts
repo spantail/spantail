@@ -19,7 +19,7 @@ import type { SpantailClient } from "@spantail/sdk";
 
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
-import { UsageError } from "../errors";
+import { integerFlag, UsageError } from "../errors";
 import { formatTable, truncate } from "../output";
 import {
 	requireWorkspaceSlug,
@@ -364,19 +364,4 @@ function tokens(session: AgentSession): string {
 	const sum = (key: "inputTokens" | "outputTokens") =>
 		session.usage?.reduce((acc, model) => acc + model[key], 0) ?? 0;
 	return `${sum("inputTokens")}/${sum("outputTokens")}`;
-}
-
-function integerFlag(
-	name: string,
-	value: string | undefined,
-	fallback: number,
-	min: number,
-	max = Number.MAX_SAFE_INTEGER,
-): number {
-	if (value === undefined) return fallback;
-	const n = Number(value);
-	if (!Number.isInteger(n) || n < min || n > max) {
-		throw new UsageError(`invalid --${name} "${value}"`);
-	}
-	return n;
 }

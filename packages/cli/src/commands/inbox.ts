@@ -5,7 +5,7 @@ import { mailFolderSchema } from "@spantail/core";
 
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
-import { UsageError } from "../errors";
+import { integerFlag, UsageError } from "../errors";
 import { formatTable, truncate } from "../output";
 
 const FOLDERS = mailFolderSchema.options.join("|");
@@ -20,6 +20,7 @@ and sent batches.
 Options:
   --folder <name>  Folder: ${FOLDERS} (default: inbox)
   --limit <n>      Maximum items to show (default: 50, max: 200)
+  --offset <n>     Items to skip, for the next page
   -h, --help       Show this help
 `;
 
@@ -32,6 +33,7 @@ export async function inboxList(
 		options: {
 			folder: { type: "string" },
 			limit: { type: "string" },
+			offset: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
@@ -49,18 +51,11 @@ export async function inboxList(
 		}
 		folder = parsed.data;
 	}
-	let limit: number | undefined;
-	if (values.limit !== undefined) {
-		limit = Number(values.limit);
-		if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
-			throw new UsageError(
-				`invalid --limit "${values.limit}"; use an integer between 1 and 200`,
-			);
-		}
-	}
+	const limit = integerFlag("limit", values.limit, 50, 1, 200);
+	const offset = integerFlag("offset", values.offset, 0, 0);
 
 	const client = createClient(ctx, requireConnection(ctx));
-	const items = await client.listInbox(folder, { limit });
+	const items = await client.listInbox(folder, { limit, offset });
 	if (items.length === 0) {
 		ctx.stderr.write(`No items in ${folder}.\n`);
 		return 0;
@@ -96,6 +91,9 @@ export async function inboxList(
 			]),
 		)}\n`,
 	);
+	if (items.length === limit) {
+		ctx.stderr.write(`More may follow with --offset ${offset + limit}\n`);
+	}
 	return 0;
 }
 
