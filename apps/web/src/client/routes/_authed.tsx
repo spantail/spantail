@@ -41,12 +41,16 @@ function AuthedLayout() {
 						<SidebarInset>
 							<header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
 								<SidebarTrigger className="-ml-1" />
+								{/* Search and Log work sit at the left, beside the sidebar
+								    toggle. */}
+								<div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+									<SearchCommand />
+									<LogWorkButton />
+								</div>
 								{/* Top-right corner is the user-scoped zone: agent activity
 								    and reports span workspaces, so they live here, not in
 								    the sidebar. */}
 								<div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-									<SearchCommand />
-									<LogWorkButton />
 									<NavUserPages />
 									<NavInbox />
 									<NavUser user={me.user} />
