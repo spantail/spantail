@@ -16,6 +16,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import {
 	ExternalMark,
 	GithubItemBody,
+	GithubKindIcon,
 	githubItemLabel,
 	githubItemUrl,
 } from "@/components/project/github-item";
@@ -148,15 +149,19 @@ export function DetailPanel({
 				labels={labels}
 				back={back}
 				title={
-					<a
-						href={githubItemUrl(shown.repo, shown.number)}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="decoration-foreground/20 hover:decoration-foreground underline underline-offset-4"
-					>
-						{shown.item?.title ?? githubItemLabel(t, shown.item, shown.number)}
-						<ExternalMark />
-					</a>
+					<span className="flex items-start gap-2">
+						<GithubKindIcon item={shown.item} className="mt-1.5" />
+						<a
+							href={githubItemUrl(shown.repo, shown.number)}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="decoration-foreground/20 hover:decoration-foreground underline underline-offset-4"
+						>
+							{shown.item?.title ??
+								githubItemLabel(t, shown.item, shown.number)}
+							<ExternalMark />
+						</a>
+					</span>
 				}
 			>
 				<GithubItemBody

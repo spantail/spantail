@@ -24,6 +24,7 @@ import {
 import { entryGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
+import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/use-today";
@@ -73,6 +74,59 @@ export function GithubStateBadge({
 			<span className="size-1.5 rounded-full" style={{ background: color }} />
 			{t(`projectPage.github.state.${state}`)}
 		</span>
+	);
+}
+
+/**
+ * Issue or pull request at a glance, as on GitHub: a ring with a dot (issue)
+ * or the branch-and-arrow mark (pull request), in its state's colour. Until
+ * GitHub has said (no App), neither kind nor state is known: the GitHub
+ * mark, muted.
+ */
+export function GithubKindIcon({
+	item,
+	className,
+}: {
+	item: GithubItemFacts | null;
+	className?: string;
+}) {
+	const { t } = useTranslation();
+	if (!item)
+		return (
+			<GitHubIcon
+				className={cn("text-muted-foreground size-4 shrink-0", className)}
+			/>
+		);
+	const pr = item.kind === "pull_request";
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={cn("size-4 shrink-0", className)}
+			style={{ color: STATE_COLOR[item.state] }}
+			role="img"
+			aria-label={t(pr ? "projectPage.github.pr" : "projectPage.github.issue")}
+		>
+			{pr ? (
+				<>
+					<circle cx="6" cy="6" r="2.5" />
+					<circle cx="6" cy="18" r="2.5" />
+					<circle cx="18" cy="18" r="2.5" />
+					<path d="M6 8.5v7" />
+					<path d="M18 15.5V9a3 3 0 0 0-3-3h-3.5" />
+					<path d="M14 3.5 11.5 6 14 8.5" />
+				</>
+			) : (
+				<>
+					<circle cx="12" cy="12" r="9" />
+					<circle cx="12" cy="12" r="1.6" fill="currentColor" />
+				</>
+			)}
+		</svg>
 	);
 }
 

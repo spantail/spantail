@@ -15,6 +15,7 @@ import { DetailPanel } from "@/components/detail-panel";
 import { TokenSplit } from "@/components/home/token-split";
 import {
 	ExternalMark,
+	GithubKindIcon,
 	GithubStateBadge,
 	githubItemLabel,
 	githubItemUrl,
@@ -24,6 +25,7 @@ import {
 	type BlankCopy,
 	ProjectBlank,
 } from "@/components/project/project-blank";
+import { UnknownMark } from "@/components/unknown-mark";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useToday } from "@/hooks/use-today";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
@@ -333,18 +335,23 @@ function GithubRow({
 			)}
 		>
 			<td className="px-3 py-2.5 align-middle">
-				<a
-					href={githubItemUrl(row.repo, row.number)}
-					target="_blank"
-					rel="noopener noreferrer"
-					onClick={(e) => e.stopPropagation()}
-					className="decoration-foreground/30 underline-offset-4 hover:underline"
-				>
-					{row.item?.title ?? label}
-					<ExternalMark />
-				</a>
-				<span className="text-muted-foreground mt-0.5 block text-xs tabular-nums">
-					{label} · {row.repo}
+				<span className="flex items-start gap-2.5">
+					<GithubKindIcon item={row.item} className="mt-0.5" />
+					<span className="min-w-0">
+						<a
+							href={githubItemUrl(row.repo, row.number)}
+							target="_blank"
+							rel="noopener noreferrer"
+							onClick={(e) => e.stopPropagation()}
+							className="decoration-foreground/30 underline-offset-4 hover:underline"
+						>
+							{row.item?.title ?? label}
+							<ExternalMark />
+						</a>
+						<span className="text-muted-foreground mt-0.5 block text-xs tabular-nums">
+							{label} · {row.repo}
+						</span>
+					</span>
 				</span>
 			</td>
 			<td className="px-3 py-2.5 align-middle whitespace-nowrap">
@@ -386,13 +393,9 @@ function RowTokens({ row }: { row: ProjectGithubItem }) {
 	}
 	return (
 		<span className="inline-flex items-baseline gap-2 tabular-nums">
-			<span>
+			<span className="inline-flex items-center gap-1">
 				{formatCompactNumber(headlineTokens(row.tokens))}
-				{row.unknownSessions > 0 && (
-					<span className="text-muted-foreground ml-1 text-xs">
-						{t("projectPage.plusUnknown", { count: row.unknownSessions })}
-					</span>
-				)}
+				{row.unknownSessions > 0 && <UnknownMark count={row.unknownSessions} />}
 			</span>
 			<TokenSplit totals={row.tokens} className="text-[11px]" />
 		</span>

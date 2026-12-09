@@ -14,12 +14,7 @@ import {
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-	BotIcon,
-	CircleHelpIcon,
-	SettingsIcon,
-	SlidersHorizontalIcon,
-} from "lucide-react";
+import { BotIcon, SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
@@ -74,11 +69,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { UnknownMark } from "@/components/unknown-mark";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useMemberPages } from "@/hooks/use-member-pages";
@@ -1329,29 +1320,6 @@ function SessionsTotal({
 				/>
 			)}
 		</span>
-	);
-}
-
-/**
- * A mark beside a total that leaves out sessions of unknown usage: how many,
- * on hover or focus, so the heading stays one line.
- */
-function UnknownMark({ count }: { count: number }) {
-	const { t } = useTranslation();
-	const label = t("projectPage.unknownSessions", { count });
-	return (
-		<Tooltip>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					aria-label={label}
-					className="text-muted-foreground hover:text-foreground inline-flex"
-				>
-					<CircleHelpIcon aria-hidden className="size-3.5" />
-				</button>
-			</TooltipTrigger>
-			<TooltipContent>{label}</TooltipContent>
-		</Tooltip>
 	);
 }
 
