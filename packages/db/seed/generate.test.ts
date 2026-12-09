@@ -342,56 +342,29 @@ describe("generateDataset", () => {
 		expect(shares).toHaveLength(clientMonthlies);
 	});
 
-	it("seeds agents with coherent per-session telemetry", async () => {
+	it("seeds sessions carried over from V1 with their token totals", async () => {
 		const { rows } = await build();
-		const agents = rows("agents");
-		const entries = rows("agentEntries");
-		const events = rows("agentEvents");
-		expect(agents.length).toBeGreaterThan(0);
-		expect(entries.length).toBeGreaterThan(0);
-		expect(events.length).toBeGreaterThan(entries.length);
-		expect(agents.every((a) => a.type === "claude_code")).toBe(true);
-		expect(agents.every((a) => a.name === "My Claude Code")).toBe(true);
-
-		// Each agent has a long history (50+ entries) so the activity view is
+		const carried = rows("agentSessions").filter((s) =>
+			String(s.productSessionId).startsWith("seed-sess-"),
+		);
+		expect(carried.length).toBeGreaterThan(0);
+		// Each user has a long history (50+ sessions) so the activity view is
 		// pageable in the demo.
-		for (const agent of agents) {
-			const owned = entries.filter((e) => e.agentId === agent.id);
-			expect(owned.length).toBeGreaterThanOrEqual(50);
+		const byUser = new Map<string, number>();
+		for (const session of carried) {
+			const userId = session.userId as string;
+			byUser.set(userId, (byUser.get(userId) ?? 0) + 1);
 		}
-
-		// Each entry's rollup must match its session's events exactly: the
-		// materialized totals are derived from the same per-turn rows the ingest
-		// route would aggregate (no double counting, duration = max−min).
-		const eventsBySession = new Map<string, Row[]>();
-		for (const e of events) {
-			const key = `${e.agentId}:${e.sessionId}`;
-			(eventsBySession.get(key) ?? eventsBySession.set(key, []).get(key))?.push(
-				e,
-			);
+		for (const count of byUser.values()) {
+			expect(count).toBeGreaterThanOrEqual(50);
 		}
-		for (const entry of entries) {
-			const group = eventsBySession.get(`${entry.agentId}:${entry.sessionId}`);
-			expect(group?.length).toBeGreaterThan(0);
-			const summed = (group ?? []).reduce((acc, e) => {
-				const u = e.usage as Record<string, number | undefined>;
-				return (
-					acc +
-					(u.input_tokens ?? 0) +
-					(u.output_tokens ?? 0) +
-					(u.cache_creation_input_tokens ?? 0) +
-					(u.cache_read_input_tokens ?? 0)
-				);
-			}, 0);
-			const usage = entry.usage as { totalTokens: number };
-			expect(usage.totalTokens).toBe(summed);
-
-			const times = (group ?? []).map((e) => (e.timestamp as Date).getTime());
-			const expectedDuration = Math.max(
-				0,
-				Math.round((Math.max(...times) - Math.min(...times)) / 60_000),
+		// As 0020 leaves them: tokens known, agent time not.
+		for (const session of carried) {
+			expect(session.usage).not.toBeNull();
+			expect(session.agentTimeMs).toBeNull();
+			expect((session.endedAt as Date) >= (session.startedAt as Date)).toBe(
+				true,
 			);
-			expect(entry.durationMinutes).toBe(expectedDuration);
 		}
 	});
 
@@ -423,7 +396,7 @@ describe("generateDataset", () => {
 		expect(sql).toContain('INSERT INTO "user"');
 		expect(sql).toContain('INSERT INTO "work_entries"');
 		expect(sql).toContain('INSERT INTO "report_deliveries"');
-		expect(sql).toContain('INSERT INTO "agent_events"');
+		expect(sql).toContain('INSERT INTO "agent_sessions"');
 	});
 
 	it("keeps every statement within D1's per-statement size limit", async () => {

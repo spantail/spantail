@@ -154,7 +154,8 @@ these additions.
 
 - **What the migrations do.** `0019`–`0022` copy every V1 session and its model calls into the V2
   tables and add up each session's tokens; `0023` drops the agent-token table and the instance's
-  agents switch. The V1 session tables stay, read-only, so the copy can be checked against them.
+  agents switch. `0034` then drops the V1 agent tables (`agents`, `agent_entries`,
+  `agent_events`); nothing references them, so work entries and reports are untouched.
 - **How long it takes.** The copy is split into many statements, each bounded by an id range, so
   no single statement nears D1's 30-second query limit. On a test database of 20,000 V1 sessions
   and 930,000 model calls (about 790 MB) the whole upgrade took about 25 seconds, with no
@@ -176,10 +177,13 @@ these additions.
 
   A statement that fails with a timeout there would fail the same way on the real database; stop
   and report it instead of upgrading.
-- **Check the result.** After migrating, `pnpm db:check-v1-migration --remote` compares the V1
-  sessions with their V2 copies — counts per user, workspace, and project, start times, tokens per
-  kind, model calls, work-entry links — and exits non-zero when a figure that must match does not.
-  Run it before migrating to see what to expect.
+- **Check the carry-over on a dry run.** `pnpm db:check-v1-migration` compares the V1 sessions
+  with their V2 copies — counts per user, workspace, and project, start times, tokens per kind,
+  model calls, work-entry links — and exits non-zero when a figure that must match does not. It
+  reads the V1 tables, which `0034` drops, so run it on the dry-run copy above (whose loop stops
+  before `0034`), not after the real upgrade. Run it before migrating to see what to expect.
+- **Count before and after.** Note the counts of work entries, reports, report versions,
+  deliveries, share links, comments, and reactions before migrating, and compare them after.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
   deployed, the old one fails on the dropped agent-token table and agents switch. Workers Builds
   runs both steps in one build; by hand, deploy right after migrating.

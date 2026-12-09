@@ -566,9 +566,11 @@ V2 carries V1 AI agent sessions over (migrations `0019`–`0023`; the upgrade st
 - The links between work entries and sessions (`work_entry_agent_entries`) are repointed to
   `agent_sessions` by `0025`, which rebuilds only the link table: work entries and sessions are
   never touched. A link to a session that no longer exists is not copied.
-- The V1 tables (`agents`, `agent_entries`, `agent_events`) stay, read-only, until the V1 readers
-  move to V2; nothing writes them any more. The report engine must move first. Dropping the V1
-  tables (#346) comes last.
+- The V1 tables (`agents`, `agent_entries`, `agent_events`) are dropped by `0034`, once every
+  reader moved to V2. Nothing references them, so the drop cascades nowhere: work entries,
+  reports, sessions, and the links between them are untouched. Check the carry-over before the
+  drop runs: on a dry run that stops at `0033` (see
+  [`deploy.md`](./deploy.md#upgrading-to-v200)).
 - The V1 plugin and the V1 agent endpoints stop in `v2.0.0` (see
   [`conventions.md`](./conventions.md#architecture-invariants)).
 

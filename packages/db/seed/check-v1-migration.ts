@@ -13,7 +13,9 @@ import { repoRoot } from "./exec";
  *
  * Before the migration it prints the V1 side: what the migration is expected
  * to produce. After it, each V1 figure sits next to its V2 counterpart, and the
- * script exits non-zero when a figure that must match does not.
+ * script exits non-zero when a figure that must match does not. It reads the V1
+ * tables, which migration 0034 drops: run it on a copy migrated up to 0033
+ * (docs/deploy.md, Upgrading to v2.0.0).
  */
 
 const target = process.argv.includes("--remote") ? "--remote" : "--local";
