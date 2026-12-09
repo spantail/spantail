@@ -60,7 +60,7 @@ curl "https://<your-instance>/api/v2/instance" \
 
 ### メール設定の取得
 
-`GET /api/v2/instance/settings/email` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/settings/email` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。メール設定の全体を返します。
 
@@ -84,7 +84,7 @@ curl "https://<your-instance>/api/v2/instance/settings/email" \
 
 ### メール設定の更新
 
-`PATCH /api/v2/instance/settings/email` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/settings/email` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。省略された `from*` フィールドは現在の値を保持します。from アドレス（現在値
 または指定値）なしで配信を有効化すると `400` を返します。
@@ -111,7 +111,7 @@ Google と GitHub のサインイン。プロバイダは、そのクライア�
 
 ### OAuth 設定の取得
 
-`GET /api/v2/instance/settings/oauth` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/settings/oauth` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。各プロバイダの有効トグルと、ランタイムが資格情報を持つか（`configured`）、
 さらに Google のドメイン許可リストを報告します。シークレットは環境外へ出ません。
@@ -136,7 +136,7 @@ curl "https://<your-instance>/api/v2/instance/settings/oauth" \
 
 ### OAuth 設定の更新
 
-`PATCH /api/v2/instance/settings/oauth` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/settings/oauth` <Badge text="instance admin" variant="danger" />
 
 インスタンス管理者のみ。省略されたフィールドは現在の値を保持します。資格情報が設定されていない
 プロバイダを有効化すると `400` を返します。

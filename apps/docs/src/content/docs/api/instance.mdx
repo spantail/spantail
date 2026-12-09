@@ -60,7 +60,7 @@ turning it on requires a from address (otherwise every send would fail).
 
 ### Get email settings
 
-`GET /api/v2/instance/settings/email` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/settings/email` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Returns the full email configuration.
 
@@ -84,7 +84,7 @@ curl "https://<your-instance>/api/v2/instance/settings/email" \
 
 ### Update email settings
 
-`PATCH /api/v2/instance/settings/email` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/settings/email` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Omitted `from*` fields keep their current values. Enabling delivery
 without a from address (current or supplied) returns `400`.
@@ -111,7 +111,7 @@ configured in the environment; enabling an unconfigured provider returns `400`.
 
 ### Get OAuth settings
 
-`GET /api/v2/instance/settings/oauth` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/settings/oauth` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Reports each provider's enabled toggle and whether the runtime has its
 credentials (`configured`), plus the Google domain allowlist. Secrets never leave the
@@ -137,7 +137,7 @@ curl "https://<your-instance>/api/v2/instance/settings/oauth" \
 
 ### Update OAuth settings
 
-`PATCH /api/v2/instance/settings/oauth` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/settings/oauth` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Omitted fields keep their current values. Enabling a provider whose
 credentials are not configured returns `400`.

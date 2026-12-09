@@ -181,6 +181,43 @@ curl -X PATCH "https://<your-instance>/api/v2/projects/prj_site" \
 `409 conflict` を返します。先にアーカイブしてください。
 </Aside>
 
+## プロジェクトアイコンの取得
+
+`GET /api/v2/projects/:id/icon` <Badge text="scope: read" variant="note" />
+
+アイコン画像の生バイト（JSON ではありません）を返します。Worker を通して配信するので、読み込むたびに
+プロジェクトのワークスペースへのアクセスを確かめます。アイコンがなければ `404` を返します。レスポンスには
+`ETag` が付き、一致する `If-None-Match` には `304 Not Modified` を返します。
+
+## プロジェクトアイコンのアップロード
+
+`PUT /api/v2/projects/:id/icon` <Badge text="scope: admin" variant="danger" />
+
+アイコンをアップロードします。ワークスペース管理者のみ。リクエストボディは画像の生バイトで、
+`Content-Type` に画像の種別を設定します。
+
+<Aside type="note">
+許可される種別は `image/png`、`image/jpeg`、`image/webp` です。SVG は意図的に除外されています。
+最大サイズは 1 MB です。ほかの種別は `415 unsupported_media_type`、サイズ超過は `413 payload_too_large`、
+空ファイルは `400 bad_request` を返します。
+</Aside>
+
+```bash
+curl -X PUT "https://<your-instance>/api/v2/projects/prj_site/icon" \
+  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Content-Type: image/png" \
+  --data-binary @icon.png
+```
+
+更新後のプロジェクトオブジェクトを返します。`iconUrl` は新しいアイコンを指します。
+
+## プロジェクトアイコンの削除
+
+`DELETE /api/v2/projects/:id/icon` <Badge text="scope: admin" variant="danger" />
+
+アイコンを削除し、プロジェクトの `iconUrl` は `null` になります。ワークスペース管理者のみ。
+`204 No Content` を返します。
+
 ## プロジェクトメンバーの一覧
 
 `GET /api/v2/projects/:id/members` <Badge text="scope: read" variant="note" />

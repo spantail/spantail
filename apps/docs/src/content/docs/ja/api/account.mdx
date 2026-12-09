@@ -111,6 +111,14 @@ curl -X PUT "https://<your-instance>/api/v2/me/avatar" \
 呼び出し元のアバターを削除します。`imageUrl` は `null` に戻り、どこでもイニシャルが表示されます。
 `204 No Content` を返します。
 
+## ユーザーのアバターの取得
+
+`GET /api/v2/users/:userId/avatar` <Badge text="scope: read" variant="note" />
+
+ユーザーがアップロードしたアバターを、画像の生バイト（JSON ではありません）で返します。レスポンスの
+`imageUrl` はどれもここを指します。サインイン済みなら誰でも読めます。アップロードしたアバターがなければ
+`404` を返します。
+
 ## GitHub 接続
 
 GitHub アカウントを接続すると、GitHub の Issue から作業を記録できます

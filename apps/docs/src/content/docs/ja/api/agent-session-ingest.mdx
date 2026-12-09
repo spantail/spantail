@@ -115,3 +115,28 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
 | `403 forbidden` | このデプロイでエージェントの記録が止められています。 |
 | `413` | 本文が 8 MB を超えています。 |
 | `429 rate_limited` | このトークンのリクエストが多すぎます。 |
+
+## OpenTelemetry のエクスポート
+
+`POST /api/otlp/v1/logs` <Badge text="ingest token" variant="note" />
+`POST /api/otlp/v1/metrics` <Badge text="ingest token" variant="note" />
+
+エージェントの OpenTelemetry エクスポーターが送る先の OTLP/HTTP の受け口です。エクスポーターの送り先に
+`https://<your-instance>/api/otlp` を設定すると（`spantail signin` が各マシンに書きます）、`/v1/logs` と
+`/v1/metrics` はエクスポーターが自分で足します。形を決めるのは Spantail ではなく OpenTelemetry の仕様なので、
+`/api/v2` の外にあります。認証は同じ取り込み用トークンで、セッションは常にトークンのユーザーのものです。
+
+- 本文は OTLP のエクスポートリクエストで、`application/json` か `application/x-protobuf` です。
+- Claude Code と Codex のログレコードは、セッションとモデル呼び出しになります。Claude Code のメトリクスは
+  稼働時間を運びます。ほかのツールのレコードは無視します。
+- 応答は、リクエストと同じ形式の空のエクスポート応答（すべて成功）です。
+
+| 応答 | 意味 |
+| --- | --- |
+| `200` | 記録しました。 |
+| `400 bad_request` | 本文が正しい OTLP のエクスポートリクエストではない、または 1 回のエクスポートが大きすぎます。 |
+| `401 unauthorized` | 有効な取り込み用トークンではありません。 |
+| `403 forbidden` | このデプロイでエージェントの記録が止められています。 |
+| `413 payload_too_large` | 本文が 8 MB を超えています。 |
+| `415 unsupported_media_type` | `Content-Type` が JSON でも protobuf でもありません。 |
+| `429 rate_limited` | このトークンのリクエストが多すぎます。 |

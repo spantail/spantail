@@ -1,0 +1,52 @@
+---
+title: Search
+description: Search the caller's visible work entries and own reports.
+---
+
+import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+
+The top-bar search of the web app. It matches text, not meaning: a case-insensitive substring
+of a work entry's description or tags, or of a report's name.
+
+## Search
+
+`GET /api/v2/search` <Badge text="scope: read" variant="note" />
+
+| Query | Type | Description |
+| --- | --- | --- |
+| `q` | string | The text to look for, 1–100 characters after trimming. |
+
+Returns the matches grouped by type, at most 8 of each, newest first:
+
+- `workEntries`: [work entries](/api/work-entries/#the-work-entry-object) the caller can read,
+  in every workspace they can see, in their full shape;
+- `reports`: the caller's own reports, as `{ id, name }`.
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/search?q=login" \
+  -H "Authorization: Bearer spantail_pat_yourtoken"
+```
+</TabItem>
+<TabItem label="Response">
+```json
+{
+  "workEntries": [
+    {
+      "id": "we_1",
+      "workspaceId": "wrk_demo",
+      "projectId": "prj_site",
+      "entryDate": "2026-06-28",
+      "durationMinutes": 90,
+      "description": "Fix the login redirect",
+      "tags": ["bugfix"]
+    }
+  ],
+  "reports": [{ "id": "rep_q2", "name": "Login work — June" }]
+}
+```
+</TabItem>
+</Tabs>
+
+The work entry above is shortened; each carries every field of the work entry object.

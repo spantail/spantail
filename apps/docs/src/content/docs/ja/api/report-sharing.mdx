@@ -27,7 +27,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- |
 | `id` | string | 一意の識別子。 |
 | `reportContentId` | string | このリンクが配信する不変なレポートバージョン。 |
-| `token` | string | capability トークン（22 文字の base64url 文字列）。公開 URL は `/share/<token>`。 |
+| `token` | string | capability トークン（22 文字の base64url 文字列）。公開 URL は `/share/:token`。 |
 | `hasPasscode` | boolean | 閲覧にパスコードが必要かどうか。パスコード自体はサーバーから出ません。 |
 | `expiresAt` | string \| null | ISO 8601 の有効期限。無期限なら `null`。 |
 | `revokedAt` | string \| null | ISO 8601 の失効時刻。有効なら `null`。 |

@@ -174,7 +174,7 @@ leave the server — only display data and toggles are returned.
 
 ### Get the App configuration
 
-`GET /api/v2/instance/github` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github` <Badge text="instance admin" variant="danger" />
 
 Instance admin. Returns the App's display fields and its installations.
 
@@ -201,7 +201,7 @@ curl "https://<your-instance>/api/v2/instance/github" \
 
 ### Register the App
 
-`POST /api/v2/instance/github/app/manifest` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/instance/github/app/manifest` <Badge text="instance admin" variant="danger" />
 
 Instance admin. Starts the GitHub
 [App Manifest flow](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest):
@@ -217,14 +217,14 @@ credentials encrypted. There is nothing to copy or paste.
 
 ### Remove the App
 
-`DELETE /api/v2/instance/github/app` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/instance/github/app` <Badge text="instance admin" variant="danger" />
 
 Instance admin. Removes the App configuration and its recorded installations. Mappings survive, so `#N` log-work keeps working
 in the degraded, link-only form. Returns `204 No Content`.
 
 ### List an installation's repositories
 
-`GET /api/v2/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github/installations/:installationId/repos` <Badge text="instance admin" variant="danger" />
 
 Instance admin. Read live from GitHub — the repositories a given installation can reach, each
 with whether it is already mapped to a project.
