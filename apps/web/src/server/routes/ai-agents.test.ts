@@ -192,4 +192,17 @@ it("lets only the agent's user rename it", async () => {
 	// An empty name removes the given name.
 	expect((await apiJson("PATCH", path, { name: "" }, cookie)).status).toBe(200);
 	expect((await agents(cookie))[0]?.name).toBeNull();
+
+	// With its sessions deleted the agent is no longer listed, but stays
+	// registered: renaming it still returns it.
+	const sessionIds = (await ownSessions(cookie)).map((session) => session.id);
+	await apiJson(
+		"POST",
+		"/api/v2/agent-sessions/delete",
+		{ ids: sessionIds },
+		cookie,
+	);
+	const lone = await apiJson("PATCH", path, { name: "Spare" }, cookie);
+	expect(lone.status).toBe(200);
+	expect(await lone.json()).toMatchObject({ id: agent?.id, name: "Spare" });
 });

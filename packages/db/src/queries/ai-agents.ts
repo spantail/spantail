@@ -78,9 +78,28 @@ export async function listAiAgentSummaries(
  * account's details only they see. The plan and organization are those the
  * agent's latest session reported, since the plan is kept per session.
  */
-export async function listOwnAiAgents(
+export function listOwnAiAgents(
 	db: Database,
 	userId: string,
+): Promise<AiAgent[]> {
+	return selectOwnAiAgents(db, userId);
+}
+
+/** One of the user's agents, with or without sessions; undefined if not theirs. */
+export async function getOwnAiAgent(
+	db: Database,
+	userId: string,
+	id: string,
+): Promise<AiAgent | undefined> {
+	const [agent] = await selectOwnAiAgents(db, userId, id);
+	return agent;
+}
+
+// The user's agents that have sessions, or the one agent `id` either way.
+async function selectOwnAiAgents(
+	db: Database,
+	userId: string,
+	id?: string,
 ): Promise<AiAgent[]> {
 	const latestFacts = sql<string | null>`(
 		select s.provider_account from ${agentSessions} s
@@ -101,7 +120,9 @@ export async function listOwnAiAgents(
 		.where(
 			and(
 				eq(aiAgents.userId, userId),
-				sql`exists (select 1 from ${agentSessions} s where s.agent_id = "ai_agents"."id")`,
+				id
+					? eq(aiAgents.id, id)
+					: sql`exists (select 1 from ${agentSessions} s where s.agent_id = "ai_agents"."id")`,
 			),
 		)
 		.orderBy(asc(aiAgents.product), asc(aiAgents.createdAt), asc(aiAgents.id));

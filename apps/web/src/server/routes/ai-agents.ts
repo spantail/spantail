@@ -1,5 +1,9 @@
 import { updateAiAgentInputSchema } from "@spantail/core";
-import { listOwnAiAgents, renameOwnAiAgent } from "@spantail/db";
+import {
+	getOwnAiAgent,
+	listOwnAiAgents,
+	renameOwnAiAgent,
+} from "@spantail/db";
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
@@ -27,6 +31,6 @@ export const aiAgentRoutes = new Hono<AppEnv>()
 			name,
 		);
 		if (!renamed) throw new AppError("not_found", "Agent not found");
-		const agents = await listOwnAiAgents(c.var.db, user.id);
-		return c.json(agents.find((a) => a.id === c.req.param("id")));
+		// The agent even when its sessions are all deleted (it stays registered).
+		return c.json(await getOwnAiAgent(c.var.db, user.id, c.req.param("id")));
 	});
