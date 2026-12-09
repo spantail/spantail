@@ -32,5 +32,6 @@ it("answers every /api/v1 path with 410 and a pointer to update", async () => {
 		};
 		expect(body.error.code).toBe("gone");
 		expect(body.error.message).toContain("/api/v2");
+		expect(body.error.message).toContain("npm i -g spantail@latest");
 	}
 });

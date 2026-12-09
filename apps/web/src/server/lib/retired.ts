@@ -20,6 +20,6 @@ export function retiredV1Agents(): never {
 export function retiredV1Api(): never {
 	throw new AppError(
 		"gone",
-		"The /api/v1 API was retired in Spantail v2; the API is /api/v2. Update the Spantail CLI (npm i -g @spantail/cli@latest) and the plugin.",
+		"The /api/v1 API was retired in Spantail v2; the API is /api/v2. Update the Spantail CLI (npm i -g spantail@latest) and the plugin.",
 	);
 }
