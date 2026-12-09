@@ -71,3 +71,23 @@ it("reports no update when the upstream check is unavailable", async () => {
 	expect(body.latestVersion).toBeNull();
 	expect(body.updateAvailable).toBe(false);
 });
+
+it("gives up on a stalled update check", async () => {
+	// Never answers; only the timeout's abort ends it.
+	setUpdateCheckFetchForTests(
+		(_url, init) =>
+			new Promise((_resolve, reject) => {
+				init?.signal?.addEventListener("abort", () =>
+					reject(init.signal?.reason),
+				);
+			}),
+	);
+	const admin = await signUpUser("Admin", "admin@example.com");
+
+	const res = await apiGet("/api/v2/instance", admin);
+	expect(res.status).toBe(200);
+	expect(await res.json()).toMatchObject({
+		latestVersion: null,
+		updateAvailable: false,
+	});
+}, 10_000);
