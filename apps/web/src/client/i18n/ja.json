@@ -1214,7 +1214,6 @@
 			"sessions": "セッション",
 			"showFewer": "少なく表示",
 			"showAll": "すべて表示（ほか{{count}}件）",
-			"partlyUnknown": "＋不明",
 			"prev": "前の Issue・PR",
 			"next": "次の Issue・PR",
 			"back": "Issue・PR に戻る",

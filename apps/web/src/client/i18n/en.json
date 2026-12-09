@@ -1218,7 +1218,6 @@
 			"sessions": "Sessions",
 			"showFewer": "Show fewer",
 			"showAll": "Show all ({{count}} more)",
-			"partlyUnknown": "+ unknown",
 			"prev": "Previous issue or PR",
 			"next": "Next issue or PR",
 			"back": "Back to issue / PR",

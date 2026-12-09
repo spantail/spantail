@@ -176,10 +176,11 @@ function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
 }
 
 /** One agent's tokens on something: known sum, or "Unknown". */
-export interface AgentTokens {
+interface AgentTokens {
 	agent: AiAgentSummary;
 	tokens: AgentSessionTokenTotals | null;
-	partlyUnknown: boolean;
+	// Sessions of unknown usage, left out of `tokens`.
+	unknownSessions: number;
 }
 
 /** A member's tokens per agent, one line each: icon, name, amount, split. */
@@ -199,12 +200,12 @@ function AgentTokenLines({ agents }: { agents: AgentTokens[] }) {
 					<span className="flex items-baseline gap-2">
 						{row.tokens ? (
 							<>
-								<span>{formatCompactNumber(headlineTokens(row.tokens))}</span>
-								{row.partlyUnknown && (
-									<span className="text-muted-foreground text-xs">
-										{t("projectPage.github.partlyUnknown")}
-									</span>
-								)}
+								<span className="inline-flex items-center gap-1">
+									{formatCompactNumber(headlineTokens(row.tokens))}
+									{row.unknownSessions > 0 && (
+										<UnknownMark count={row.unknownSessions} />
+									)}
+								</span>
 								<TokenSplit totals={row.tokens} className="text-[11px]" />
 							</>
 						) : (
@@ -227,12 +228,12 @@ function tokensByAgent(sessions: AgentSession[]): AgentTokens[] {
 		const row = byAgent.get(session.agent.id) ?? {
 			agent: session.agent,
 			tokens: null,
-			partlyUnknown: false,
+			unknownSessions: 0,
 		};
 		byAgent.set(session.agent.id, row);
 		const totals = agentSessionTokenTotals(session.usage);
 		if (!totals) {
-			row.partlyUnknown = true;
+			row.unknownSessions += 1;
 			continue;
 		}
 		const sum = row.tokens ?? {
@@ -249,10 +250,7 @@ function tokensByAgent(sessions: AgentSession[]): AgentTokens[] {
 		sum.totalTokens += totals.totalTokens;
 		row.tokens = sum;
 	}
-	return [...byAgent.values()].map((row) => ({
-		...row,
-		partlyUnknown: row.tokens !== null && row.partlyUnknown,
-	}));
+	return [...byAgent.values()];
 }
 
 // Rows a list shows before "Show all".
