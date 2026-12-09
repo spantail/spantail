@@ -7,15 +7,12 @@ import {
 	utcToZonedTime,
 	zonedDateTimeToUtc,
 } from "@spantail/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-	AgentSessionsField,
-	GithubRefsField,
-} from "@/components/entry-link-fields";
+import { GithubRefsField } from "@/components/entry-link-fields";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { ProjectIcon } from "@/components/project-icon";
 import { Button } from "@/components/ui/button";
@@ -38,9 +35,8 @@ import { invalidateWorkEntryData } from "@/lib/query";
 const NO_PROJECT = "__none__";
 
 /**
- * Create-mode initial values derived from selected agent entries. Every field
- * lands in ordinary form state, so all of them stay manually editable; the
- * agentEntryIds ride along to be linked to the created entry on submit.
+ * Create-mode initial values. Every field lands in ordinary form state, so all
+ * of them stay manually editable.
  */
 export interface EntryCreatePrefill {
 	// Omitted when the selection's shared project is null (the user must pick).
@@ -49,7 +45,6 @@ export interface EntryCreatePrefill {
 	durationMinutes?: number;
 	description?: string;
 	note?: string;
-	agentEntryIds?: string[];
 }
 
 interface EntryFormProps {
@@ -168,22 +163,6 @@ export function EntryForm({
 	// Bumped per kept-open entry to remount the note editor (back on Write).
 	const [noteEditorKey, setNoteEditorKey] = useState(0);
 	const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
-	// The agent sessions an edited entry is linked to now (the server returns
-	// only what the viewer may read; the author's links are their own sessions).
-	const linkedSessions = useQuery({
-		queryKey: ["work-entry-agent-entries", workspaceId, initial?.id],
-		queryFn: () => api.listWorkEntryAgentSessions(initial?.id as string),
-		enabled: Boolean(initial),
-	});
-	// Held in state (not read from the prefill at submit) so the keep-entering
-	// reset can drop them: a second entry logged from the kept-open form must
-	// not re-link the same sessions. When editing, null means "unchanged": the
-	// current links show, and the update leaves them alone.
-	const [agentEntryIdsEdit, setAgentEntryIds] = useState<string[] | null>(
-		initial ? null : (prefill?.agentEntryIds ?? []),
-	);
-	const agentEntryIds =
-		agentEntryIdsEdit ?? (linkedSessions.data ?? []).map((s) => s.id);
 	const [githubRefs, setGithubRefs] = useState<WorkEntryGithubRef[]>(
 		initial?.githubRefs ?? [],
 	);
@@ -262,10 +241,9 @@ export function EntryForm({
 						note: payload.note ?? null,
 						startedAt: startedAt ?? null,
 						endedAt: endedAt ?? null,
+						// Linked sessions are not edited here (the API, CLI, and MCP
+						// do that), so the update leaves them as they are.
 						githubRefs,
-						...(agentEntryIdsEdit === null
-							? {}
-							: { agentEntryIds: agentEntryIdsEdit }),
 					})
 				: api.createWorkEntry({
 						workspaceId,
@@ -273,7 +251,6 @@ export function EntryForm({
 						...payload,
 						startedAt,
 						endedAt,
-						agentEntryIds: agentEntryIds.length > 0 ? agentEntryIds : undefined,
 						githubRefs: githubRefs.length > 0 ? githubRefs : undefined,
 					});
 		},
@@ -290,7 +267,6 @@ export function EntryForm({
 				setDescription("");
 				setNote("");
 				setNoteEditorKey((k) => k + 1);
-				setAgentEntryIds([]);
 				setGithubRefs([]);
 				setError(null);
 				// Land the cursor on description so the next entry starts there.
@@ -449,19 +425,6 @@ export function EntryForm({
 			</div>
 			<div className="sm:col-span-2">
 				<GithubRefsField value={githubRefs} onChange={setGithubRefs} />
-			</div>
-			<div className="sm:col-span-2">
-				<AgentSessionsField
-					workspaceId={workspaceId}
-					timezone={timezone}
-					entryDate={entryDate}
-					value={agentEntryIds}
-					onChange={setAgentEntryIds}
-					linked={linkedSessions.data ?? []}
-					// Editing replaces the whole set, so changes wait for the
-					// current links: a pick made before they load would drop them.
-					disabled={Boolean(initial) && !linkedSessions.isSuccess}
-				/>
 			</div>
 			<div className="flex flex-col gap-2 sm:col-span-2">
 				<Label htmlFor="entry-note">{t("entries.note")}</Label>

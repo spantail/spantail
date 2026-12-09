@@ -43,21 +43,22 @@ Fill in:
 - **GitHub issues and pull requests** *(optional)* — type `owner/repo#123` or
   paste the URL of an issue or pull request, then press <kbd>Enter</kbd> or
   **Add**. An entry can carry several; they are separate from tags.
-- **Agent activity** *(optional)* — tick the agent activity that worked
-  alongside you. The list shows only your own agent activity in this workspace,
-  most recent first, and only what started on the entry's date unless you turn
-  off **Only this day**. Your time stays on the entry and the agent's time stays
-  on its activity: linking adds nothing up. A link never lets anyone see
-  activity they could not see before.
-
 Save to add the entry to the timeline.
+
+The dialog does not link [agent sessions](/guides/capturing-agents/). An entry is
+linked to sessions when you log work from inside a coding agent (the MCP `log_work`
+tool links the session you are in), when you log work from GitHub (matching sessions
+are linked for you), or through the API (`agentEntryIds` on
+[creating or updating an entry](/api/work-entries/)). Your time stays on the entry
+and the agent's time stays on its sessions: linking adds nothing up. A link never
+lets anyone see activity they could not see before.
 
 ### Logging several entries in a row
 
 Turn on **Keep entering** in the dialog to log a batch without reopening it. When
 it's on, saving adds the entry and keeps the dialog open with the **project** and
 **date** preserved, clearing the duration, description, note, and tags for the next
-one, along with its GitHub issues, pull requests, and linked agent activity. The
+one, along with its GitHub issues and pull requests. The
 toggle appears only when creating an entry, not when editing.
 
 ![The Log work dialog with the "Keep entering" toggle in the
@@ -81,8 +82,8 @@ teammate's entry, the panel starts with who logged it. It then shows, in order:
 - **GitHub** — the entry's issues and pull requests, each with a link to GitHub and
   the work logged on it in total: the time and the number of entries, counting the
   entries you can read in this workspace.
-- **Agent activity** — the linked agent activity you can read, one row per
-  session with its agent, when it started, and its tokens (input and output).
+- **Sessions** — the linked sessions you can read, one row per session with its
+  agent, when it started, and its tokens (input and output).
   Open one to see the session in the same panel; **Back to work entry** returns.
 
 The panel of a session lists the other way round: the **Work entries**
@@ -94,9 +95,9 @@ You can edit and delete **your own** entries from the timeline. Teammates' and
 agents' entries are read-only to you. Workspace admins can read everyone's
 entries but do not edit them on your behalf.
 
-Editing an entry also changes its links: add or remove GitHub issues and pull
-requests, and tick or untick agent activity, at any time after the entry was
-created.
+Editing an entry also changes its GitHub issues and pull requests: add or remove
+them at any time after the entry was created. Editing leaves its linked sessions as
+they are; change those through the API.
 
 ## Other ways to log work
 
