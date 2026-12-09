@@ -320,9 +320,9 @@ it("marks messages read individually and in bulk", async () => {
 	expect(
 		(
 			await apiJson(
-				"POST",
-				`/api/v2/messages/${inbox[0]?.id}/read`,
-				undefined,
+				"PATCH",
+				`/api/v2/messages/${inbox[0]?.id}`,
+				{ read: true },
 				member,
 			)
 		).status,
@@ -366,7 +366,7 @@ it("returns a read message to the unread state", async () => {
 	).json()) as Array<{ id: string }>;
 	const id = inbox[0]?.id;
 
-	await apiJson("POST", `/api/v2/messages/${id}/read`, undefined, member);
+	await apiJson("PATCH", `/api/v2/messages/${id}`, { read: true }, member);
 	const unread = async () =>
 		(
 			(await (
@@ -378,7 +378,7 @@ it("returns a read message to the unread state", async () => {
 	expect(await unread()).toBe(0);
 
 	expect(
-		(await apiJson("POST", `/api/v2/messages/${id}/unread`, undefined, member))
+		(await apiJson("PATCH", `/api/v2/messages/${id}`, { read: false }, member))
 			.status,
 	).toBe(204);
 	expect(await unread()).toBe(1);
@@ -534,7 +534,7 @@ it("scopes inbox reads to the recipient", async () => {
 	// Another user cannot read or mutate someone else's message.
 	expect((await apiGet(`/api/v2/messages/${id}`, outsider)).status).toBe(404);
 	expect(
-		(await apiJson("POST", `/api/v2/messages/${id}/read`, undefined, outsider))
+		(await apiJson("PATCH", `/api/v2/messages/${id}`, { read: true }, outsider))
 			.status,
 	).toBe(404);
 	expect(

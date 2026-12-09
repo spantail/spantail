@@ -99,9 +99,9 @@ it("lists one history entry per send batch, with read counts", async () => {
 		await apiGet("/api/v2/messages?folder=inbox", alice)
 	).json()) as { id: string }[];
 	await apiJson(
-		"POST",
-		`/api/v2/messages/${aliceInbox[0]?.id}/read`,
-		{},
+		"PATCH",
+		`/api/v2/messages/${aliceInbox[0]?.id}`,
+		{ read: true },
 		alice,
 	);
 
@@ -217,9 +217,9 @@ it("lets a workspace admin read the owner's send history but redacts read state"
 		await apiGet("/api/v2/messages?folder=inbox", alice)
 	).json()) as { id: string }[];
 	await apiJson(
-		"POST",
-		`/api/v2/messages/${aliceInbox[0]?.id}/read`,
-		{},
+		"PATCH",
+		`/api/v2/messages/${aliceInbox[0]?.id}`,
+		{ read: true },
 		alice,
 	);
 

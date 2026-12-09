@@ -1,4 +1,4 @@
-import type { MailItem, MailScope, SetMailFlagsInput } from "@spantail/core";
+import type { MailItem, MailScope, UpdateMessageInput } from "@spantail/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
@@ -17,7 +17,11 @@ function flagTarget(item: FlagTarget): { scope: MailScope; targetId: string } {
 export function useMailActions() {
 	const queryClient = useQueryClient();
 	const flags = useMutation({
-		mutationFn: (input: SetMailFlagsInput) => api.setMailFlags(input),
+		mutationFn: ({
+			targetId,
+			...input
+		}: UpdateMessageInput & { targetId: string }) =>
+			api.updateMessage(targetId, input),
 		onSettled: () => invalidateMail(queryClient),
 	});
 

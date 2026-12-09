@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-import type { MailFolder, MailItem, SetMailFlagsInput } from "@spantail/core";
+import type { MailFolder, MailItem, UpdateMessageInput } from "@spantail/core";
 import { mailFolderSchema } from "@spantail/core";
 
 import { createClient, requireConnection } from "../client";
@@ -206,8 +206,7 @@ async function markReadState(
 	}
 
 	const client = createClient(ctx, requireConnection(ctx));
-	if (mode === "read") await client.markInboxRead(id);
-	else await client.markInboxUnread(id);
+	await client.updateMessage(id, { read: mode === "read" });
 	ctx.stdout.write(`Marked ${id} ${mode}\n`);
 	return 0;
 }
@@ -289,9 +288,8 @@ export async function inboxFlag(
 		["archive", "unarchive", "archived"],
 		["trash", "untrash", "trashed"],
 	] as const;
-	const input: SetMailFlagsInput = {
+	const input: UpdateMessageInput = {
 		scope: values.sent ? "sent" : "received",
-		targetId: id,
 	};
 	for (const [on, off, field] of pairs) {
 		if (values[on] && values[off]) {
@@ -311,7 +309,7 @@ export async function inboxFlag(
 	}
 
 	const client = createClient(ctx, requireConnection(ctx));
-	await client.setMailFlags(input);
+	await client.updateMessage(id, input);
 	ctx.stdout.write(`Updated flags on ${id}\n`);
 	return 0;
 }

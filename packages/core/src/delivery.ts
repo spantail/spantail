@@ -159,23 +159,33 @@ export const mailFolderCountsSchema = z.object({
 });
 export type MailFolderCounts = z.infer<typeof mailFolderCountsSchema>;
 
-/** Toggle one or more flags on a mailbox target (a delivery or a sent batch). */
-export const setMailFlagsInputSchema = z
+/**
+ * Changes the caller's state of one mailbox item (`PATCH /messages/:id`): a
+ * received copy (`scope: "received"`, the default) or a sent batch
+ * (`scope: "sent"`) — the scope says which, since a list item carries it.
+ * Only a received copy has a read state.
+ */
+export const updateMessageInputSchema = z
 	.strictObject({
-		scope: mailScopeSchema,
-		targetId: z.string(),
+		scope: mailScopeSchema.default("received"),
+		read: z.boolean().optional(),
 		starred: z.boolean().optional(),
 		archived: z.boolean().optional(),
 		trashed: z.boolean().optional(),
 	})
 	.refine(
 		(v) =>
+			v.read !== undefined ||
 			v.starred !== undefined ||
 			v.archived !== undefined ||
 			v.trashed !== undefined,
-		{ message: "At least one flag must be provided" },
-	);
-export type SetMailFlagsInput = z.infer<typeof setMailFlagsInputSchema>;
+		{ message: "Pass at least one of read, starred, archived, or trashed" },
+	)
+	.refine((v) => v.read === undefined || v.scope === "received", {
+		message: "Only a received message has a read state",
+		path: ["read"],
+	});
+export type UpdateMessageInput = z.input<typeof updateMessageInputSchema>;
 
 export const unreadCountSchema = z.object({
 	count: z.number().int().nonnegative(),

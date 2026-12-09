@@ -225,8 +225,8 @@ it("keeps recipient and sender flags independent (no collision)", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/messages/flags",
-				{ scope: "received", targetId: aliceItem.id, starred: true },
+				`/api/v2/messages/${aliceItem.id}`,
+				{ scope: "received", starred: true },
 				alice,
 			)
 		).status,
@@ -236,8 +236,8 @@ it("keeps recipient and sender flags independent (no collision)", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/messages/flags",
-				{ scope: "sent", targetId: ownerBatch.batchId, starred: true },
+				`/api/v2/messages/${ownerBatch.batchId}`,
+				{ scope: "sent", starred: true },
 				owner,
 			)
 		).status,
@@ -263,8 +263,8 @@ it("moves items between folders on archive, trash, and restore", async () => {
 	);
 	const item = (await folder(alice, "inbox"))[0];
 	if (!item) throw new Error("setup failed");
-	const flag = (body: unknown) =>
-		apiJson("PATCH", "/api/v2/messages/flags", body, alice);
+	const flag = (body: Record<string, unknown>) =>
+		apiJson("PATCH", `/api/v2/messages/${item.id}`, body, alice);
 	const unread = async () =>
 		(
 			(await (await apiGet("/api/v2/messages/unread-count", alice)).json()) as {
@@ -273,20 +273,20 @@ it("moves items between folders on archive, trash, and restore", async () => {
 		).count;
 
 	// Archive: leaves Inbox, enters Archive, drops from the unread badge.
-	await flag({ scope: "received", targetId: item.id, archived: true });
+	await flag({ scope: "received", archived: true });
 	expect(await folder(alice, "inbox")).toHaveLength(0);
 	expect(await folder(alice, "archive")).toHaveLength(1);
 	expect(await unread()).toBe(0);
 
 	// Trash is terminal: it hides the item from Archive and Starred.
-	await flag({ scope: "received", targetId: item.id, trashed: true });
+	await flag({ scope: "received", trashed: true });
 	expect(await folder(alice, "archive")).toHaveLength(0);
 	expect(await folder(alice, "trash")).toHaveLength(1);
-	await flag({ scope: "received", targetId: item.id, starred: true });
+	await flag({ scope: "received", starred: true });
 	expect(await folder(alice, "starred")).toHaveLength(0);
 
 	// Restore from trash: the (still archived, now starred) item reappears.
-	await flag({ scope: "received", targetId: item.id, trashed: false });
+	await flag({ scope: "received", trashed: false });
 	expect(await folder(alice, "trash")).toHaveLength(0);
 	expect(await folder(alice, "archive")).toHaveLength(1);
 	expect(await folder(alice, "starred")).toHaveLength(1);
@@ -331,8 +331,8 @@ it("mark-all-read leaves archived/trashed unread mail untouched", async () => {
 	// Archive one while it is still unread, then mark all read.
 	await apiJson(
 		"PATCH",
-		"/api/v2/messages/flags",
-		{ scope: "received", targetId: hidden.id, archived: true },
+		`/api/v2/messages/${hidden.id}`,
+		{ scope: "received", archived: true },
 		alice,
 	);
 	await apiJson("POST", "/api/v2/messages/read-all", undefined, alice);
@@ -364,8 +364,8 @@ it("rejects flagging a target the caller doesn't own", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/messages/flags",
-				{ scope: "received", targetId: aliceItem.id, starred: true },
+				`/api/v2/messages/${aliceItem.id}`,
+				{ scope: "received", starred: true },
 				outsider,
 			)
 		).status,
@@ -375,8 +375,8 @@ it("rejects flagging a target the caller doesn't own", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/messages/flags",
-				{ scope: "sent", targetId: ownerBatch.batchId, starred: true },
+				`/api/v2/messages/${ownerBatch.batchId}`,
+				{ scope: "sent", starred: true },
 				alice,
 			)
 		).status,
@@ -386,8 +386,8 @@ it("rejects flagging a target the caller doesn't own", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/messages/flags",
-				{ scope: "received", targetId: aliceItem.id },
+				`/api/v2/messages/${aliceItem.id}`,
+				{ scope: "received" },
 				alice,
 			)
 		).status,

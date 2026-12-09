@@ -229,9 +229,9 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 	expect(
 		(
 			await apiJson(
-				"POST",
-				`/api/v2/messages/${deliveryId}/read`,
-				{},
+				"PATCH",
+				`/api/v2/messages/${deliveryId}`,
+				{ read: true },
 				recipient,
 			)
 		).status,

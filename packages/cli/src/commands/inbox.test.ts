@@ -134,8 +134,7 @@ it("shows folder counts", async () => {
 
 it("marks items read, unread, and all read", async () => {
 	const api = fakeApi([
-		{ method: "POST", path: "/messages/mail-1/read", body: {} },
-		{ method: "POST", path: "/messages/mail-1/unread", body: {} },
+		{ method: "PATCH", path: "/messages/mail-1", status: 204, body: null },
 		{ method: "POST", path: "/messages/read-all", body: {} },
 	]);
 	const { ctx, stdout, configDir } = createTestContext({ fetch: api.fetch });
@@ -144,10 +143,12 @@ it("marks items read, unread, and all read", async () => {
 	expect(await runCli(["inbox", "read", "mail-1"], ctx)).toBe(0);
 	expect(await runCli(["inbox", "unread", "mail-1"], ctx)).toBe(0);
 	expect(await runCli(["inbox", "read-all"], ctx)).toBe(0);
-	expect(api.calls.map((call) => call.url.pathname)).toEqual([
-		"/api/v2/messages/mail-1/read",
-		"/api/v2/messages/mail-1/unread",
-		"/api/v2/messages/read-all",
+	expect(
+		api.calls.map((call) => [call.method, call.url.pathname, call.body]),
+	).toEqual([
+		["PATCH", "/api/v2/messages/mail-1", { read: true }],
+		["PATCH", "/api/v2/messages/mail-1", { read: false }],
+		["POST", "/api/v2/messages/read-all", undefined],
 	]);
 	expect(stdout.text()).toBe(
 		"Marked mail-1 read\nMarked mail-1 unread\nMarked all read\n",
@@ -155,7 +156,9 @@ it("marks items read, unread, and all read", async () => {
 });
 
 it("sets flags on a received item", async () => {
-	const api = fakeApi([{ method: "PATCH", path: "/messages/flags", body: {} }]);
+	const api = fakeApi([
+		{ method: "PATCH", path: "/messages/mail-1", status: 204, body: null },
+	]);
 	const { ctx, configDir } = createTestContext({ fetch: api.fetch });
 	loggedIn(configDir);
 
@@ -165,14 +168,15 @@ it("sets flags on a received item", async () => {
 	const patch = api.calls.find((call) => call.method === "PATCH");
 	expect(patch?.body).toEqual({
 		scope: "received",
-		targetId: "mail-1",
 		starred: true,
 		archived: true,
 	});
 });
 
 it("flags a sent batch with --sent and clears with the un- flags", async () => {
-	const api = fakeApi([{ method: "PATCH", path: "/messages/flags", body: {} }]);
+	const api = fakeApi([
+		{ method: "PATCH", path: "/messages/batch-1", status: 204, body: null },
+	]);
 	const { ctx, configDir } = createTestContext({ fetch: api.fetch });
 	loggedIn(configDir);
 
@@ -182,7 +186,6 @@ it("flags a sent batch with --sent and clears with the un- flags", async () => {
 	const patch = api.calls.find((call) => call.method === "PATCH");
 	expect(patch?.body).toEqual({
 		scope: "sent",
-		targetId: "batch-1",
 		starred: false,
 	});
 });

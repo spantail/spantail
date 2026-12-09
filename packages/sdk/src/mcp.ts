@@ -937,7 +937,7 @@ export function registerSpantailTools(
 		},
 		({ id, read }) =>
 			run(async () => {
-				await (read ? client.markInboxRead(id) : client.markInboxUnread(id));
+				await client.updateMessage(id, { read });
 				return { id, read };
 			}),
 	);
@@ -976,7 +976,7 @@ export function registerSpantailTools(
 		({ id, scope = "received", starred, archived, trashed }) =>
 			run(async () => {
 				const flags = { starred, archived, trashed };
-				await client.setMailFlags({ scope, targetId: id, ...flags });
+				await client.updateMessage(id, { scope, ...flags });
 				return { id, scope, ...flags };
 			}),
 	);
