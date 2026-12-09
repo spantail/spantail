@@ -107,9 +107,18 @@ it("views one entry with a resolved project slug", async () => {
 	const stub = fakeApi([
 		{
 			path: "/work-entries/entry-1",
-			body: entryFixture({ note: "Details", tags: ["ci"] }),
+			body: entryFixture({
+				note: "Details",
+				tags: ["ci"],
+				githubRefs: [{ repo: "acme/app", number: 7 }],
+			}),
 		},
 		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
+		{
+			version: "v2",
+			path: "/work-entries/entry-1/agent-sessions",
+			body: [{ id: "s1" }, { id: "s2" }],
+		},
 	]);
 	const { ctx, stdout, configDir } = createTestContext({ fetch: stub.fetch });
 	loggedIn(configDir);
@@ -120,6 +129,8 @@ it("views one entry with a resolved project slug", async () => {
 	expect(text).toContain("Project      api");
 	expect(text).toContain("Note         Details");
 	expect(text).toContain("Tags         ci");
+	expect(text).toContain("GitHub       acme/app#7");
+	expect(text).toContain("Sessions     s1, s2");
 });
 
 it("maps a missing entry to a friendly error", async () => {
@@ -151,6 +162,68 @@ it("edits only the passed fields", async () => {
 	const patch = stub.calls.find((call) => call.method === "PATCH");
 	expect(patch?.body).toEqual({ durationMinutes: 120, note: null });
 	expect(stdout.text()).toContain("Updated entry entry-1");
+});
+
+it("replaces or clears an entry's issues and sessions", async () => {
+	const stub = fakeApi([
+		{ method: "PATCH", path: "/work-entries/entry-1", body: entryFixture() },
+	]);
+	const { ctx, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+
+	await runCli(
+		[
+			"entries",
+			"edit",
+			"entry-1",
+			"--github",
+			"acme/app#7",
+			"--github",
+			"https://github.com/acme/app/pull/9",
+			"--clear-sessions",
+		],
+		ctx,
+	);
+	expect(stub.calls.at(-1)?.body).toEqual({
+		githubRefs: [
+			{ repo: "acme/app", number: 7 },
+			{ repo: "acme/app", number: 9 },
+		],
+		agentEntryIds: [],
+	});
+
+	await runCli(
+		[
+			"entries",
+			"edit",
+			"entry-1",
+			"--clear-github",
+			"--session",
+			"s1",
+			"--session",
+			"s1",
+		],
+		ctx,
+	);
+	expect(stub.calls.at(-1)?.body).toEqual({
+		githubRefs: [],
+		agentEntryIds: ["s1"],
+	});
+});
+
+it("rejects a replacement together with its clear flag", async () => {
+	const { ctx, stderr, configDir } = createTestContext({
+		fetch: fakeApi([]).fetch,
+	});
+	loggedIn(configDir);
+
+	expect(
+		await runCli(
+			["entries", "edit", "entry-1", "--session", "s1", "--clear-sessions"],
+			ctx,
+		),
+	).toBe(2);
+	expect(stderr.text()).toContain("mutually exclusive");
 });
 
 it("resolves --project in the entry's workspace when editing", async () => {

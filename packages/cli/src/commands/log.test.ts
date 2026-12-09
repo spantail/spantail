@@ -194,6 +194,29 @@ it("attaches several GitHub issues and pull requests", async () => {
 	});
 });
 
+it("links the sessions named with --session", async () => {
+	const stub = api();
+	const { ctx, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+	await runCli(
+		[
+			"log",
+			"x",
+			"--project",
+			"api",
+			"--duration",
+			"15",
+			"--session",
+			"s1",
+			"--session",
+			"s2",
+		],
+		ctx,
+	);
+	const post = stub.calls.find((call) => call.method === "POST");
+	expect(post?.body).toMatchObject({ agentEntryIds: ["s1", "s2"] });
+});
+
 it("rejects a malformed --github ref before calling the API", async () => {
 	const stub = api();
 	const { ctx, stderr, configDir } = createTestContext({ fetch: stub.fetch });

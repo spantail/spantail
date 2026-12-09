@@ -3,6 +3,7 @@ import {
 	type AgentSessionTokenTotals,
 	type AiAgentSummary,
 	agentSessionTokenTotals,
+	aiAgentDisplayName,
 	formatDuration,
 	type GithubItemFacts,
 	headlineTokens,
@@ -16,7 +17,6 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { aiAgentName } from "@/components/ai-agent-label";
 import {
 	entryGithubRefs,
 	GithubRefChip,
@@ -108,7 +108,7 @@ function AgentTokenLines({ agents }: { agents: AgentTokens[] }) {
 				>
 					<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-xs">
 						<AgentTypeIcon type={row.agent.product} className="size-3" />
-						<span className="truncate">{aiAgentName(t, row.agent)}</span>
+						<span className="truncate">{aiAgentDisplayName(row.agent)}</span>
 					</span>
 					<span className="flex items-baseline gap-2">
 						{row.tokens ? (
@@ -569,7 +569,9 @@ function SessionRow({
 				<span className="inline-flex shrink-0 items-center gap-1">
 					<AgentTypeIcon type={session.product} className="size-3" />
 					{session.agent ? (
-						<span className="truncate">{aiAgentName(t, session.agent)}</span>
+						<span className="truncate">
+							{aiAgentDisplayName(session.agent)}
+						</span>
 					) : (
 						t(`agentSessions.agents.${session.product}`)
 					)}

@@ -1,9 +1,9 @@
 import type { AiAgentSummary } from "@spantail/core";
-import { shiftDays } from "@spantail/core";
+import { aiAgentDisplayName, shiftDays } from "@spantail/core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { aiAgentColor, aiAgentName } from "@/components/ai-agent-label";
+import { aiAgentColor } from "@/components/ai-agent-label";
 import { daysInclusive } from "@/components/dashboard/stats-math";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -150,7 +150,7 @@ export function TokenBars({
 									const value = bucket.values[i];
 									return (
 										<p key={agent.id} className="tabular-nums">
-											{aiAgentName(t, agent)} ·{" "}
+											{aiAgentDisplayName(agent)} ·{" "}
 											{value == null ? "–" : formatCompactNumber(value)}
 										</p>
 									);
@@ -185,7 +185,7 @@ export function TokenBars({
 								className="size-2 rounded-full"
 								style={{ backgroundColor: aiAgentColor(agent.id) }}
 							/>
-							{aiAgentName(t, agent)}
+							{aiAgentDisplayName(agent)}
 						</li>
 					))}
 				</ul>

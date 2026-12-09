@@ -2,6 +2,7 @@ import {
 	githubLogWorkNote,
 	logWorkErrorReply,
 	logWorkFromGithubInputSchema,
+	MAX_LINKED_AGENT_ENTRIES,
 	parseLogWorkArgs,
 	repoFullNameFromUrl,
 	resolveUserTimezone,
@@ -23,6 +24,7 @@ import { GithubApiError, getIssue } from "../lib/github/api";
 import { installationTokenForRepo } from "../lib/github/items";
 import { resolveLinkableAgentEntries } from "../lib/github/link-agent-entries";
 import {
+	requireOwnAgentSessions,
 	requireProjectAccess,
 	requireWorkspaceAccess,
 } from "../lib/permissions";
@@ -84,6 +86,14 @@ export const githubRoutes = new Hono<AppEnv>().post(
 
 		const { membership } = await requireWorkspaceAccess(c, mapping.workspaceId);
 		await requireProjectAccess(c, mapping.projectId, membership, user.id);
+		// Sessions named by id: the caller's own, in the repository's workspace.
+		const namedSessionIds = [...new Set(input.agentEntryIds ?? [])];
+		await requireOwnAgentSessions(
+			c,
+			user.id,
+			mapping.workspaceId,
+			namedSessionIds,
+		);
 		const project = await getProjectById(c.var.db, mapping.projectId);
 		if (!project) throw new AppError("not_found", "Project not found");
 
@@ -137,6 +147,13 @@ export const githubRoutes = new Hono<AppEnv>().post(
 			sessionId: input.sessionId,
 		});
 
+		// Named sessions first, so the cap never drops one asked for by id.
+		const linkedIds = [
+			...new Set([
+				...namedSessionIds,
+				...linkedEntries.map((linked) => linked.id),
+			]),
+		].slice(0, MAX_LINKED_AGENT_ENTRIES);
 		const entry = await createWorkEntryWithGithubRef(
 			c.var.db,
 			{
@@ -163,7 +180,8 @@ export const githubRoutes = new Hono<AppEnv>().post(
 				issueNumber: input.issueNumber,
 				commentId: null,
 			},
-			linkedEntries.map((linked) => linked.id),
+			linkedIds,
+			input.githubRefs ?? [],
 		);
 		publishToWorkspace(c, {
 			type: "work-entry",
@@ -181,7 +199,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 					projectName: project.name,
 					issue: { number: input.issueNumber, title, url: issueUrl },
 					tags,
-					linkedAgentEntryIds: linkedEntries.map((linked) => linked.id),
+					linkedAgentEntryIds: linkedIds,
 					degraded: title === null,
 				},
 			},

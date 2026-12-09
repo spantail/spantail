@@ -339,6 +339,8 @@ export async function createWorkEntryWithGithubRef(
 	values: WorkEntryInsert,
 	ref: { repoFullName: string; issueNumber: number; commentId: number | null },
 	agentSessionIds: string[] = [],
+	// Further issues and pull requests the entry also carries.
+	moreGithubRefs: { repo: string; number: number }[] = [],
 ): Promise<WorkEntryRow> {
 	const id = crypto.randomUUID();
 	const [rows] = await db.batch([
@@ -354,7 +356,10 @@ export async function createWorkEntryWithGithubRef(
 		}),
 		...workEntryLinkInserts(db, id, {
 			agentSessionIds,
-			githubRefs: [{ repo: ref.repoFullName, number: ref.issueNumber }],
+			githubRefs: [
+				{ repo: ref.repoFullName, number: ref.issueNumber },
+				...moreGithubRefs,
+			],
 		}),
 	]);
 	const row = rows[0];

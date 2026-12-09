@@ -27,7 +27,6 @@ import {
 	listAgentSessionsForWorkEntry,
 	listMembers,
 	listOwnAgentSessionsByExternalId,
-	listOwnAgentSessionsByIds,
 	listWorkEntries,
 	listWorkEntryLinks,
 	listWorkEntryTags,
@@ -46,6 +45,7 @@ import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";
 import {
 	isWorkspaceAdmin,
+	requireOwnAgentSessions,
 	requireProjectAccess,
 	requireWorkspaceAccess,
 	resolveEntryAccess,
@@ -111,34 +111,6 @@ function resolveSource(c: Context<AppEnv>): WorkEntrySource {
 	const hint = c.req.header("x-spantail-client");
 	if (hint === "cli" || hint === "mcp") return hint;
 	return "api";
-}
-
-/**
- * Linked agent sessions must be the caller's own, in the entry's workspace.
- * Reading a colleague's session (admins and project members can) is not
- * enough: a link asserts "my work came with this session", so linking foreign
- * sessions would misattribute their work. One uniform message — missing and
- * foreign ids are indistinguishable, so the endpoint cannot be used to probe
- * other users' session ids.
- */
-async function requireOwnAgentSessions(
-	c: Context<AppEnv>,
-	userId: string,
-	workspaceId: string,
-	ids: string[],
-): Promise<void> {
-	if (ids.length === 0) return;
-	const own = await listOwnAgentSessionsByIds(c.var.db, {
-		userId,
-		workspaceId,
-		ids,
-	});
-	if (own.length !== ids.length) {
-		throw new AppError(
-			"bad_request",
-			"agentEntryIds contains an unknown or inaccessible agent entry",
-		);
-	}
 }
 
 async function serializeEntry(c: Context<AppEnv>, row: WorkEntryRow) {

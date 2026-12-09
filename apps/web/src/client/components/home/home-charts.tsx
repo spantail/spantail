@@ -1,5 +1,6 @@
 import {
 	type AgentTokenStats,
+	aiAgentDisplayName,
 	formatDuration,
 	headlineTokens,
 	type Project,
@@ -8,7 +9,6 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { aiAgentName } from "@/components/ai-agent-label";
 import { DailyBars } from "@/components/dashboard/daily-bars";
 import { Donut, type DonutItem } from "@/components/dashboard/donut";
 import {
@@ -134,7 +134,7 @@ export function HomeCharts({
 					<SelectLabel>{t("home.summary.tokens")}</SelectLabel>
 					{tokens.agents.map((row) => (
 						<SelectItem key={row.agent.id} value={row.agent.id}>
-							{aiAgentName(t, row.agent)}
+							{aiAgentDisplayName(row.agent)}
 						</SelectItem>
 					))}
 				</SelectGroup>

@@ -48,6 +48,7 @@ import {
 	reportUnshare,
 } from "./commands/report-share";
 import { searchCommand } from "./commands/search";
+import { agentsList, sessionsList } from "./commands/sessions";
 import {
 	signinCommand,
 	signoutCommand,
@@ -72,6 +73,8 @@ const commands: Record<
 	auth: { login: authLogin, status: authStatus, logout: authLogout },
 	workspaces: { list: workspacesList },
 	projects: { list: projectsList },
+	sessions: { list: sessionsList },
+	agents: { list: agentsList },
 	log: logCommand,
 	entries: {
 		list: entriesList,
@@ -137,6 +140,8 @@ Commands:
   entries stats     Show aggregated work-entry stats
   entries tags      List the distinct tags in scope
   entries import    Bulk-import work entries from a JSONL file
+  sessions list     List agent sessions (ids to link to work entries)
+  agents list       List your agents
   report list       List your reports
   report view       Print a report's rendered markdown
   report create     Create a report from a template and filters

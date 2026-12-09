@@ -1,11 +1,11 @@
 import type { AgentSession, GithubItemFacts, WorkEntry } from "@spantail/core";
+import { aiAgentDisplayName } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AgentSessionDetail } from "@/components/agent-session-detail";
-import { aiAgentName } from "@/components/ai-agent-label";
 import {
 	DockedPanel,
 	type DockedPanelLabels,
@@ -226,7 +226,7 @@ function AgentSessionPanel({
 		<span className="text-muted-foreground inline-flex max-w-full items-center gap-1.5 text-xs">
 			<AgentTypeIcon type={session.product} className="size-3.5 shrink-0" />
 			{session.agent ? (
-				<span className="truncate">{aiAgentName(t, session.agent)}</span>
+				<span className="truncate">{aiAgentDisplayName(session.agent)}</span>
 			) : (
 				t(`agentSessions.agents.${session.product}`)
 			)}

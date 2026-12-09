@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { workEntrySchema } from "../work-entry";
+import {
+	MAX_LINKED_AGENT_ENTRIES,
+	MAX_WORK_ENTRY_GITHUB_REFS,
+	workEntryGithubRefSchema,
+	workEntrySchema,
+} from "../work-entry";
 import { githubRepoFullNameSchema } from "./repo";
 
 /** Request/response shapes for the GitHub integration API surface. */
@@ -20,6 +25,14 @@ export const logWorkFromGithubInputSchema = z.object({
 	// Code's session_id). Best-effort: the server links the caller's own agent
 	// entries whose sessionId matches, regardless of branch or refs.
 	sessionId: z.string().min(1).max(200).optional(),
+	// Further issues and pull requests the entry also carries, besides #N.
+	githubRefs: z
+		.array(workEntryGithubRefSchema)
+		.max(MAX_WORK_ENTRY_GITHUB_REFS - 1)
+		.optional(),
+	// Sessions to link by id, besides the ones the server matches: the
+	// caller's own, in the repository's workspace (as on creating an entry).
+	agentEntryIds: z.array(z.string()).max(MAX_LINKED_AGENT_ENTRIES).optional(),
 });
 export type LogWorkFromGithubInput = z.infer<
 	typeof logWorkFromGithubInputSchema

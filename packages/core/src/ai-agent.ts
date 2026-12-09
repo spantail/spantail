@@ -112,6 +112,28 @@ export const aiAgentSummarySchema = z.object({
 });
 export type AiAgentSummary = z.infer<typeof aiAgentSummarySchema>;
 
+/** Each product's name, the same in every locale. */
+export const agentSessionProductNames: Record<AgentSessionProduct, string> = {
+	claude_code: "Claude Code",
+	codex: "Codex",
+};
+
+/**
+ * An agent's name: the one its user gave it, or else one built from the
+ * product and the kind, the same in every locale — "Claude Code" for a seat
+ * ("Claude Code 2" for a later seat of the same product), "Claude Code - API"
+ * for API-key use, and "Claude Code - Unknown" for the unknown agent.
+ */
+export function aiAgentDisplayName(agent: AiAgentSummary): string {
+	if (agent.name) return agent.name;
+	const product = agentSessionProductNames[agent.product];
+	if (agent.kind === "api_key") return `${product} - API`;
+	if (agent.kind === "unknown") return `${product} - Unknown`;
+	return agent.ordinal && agent.ordinal > 1
+		? `${product} ${agent.ordinal}`
+		: product;
+}
+
 /**
  * One of the caller's own agents, with the account's details only its user
  * sees: the seat's account id and the plan and organization its latest session
