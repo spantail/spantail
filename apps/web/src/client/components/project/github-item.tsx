@@ -16,17 +16,14 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
-import {
-	AiAgentLabel,
-	aiAgentColor,
-	aiAgentName,
-} from "@/components/ai-agent-label";
+import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
 import { entryGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
 import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { UnknownMark } from "@/components/unknown-mark";
 import { useToday } from "@/hooks/use-today";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -130,6 +127,52 @@ export function GithubKindIcon({
 	);
 }
 
+/**
+ * The tokens of some sessions as one figure: every member's agents together
+ * (input + output, the split under it), like the GitHub tab's column.
+ * Unknown usage is marked, never added as 0.
+ */
+function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
+	const { t } = useTranslation();
+	if (sessions.length === 0) return <>—</>;
+	let known: AgentSessionTokenTotals | null = null;
+	let unknown = 0;
+	for (const session of sessions) {
+		const totals = agentSessionTokenTotals(session.usage);
+		if (!totals) {
+			unknown += 1;
+			continue;
+		}
+		known ??= {
+			inputTokens: 0,
+			outputTokens: 0,
+			cacheReadTokens: 0,
+			cacheCreationTokens: 0,
+			totalTokens: 0,
+		};
+		known.inputTokens += totals.inputTokens;
+		known.outputTokens += totals.outputTokens;
+		known.cacheReadTokens += totals.cacheReadTokens;
+		known.cacheCreationTokens += totals.cacheCreationTokens;
+		known.totalTokens += totals.totalTokens;
+	}
+	if (!known)
+		return (
+			<span className="text-muted-foreground">
+				{t("agentSessions.unknown")}
+			</span>
+		);
+	return (
+		<>
+			<span className="flex items-center gap-1 tabular-nums">
+				{formatCompactNumber(headlineTokens(known))}
+				{unknown > 0 && <UnknownMark count={unknown} />}
+			</span>
+			<TokenSplit totals={known} className="block text-[11px] font-normal" />
+		</>
+	);
+}
+
 /** One agent's tokens on something: known sum, or "Unknown". */
 export interface AgentTokens {
 	agent: AiAgentSummary;
@@ -137,44 +180,20 @@ export interface AgentTokens {
 	partlyUnknown: boolean;
 }
 
-/**
- * Tokens per agent, one line each — never added up across agents. Compact
- * (the table): the agent's colour dot and the amount, its name on hover.
- */
-export function AgentTokenLines({
-	agents,
-	compact = false,
-}: {
-	agents: AgentTokens[];
-	compact?: boolean;
-}) {
+/** A member's tokens per agent, one line each: icon, name, amount, split. */
+function AgentTokenLines({ agents }: { agents: AgentTokens[] }) {
 	const { t } = useTranslation();
 	return (
 		<span className="flex flex-col gap-0.5">
 			{agents.map((row) => (
 				<span
 					key={row.agent.id}
-					className={cn(
-						"flex items-baseline gap-2 tabular-nums",
-						compact ? "justify-end" : "justify-between",
-					)}
-					title={compact ? aiAgentName(t, row.agent) : undefined}
+					className="flex items-baseline justify-between gap-2 tabular-nums"
 				>
-					{compact ? (
-						<span
-							aria-hidden
-							className="size-2 shrink-0 self-center rounded-full"
-							style={{ backgroundColor: aiAgentColor(row.agent.id) }}
-						/>
-					) : (
-						<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-xs">
-							<AgentTypeIcon type={row.agent.product} className="size-3" />
-							<span className="truncate">{aiAgentName(t, row.agent)}</span>
-						</span>
-					)}
-					{compact && (
-						<span className="sr-only">{aiAgentName(t, row.agent)}</span>
-					)}
+					<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-xs">
+						<AgentTypeIcon type={row.agent.product} className="size-3" />
+						<span className="truncate">{aiAgentName(t, row.agent)}</span>
+					</span>
 					<span className="flex items-baseline gap-2">
 						{row.tokens ? (
 							<>
@@ -184,9 +203,7 @@ export function AgentTokenLines({
 										{t("projectPage.github.partlyUnknown")}
 									</span>
 								)}
-								{!compact && (
-									<TokenSplit totals={row.tokens} className="text-[11px]" />
-								)}
+								<TokenSplit totals={row.tokens} className="text-[11px]" />
 							</>
 						) : (
 							<span className="text-muted-foreground">
@@ -335,11 +352,7 @@ export function GithubItemBody({
 					icon={<ZapIcon className="size-3" />}
 					label={t("home.summary.tokens")}
 				>
-					{sessions.length ? (
-						<AgentTokenLines agents={tokensByAgent(sessions)} compact />
-					) : (
-						"—"
-					)}
+					<SessionsTokens sessions={sessions} />
 				</Meta>
 			</div>
 			{people.length > 0 && (
