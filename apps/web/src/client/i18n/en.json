@@ -166,7 +166,7 @@
 		"sort": {
 			"linkHint": "Link {{repo}} to a workspace and your sessions of this repository — past ones in Other and future ones — are sorted automatically.",
 			"link": "Link this repository",
-			"linkDescription": "Map {{repo}} to a project. Your sessions of it in Other move there, and everyone's next sessions of it follow the mapping.",
+			"linkDescription": "Link {{repo}} to a project. Your sessions of it in Other move there, and everyone's next sessions of it follow the link.",
 			"assign": "Assign only this session",
 			"assignDescription": "Move only this session to a workspace you are a member of. Spantail will not move it again.",
 			"adminOnly": "Only an instance admin or a workspace admin can link a repository. Ask one, or assign only this session.",
@@ -1045,12 +1045,12 @@
 				"appId": "App ID",
 				"viewOnGithub": "View on GitHub",
 				"remove": "Remove configuration",
-				"removeConfirm": "Remove the GitHub App configuration? Repo mappings are kept, but comment commands stop working until an App is registered again.",
+				"removeConfirm": "Remove the GitHub App configuration? Linked repositories stay linked, but comment commands stop working until an App is registered again.",
 				"removed": "GitHub App configuration removed."
 			},
 			"installations": {
 				"title": "Installations",
-				"description": "Accounts and organizations the App is installed on. Repositories become mappable in each workspace's Integrations settings.",
+				"description": "Accounts and organizations the App is installed on. Their repositories can be linked in each workspace's Integrations settings.",
 				"empty": "The App is not installed anywhere yet.",
 				"install": "Install it on GitHub",
 				"account": "Account",
@@ -1061,25 +1061,25 @@
 		"integrations": {
 			"mappings": {
 				"title": "GitHub repositories",
-				"description": "Map repositories to projects. A mapping places work logged from the repository — @spantail comments and #N log-work commands — in its project. One repository maps to one project across the whole instance.",
-				"agentActivityNote": "A mapping also places agent activity in the repository in its project, for every member and in every clone, unless a link file in the repository names another destination. It is bounded by workspace membership: activity of someone who is not a member of this workspace goes to their Other instead. A change applies to sessions that start afterwards.",
+				"description": "Link repositories to projects. A link places work logged from the repository — @spantail comments and #N log-work commands — in its project. One repository is linked to one project across the whole instance.",
+				"agentActivityNote": "A link also places agent activity in the repository in its project, for every member and in every clone, unless a link file in the repository names another destination. It is bounded by workspace membership: activity of someone who is not a member of this workspace goes to their Other instead. A change applies to sessions that start afterwards.",
 				"repo": "Repository",
 				"project": "Project",
 				"projectPlaceholder": "Select a project",
 				"source": "Source",
 				"sourceInstallation": "Installation",
 				"sourceManual": "Manual",
-				"add": "Add mapping",
-				"added": "Repository mapped.",
+				"add": "Link repository",
+				"added": "Repository linked.",
 				"remove": "Remove",
-				"removed": "Mapping removed.",
-				"empty": "No repositories are mapped to this workspace yet."
+				"removed": "Link removed.",
+				"empty": "No repositories are linked to this workspace yet."
 			},
 			"unmapped": {
-				"title": "Unmapped repositories",
-				"description": "Repositories the GitHub App can reach that are not mapped to any project yet.",
-				"empty": "Every reachable repository is mapped.",
-				"map": "Map"
+				"title": "Unlinked repositories",
+				"description": "Repositories the GitHub App can reach that are not linked to any project yet.",
+				"empty": "Every reachable repository is linked.",
+				"map": "Link"
 			}
 		}
 	},

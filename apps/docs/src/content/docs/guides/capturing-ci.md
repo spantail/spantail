@@ -85,7 +85,7 @@ tokens per model and kind, agent time, start and end, and the repository.
 - **Its agent** is decided by the account Claude Code runs with: an API key (`ANTHROPIC_API_KEY`)
   goes to your **Claude Code - API** agent, a subscription sign-in to that seat's agent.
 - **Where it goes** follows the [usual rules](/guides/capturing-agents/#where-sessions-go): a
-  repository a workspace admin has mapped to a project sends the session there, as long as you
+  repository a workspace admin has linked to a project sends the session there, as long as you
   are a member of that workspace; otherwise it goes to **Other**.
 - **Not recorded in CI**, since there are no hooks: the title, the branch, a bot name, and an
   explicit destination. Activity lost while Spantail was unreachable is not filled in later

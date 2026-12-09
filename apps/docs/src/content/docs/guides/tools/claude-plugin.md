@@ -55,7 +55,7 @@ do nothing — `/spantail:doctor` tells you why.
 ## Choose where a repository's sessions go
 
 Spantail places each session from its repository: a repository your workspace admin
-[mapped to a project](/admin/github-integration/) sends its sessions there, for everyone. To name
+[linked to a project](/admin/github-integration/) sends its sessions there, for everyone. To name
 the workspace and project for a repository yourself, run in it:
 
 ```
@@ -84,7 +84,7 @@ the setting that turns a repository's exporters off also stops the hooks.
 | What | Purpose |
 |---|---|
 | `/spantail:log-work` | Log a work entry — from your words or from the current session's work. |
-| `/spantail:log-work #N <duration> [date]` | Log against a GitHub issue: the server resolves the project from its repository mapping (see [GitHub integration](/admin/github-integration/)) and fills in the issue title and labels. |
+| `/spantail:log-work #N <duration> [date]` | Log against a GitHub issue: the server resolves the project from its repository's link (see [GitHub integration](/admin/github-integration/)) and fills in the issue title and labels. |
 | `/spantail:create-report` | Compose a report; always previews before saving, and can send it to teammates or your own inbox. |
 | `/spantail:link [--shared]` | Name the workspace and project for the current repository (see [above](#choose-where-a-repositorys-sessions-go)). |
 | `/spantail:doctor` | Check why sessions do not arrive, or land in the wrong place, and what to fix. |

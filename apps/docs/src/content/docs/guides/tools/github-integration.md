@@ -5,11 +5,11 @@ description: Log work from a GitHub issue or pull request by commenting @spantai
 
 The **GitHub integration** logs work where it happens. Comment `@spantail 2h` on
 an issue or a pull request and Spantail records a work entry against the project
-that repository is mapped to — with the issue title as the description, its
+that repository is linked to — with the issue title as the description, its
 labels as tags, and a link back to the issue.
 
 Setting it up is an administrator's job: an instance admin registers the GitHub
-App and a workspace admin maps repositories to projects. See
+App and a workspace admin links repositories to projects. See
 [GitHub integration](/admin/github-integration/) for that side, or
 [Setup GitHub Integration](/getting-started/github/) for the hands-on
 walkthrough. This page is what you need once it is wired up.
@@ -26,7 +26,7 @@ replies with the connect link instead of logging anything.
 
 ## Log work from a comment
 
-On any issue or pull request of a mapped repository:
+On any issue or pull request of a linked repository:
 
 ```text
 @spantail <duration> [date]
@@ -67,7 +67,7 @@ With the [Claude Plugin](/guides/tools/claude-plugin/):
 /spantail:log-work #123 2h
 ```
 
-The server resolves the project from the repository's mapping, fills in the
+The server resolves the project from the repository's link, fills in the
 issue title and labels, and links matching agent activity — the same entry you
 would get from a comment, with one addition: the Claude Code session you run
 the command from is linked too, even when no branch or pull request points at
@@ -78,8 +78,8 @@ and labels.
 ## When it stops working
 
 - **Nothing happens on your comment** — your GitHub account is not connected, or
-  you are not a member of the workspace the repository maps to.
-- **The bot never replies** — the repository has no mapping, or the App is not
+  you are not a member of the workspace the repository is linked to.
+- **The bot never replies** — the repository is not linked to a project, or the App is not
   installed on it. Ask a workspace admin to check
   **Settings → Workspace → Integrations**.
 - **You disconnect GitHub** — your comments stop logging until you reconnect.

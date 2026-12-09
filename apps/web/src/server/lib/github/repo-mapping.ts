@@ -32,7 +32,7 @@ export async function createRepoMapping(
 	if (await getGithubRepoMappingByFullName(c.var.db, fullName)) {
 		throw new AppError(
 			"conflict",
-			"This repository is already mapped to a project",
+			"This repository is already linked to a project",
 		);
 	}
 	let resolved: { repoId: number; installationId: number } | null = null;

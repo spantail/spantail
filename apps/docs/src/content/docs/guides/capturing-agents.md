@@ -213,21 +213,21 @@ reports:
 
 1. **A destination named for the session** — for example, a link file in the repository — wins.
 2. **Otherwise the repository decides.** A repository a workspace admin has
-   [mapped to a project](/admin/github-integration/) sends its sessions to that project,
+   [linked to a project](/admin/github-integration/) sends its sessions to that project,
    for everyone on the team and in every clone or worktree, as long as the remote URL matches.
 3. **Only into your own workspaces.** A session is never placed in a workspace you are not a
-   member of, or in an archived workspace, whatever the mapping says.
+   member of, or in an archived workspace, whatever the repository's link says.
 
 A session that none of these places goes to **Other**. The decision is made when the
 session starts, and again once if its repository is reported only later. A session you have
-assigned yourself is never moved. A change to the mapping applies to sessions that start
+assigned yourself is never moved. A change to a repository's link applies to sessions that start
 afterwards; it does not move earlier ones, except your own sessions in Other when you
 [link the repository](#sort-a-session-in-other) yourself. If a workspace is archived, its sessions stay as they were and further activity for them is not recorded.
 
 ### Other
 
-**Other** is agent activity that belongs to no workspace: its repository is not mapped, it is
-mapped to a workspace you are not a member of, a named destination is one you cannot use, or it
+**Other** is agent activity that belongs to no workspace: its repository is not linked, it is
+linked to a workspace you are not a member of, a named destination is one you cannot use, or it
 ran outside any repository. It is ordinary activity, not a state to fix:
 
 - **Only you can see it** — not workspace admins, not instance admins.
@@ -235,7 +235,7 @@ ran outside any repository. It is ordinary activity, not a state to fix:
   [Agent activity](#view-agent-activity) page shows it next to your workspaces.
 
 To send a repository's future sessions to a workspace, name the destination in the repository
-(a link file, rule 1 above), or have its repository mapped to a project (rule 2) — from the
+(a link file, rule 1 above), or have the repository linked to a project (rule 2) — from the
 session itself, below, or in the [GitHub integration](/admin/github-integration/) settings.
 
 ### Sort a session in Other
@@ -243,11 +243,11 @@ session itself, below, or in the [GitHub integration](/admin/github-integration/
 Open a session in Other on the [Agent activity](#view-agent-activity) page. Its panel
 offers two ways out:
 
-- **Link this repository** maps the session's repository to a project you pick. Your own past
+- **Link this repository** links the session's repository to a project you pick. Your own past
   sessions of that repository in Other move there, and from then on everyone's sessions of it
-  follow the mapping. Other people's past sessions in Other stay where they are, and sessions
+  follow the link. Other people's past sessions in Other stay where they are, and sessions
   that named their own destination are not moved. Only an instance admin or an admin of the
-  workspace can link a repository, and only one that is not mapped yet; anyone else sees why
+  workspace can link a repository, and only one that is not linked yet; anyone else sees why
   instead of the button.
 - **Assign only this session** moves just this session to a workspace you are a member of, with
   an optional project. Spantail does not move it again.
