@@ -38,6 +38,8 @@ git リモートしか知らないクライアントのために、GitHub の Is
 | `issueNumber` | integer | はい | Issue（またはプルリクエスト）番号。 |
 | `args` | string | はい | 入力どおりの `<duration> [date]` 文字列（200 文字以下）。 |
 | `sessionId` | string | いいえ | 呼び出し元の現在の AI エージェントセッション id（例: Claude Code の `session_id`。1〜200 文字）。指定すると、ブランチに関係なくそのセッションがエントリに紐づきます。 |
+| `githubRefs` | object[] | いいえ | `issueNumber` のほかにエントリに付ける GitHub の Issue・PR（`{ "repo": "owner/repo", "number": 42 }`、19 件まで）。どのリポジトリでもよく、紐付けでの解決はしません。 |
+| `agentEntryIds` | string[] | いいえ | 下の照合で見つかるもののほかに紐付ける AI エージェントセッションの id（50 件まで）。どれも紐付けたワークスペースにある自分のセッションでなければならず、違えば `400` を返します。 |
 
 <Tabs>
 <TabItem label="curl">

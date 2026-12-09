@@ -550,6 +550,69 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 	expect(entry.note).toBe("https://github.com/acme/spantail/issues/5");
 });
 
+it("links sessions named by id and carries further issues", async () => {
+	const ctx = await setup();
+	const other = await signUpUser("Other", "other@example.com");
+	const otherId = (
+		(await (await apiGet("/api/v1/me", other)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	await apiJson(
+		"POST",
+		`/api/v1/workspaces/${ctx.ws.id}/members`,
+		{ email: "other@example.com" },
+		ctx.admin,
+	);
+	// Neither matches #5 by refs or branch: only naming them links them.
+	const session = (id: string, userId: string) => ({
+		id,
+		userId,
+		product: "claude_code" as const,
+		externalSessionId: id,
+		workspaceId: ctx.ws.id,
+		projectId: ctx.project.id,
+		destinationSource: "explicit" as const,
+		repositoryUrl: "https://github.com/acme/spantail",
+		branches: ["main"],
+		startedAt: RECENT,
+		endedAt: null,
+	});
+	await db()
+		.insert(schema.agentSessions)
+		.values([
+			session("named-session", ctx.memberId),
+			session("foreign-named", otherId),
+		]);
+
+	const res = await logWork(ctx.token, {
+		remotes: REMOTES,
+		issueNumber: 5,
+		args: "2h",
+		agentEntryIds: ["named-session"],
+		githubRefs: [{ repo: "Acme/Other", number: 9 }],
+	});
+	expect(res.status).toBe(201);
+	const { entry, resolved } = (await res.json()) as {
+		entry: { githubRefs: { repo: string; number: number }[] };
+		resolved: { linkedAgentEntryIds: string[] };
+	};
+	expect(resolved.linkedAgentEntryIds).toEqual(["named-session"]);
+	expect(entry.githubRefs).toEqual([
+		{ repo: "acme/other", number: 9 },
+		{ repo: "acme/spantail", number: 5 },
+	]);
+
+	// A colleague's session cannot be linked by naming it.
+	const foreign = await logWork(ctx.token, {
+		remotes: REMOTES,
+		issueNumber: 5,
+		args: "2h",
+		agentEntryIds: ["foreign-named"],
+	});
+	expect(foreign.status).toBe(400);
+});
+
 it("keeps the bare-URL note when linked sessions have no description", async () => {
 	const ctx = await setup();
 	await db().insert(schema.agentSessions).values({

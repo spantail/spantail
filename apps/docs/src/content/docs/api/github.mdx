@@ -37,6 +37,8 @@ the workspace. The entry is logged as the caller.
 | `issueNumber` | integer | yes | The issue (or pull request) number. |
 | `args` | string | yes | The raw `<duration> [date]` string, exactly as typed (≤ 200 chars). |
 | `sessionId` | string | no | The caller's current AI agent session id (for example, Claude Code's `session_id`; 1–200 chars). When set, that session is linked to the entry regardless of its branch. |
+| `githubRefs` | object[] | no | Further GitHub issues and pull requests the entry also carries, besides `issueNumber`: `{ "repo": "owner/repo", "number": 42 }`, up to 19. Any repository; they are not resolved against a mapping. |
+| `agentEntryIds` | string[] | no | Ids of AI agent sessions to link, besides the ones matched below, up to 50. Each must be your own session in the mapped workspace, or the request answers `400`. |
 
 <Tabs>
 <TabItem label="curl">
