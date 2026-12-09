@@ -12,7 +12,9 @@ import {
 	type ReportContextInput,
 	type ReportFilters,
 	type ReportFiltersInput,
+	type ReportSummary,
 	renderReport,
+	reportSummaryQuerySchema,
 	resolveDateRange,
 	resolveUserTimezone,
 	sendReportInputSchema,
@@ -20,6 +22,8 @@ import {
 	updateReportInputSchema,
 } from "@spantail/core";
 import {
+	countReportsByOwner,
+	countReportsByWorkspace,
 	createReport,
 	createReportDeliveries,
 	createReportShare,
@@ -522,8 +526,27 @@ export const reportRoutes = new Hono<AppEnv>()
 			),
 		);
 	})
-	// Static segment registered before "/:id" so it never matches it. Lets the
-	// sidebar surface archived-template tabs without loading every report.
+	// Static segments registered before "/:id" so they never match it.
+	// The size of the listing with the same scope and filters, which pages: the
+	// detail toolbar's "4 of 70".
+	.get("/summary", async (c) => {
+		const scope = await resolveAdminListScope(c, {
+			ownerUserId: c.req.query("ownerUserId"),
+			workspaceId: c.req.query("workspaceId"),
+		});
+		const query = validate(reportSummaryQuerySchema, c.req.query());
+		const reportCount =
+			scope.kind === "workspace"
+				? await countReportsByWorkspace(c.var.db, scope.workspaceId, query)
+				: await countReportsByOwner(
+						c.var.db,
+						scope.kind === "user" ? scope.ownerUserId : scope.userId,
+						query,
+					);
+		return c.json({ reportCount } satisfies ReportSummary);
+	})
+	// Lets the sidebar surface archived-template tabs without loading every
+	// report.
 	.get("/template-ids", async (c) => {
 		const { user } = requireScope(c, "read");
 		return c.json(await listReportTemplateIdsByOwner(c.var.db, user.id));

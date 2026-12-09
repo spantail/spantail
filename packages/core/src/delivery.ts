@@ -58,17 +58,16 @@ export const mailFolderSchema = z.enum([
 export type MailFolder = z.infer<typeof mailFolderSchema>;
 
 /**
- * Query for a mailbox folder listing. limit is optional: omitted returns the
- * full folder (prev/next navigation needs it); the list view passes limit/offset
- * to scroll.
+ * Query for a mailbox folder listing. Pages of 50 by default, at most 200;
+ * `GET /messages/counts` gives each folder's size.
  */
 export const listInboxQuerySchema = z.strictObject({
 	folder: mailFolderSchema.default("inbox"),
 	// Admin reads (docs/permissions.md): another user's, or a workspace's.
 	ownerUserId: z.string().min(1).optional(),
 	workspaceId: z.string().min(1).optional(),
-	limit: z.coerce.number().int().min(1).max(200).optional(),
-	offset: z.coerce.number().int().min(0).optional(),
+	limit: z.coerce.number().int().min(1).max(200).default(50),
+	offset: z.coerce.number().int().min(0).default(0),
 });
 export type ListInboxQuery = z.infer<typeof listInboxQuerySchema>;
 // z.coerce fields have an `unknown` input type; clients send numbers.

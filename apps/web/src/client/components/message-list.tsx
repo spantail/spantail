@@ -15,6 +15,7 @@ import { MessageListItem } from "@/components/message-list-item";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
+import { usePagedWalk } from "@/hooks/use-paged-walk";
 import { api } from "@/lib/api";
 import { invalidateMail } from "@/lib/query";
 import { useMailActions } from "@/lib/use-mail";
@@ -48,8 +49,8 @@ export function MessageList({
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const actions = useMailActions();
-	// Paginated folder listing. Keyed apart from the toolbar's full-folder query
-	// (["mail", folder]) so the infinite-data cache shape doesn't collide.
+	// Paginated folder listing. Keyed apart from the toolbar's walk around the
+	// open message (["mail", folder, "walk"]) so each pages on its own.
 	const query = useInfiniteQuery({
 		queryKey: ["mail", folder, "list"],
 		queryFn: ({ pageParam }) =>
@@ -66,16 +67,15 @@ export function MessageList({
 		[items],
 	);
 	// s/e/d act on the *open* message, which the toolbar's prev/next can move
-	// beyond the loaded pages (it navigates the full, unpaginated folder query).
-	// Resolve and advance the shortcuts against that same complete list — shared
-	// query key, so one fetch with the toolbar — only while a message is open, so
-	// the keys never silently drop on a message below the infinite list's fold.
-	const fullList = useQuery({
-		queryKey: ["mail", folder],
-		queryFn: () => api.listInbox(folder),
-		enabled: Boolean(selectedId),
+	// beyond the loaded pages. Resolve and advance the shortcuts against the
+	// toolbar's walk — shared query key, so one fetch — which always holds the
+	// open message and the one after it.
+	const walk = usePagedWalk({
+		queryKey: ["mail", folder, "walk"],
+		fetchPage: (page) => api.listInbox(folder, page),
+		id: selectedId,
 	});
-	const fullItems = fullList.data ?? [];
+	const fullItems = walk.items;
 
 	// j/k move the selection straight to the message's route, so the reading pane
 	// updates as you go. Selection is derived from the URL (selectedId).
@@ -93,10 +93,10 @@ export function MessageList({
 	// s/e/d toggle a flag on the open message. When the toggle removes it from the
 	// current folder the selection advances to the next message (opening it), so a
 	// run of e/e/e triages without the mouse; at the end of the folder the reading
-	// pane closes to the list. Prefer the full folder list — it reaches a message
-	// opened past the loaded pages and names every next — but fall back to the
-	// paginated list so a key pressed before the full query settles still acts on
-	// a row already on screen (e.g. the j-then-e flow on a cold folder).
+	// pane closes to the list. Prefer the walk — it reaches a message opened past
+	// the loaded pages and names its next — but fall back to the paginated list
+	// so a key pressed before the walk settles still acts on a row already on
+	// screen (e.g. the j-then-e flow on a cold folder).
 	const applyFlag = (flag: "star" | "archive" | "trash") => {
 		if (actions.pending || !selectedId) return;
 		const list = fullItems.some((i) => i.id === selectedId) ? fullItems : items;

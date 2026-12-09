@@ -70,7 +70,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `projectId` | string | いいえ | プロジェクトにスコープされたレポートに絞り込み。 |
 | `from` | string | いいえ | 期間がこの日付以降に重なるレポートを残す `YYYY-MM-DD`。 |
 | `to` | string | いいえ | 期間がこの日付以前に重なるレポートを残す `YYYY-MM-DD`。 |
-| `limit` | integer | いいえ | ページサイズ 1〜200。省略すると絞り込み後の全件。 |
+| `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。絞り込み後の全体の件数は `GET /reports/summary` で取れます。 |
 | `offset` | integer | いいえ | スキップ行数（既定 0）。 |
 
 <Tabs>
@@ -104,6 +104,17 @@ curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
 ```
 </TabItem>
 </Tabs>
+
+## レポートの件数
+
+`GET /api/v2/reports/summary` <Badge text="scope: read" variant="note" />
+
+同じクエリパラメータ（`limit` と `offset` 以外のすべて）で一覧がページを送る、レポートの件数を返します。
+「70 件中 4 件目」のような位置の表示に使います。アクセスの規則は一覧と同じです。
+
+```json
+{ "reportCount": 70 }
+```
 
 ## 使用中のテンプレート ID 一覧
 

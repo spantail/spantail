@@ -896,7 +896,7 @@ export function registerSpantailTools(
 					.min(1)
 					.max(200)
 					.optional()
-					.describe("Max results; omit for the whole folder"),
+					.describe("Max results (default 50)"),
 				offset: z
 					.number()
 					.int()

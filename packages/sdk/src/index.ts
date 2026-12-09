@@ -81,6 +81,7 @@ import type {
 	ReportMeta,
 	ReportSend,
 	ReportShare,
+	ReportSummary,
 	ReportTemplate,
 	SearchResponse,
 	SendReportInput,
@@ -630,6 +631,14 @@ export class SpantailClient {
 		query: ListReportsQueryData & AdminListParams = {},
 	): Promise<ReportMeta[]> {
 		return this.request("GET", "/reports", { query });
+	}
+
+	/** How many reports `listReports` pages through with the same filters. */
+	getReportSummary(
+		query: Omit<ListReportsQueryData, "limit" | "offset"> &
+			AdminListParams = {},
+	): Promise<ReportSummary> {
+		return this.request("GET", "/reports/summary", { query });
 	}
 
 	/** Distinct template ids that own at least one of the caller's reports. */

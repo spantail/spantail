@@ -71,7 +71,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | 名前 | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
 | `folder` | string | いいえ | `inbox`、`starred`、`sent`、`archive`、`trash` のいずれか（既定 `inbox`）。 |
-| `limit` | integer | いいえ | ページサイズ 1〜200。省略するとフォルダ全件を返す。 |
+| `limit` | integer | いいえ | ページサイズ 1〜200（既定 50）。各フォルダの件数は `GET /messages/counts` で取れます。 |
 | `offset` | integer | いいえ | スキップ行数（既定 0）。 |
 | `ownerUserId` | string | いいえ | インスタンス管理者のみ: 他ユーザーのメールボックスを読む。 |
 | `workspaceId` | string | いいえ | ワークスペース管理者: そのワークスペースの単一ワークスペースレポートの配信を、受信者横断で読む。 |

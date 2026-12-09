@@ -19,7 +19,7 @@ and sent batches.
 
 Options:
   --folder <name>  Folder: ${FOLDERS} (default: inbox)
-  --limit <n>      Maximum items to show (default: all, max: 200)
+  --limit <n>      Maximum items to show (default: 50, max: 200)
   -h, --help       Show this help
 `;
 

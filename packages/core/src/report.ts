@@ -195,9 +195,8 @@ export type ReportMeta = z.infer<typeof reportMetaSchema>;
 /**
  * Query for a report listing. Filters are applied server-side so a paginated
  * page is populated even when the result set is skewed (templateId is the tab;
- * from/to overlap the report's period; projectId scopes by project). limit is
- * optional: omitted returns the full filtered set (prev/next navigation needs
- * it); the list view passes limit/offset to scroll.
+ * from/to overlap the report's period; projectId scopes by project). Pages of
+ * 50 by default, at most 200; `GET /reports/summary` counts the whole set.
  */
 export const listReportsQuerySchema = z.strictObject({
 	// Admin reads (docs/permissions.md): another user's, or a workspace's.
@@ -207,8 +206,8 @@ export const listReportsQuerySchema = z.strictObject({
 	projectId: z.string().optional(),
 	from: localDateSchema.optional(),
 	to: localDateSchema.optional(),
-	limit: z.coerce.number().int().min(1).max(200).optional(),
-	offset: z.coerce.number().int().min(0).optional(),
+	limit: z.coerce.number().int().min(1).max(200).default(50),
+	offset: z.coerce.number().int().min(0).default(0),
 });
 export type ListReportsQuery = z.infer<typeof listReportsQuerySchema>;
 // z.coerce fields have an `unknown` input type; clients send numbers.
@@ -220,6 +219,18 @@ export type ListReportsQueryData = {
 	limit?: number;
 	offset?: number;
 };
+
+/** `GET /reports/summary`: the list's scope and filters, without paging. */
+export const reportSummaryQuerySchema = listReportsQuerySchema.omit({
+	limit: true,
+	offset: true,
+});
+export type ReportSummaryQuery = z.infer<typeof reportSummaryQuerySchema>;
+
+export const reportSummarySchema = z.object({
+	reportCount: z.number().int().min(0),
+});
+export type ReportSummary = z.infer<typeof reportSummarySchema>;
 
 export const createReportInputSchema = z.strictObject({
 	name: z.string().min(1).max(100),

@@ -150,8 +150,8 @@ async function listReceived(
 	db: Database,
 	userId: string,
 	folder: MailFolder,
-	limit?: number,
-	offset?: number,
+	limit: number,
+	offset: number,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -196,7 +196,7 @@ async function listReceived(
 		// id breaks createdAt ties so offset paging is stable.
 		.orderBy(desc(reportDeliveries.createdAt), desc(reportDeliveries.id))
 		.$dynamic();
-	if (limit !== undefined) query.limit(limit).offset(offset ?? 0);
+	query.limit(limit).offset(offset);
 	const rows = await query;
 
 	return rows.map((r) => ({
@@ -232,8 +232,8 @@ async function listSent(
 	db: Database,
 	userId: string,
 	folder: MailFolder,
-	limit?: number,
-	offset?: number,
+	limit: number,
+	offset: number,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -295,7 +295,7 @@ async function listSent(
 		// batchKey breaks createdAt ties so offset paging is stable.
 		.orderBy(desc(sql`min(${reportDeliveries.createdAt})`), desc(batchKey))
 		.$dynamic();
-	if (limit !== undefined) query.limit(limit).offset(offset ?? 0);
+	query.limit(limit).offset(offset);
 	const rows = await query;
 
 	return rows.map((r) => ({
@@ -402,18 +402,16 @@ export async function listMailbox(
 	db: Database,
 	userId: string,
 	folder: MailFolder,
-	limit?: number,
-	offset?: number,
+	limit: number,
+	offset: number,
 ): Promise<MailItemRow[]> {
 	if (folder === "inbox")
 		return listReceived(db, userId, folder, limit, offset);
 	if (folder === "sent") return listSent(db, userId, folder, limit, offset);
 	// Merged folders interleave both scopes newest-first. The merged item at any
 	// global index draws from at most that index of either branch, so fetching
-	// offset+limit from each branch is enough to slice the requested page (or
-	// the whole branch when unbounded).
-	const off = offset ?? 0;
-	const cap = limit === undefined ? undefined : off + limit;
+	// offset+limit from each branch is enough to slice the requested page.
+	const cap = offset + limit;
 	const [received, sent] = await Promise.all([
 		listReceived(db, userId, folder, cap, 0),
 		listSent(db, userId, folder, cap, 0),
@@ -421,7 +419,7 @@ export async function listMailbox(
 	const merged = [...received, ...sent].sort(
 		(a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
 	);
-	return limit === undefined ? merged : merged.slice(off, off + limit);
+	return merged.slice(offset, offset + limit);
 }
 
 async function getDeliveryFlags(
@@ -591,8 +589,8 @@ export async function getMailItemDetail(
 export async function listDeliveriesByWorkspace(
 	db: Database,
 	workspaceId: string,
-	limit?: number,
-	offset?: number,
+	limit: number,
+	offset: number,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -621,7 +619,7 @@ export async function listDeliveriesByWorkspace(
 		// id breaks createdAt ties so offset paging is stable.
 		.orderBy(desc(reportDeliveries.createdAt), desc(reportDeliveries.id))
 		.$dynamic();
-	if (limit !== undefined) query.limit(limit).offset(offset ?? 0);
+	query.limit(limit).offset(offset);
 	const rows = await query;
 	return rows.map((r) => ({
 		id: r.id,

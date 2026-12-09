@@ -32,7 +32,7 @@ Options:
   --project <slug>     Only reports scoped to this project
   --from <YYYY-MM-DD>  Only reports whose period overlaps on or after this date
   --to <YYYY-MM-DD>    Only reports whose period overlaps on or before this date
-  --limit <n>          Maximum reports to show (default: all, max: 200)
+  --limit <n>          Maximum reports to show (default: 50, max: 200)
   -h, --help           Show this help
 `;
 

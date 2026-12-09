@@ -55,8 +55,8 @@ export function invalidateMail(client: QueryClient): void {
 }
 
 /**
- * Refreshes report listings after a create/delete: the paginated list and the
- * toolbar's full set (both under ["reports"]), plus the sidebar's in-use
+ * Refreshes report listings after a create/delete: the paginated list, the
+ * toolbar's walk, and its count (all under ["reports"]), plus the sidebar's in-use
  * template ids, which gate the archived-template tabs.
  */
 export function invalidateReports(client: QueryClient): void {

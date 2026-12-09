@@ -72,7 +72,7 @@ Returns the caller's deliveries for the given folder, newest first.
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `folder` | string | no | One of `inbox`, `starred`, `sent`, `archive`, `trash` (default `inbox`). |
-| `limit` | integer | no | Page size, 1–200. Omit to return the full folder. |
+| `limit` | integer | no | Page size, 1–200 (default 50). `GET /messages/counts` gives each folder's size. |
 | `offset` | integer | no | Rows to skip (default 0). |
 | `ownerUserId` | string | no | Instance admin only: read another user's mailbox. |
 | `workspaceId` | string | no | Workspace admin: read deliveries of the workspace's single-workspace reports across recipients. |

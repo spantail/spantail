@@ -1,4 +1,4 @@
-import type { Report, ReportMeta } from "@spantail/core";
+import type { Report } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -30,6 +30,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePagedWalk } from "@/hooks/use-paged-walk";
 import { api } from "@/lib/api";
 import { downloadReportMarkdown } from "@/lib/report-download";
 import { useReportTemplates } from "@/lib/use-report-templates";
@@ -54,18 +55,18 @@ export function ReportToolbar({
 	const [deleting, setDeleting] = useState(false);
 
 	// Same ordering as the list (tab filter only); aux list filters aren't shared
-	// across the route boundary, so prev/next walk the tab's full set.
-	const reports = useQuery({
-		queryKey: ["reports"],
-		queryFn: () => api.listReports(),
+	// across the route boundary, so prev/next walk the tab's whole set.
+	const templateId = tab === "all" ? undefined : tab;
+	const { index, prev, next } = usePagedWalk({
+		queryKey: ["reports", "walk", tab],
+		fetchPage: (page) => api.listReports({ templateId, ...page }),
+		id: report.id,
 	});
-	const items: ReportMeta[] = (reports.data ?? []).filter(
-		(r) => tab === "all" || r.templateId === tab,
-	);
-	const index = items.findIndex((r) => r.id === report.id);
-	const prev = index > 0 ? items[index - 1] : undefined;
-	const next =
-		index >= 0 && index < items.length - 1 ? items[index + 1] : undefined;
+	const summary = useQuery({
+		queryKey: ["reports", "summary", tab],
+		queryFn: () => api.getReportSummary({ templateId }),
+	});
+	const total = summary.data?.reportCount;
 
 	// Archived (template disabled in the report's anchor workspace): no Duplicate,
 	// which would create a new report from the disabled template. Editing stays
@@ -199,11 +200,11 @@ export function ReportToolbar({
 			</DropdownMenu>
 
 			<div className="ml-auto flex items-center gap-1">
-				{index >= 0 && items.length > 0 && (
+				{index >= 0 && total !== undefined && total > index && (
 					<span className="text-muted-foreground mr-1 text-xs tabular-nums">
 						{t("reports.toolbar.position", {
 							index: index + 1,
-							total: items.length,
+							total,
 						})}
 					</span>
 				)}
