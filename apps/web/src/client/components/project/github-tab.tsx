@@ -42,7 +42,6 @@ interface GithubListQuery {
 	from: string;
 	to: string;
 	userId?: string;
-	botName?: string;
 }
 
 /**
@@ -70,7 +69,6 @@ export function GithubTab({
 	from,
 	to,
 	userId,
-	botName,
 	instanceAdmin,
 	archived,
 	filterLabel,
@@ -84,11 +82,10 @@ export function GithubTab({
 	from: string;
 	to: string;
 	userId?: string;
-	botName?: string;
 	/** May connect the GitHub App (an instance-level setting). */
 	instanceAdmin: boolean;
 	archived: boolean;
-	/** The member or bot the page is narrowed to, as named in sentences. */
+	/** The member the page is narrowed to, as named in sentences. */
 	filterLabel: string;
 	/** The period inside a sentence. */
 	inPeriod: string;
@@ -105,7 +102,7 @@ export function GithubTab({
 	const narrowed = userId !== undefined;
 	const list = (q: GithubListQuery) =>
 		projectGithubQuery(projectId, q, timezone);
-	const items = useQuery(list({ from, to, userId, botName }));
+	const items = useQuery(list({ from, to, userId }));
 	const rows = items.data ?? [];
 	const empty = items.isSuccess && rows.length === 0;
 	// Why it is empty (asked only then): anything ever; the period for
@@ -120,11 +117,11 @@ export function GithubTab({
 		enabled: empty && narrowed,
 	});
 	const before = useQuery({
-		...list({ from: EVER_FROM, to: shiftDays(from, -1), userId, botName }),
+		...list({ from: EVER_FROM, to: shiftDays(from, -1), userId }),
 		enabled: empty,
 	});
 	const after = useQuery({
-		...list({ from: shiftDays(to, 1), to: far, userId, botName }),
+		...list({ from: shiftDays(to, 1), to: far, userId }),
 		enabled: empty,
 	});
 	const app = useQuery({
