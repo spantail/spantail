@@ -16,9 +16,10 @@ export interface MemberColumn<Row> {
 const GAP = 24;
 // A heading's avatar and name (about 133px for "Alice Nakamura"), the gap,
 // and a large total with its marks ("12.3M ?" and "↓10.1M ↑2.2M", about
-// 167px) take about 312px; 340 leaves room. A day band's amount (161px)
-// beside the pinned date (115px) fits well within it.
-const MIN_COL = 340;
+// 167px) take about 312px, and a day band's amount (161px) beside the pinned
+// date (115px) about 284px: 330 fits both on one line and keeps three
+// columns beside the next one's peek on the widest page (about 1088px).
+const MIN_COL = 330;
 // Room for the rows' hover fill, which bleeds 0.5rem past a column.
 const PAD = 8;
 // The project page's pinned title row and tab row above the columns.
@@ -28,7 +29,7 @@ const HEADINGS_HEIGHT = 44;
 
 /**
  * The project page's tabs of work entries and agent activity: one column per
- * member (at least 340px wide). Days run across every column: a band with the
+ * member (at least 330px wide). Days run across every column: a band with the
  * date and each member's amount that day, over the members' rows that day.
  * The member headings pin under the tab row and the band of the day in view
  * under them. Columns that do not fit slide sideways (trackpad or a sideways
