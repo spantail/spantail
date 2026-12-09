@@ -236,7 +236,7 @@ export async function insertV1AgentEntry(
 	// One user's V1 session id under two agents keeps its id on the first; the
 	// others are told apart by their V1 id, as in migration 0020.
 	const taken = await env.DB.prepare(
-		"SELECT id FROM agent_sessions WHERE user_id = ? AND external_session_id = ? LIMIT 1",
+		"SELECT id FROM agent_sessions WHERE user_id = ? AND product_session_id = ? LIMIT 1",
 	)
 		.bind(agent.userId, input.sessionId)
 		.first();

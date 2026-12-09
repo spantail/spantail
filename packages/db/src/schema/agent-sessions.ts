@@ -75,9 +75,9 @@ export const agentSessions = sqliteTable(
 		// The agent the session ran as; ingest always sets it. No ON DELETE action: an agent is removed
 		// only with its user, whose sessions go with it.
 		agentId: text("agent_id").references(() => aiAgents.id),
-		// The agent's own session id (Claude Code's `session.id`, Codex's
-		// `conversation.id`).
-		productSessionId: text("external_session_id").notNull(),
+		// The id the product gave the session (Claude Code's `session.id`,
+		// Codex's `conversation.id`).
+		productSessionId: text("product_session_id").notNull(),
 		// Null while unclassified.
 		workspaceId: text("workspace_id").references(() => workspaces.id, {
 			onDelete: "cascade",
@@ -124,7 +124,7 @@ export const agentSessions = sqliteTable(
 	(table) => [
 		// Sessions are separated per user: the same agent session id under two
 		// users never mixes.
-		uniqueIndex("agent_sessions_external_uq").on(
+		uniqueIndex("agent_sessions_product_session_uq").on(
 			table.userId,
 			table.product,
 			table.productSessionId,
