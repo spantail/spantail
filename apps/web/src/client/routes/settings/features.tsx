@@ -220,7 +220,7 @@ function OauthSettingsCard() {
 		onSuccess: async () => {
 			setError(null);
 			await queryClient.invalidateQueries({ queryKey: ["oauthSettings"] });
-			await queryClient.invalidateQueries({ queryKey: ["authProviders"] });
+			await queryClient.invalidateQueries({ queryKey: ["instance"] });
 		},
 		onError: (err: Error) => setError(err.message),
 	});

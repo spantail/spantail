@@ -48,12 +48,12 @@ function SystemSection() {
 function UpdateNotice() {
 	const { t } = useTranslation();
 	const version = useQuery({
-		queryKey: ["instance-version"],
-		queryFn: () => api.getInstanceVersion(),
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
 		staleTime: 60 * 60 * 1000,
 	});
 
-	const latest = version.data?.latest;
+	const latest = version.data?.latestVersion;
 	if (!version.data?.updateAvailable || !latest) return null;
 
 	return (

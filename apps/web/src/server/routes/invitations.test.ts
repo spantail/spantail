@@ -8,7 +8,7 @@ import { getOutbox } from "../lib/mail/mailer";
 async function enableEmail(admin: string) {
 	await apiJson(
 		"PATCH",
-		"/api/v2/instance/email",
+		"/api/v2/instance/settings/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);

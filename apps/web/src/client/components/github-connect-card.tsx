@@ -25,8 +25,8 @@ export function GithubConnectCard() {
 	const queryClient = useQueryClient();
 
 	const appEnabled = useQuery({
-		queryKey: ["github-app-enabled"],
-		queryFn: () => api.getGithubAppEnabled(),
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
 	});
 	const identity = useQuery({
 		queryKey: ["github-identity"],
@@ -60,7 +60,10 @@ export function GithubConnectCard() {
 
 	// Without an App there is nothing to connect to; linked users still see
 	// the card so they can disconnect after an App removal.
-	if (appEnabled.data?.enabled !== true && identity.data?.linked !== true) {
+	if (
+		appEnabled.data?.githubAppEnabled !== true &&
+		identity.data?.linked !== true
+	) {
 		return null;
 	}
 

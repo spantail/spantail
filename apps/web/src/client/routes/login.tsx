@@ -50,8 +50,10 @@ function LoginPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const providers = useQuery({
-		queryKey: ["authProviders"],
-		queryFn: () => api.getAuthProviders(),
+		// Signed out: a key of its own, so these fields never stand in for the
+		// signed-in response, which carries more.
+		queryKey: ["instance", "public"],
+		queryFn: () => api.getInstance(),
 	});
 
 	useDocumentTitle(
@@ -108,7 +110,9 @@ function LoginPage() {
 		await navigate({ to: "/" });
 	}
 
-	const showSocial = providers.data?.google || providers.data?.github;
+	const showSocial =
+		providers.data?.authProviders.google ||
+		providers.data?.authProviders.github;
 
 	return (
 		<div className="grid min-h-svh lg:grid-cols-2">
@@ -240,7 +244,7 @@ function LoginPage() {
 								</span>
 								<span className="bg-border h-px flex-1" />
 							</div>
-							{providers.data?.google && (
+							{providers.data?.authProviders.google && (
 								<Button
 									type="button"
 									variant="outline"
@@ -251,7 +255,7 @@ function LoginPage() {
 									{t("auth.continueWithGoogle")}
 								</Button>
 							)}
-							{providers.data?.github && (
+							{providers.data?.authProviders.github && (
 								<Button
 									type="button"
 									variant="outline"

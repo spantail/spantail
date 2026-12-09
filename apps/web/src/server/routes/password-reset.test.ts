@@ -6,7 +6,7 @@ import { getOutbox } from "../lib/mail/mailer";
 async function enableEmail(admin: string) {
 	await apiJson(
 		"PATCH",
-		"/api/v2/instance/email",
+		"/api/v2/instance/settings/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);
@@ -30,17 +30,17 @@ function lastResetToken(): string {
 	return match[1];
 }
 
-it("exposes email-enabled publicly (unauthenticated)", async () => {
+it("exposes whether email is enabled publicly (unauthenticated)", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 
 	// Default: off, readable without a session.
-	const off = await apiGet("/api/v2/instance/email-enabled");
+	const off = await apiGet("/api/v2/instance");
 	expect(off.status).toBe(200);
-	expect(await off.json()).toEqual({ enabled: false });
+	expect(await off.json()).toMatchObject({ emailEnabled: false });
 
 	await enableEmail(admin);
-	const on = await apiGet("/api/v2/instance/email-enabled");
-	expect(await on.json()).toEqual({ enabled: true });
+	const on = await apiGet("/api/v2/instance");
+	expect(await on.json()).toMatchObject({ emailEnabled: true });
 });
 
 it("sends nothing when email delivery is disabled", async () => {

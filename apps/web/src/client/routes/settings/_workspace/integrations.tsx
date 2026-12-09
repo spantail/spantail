@@ -259,13 +259,13 @@ function UnmappedReposCard({ workspaceId }: { workspaceId: string }) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const enabled = useQuery({
-		queryKey: ["github-app-enabled"],
-		queryFn: () => api.getGithubAppEnabled(),
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
 	});
 	const unmapped = useQuery({
 		queryKey: ["github-unmapped", workspaceId],
 		queryFn: () => api.listGithubUnmappedRepos(workspaceId),
-		enabled: enabled.data?.enabled === true,
+		enabled: enabled.data?.githubAppEnabled === true,
 	});
 	const projects = useQuery({
 		queryKey: ["projects", workspaceId],
@@ -288,7 +288,7 @@ function UnmappedReposCard({ workspaceId }: { workspaceId: string }) {
 		onError: (err: Error) => toast.error(err.message),
 	});
 
-	if (enabled.data?.enabled !== true) return null;
+	if (enabled.data?.githubAppEnabled !== true) return null;
 	const repos = unmapped.data?.repos ?? [];
 	const activeProjects = (projects.data ?? []).filter((p) => !p.archivedAt);
 

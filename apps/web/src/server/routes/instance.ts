@@ -1,7 +1,6 @@
 import {
-	type AuthProviders,
-	type EmailEnabled,
 	type EmailSettings,
+	type Instance,
 	normalizeAllowedDomains,
 	type OauthSettings,
 	updateEmailSettingsInputSchema,
@@ -9,6 +8,7 @@ import {
 } from "@spantail/core";
 import {
 	countUsers,
+	getGithubAppConfig,
 	getInstanceSettings,
 	type InstanceSettingsRow,
 	upsertInstanceOauthSettings,
@@ -21,7 +21,6 @@ import { oauthProviderConfigured, resolveSocialConfig } from "../lib/oauth";
 import { requireInstanceAdmin } from "../lib/permissions";
 import { checkForUpdate } from "../lib/update-check";
 import { validate } from "../lib/validate";
-import { requireAuth } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
 function toEmailSettings(row: InstanceSettingsRow | undefined): EmailSettings {
@@ -50,20 +49,45 @@ function toOauthSettings(
 }
 
 export const instanceRoutes = new Hono<AppEnv>()
-	// Public: unauthenticated so the forgot-password screen can branch between
-	// self-service recovery and a "contact your admin" message. Exposes only the
-	// boolean, never the from address.
-	.get("/email-enabled", async (c) => {
+	// Public: the login, invitation, and forgot-password screens read it signed
+	// out. Never exposes settings beyond these booleans (no from address, no
+	// credentials).
+	.get("/", async (c) => {
 		const settings = await getInstanceSettings(c.var.db);
+		const social = await resolveSocialConfig(c.env, c.var.db);
+		const instance: Instance = {
+			version: __APP_VERSION__,
+			emailEnabled: settings?.emailEnabled ?? false,
+			authProviders: {
+				google: social.google !== undefined,
+				github: social.github !== undefined,
+			},
+			selfSignupAvailable: (await countUsers(c.var.db)) === 0,
+		};
+		// Signed-in callers also learn whether a GitHub App is configured (it gates
+		// the Connect GitHub card) and whether a newer release exists, surfaced on
+		// the System page to any member so more people notice when the instance is
+		// behind. The update check is an outbound request, so an anonymous caller
+		// never triggers it: this endpoint is no open proxy to GitHub. Best-effort
+		// and cached.
+		const auth = c.var.auth;
+		if (!auth || auth.via === "ingest") return c.json(instance);
+		const [app, update] = await Promise.all([
+			getGithubAppConfig(c.var.db),
+			checkForUpdate(__APP_VERSION__),
+		]);
 		return c.json({
-			enabled: settings?.emailEnabled ?? false,
-		} satisfies EmailEnabled);
+			...instance,
+			githubAppEnabled: app !== undefined,
+			latestVersion: update.latest,
+			updateAvailable: update.updateAvailable,
+		} satisfies Instance);
 	})
-	.get("/email", async (c) => {
+	.get("/settings/email", async (c) => {
 		requireInstanceAdmin(c);
 		return c.json(toEmailSettings(await getInstanceSettings(c.var.db)));
 	})
-	.patch("/email", async (c) => {
+	.patch("/settings/email", async (c) => {
 		requireInstanceAdmin(c);
 		const input = validate(updateEmailSettingsInputSchema, await c.req.json());
 
@@ -91,34 +115,11 @@ export const instanceRoutes = new Hono<AppEnv>()
 		});
 		return c.json(toEmailSettings(row));
 	})
-	// The instance's version standing (running version + whether a newer upstream
-	// release exists), surfaced on the System page to any authenticated member —
-	// not just admins — so more people notice when the instance is behind. The
-	// running version is not secret (it's baked into the public SPA bundle and
-	// stamped on every response header); requireAuth is here only because this
-	// endpoint performs an outbound update check, so it shouldn't be an open,
-	// anonymous proxy to GitHub. Best-effort and cached.
-	.get("/version", async (c) => {
-		requireAuth(c);
-		return c.json(await checkForUpdate(__APP_VERSION__));
-	})
-	// Public: tells the login screen which social buttons to show. A provider is
-	// "on" only when an admin enabled it and its credentials are configured.
-	.get("/auth-providers", async (c) => {
-		const social = await resolveSocialConfig(c.env, c.var.db);
-		return c.json({
-			google: social.google !== undefined,
-			github: social.github !== undefined,
-			// Before the instance is claimed, the login screen offers a one-time
-			// sign-up form to bootstrap the first super-admin.
-			selfSignupAvailable: (await countUsers(c.var.db)) === 0,
-		} satisfies AuthProviders);
-	})
-	.get("/oauth", async (c) => {
+	.get("/settings/oauth", async (c) => {
 		requireInstanceAdmin(c);
 		return c.json(toOauthSettings(c.env, await getInstanceSettings(c.var.db)));
 	})
-	.patch("/oauth", async (c) => {
+	.patch("/settings/oauth", async (c) => {
 		requireInstanceAdmin(c);
 		const input = validate(updateOauthSettingsInputSchema, await c.req.json());
 

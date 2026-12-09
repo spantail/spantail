@@ -14,18 +14,18 @@ it("returns the instance version standing to an admin", async () => {
 	setUpdateCheckFetchForTests(async () => tagResponse("v9.9.9"));
 	const admin = await signUpUser("Admin", "admin@example.com");
 
-	const res = await apiGet("/api/v2/instance/version", admin);
+	const res = await apiGet("/api/v2/instance", admin);
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as {
-		current: string;
-		latest: string | null;
+		version: string;
+		latestVersion: string | null;
 		updateAvailable: boolean;
 	};
-	// current comes from the build's __APP_VERSION__; assert it's populated
+	// version comes from the build's __APP_VERSION__; assert it's populated
 	// rather than a specific tag (it varies with the checkout).
-	expect(typeof body.current).toBe("string");
-	expect(body.current.length).toBeGreaterThan(0);
-	expect(body.latest).toBe("v9.9.9");
+	expect(typeof body.version).toBe("string");
+	expect(body.version.length).toBeGreaterThan(0);
+	expect(body.latestVersion).toBe("v9.9.9");
 });
 
 it("lets a non-admin member read the instance version too", async () => {
@@ -33,17 +33,27 @@ it("lets a non-admin member read the instance version too", async () => {
 	await signUpUser("Admin", "admin@example.com");
 	const member = await signUpUser("Member", "member@example.com");
 
-	const res = await apiGet("/api/v2/instance/version", member);
+	const res = await apiGet("/api/v2/instance", member);
 	expect(res.status).toBe(200);
-	const body = (await res.json()) as { latest: string | null };
-	expect(body.latest).toBe("v9.9.9");
+	const body = (await res.json()) as { latestVersion: string | null };
+	expect(body.latestVersion).toBe("v9.9.9");
 });
 
-it("rejects an unauthenticated caller (no version leak to anonymous)", async () => {
+it("never runs the update check for an anonymous caller", async () => {
+	let checked = false;
+	setUpdateCheckFetchForTests(async () => {
+		checked = true;
+		return tagResponse("v9.9.9");
+	});
 	await signUpUser("Admin", "admin@example.com");
 
-	const res = await apiGet("/api/v2/instance/version");
-	expect(res.status).toBe(401);
+	const res = await apiGet("/api/v2/instance");
+	expect(res.status).toBe(200);
+	const body = (await res.json()) as Record<string, unknown>;
+	expect(checked).toBe(false);
+	expect(body).not.toHaveProperty("latestVersion");
+	expect(body).not.toHaveProperty("updateAvailable");
+	expect(body).not.toHaveProperty("githubAppEnabled");
 });
 
 it("reports no update when the upstream check is unavailable", async () => {
@@ -52,12 +62,12 @@ it("reports no update when the upstream check is unavailable", async () => {
 	});
 	const admin = await signUpUser("Admin", "admin@example.com");
 
-	const res = await apiGet("/api/v2/instance/version", admin);
+	const res = await apiGet("/api/v2/instance", admin);
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as {
-		latest: string | null;
+		latestVersion: string | null;
 		updateAvailable: boolean;
 	};
-	expect(body.latest).toBeNull();
+	expect(body.latestVersion).toBeNull();
 	expect(body.updateAvailable).toBe(false);
 });

@@ -134,7 +134,7 @@ function GithubAppCard() {
 		onSuccess: async () => {
 			toast.success(t("settings.github.app.removed"));
 			await queryClient.invalidateQueries({ queryKey: ["github-app"] });
-			await queryClient.invalidateQueries({ queryKey: ["github-app-enabled"] });
+			await queryClient.invalidateQueries({ queryKey: ["instance"] });
 		},
 		onError: (err: Error) => toast.error(err.message),
 	});

@@ -174,12 +174,6 @@ curl "https://<your-instance>/api/v2/workspaces/wrk_demo/linked-repositories" \
 各インスタンスは自前の GitHub App を登録します。これらのエンドポイントはその App を報告・管理します。
 秘匿情報はサーバーから出ず、表示用データとトグルだけが返ります。
 
-### App の有効状態
-
-`GET /api/v2/instance/github/enabled` <Badge text="要認証" variant="note" />
-
-サインイン済みの任意のユーザー。「GitHub を接続」カードのゲートです。`{ "enabled": true }` を返します。
-
 ### App 設定の取得
 
 `GET /api/v2/instance/github` <Badge text="scope: admin" variant="danger" />

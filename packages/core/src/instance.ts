@@ -8,16 +8,6 @@ export const emailSettingsSchema = z.object({
 });
 export type EmailSettings = z.infer<typeof emailSettingsSchema>;
 
-/**
- * Public projection of whether the instance can deliver email. Exposed
- * unauthenticated so the forgot-password screen can decide between offering
- * self-service recovery and telling the user to contact an admin.
- */
-export const emailEnabledSchema = z.object({
-	enabled: z.boolean(),
-});
-export type EmailEnabled = z.infer<typeof emailEnabledSchema>;
-
 export const updateEmailSettingsInputSchema = z.strictObject({
 	emailEnabled: z.boolean(),
 	// Optional so callers can update one field at a time; the API requires a
@@ -30,8 +20,8 @@ export type UpdateEmailSettingsInput = z.infer<
 >;
 
 /**
- * The instance's version standing, shown on the (public) System page to any
- * member. Read from a best-effort check against upstream GitHub releases:
+ * The instance's version standing, from a best-effort check against upstream
+ * GitHub releases (folded into `GET /instance` for signed-in callers):
  * `current` is the running build's version, `latest` the newest upstream release
  * tag (null when the check is unavailable), and `updateAvailable` whether an
  * upgrade exists.
@@ -81,19 +71,31 @@ export type UpdateOauthSettingsInput = z.infer<
 >;
 
 /**
- * Public projection of which social login buttons the login screen should
- * offer. Exposed unauthenticated; a provider is "on" only when an admin enabled
- * it AND the runtime has its credentials.
+ * `GET /instance`: what a client needs to know about the instance. Public, so
+ * the login, invitation, and forgot-password screens can read it signed out.
  */
-export const authProvidersSchema = z.object({
-	google: z.boolean(),
-	github: z.boolean(),
+export const instanceSchema = z.object({
+	/** The running build's version. */
+	version: z.string(),
+	/** Whether the instance can deliver email (self-service password recovery). */
+	emailEnabled: z.boolean(),
+	/**
+	 * Social login buttons to offer: a provider is on only when an admin enabled
+	 * it and the runtime has its credentials.
+	 */
+	authProviders: z.object({ google: z.boolean(), github: z.boolean() }),
 	// True only before the instance is claimed (no users yet). The login screen
 	// shows the one-time sign-up form to bootstrap the first super-admin; once a
 	// user exists, public sign-up is closed and the form is hidden.
 	selfSignupAvailable: z.boolean(),
+	// Signed-in callers only. The update check reaches out to GitHub, so it
+	// never runs for an anonymous request.
+	githubAppEnabled: z.boolean().optional(),
+	/** Newest upstream release tag; null when the check is unavailable. */
+	latestVersion: z.string().nullable().optional(),
+	updateAvailable: z.boolean().optional(),
 });
-export type AuthProviders = z.infer<typeof authProvidersSchema>;
+export type Instance = z.infer<typeof instanceSchema>;
 
 /**
  * Normalizes a raw domain allowlist for storage: lowercases, trims, strips a
