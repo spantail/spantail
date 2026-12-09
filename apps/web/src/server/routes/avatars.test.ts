@@ -24,7 +24,9 @@ it("uploads, serves, and removes the caller's avatar", async () => {
 	const { user } = (await upload.json()) as {
 		user: { imageUrl: string | null };
 	};
-	expect(user.imageUrl).toMatch(/^\/api\/v2\/avatars\/[^?]+\?v=[a-f0-9]{16}$/);
+	expect(user.imageUrl).toMatch(
+		/^\/api\/v2\/users\/[^/]+\/avatar\?v=[a-f0-9]{16}$/,
+	);
 
 	// /me now reflects the resolved avatar URL.
 	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
@@ -80,7 +82,7 @@ it("removes the avatar object when the user is deleted", async () => {
 
 	await uploadAvatar(bobCookie, "image/png", PNG_BYTES);
 	expect(
-		(await apiGet(`/api/v2/avatars/${bob.user.id}`, adminCookie)).status,
+		(await apiGet(`/api/v2/users/${bob.user.id}/avatar`, adminCookie)).status,
 	).toBe(200);
 
 	const del = await apiJson(
@@ -93,7 +95,7 @@ it("removes the avatar object when the user is deleted", async () => {
 
 	// The orphaned object is gone, not just hidden.
 	expect(
-		(await apiGet(`/api/v2/avatars/${bob.user.id}`, adminCookie)).status,
+		(await apiGet(`/api/v2/users/${bob.user.id}/avatar`, adminCookie)).status,
 	).toBe(404);
 });
 

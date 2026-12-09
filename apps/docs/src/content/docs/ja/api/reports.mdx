@@ -289,7 +289,7 @@ curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
 
 ## レポートの送信
 
-`POST /api/v2/reports/:id/send` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/sends` <Badge text="scope: write" variant="caution" />
 
 所有者のみ。レポートの現在の **不変バージョン** を各受信者の受信トレイに届けます。各受信者は
 [受信者](#受信者) の候補集合に含まれている必要があり、送信でデータを見られる範囲を広げることはできません。
@@ -309,7 +309,7 @@ curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/send" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/sends" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{

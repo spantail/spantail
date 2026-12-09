@@ -168,7 +168,7 @@ it("lets admins read a report's shares and discussion", async () => {
 	const { iAdmin, wsAdmin, member, outsider, single } = await setup();
 	const created = await apiJson(
 		"POST",
-		`/api/v2/reports/${single.id}/shares`,
+		`/api/v2/reports/${single.id}/share-links`,
 		{},
 		member,
 	);
@@ -176,14 +176,17 @@ it("lets admins read a report's shares and discussion", async () => {
 
 	// Shares: admins read; the passcode hash never leaves the server.
 	for (const cookie of [iAdmin, wsAdmin]) {
-		const res = await apiGet(`/api/v2/reports/${single.id}/shares`, cookie);
+		const res = await apiGet(
+			`/api/v2/reports/${single.id}/share-links`,
+			cookie,
+		);
 		expect(res.status).toBe(200);
 		const shares = (await res.json()) as Array<Record<string, unknown>>;
 		expect(shares).toHaveLength(1);
 		expect(shares[0]).not.toHaveProperty("passcodeHash");
 	}
 	expect(
-		(await apiGet(`/api/v2/reports/${single.id}/shares`, outsider)).status,
+		(await apiGet(`/api/v2/reports/${single.id}/share-links`, outsider)).status,
 	).toBe(404);
 
 	// Discussion (keyed by the report's content version): admins read the
@@ -209,7 +212,7 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 	const recipientId = await userId(recipient);
 	const sent = await apiJson(
 		"POST",
-		`/api/v2/reports/${single.id}/send`,
+		`/api/v2/reports/${single.id}/sends`,
 		{ recipientUserIds: [recipientId] },
 		member,
 	);
@@ -217,21 +220,27 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 
 	// Instance admin reads the recipient's mailbox (R).
 	const byUser = (await (
-		await apiGet(`/api/v2/inbox?ownerUserId=${recipientId}`, iAdmin)
+		await apiGet(`/api/v2/messages?ownerUserId=${recipientId}`, iAdmin)
 	).json()) as Array<{ id: string }>;
 	expect(byUser).toHaveLength(1);
 	const deliveryId = byUser[0]?.id ?? "";
 
 	// The recipient reads their own copy, setting their per-recipient read state.
 	expect(
-		(await apiJson("POST", `/api/v2/inbox/${deliveryId}/read`, {}, recipient))
-			.status,
+		(
+			await apiJson(
+				"POST",
+				`/api/v2/messages/${deliveryId}/read`,
+				{},
+				recipient,
+			)
+		).status,
 	).toBe(204);
 
 	// Workspace admin reads the workspace's deliveries (R*, single-ws report). The
 	// recipient's read-state never leaks into this cross-recipient view.
 	const byWs = (await (
-		await apiGet(`/api/v2/inbox?workspaceId=${ws1.id}`, wsAdmin)
+		await apiGet(`/api/v2/messages?workspaceId=${ws1.id}`, wsAdmin)
 	).json()) as Array<{ id: string; readAt: string | null }>;
 	const wsItem = byWs.find((d) => d.id === deliveryId);
 	expect(wsItem).toBeDefined();
@@ -239,22 +248,26 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 
 	// Folders are per-recipient state and do not apply to the workspace view.
 	expect(
-		(await apiGet(`/api/v2/inbox?workspaceId=${ws1.id}&folder=trash`, wsAdmin))
-			.status,
+		(
+			await apiGet(
+				`/api/v2/messages?workspaceId=${ws1.id}&folder=trash`,
+				wsAdmin,
+			)
+		).status,
 	).toBe(400);
 
 	// Item read: admins read the delivery (read-state still not leaked); an
 	// outsider does not.
 	const adminItem = (await (
-		await apiGet(`/api/v2/inbox/${deliveryId}`, iAdmin)
+		await apiGet(`/api/v2/messages/${deliveryId}`, iAdmin)
 	).json()) as { readAt: string | null };
 	expect(adminItem.readAt).toBeNull();
-	expect((await apiGet(`/api/v2/inbox/${deliveryId}`, wsAdmin)).status).toBe(
+	expect((await apiGet(`/api/v2/messages/${deliveryId}`, wsAdmin)).status).toBe(
 		200,
 	);
-	expect((await apiGet(`/api/v2/inbox/${deliveryId}`, outsider)).status).toBe(
-		404,
-	);
+	expect(
+		(await apiGet(`/api/v2/messages/${deliveryId}`, outsider)).status,
+	).toBe(404);
 });
 
 it("requires the read scope for workspace-scoped admin reads via PAT", async () => {

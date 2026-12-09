@@ -82,7 +82,7 @@ async function setup() {
 async function send(report: { id: string }, owner: string, memberId: string) {
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);

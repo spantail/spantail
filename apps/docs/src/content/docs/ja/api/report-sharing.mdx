@@ -37,7 +37,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ### レポートの共有一覧
 
-`GET /api/v2/reports/:id/shares` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/share-links` <Badge text="scope: read" variant="note" />
 
 レポートの**所有者**が発行した共有（プレーンテキストのトークンを含む）を返します。配信の受信者が発行した
 リンクは受信トレイ側のビューに属し、ここには現れません。レポートの読み取りアクセスに従います。
@@ -62,7 +62,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ### 共有の作成
 
-`POST /api/v2/reports/:id/shares` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/share-links` <Badge text="scope: write" variant="caution" />
 
 所有者のみ（現在のワークスペースメンバーシップで再チェック）。レポートの現在の不変バージョンへの
 リンクを発行します。両フィールドとも任意で、空ボディはパスコードなし・無期限のリンクを発行します。
@@ -77,7 +77,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/shares" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/share-links" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "passcode": "sunflower", "expiresInDays": 30 }'
@@ -104,8 +104,8 @@ curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/shares" \
 
 ### 受信メッセージの共有
 
-`POST /api/v2/inbox/:id/shares` <Badge text="scope: write" variant="caution" />
-`GET /api/v2/inbox/:id/shares` <Badge text="scope: read" variant="note" />
+`POST /api/v2/messages/:id/share-links` <Badge text="scope: write" variant="caution" />
+`GET /api/v2/messages/:id/share-links` <Badge text="scope: read" variant="note" />
 
 [Send-to の受信者](/ja/api/inbox-realtime/)は、受信トレイのメッセージにも同じ公開リンクを発行できます。
 リンクが配信するのは**配信されたバージョン**そのものです。受信者のみが使え、送信者を含む他のユーザーには
@@ -116,14 +116,14 @@ curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/shares" \
 
 ### 共有の失効
 
-`POST /api/v2/report-shares/:id/revoke` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/share-links/:id` <Badge text="scope: write" variant="caution" />
 
 発行者のみ — レポート所有者、または受信トレイからリンクを発行した受信者。失効は露出を減らすだけなので、
 ワークスペースメンバーシップの再チェックは省略されます。冪等で、再失効しても最初の `revokedAt` を保持
-します。失効したリンクはコンテンツの配信を直ちに停止します。更新後の共有オブジェクトを返します。
+します。失効したリンクはコンテンツの配信を直ちに停止し、共有の一覧には `revokedAt` 付きで残ります。`204 No Content` を返します。
 
 ```bash
-curl -X POST "https://<your-instance>/api/v2/report-shares/shr_ab12cd/revoke" \
+curl -X DELETE "https://<your-instance>/api/v2/share-links/shr_ab12cd" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 

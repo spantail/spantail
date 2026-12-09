@@ -73,7 +73,7 @@ async function createShare(
 ): Promise<{ id: string; token: string }> {
 	const res = await apiJson(
 		"POST",
-		`/api/v2/reports/${reportId}/shares`,
+		`/api/v2/reports/${reportId}/share-links`,
 		body,
 		admin,
 	);
@@ -83,7 +83,7 @@ async function createShare(
 
 async function listShares(admin: string, reportId: string) {
 	return (await (
-		await apiGet(`/api/v2/reports/${reportId}/shares`, admin)
+		await apiGet(`/api/v2/reports/${reportId}/share-links`, admin)
 	).json()) as Array<{
 		id: string;
 		viewCount: number;
@@ -166,13 +166,13 @@ it("returns a uniform 404 for invalid, unknown, revoked, and expired links", asy
 	expect(
 		(
 			await apiJson(
-				"POST",
-				`/api/v2/report-shares/${revoked.id}/revoke`,
+				"DELETE",
+				`/api/v2/share-links/${revoked.id}`,
 				undefined,
 				admin,
 			)
 		).status,
-	).toBe(200);
+	).toBe(204);
 
 	// An expired share cannot be minted via the API; insert it directly. The
 	// expiry check fires before the body is read, so which version it points at

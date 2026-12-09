@@ -48,7 +48,7 @@ function resolveSource(c: Context<AppEnv>): WorkEntrySource {
  * the caller's timezone, issue enrichment, and agent-session linking.
  */
 export const githubRoutes = new Hono<AppEnv>().post(
-	"/log-work",
+	"/from-github",
 	ingestRateLimit,
 	async (c) => {
 		const { user } = requireScope(c, "write");

@@ -104,7 +104,7 @@ export const githubMappingRoutes = new Hono<AppEnv>()
 	})
 	// Repos the App's installations cover that no one has mapped yet — the
 	// workspace admin's picker. Read live from GitHub; empty without an App.
-	.get("/unmapped-repos", async (c) => {
+	.get("/candidates", async (c) => {
 		const workspaceId = c.req.param("id") ?? "";
 		requireScope(c, "admin");
 		await requireWorkspaceAccess(c, workspaceId, "admin");

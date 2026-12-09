@@ -31,7 +31,7 @@ it("lists recipients as a table", async () => {
 it("sends to resolved recipients and self", async () => {
 	const api = fakeApi([
 		{ path: "/reports/rep-1/recipients", body: [recipientFixture()] },
-		{ method: "POST", path: "/reports/rep-1/send", body: { delivered: 2 } },
+		{ method: "POST", path: "/reports/rep-1/sends", body: { delivered: 2 } },
 	]);
 	const { ctx, stdout, configDir } = createTestContext({ fetch: api.fetch });
 	loggedIn(configDir);

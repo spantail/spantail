@@ -414,7 +414,7 @@ type Stats = {
 
 const getStats = async (query: string, cookie: string) =>
 	(await (
-		await apiGet(`/api/v2/work-entries/stats?${query}`, cookie)
+		await apiGet(`/api/v2/work-entries/summary?${query}`, cookie)
 	).json()) as Stats;
 
 it("aggregates totals, by-date, by-project, and by-user stats", async () => {
@@ -505,11 +505,13 @@ it("returns zeroed stats for an empty range", async () => {
 
 it("rejects invalid stats queries", async () => {
 	const { admin, ws } = await setup();
-	expect((await apiGet("/api/v2/work-entries/stats", admin)).status).toBe(400);
+	expect((await apiGet("/api/v2/work-entries/summary", admin)).status).toBe(
+		400,
+	);
 	expect(
 		(
 			await apiGet(
-				`/api/v2/work-entries/stats?workspaceId=${ws.id}&from=2026-13-40`,
+				`/api/v2/work-entries/summary?workspaceId=${ws.id}&from=2026-13-40`,
 				admin,
 			)
 		).status,
@@ -519,12 +521,16 @@ it("rejects invalid stats queries", async () => {
 it("denies anonymous and non-member stats access", async () => {
 	const { ws } = await setup();
 	expect(
-		(await apiGet(`/api/v2/work-entries/stats?workspaceId=${ws.id}`)).status,
+		(await apiGet(`/api/v2/work-entries/summary?workspaceId=${ws.id}`)).status,
 	).toBe(401);
 	const outsider = await signUpUser("Outsider2", "out2@example.com");
 	expect(
-		(await apiGet(`/api/v2/work-entries/stats?workspaceId=${ws.id}`, outsider))
-			.status,
+		(
+			await apiGet(
+				`/api/v2/work-entries/summary?workspaceId=${ws.id}`,
+				outsider,
+			)
+		).status,
 	).toBe(404);
 });
 
@@ -1768,7 +1774,7 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 	expect(await listIds("a-2")).toEqual([both]);
 	const stats = (await (
 		await apiGet(
-			`/api/v2/work-entries/stats?workspaceId=${ws.id}&agentId=a-2`,
+			`/api/v2/work-entries/summary?workspaceId=${ws.id}&agentId=a-2`,
 			member,
 		)
 	).json()) as { totalMinutes: number; entryCount: number };
@@ -2115,7 +2121,7 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 	await log(admin, 600, hidden.id);
 
 	const asMember = await apiGet(
-		`/api/v2/work-entries/${mine.id}/github-refs`,
+		`/api/v2/work-entries/${mine.id}/github-items`,
 		member,
 	);
 	expect(asMember.status).toBe(200);
@@ -2129,7 +2135,7 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 		},
 	]);
 	const asAdmin = await apiGet(
-		`/api/v2/work-entries/${mine.id}/github-refs`,
+		`/api/v2/work-entries/${mine.id}/github-items`,
 		admin,
 	);
 	expect(await asAdmin.json()).toEqual([

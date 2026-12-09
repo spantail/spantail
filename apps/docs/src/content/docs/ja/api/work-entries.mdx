@@ -241,7 +241,7 @@ curl -X POST "https://<your-instance>/api/v2/work-entries/batch" \
 
 ## 作業記録の GitHub 累計の取得
 
-`GET /api/v2/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/:id/github-items` <Badge text="scope: read" variant="note" />
 
 作業記録の GitHub の Issue・PR を、それぞれに記録された作業の累計とともに返します:
 `{ repo, number, totalMinutes, entryCount, item }`。累計は、同じ Issue・PR を持つ、その作業記録の
@@ -251,7 +251,7 @@ curl -X POST "https://<your-instance>/api/v2/work-entries/batch" \
 GitHub から届く前は `null` です。読み取りアクセスは作業記録本体と同じです。
 
 ```bash
-curl "https://<your-instance>/api/v2/work-entries/we_01/github-refs" \
+curl "https://<your-instance>/api/v2/work-entries/we_01/github-items" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
@@ -287,7 +287,7 @@ curl -X PATCH "https://<your-instance>/api/v2/work-entries/we_01J8" \
 
 ## 統計
 
-`GET /api/v2/work-entries/stats` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/summary` <Badge text="scope: read" variant="note" />
 
 一覧と同じフィルタ集合（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`agentId`、`from`、`to`）で
 集計した合計を返します。ページングはありません。

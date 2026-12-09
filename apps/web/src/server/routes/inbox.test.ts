@@ -31,7 +31,7 @@ async function userId(cookie: string): Promise<string> {
 	).user.id;
 }
 
-const AVATAR_URL = /^\/api\/v2\/avatars\/[^?]+\?v=[a-f0-9]{16}$/;
+const AVATAR_URL = /^\/api\/v2\/users\/[^/]+\/avatar\?v=[a-f0-9]{16}$/;
 
 /**
  * Sets up an owner + a workspace member (eligible recipient) + an outsider
@@ -113,7 +113,7 @@ it("delivers a frozen snapshot to a recipient's inbox", async () => {
 
 	const sent = await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId], message: "Please review" },
 		owner,
 	);
@@ -123,9 +123,9 @@ it("delivers a frozen snapshot to a recipient's inbox", async () => {
 	});
 
 	// Recipient sees it, unread.
-	const inbox = (await (await apiGet("/api/v2/inbox", member)).json()) as Array<
-		Record<string, unknown>
-	>;
+	const inbox = (await (
+		await apiGet("/api/v2/messages", member)
+	).json()) as Array<Record<string, unknown>>;
 	expect(inbox).toHaveLength(1);
 	const item = inbox[0];
 	expect(item?.reportName).toBe("Daily");
@@ -137,19 +137,20 @@ it("delivers a frozen snapshot to a recipient's inbox", async () => {
 	expect(item).not.toHaveProperty("recipientUserId");
 
 	const count = (await (
-		await apiGet("/api/v2/inbox/unread-count", member)
+		await apiGet("/api/v2/messages/unread-count", member)
 	).json()) as { count: number };
 	expect(count.count).toBe(1);
 
 	// The frozen body matches the report at send time.
 	const detail = (await (
-		await apiGet(`/api/v2/inbox/${item?.id}`, member)
+		await apiGet(`/api/v2/messages/${item?.id}`, member)
 	).json()) as { renderedMarkdown: string };
 	expect(detail.renderedMarkdown).toBe(report.renderedMarkdown);
 
 	// The owner's own inbox stays empty.
 	expect(
-		((await (await apiGet("/api/v2/inbox", owner)).json()) as unknown[]).length,
+		((await (await apiGet("/api/v2/messages", owner)).json()) as unknown[])
+			.length,
 	).toBe(0);
 });
 
@@ -157,7 +158,7 @@ it("keeps showing the sent name and period after the report is edited", async ()
 	const { owner, member, ws, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
@@ -176,12 +177,12 @@ it("keeps showing the sent name and period after the report is edited", async ()
 	);
 	expect(edited.status).toBe(200);
 
-	const inbox = (await (await apiGet("/api/v2/inbox", member)).json()) as Array<
-		Record<string, unknown>
-	>;
+	const inbox = (await (
+		await apiGet("/api/v2/messages", member)
+	).json()) as Array<Record<string, unknown>>;
 	expect(inbox[0]?.reportName).toBe("Daily");
 	const detail = (await (
-		await apiGet(`/api/v2/inbox/${inbox[0]?.id}`, member)
+		await apiGet(`/api/v2/messages/${inbox[0]?.id}`, member)
 	).json()) as { reportName: string; renderedMarkdown: string };
 	expect(detail.reportName).toBe("Daily");
 	expect(detail.renderedMarkdown).toBe(report.renderedMarkdown);
@@ -191,7 +192,7 @@ it("falls back to the report header for legacy content without front matter", as
 	const { owner, member, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
@@ -208,14 +209,14 @@ it("falls back to the report header for legacy content without front matter", as
 
 	// Both the list and the detail derive name/period from the live report
 	// header when the version itself carries none.
-	const inbox = (await (await apiGet("/api/v2/inbox", member)).json()) as Array<
-		Record<string, unknown>
-	>;
+	const inbox = (await (
+		await apiGet("/api/v2/messages", member)
+	).json()) as Array<Record<string, unknown>>;
 	expect(inbox[0]?.reportName).toBe("Daily");
 	expect(inbox[0]?.dateFrom).toBe(filters.dateRange.from);
 	expect(inbox[0]?.dateTo).toBe(filters.dateRange.to);
 	const detail = (await (
-		await apiGet(`/api/v2/inbox/${inbox[0]?.id}`, member)
+		await apiGet(`/api/v2/messages/${inbox[0]?.id}`, member)
 	).json()) as {
 		reportName: string;
 		dateFrom: string;
@@ -234,39 +235,41 @@ it("surfaces sender and recipient avatars across list and detail", async () => {
 
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 
 	// Received: the recipient sees the sender's avatar (list + detail).
 	const inbox = (await (
-		await apiGet("/api/v2/inbox", member)
+		await apiGet("/api/v2/messages", member)
 	).json()) as Array<{
 		id: string;
 		senderImageUrl: string | null;
 		recipientImageUrls: (string | null)[];
 	}>;
 	expect(inbox[0]?.senderImageUrl).toMatch(AVATAR_URL);
-	expect(inbox[0]?.senderImageUrl).toContain(`/avatars/${ownerId}?`);
+	expect(inbox[0]?.senderImageUrl).toContain(`/users/${ownerId}/avatar?`);
 	expect(inbox[0]?.recipientImageUrls).toEqual([]);
 	const received = (await (
-		await apiGet(`/api/v2/inbox/${inbox[0]?.id}`, member)
+		await apiGet(`/api/v2/messages/${inbox[0]?.id}`, member)
 	).json()) as { senderImageUrl: string | null };
 	expect(received.senderImageUrl).toMatch(AVATAR_URL);
 
 	// Sent: the sender's Sent view shows the recipient's avatar (list + detail).
 	const sent = (await (
-		await apiGet("/api/v2/inbox?folder=sent", owner)
+		await apiGet("/api/v2/messages?folder=sent", owner)
 	).json()) as Array<{
 		id: string;
 		senderImageUrl: string | null;
 		recipientImageUrls: (string | null)[];
 	}>;
 	expect(sent[0]?.recipientImageUrls[0]).toMatch(AVATAR_URL);
-	expect(sent[0]?.recipientImageUrls[0]).toContain(`/avatars/${memberId}?`);
+	expect(sent[0]?.recipientImageUrls[0]).toContain(
+		`/users/${memberId}/avatar?`,
+	);
 	const sentDetail = (await (
-		await apiGet(`/api/v2/inbox/${sent[0]?.id}`, owner)
+		await apiGet(`/api/v2/messages/${sent[0]?.id}`, owner)
 	).json()) as { recipients: Array<{ id: string; imageUrl: string | null }> };
 	expect(
 		sentDetail.recipients.find((r) => r.id === memberId)?.imageUrl,
@@ -277,18 +280,18 @@ it("returns null avatars when the sender and recipient have none", async () => {
 	const { owner, member, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 	const inbox = (await (
-		await apiGet("/api/v2/inbox", member)
+		await apiGet("/api/v2/messages", member)
 	).json()) as Array<{
 		senderImageUrl: string | null;
 	}>;
 	expect(inbox[0]?.senderImageUrl).toBeNull();
 	const sent = (await (
-		await apiGet("/api/v2/inbox?folder=sent", owner)
+		await apiGet("/api/v2/messages?folder=sent", owner)
 	).json()) as Array<{ recipientImageUrls: (string | null)[] }>;
 	expect(sent[0]?.recipientImageUrls).toEqual([null]);
 });
@@ -297,19 +300,19 @@ it("marks messages read individually and in bulk", async () => {
 	const { owner, member, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 
 	const inbox = (await (
-		await apiGet("/api/v2/inbox", member)
+		await apiGet("/api/v2/messages", member)
 	).json()) as Array<{ id: string }>;
 	expect(inbox).toHaveLength(2);
 
@@ -318,7 +321,7 @@ it("marks messages read individually and in bulk", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/inbox/${inbox[0]?.id}/read`,
+				`/api/v2/messages/${inbox[0]?.id}/read`,
 				undefined,
 				member,
 			)
@@ -326,7 +329,9 @@ it("marks messages read individually and in bulk", async () => {
 	).toBe(204);
 	expect(
 		(
-			(await (await apiGet("/api/v2/inbox/unread-count", member)).json()) as {
+			(await (
+				await apiGet("/api/v2/messages/unread-count", member)
+			).json()) as {
 				count: number;
 			}
 		).count,
@@ -334,11 +339,14 @@ it("marks messages read individually and in bulk", async () => {
 
 	// Read all.
 	expect(
-		(await apiJson("POST", "/api/v2/inbox/read-all", undefined, member)).status,
+		(await apiJson("POST", "/api/v2/messages/read-all", undefined, member))
+			.status,
 	).toBe(204);
 	expect(
 		(
-			(await (await apiGet("/api/v2/inbox/unread-count", member)).json()) as {
+			(await (
+				await apiGet("/api/v2/messages/unread-count", member)
+			).json()) as {
 				count: number;
 			}
 		).count,
@@ -349,26 +357,28 @@ it("returns a read message to the unread state", async () => {
 	const { owner, member, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 	const inbox = (await (
-		await apiGet("/api/v2/inbox", member)
+		await apiGet("/api/v2/messages", member)
 	).json()) as Array<{ id: string }>;
 	const id = inbox[0]?.id;
 
-	await apiJson("POST", `/api/v2/inbox/${id}/read`, undefined, member);
+	await apiJson("POST", `/api/v2/messages/${id}/read`, undefined, member);
 	const unread = async () =>
 		(
-			(await (await apiGet("/api/v2/inbox/unread-count", member)).json()) as {
+			(await (
+				await apiGet("/api/v2/messages/unread-count", member)
+			).json()) as {
 				count: number;
 			}
 		).count;
 	expect(await unread()).toBe(0);
 
 	expect(
-		(await apiJson("POST", `/api/v2/inbox/${id}/unread`, undefined, member))
+		(await apiJson("POST", `/api/v2/messages/${id}/unread`, undefined, member))
 			.status,
 	).toBe(204);
 	expect(await unread()).toBe(1);
@@ -378,12 +388,12 @@ it("cascades report deletion to the deliveries it produced", async () => {
 	const { owner, member, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 	expect(
-		((await (await apiGet("/api/v2/inbox", member)).json()) as unknown[])
+		((await (await apiGet("/api/v2/messages", member)).json()) as unknown[])
 			.length,
 	).toBe(1);
 
@@ -392,7 +402,7 @@ it("cascades report deletion to the deliveries it produced", async () => {
 			.status,
 	).toBe(204);
 	expect(
-		((await (await apiGet("/api/v2/inbox", member)).json()) as unknown[])
+		((await (await apiGet("/api/v2/messages", member)).json()) as unknown[])
 			.length,
 	).toBe(0);
 });
@@ -407,7 +417,7 @@ it("rejects recipients outside the report's workspaces", async () => {
 
 	const res = await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [outsiderId] },
 		owner,
 	);
@@ -421,7 +431,7 @@ it("validates send input and hides the report from non-owners", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/sends`,
 				{ recipientUserIds: [] },
 				owner,
 			)
@@ -432,7 +442,7 @@ it("validates send input and hides the report from non-owners", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/sends`,
 				{ recipientUserIds: [memberId] },
 				member,
 			)
@@ -498,7 +508,7 @@ it("restricts recipients to members of every workspace in the report", async () 
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/sends`,
 				{ recipientUserIds: [onlyAId] },
 				owner,
 			)
@@ -511,24 +521,24 @@ it("scopes inbox reads to the recipient", async () => {
 	const { owner, member, outsider, report, memberId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
 	const id = (
-		(await (await apiGet("/api/v2/inbox", member)).json()) as Array<{
+		(await (await apiGet("/api/v2/messages", member)).json()) as Array<{
 			id: string;
 		}>
 	)[0]?.id;
 
 	// Another user cannot read or mutate someone else's message.
-	expect((await apiGet(`/api/v2/inbox/${id}`, outsider)).status).toBe(404);
+	expect((await apiGet(`/api/v2/messages/${id}`, outsider)).status).toBe(404);
 	expect(
-		(await apiJson("POST", `/api/v2/inbox/${id}/read`, undefined, outsider))
+		(await apiJson("POST", `/api/v2/messages/${id}/read`, undefined, outsider))
 			.status,
 	).toBe(404);
 	expect(
-		(await apiJson("DELETE", `/api/v2/inbox/${id}`, undefined, outsider))
+		(await apiJson("DELETE", `/api/v2/messages/${id}`, undefined, outsider))
 			.status,
 	).toBe(404);
 });
@@ -541,7 +551,7 @@ it("paginates a mailbox folder", async () => {
 			(
 				await apiJson(
 					"POST",
-					`/api/v2/reports/${report.id}/send`,
+					`/api/v2/reports/${report.id}/sends`,
 					{ recipientUserIds: [memberId] },
 					owner,
 				)
@@ -550,7 +560,7 @@ it("paginates a mailbox folder", async () => {
 	}
 	const ids = async (qs: string) =>
 		(
-			(await (await apiGet(`/api/v2/inbox${qs}`, member)).json()) as Array<{
+			(await (await apiGet(`/api/v2/messages${qs}`, member)).json()) as Array<{
 				id: string;
 			}>
 		).map((m) => m.id);

@@ -14,7 +14,7 @@ function loggedIn(configDir: string): void {
 it("lists the inbox with unread markers", async () => {
 	const api = fakeApi([
 		{
-			path: "/inbox",
+			path: "/messages",
 			body: [
 				mailItemFixture(),
 				mailItemFixture({ id: "mail-2", readAt: "2026-06-15T00:00:00Z" }),
@@ -37,7 +37,7 @@ it("lists the inbox with unread markers", async () => {
 it("shows batch ids and recipients for the sent folder", async () => {
 	const api = fakeApi([
 		{
-			path: "/inbox",
+			path: "/messages",
 			body: [
 				mailItemFixture({
 					scope: "sent",
@@ -60,7 +60,7 @@ it("shows batch ids and recipients for the sent folder", async () => {
 it("renders mixed scopes per item in the starred folder", async () => {
 	const api = fakeApi([
 		{
-			path: "/inbox",
+			path: "/messages",
 			body: [
 				mailItemFixture({ starred: true }),
 				mailItemFixture({
@@ -97,7 +97,7 @@ it("rejects an unknown folder", async () => {
 it("views a received item without touching the read state", async () => {
 	const api = fakeApi([
 		{
-			path: "/inbox/mail-1",
+			path: "/messages/mail-1",
 			body: {
 				...mailItemFixture({ message: "FYI" }),
 				renderedMarkdown: "# Frozen snapshot\n",
@@ -119,7 +119,7 @@ it("views a received item without touching the read state", async () => {
 it("shows folder counts", async () => {
 	const api = fakeApi([
 		{
-			path: "/inbox/counts",
+			path: "/messages/counts",
 			body: { inbox: 3, unread: 2, starred: 1, sent: 5, archive: 0, trash: 0 },
 		},
 	]);
@@ -134,9 +134,9 @@ it("shows folder counts", async () => {
 
 it("marks items read, unread, and all read", async () => {
 	const api = fakeApi([
-		{ method: "POST", path: "/inbox/mail-1/read", body: {} },
-		{ method: "POST", path: "/inbox/mail-1/unread", body: {} },
-		{ method: "POST", path: "/inbox/read-all", body: {} },
+		{ method: "POST", path: "/messages/mail-1/read", body: {} },
+		{ method: "POST", path: "/messages/mail-1/unread", body: {} },
+		{ method: "POST", path: "/messages/read-all", body: {} },
 	]);
 	const { ctx, stdout, configDir } = createTestContext({ fetch: api.fetch });
 	loggedIn(configDir);
@@ -145,9 +145,9 @@ it("marks items read, unread, and all read", async () => {
 	expect(await runCli(["inbox", "unread", "mail-1"], ctx)).toBe(0);
 	expect(await runCli(["inbox", "read-all"], ctx)).toBe(0);
 	expect(api.calls.map((call) => call.url.pathname)).toEqual([
-		"/api/v2/inbox/mail-1/read",
-		"/api/v2/inbox/mail-1/unread",
-		"/api/v2/inbox/read-all",
+		"/api/v2/messages/mail-1/read",
+		"/api/v2/messages/mail-1/unread",
+		"/api/v2/messages/read-all",
 	]);
 	expect(stdout.text()).toBe(
 		"Marked mail-1 read\nMarked mail-1 unread\nMarked all read\n",
@@ -155,7 +155,7 @@ it("marks items read, unread, and all read", async () => {
 });
 
 it("sets flags on a received item", async () => {
-	const api = fakeApi([{ method: "PATCH", path: "/inbox/flags", body: {} }]);
+	const api = fakeApi([{ method: "PATCH", path: "/messages/flags", body: {} }]);
 	const { ctx, configDir } = createTestContext({ fetch: api.fetch });
 	loggedIn(configDir);
 
@@ -172,7 +172,7 @@ it("sets flags on a received item", async () => {
 });
 
 it("flags a sent batch with --sent and clears with the un- flags", async () => {
-	const api = fakeApi([{ method: "PATCH", path: "/inbox/flags", body: {} }]);
+	const api = fakeApi([{ method: "PATCH", path: "/messages/flags", body: {} }]);
 	const { ctx, configDir } = createTestContext({ fetch: api.fetch });
 	loggedIn(configDir);
 

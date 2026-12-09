@@ -95,14 +95,14 @@ async function setup() {
 
 const folder = async (cookie: string, name: string) =>
 	(await (
-		await apiGet(`/api/v2/inbox?folder=${name}`, cookie)
+		await apiGet(`/api/v2/messages?folder=${name}`, cookie)
 	).json()) as MailItem[];
 
 it("groups a fan-out send into one Sent entry, one inbox row each", async () => {
 	const { owner, alice, bob, report, aliceId, bobId } = await setup();
 	const sent = await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId] },
 		owner,
 	);
@@ -150,7 +150,7 @@ it("resolves recipients for an instance-scope report (empty workspaceIds)", asyn
 
 	const sent = await apiJson(
 		"POST",
-		`/api/v2/reports/${instanceReport.id}/send`,
+		`/api/v2/reports/${instanceReport.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId] },
 		owner,
 	);
@@ -211,7 +211,7 @@ it("keeps recipient and sender flags independent (no collision)", async () => {
 	const { owner, alice, report, aliceId, bobId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId] },
 		owner,
 	);
@@ -225,7 +225,7 @@ it("keeps recipient and sender flags independent (no collision)", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/inbox/flags",
+				"/api/v2/messages/flags",
 				{ scope: "received", targetId: aliceItem.id, starred: true },
 				alice,
 			)
@@ -236,7 +236,7 @@ it("keeps recipient and sender flags independent (no collision)", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/inbox/flags",
+				"/api/v2/messages/flags",
 				{ scope: "sent", targetId: ownerBatch.batchId, starred: true },
 				owner,
 			)
@@ -257,17 +257,17 @@ it("moves items between folders on archive, trash, and restore", async () => {
 	const { owner, alice, report, aliceId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId] },
 		owner,
 	);
 	const item = (await folder(alice, "inbox"))[0];
 	if (!item) throw new Error("setup failed");
 	const flag = (body: unknown) =>
-		apiJson("PATCH", "/api/v2/inbox/flags", body, alice);
+		apiJson("PATCH", "/api/v2/messages/flags", body, alice);
 	const unread = async () =>
 		(
-			(await (await apiGet("/api/v2/inbox/unread-count", alice)).json()) as {
+			(await (await apiGet("/api/v2/messages/unread-count", alice)).json()) as {
 				count: number;
 			}
 		).count;
@@ -296,17 +296,17 @@ it("reports folder counts for the sidebar", async () => {
 	const { owner, alice, report, aliceId, bobId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId] },
 		owner,
 	);
 	const counts = (await (
-		await apiGet("/api/v2/inbox/counts", owner)
+		await apiGet("/api/v2/messages/counts", owner)
 	).json()) as Record<string, number>;
 	expect(counts.sent).toBe(1);
 	expect(counts.inbox).toBe(0);
 	const aliceCounts = (await (
-		await apiGet("/api/v2/inbox/counts", alice)
+		await apiGet("/api/v2/messages/counts", alice)
 	).json()) as Record<string, number>;
 	expect(aliceCounts.inbox).toBe(1);
 	expect(aliceCounts.unread).toBe(1);
@@ -318,7 +318,7 @@ it("mark-all-read leaves archived/trashed unread mail untouched", async () => {
 	for (let n = 0; n < 2; n++) {
 		await apiJson(
 			"POST",
-			`/api/v2/reports/${report.id}/send`,
+			`/api/v2/reports/${report.id}/sends`,
 			{ recipientUserIds: [aliceId] },
 			owner,
 		);
@@ -331,18 +331,18 @@ it("mark-all-read leaves archived/trashed unread mail untouched", async () => {
 	// Archive one while it is still unread, then mark all read.
 	await apiJson(
 		"PATCH",
-		"/api/v2/inbox/flags",
+		"/api/v2/messages/flags",
 		{ scope: "received", targetId: hidden.id, archived: true },
 		alice,
 	);
-	await apiJson("POST", "/api/v2/inbox/read-all", undefined, alice);
+	await apiJson("POST", "/api/v2/messages/read-all", undefined, alice);
 
 	// The archived message stays unread (only visible Inbox mail was cleared).
 	const archived = await folder(alice, "archive");
 	expect(archived).toHaveLength(1);
 	expect(archived[0]?.readAt).toBeNull();
 	const unreadCount = (await (
-		await apiGet("/api/v2/inbox/unread-count", alice)
+		await apiGet("/api/v2/messages/unread-count", alice)
 	).json()) as { count: number };
 	expect(unreadCount.count).toBe(0);
 });
@@ -351,7 +351,7 @@ it("rejects flagging a target the caller doesn't own", async () => {
 	const { owner, alice, outsider, report, aliceId, bobId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId] },
 		owner,
 	);
@@ -364,7 +364,7 @@ it("rejects flagging a target the caller doesn't own", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/inbox/flags",
+				"/api/v2/messages/flags",
 				{ scope: "received", targetId: aliceItem.id, starred: true },
 				outsider,
 			)
@@ -375,7 +375,7 @@ it("rejects flagging a target the caller doesn't own", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/inbox/flags",
+				"/api/v2/messages/flags",
 				{ scope: "sent", targetId: ownerBatch.batchId, starred: true },
 				alice,
 			)
@@ -386,7 +386,7 @@ it("rejects flagging a target the caller doesn't own", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v2/inbox/flags",
+				"/api/v2/messages/flags",
 				{ scope: "received", targetId: aliceItem.id },
 				alice,
 			)
@@ -398,7 +398,7 @@ it("sendToSelf drops a copy in the sender's inbox, hidden from Sent", async () =
 	const { owner, report, aliceId, bobId } = await setup();
 	const sent = await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [aliceId, bobId], sendToSelf: true },
 		owner,
 	);
@@ -428,7 +428,7 @@ it("sends to self alone with no teammate recipients", async () => {
 	const { owner, report } = await setup();
 	const sent = await apiJson(
 		"POST",
-		`/api/v2/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/sends`,
 		{ recipientUserIds: [], sendToSelf: true },
 		owner,
 	);
@@ -447,7 +447,7 @@ it("rejects a send with neither recipients nor sendToSelf", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v2/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/sends`,
 				{ recipientUserIds: [] },
 				owner,
 			)

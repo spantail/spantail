@@ -57,12 +57,12 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 レンダリング済み本文）が返ります。送信アイテムにはさらに `recipients`（受信者の全リスト。各要素は
 `id`、`name`、`email`、`imageUrl`）が含まれます。
 
-受信者は `POST`/`GET /api/v2/inbox/:id/shares` で、受信メッセージの配信バージョンに対する公開共有
+受信者は `POST`/`GET /api/v2/messages/:id/share-links` で、受信メッセージの配信バージョンに対する公開共有
 リンクも発行できます — [共有とディスカッション](/ja/api/report-sharing/#受信メッセージの共有)を参照。
 
 ## メールボックスの一覧
 
-`GET /api/v2/inbox` <Badge text="scope: read" variant="note" />
+`GET /api/v2/messages` <Badge text="scope: read" variant="note" />
 
 指定フォルダの呼び出し元の配信を、新しい順で返します。
 
@@ -88,7 +88,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v2/inbox?folder=inbox&limit=50" \
+curl "https://<your-instance>/api/v2/messages?folder=inbox&limit=50" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -121,14 +121,14 @@ curl "https://<your-instance>/api/v2/inbox?folder=inbox&limit=50" \
 
 ## フォルダのカウント
 
-`GET /api/v2/inbox/counts` <Badge text="scope: read" variant="note" />
+`GET /api/v2/messages/counts` <Badge text="scope: read" variant="note" />
 
 メールボックスのサイドバー用に、フォルダごとのカウントを返します。`unread` は Inbox バッジの件数です。
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v2/inbox/counts" \
+curl "https://<your-instance>/api/v2/messages/counts" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -148,7 +148,7 @@ curl "https://<your-instance>/api/v2/inbox/counts" \
 
 ## 未読数
 
-`GET /api/v2/inbox/unread-count` <Badge text="scope: read" variant="note" />
+`GET /api/v2/messages/unread-count` <Badge text="scope: read" variant="note" />
 
 呼び出し元の Inbox 未読数だけを返します。ヘッダーバッジ用の軽量なポーリングに使えます。
 
@@ -158,18 +158,18 @@ curl "https://<your-instance>/api/v2/inbox/counts" \
 
 ## すべて既読にする
 
-`POST /api/v2/inbox/read-all` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/messages/read-all` <Badge text="scope: write" variant="caution" />
 
 呼び出し元の Inbox のすべてのメッセージを既読にします。`204 No Content` を返します。
 
 ```bash
-curl -X POST "https://<your-instance>/api/v2/inbox/read-all" \
+curl -X POST "https://<your-instance>/api/v2/messages/read-all" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## フラグの設定
 
-`PATCH /api/v2/inbox/flags` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/messages/flags` <Badge text="scope: write" variant="caution" />
 
 メールボックスのターゲット（受信した配信、または送信バッチ）に対し、1 つ以上のフラグを切り替えます。
 フラグは最低 1 つ指定する必要があります。呼び出し元が所有しないターゲットは `404` を返します。
@@ -185,7 +185,7 @@ curl -X POST "https://<your-instance>/api/v2/inbox/read-all" \
 | `trashed` | boolean | いいえ | ゴミ箱フラグを設定。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/inbox/flags" \
+curl -X PATCH "https://<your-instance>/api/v2/messages/flags" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "scope": "received", "targetId": "msg_01", "starred": true }'
@@ -195,7 +195,7 @@ curl -X PATCH "https://<your-instance>/api/v2/inbox/flags" \
 
 ## メッセージの取得
 
-`GET /api/v2/inbox/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/messages/:id` <Badge text="scope: read" variant="note" />
 
 凍結済みの `renderedMarkdown` を含むメールボックスアイテムを 1 件返します。配信に対する呼び出し元の
 関係でバリアントが決まります。受信者には received 詳細が、送信者には sent バッチ詳細（受信者の全
@@ -206,7 +206,7 @@ curl -X PATCH "https://<your-instance>/api/v2/inbox/flags" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v2/inbox/msg_01" \
+curl "https://<your-instance>/api/v2/messages/msg_01" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -238,15 +238,15 @@ curl "https://<your-instance>/api/v2/inbox/msg_01" \
 
 ## 1 件を既読／未読にする
 
-`POST /api/v2/inbox/:id/read` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/messages/:id/read` <Badge text="scope: write" variant="caution" />
 
-`POST /api/v2/inbox/:id/unread` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/messages/:id/unread` <Badge text="scope: write" variant="caution" />
 
 単一の受信メッセージの既読状態を設定・解除します。呼び出し元のメールボックスにないメッセージは
 `404` を返します。いずれも `204 No Content` を返します。
 
 ```bash
-curl -X POST "https://<your-instance>/api/v2/inbox/msg_01/read" \
+curl -X POST "https://<your-instance>/api/v2/messages/msg_01/read" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 

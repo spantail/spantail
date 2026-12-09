@@ -242,7 +242,7 @@ Returns a single entry. Subject to the same project ACL as listing — a hidden 
 
 ## Get an entry's GitHub totals
 
-`GET /api/v2/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/:id/github-items` <Badge text="scope: read" variant="note" />
 
 Returns the entry's GitHub issues and pull requests, each with the work logged on it in total:
 `{ repo, number, totalMinutes, entryCount, item }`. The totals count every work entry in the entry's
@@ -252,7 +252,7 @@ workspace that carries the same issue or pull request and that you can read — 
 any other repository, or until GitHub has said. Same read access as the entry itself.
 
 ```bash
-curl "https://<your-instance>/api/v2/work-entries/we_01/github-refs" \
+curl "https://<your-instance>/api/v2/work-entries/we_01/github-items" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
@@ -288,7 +288,7 @@ Only the author may delete an entry. Returns `204 No Content`.
 
 ## Stats
 
-`GET /api/v2/work-entries/stats` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/summary` <Badge text="scope: read" variant="note" />
 
 Returns aggregated totals for the same filter set as listing (`workspaceId` required; plus
 `projectId`, `userId`, `tag`, `agentId`, `from`, `to`). No pagination.

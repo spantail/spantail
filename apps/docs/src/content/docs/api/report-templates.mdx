@@ -19,7 +19,7 @@ rendered Markdown is displayed without raw-HTML passthrough.
 ## Permissions
 
 Reading templates requires only `read` scope and any authenticated session. Managing them —
-`POST`, `PATCH`, `PATCH …/state`, and `DELETE` — requires an instance admin **or** a user with the
+`POST`, `PATCH`, `PUT …/enabled`, `PUT /api/v2/instance/default-report-template`, and `DELETE` — requires an instance admin **or** a user with the
 template-author capability (`user.canManageTemplates`), not a workspace role.
 
 ## The template object
@@ -154,7 +154,7 @@ curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
 
 ## Set template state
 
-`PATCH /api/v2/report-templates/:id/state` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-templates/:id/enabled` <Badge text="scope: write" variant="caution" />
 
 Requires instance admin or the template-author capability. Enables or disables a template,
 separately from body edits. A disabled (archived) template can no longer back a new or edited
@@ -169,7 +169,7 @@ first.
 | `enabled` | boolean | yes | `true` to enable, `false` to disable. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/state" \
+curl -X PUT "https://<your-instance>/api/v2/report-templates/tpl_weekly/enabled" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "enabled": false }'
@@ -177,16 +177,24 @@ curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/state"
 
 ## Set as default
 
-`PATCH /api/v2/report-templates/:id/default` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/instance/default-report-template` <Badge text="scope: write" variant="caution" />
 
-Requires instance admin or the template-author capability. Makes this template the **sole
-instance default** — the one the compose form preselects — clearing the flag from whichever
+Requires instance admin or the template-author capability. Makes the template named by
+`templateId` the **sole instance default** — the one the compose form preselects — clearing the flag from whichever
 template held it. A disabled template cannot become the default (`409 conflict`). Returns the
 updated template.
 
+**Request body**
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `templateId` | string | yes | The template to make the default. |
+
 ```bash
-curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/default" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+curl -X PUT "https://<your-instance>/api/v2/instance/default-report-template" \
+  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Content-Type: application/json" \
+  -d '{ "templateId": "tpl_weekly" }'
 ```
 
 ## Delete a template

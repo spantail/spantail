@@ -192,7 +192,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 	// gate. Links reference the delivered content version, so they serve
 	// exactly what was received, and revocation stays with the recipient (the
 	// creator) via POST /api/v2/report-shares/:id/revoke.
-	.post("/:id/shares", async (c) => {
+	.post("/:id/share-links", async (c) => {
 		const { user } = requireScope(c, "write");
 		const row = await requireReceivedMessage(c, c.req.param("id"), user.id);
 		const input = validate(
@@ -210,7 +210,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 	// Only the caller's own links on this delivery's version: links the report
 	// owner (or another recipient of the same version) minted are theirs, not
 	// part of this mailbox view.
-	.get("/:id/shares", async (c) => {
+	.get("/:id/share-links", async (c) => {
 		const { user } = requireScope(c, "read");
 		const row = await requireReceivedMessage(c, c.req.param("id"), user.id);
 		const shares = await listReportSharesByContent(

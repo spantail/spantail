@@ -141,6 +141,14 @@ export const updateReportTemplateInputSchema = z
 	})
 	.partial();
 
+/** Makes a template the instance default (`PUT /instance/default-report-template`). */
+export const setDefaultReportTemplateInputSchema = z.object({
+	templateId: z.string().min(1),
+});
+export type SetDefaultReportTemplateInput = z.infer<
+	typeof setDefaultReportTemplateInputSchema
+>;
+
 /** Enabling/disabling a template is separate from body edits and admin-gated. */
 export const updateReportTemplateStateInputSchema = z.object({
 	enabled: z.boolean(),

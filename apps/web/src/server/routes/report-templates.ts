@@ -1,5 +1,6 @@
 import {
 	createReportTemplateInputSchema,
+	setDefaultReportTemplateInputSchema,
 	updateReportTemplateInputSchema,
 	updateReportTemplateStateInputSchema,
 } from "@spantail/core";
@@ -84,7 +85,7 @@ export const reportTemplateRoutes = new Hono<AppEnv>()
 		return c.json(toApi(updated));
 	})
 	// Enabling/disabling a template is separate from body edits and admin-gated.
-	.patch("/:id/state", async (c) => {
+	.put("/:id/enabled", async (c) => {
 		requireTemplateManager(c);
 		const id = c.req.param("id");
 		const input = validate(
@@ -115,23 +116,6 @@ export const reportTemplateRoutes = new Hono<AppEnv>()
 		if (!updated) throw new AppError("not_found", "Report template not found");
 		return c.json(toApi(updated));
 	})
-	// Makes this template the sole instance default (clears the previous one).
-	.patch("/:id/default", async (c) => {
-		requireTemplateManager(c);
-		const id = c.req.param("id");
-		const template = await getReportTemplateById(c.var.db, id);
-		if (!template) throw new AppError("not_found", "Report template not found");
-		// A disabled template can't be the compose fallback.
-		if (!template.enabled) {
-			throw new AppError(
-				"conflict",
-				"A disabled template cannot be the default",
-			);
-		}
-		const updated = await setDefaultReportTemplate(c.var.db, template.id);
-		if (!updated) throw new AppError("not_found", "Report template not found");
-		return c.json(toApi(updated));
-	})
 	.delete("/:id", async (c) => {
 		requireTemplateManager(c);
 		const id = c.req.param("id");
@@ -159,3 +143,30 @@ export const reportTemplateRoutes = new Hono<AppEnv>()
 		}
 		return c.body(null, 204);
 	});
+
+/**
+ * The instance's default template (`PUT /instance/default-report-template`):
+ * makes the named template the sole default, clearing the previous one.
+ */
+export const defaultReportTemplateRoutes = new Hono<AppEnv>().put(
+	"/",
+	async (c) => {
+		requireTemplateManager(c);
+		const { templateId } = validate(
+			setDefaultReportTemplateInputSchema,
+			await c.req.json(),
+		);
+		const template = await getReportTemplateById(c.var.db, templateId);
+		if (!template) throw new AppError("not_found", "Report template not found");
+		// A disabled template can't be the compose fallback.
+		if (!template.enabled) {
+			throw new AppError(
+				"conflict",
+				"A disabled template cannot be the default",
+			);
+		}
+		const updated = await setDefaultReportTemplate(c.var.db, template.id);
+		if (!updated) throw new AppError("not_found", "Report template not found");
+		return c.json(toApi(updated));
+	},
+);
