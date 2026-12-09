@@ -22,9 +22,10 @@ function applyRealtimeEvent(qc: QueryClient, ev: RealtimeEvent): void {
 				qc.invalidateQueries({
 					queryKey: ["work-entry-agent-sessions", ev.workspaceId],
 				});
-				// Home's per-agent token stats are keyed by a filter object, not by
-				// workspace first, so refresh them by their prefix.
-				qc.invalidateQueries({ queryKey: ["agent-token-stats"] });
+				// Session summaries (Home, the project page, Agent activity) are
+				// keyed by a filter object, not by workspace first, so refresh them
+				// by their prefix.
+				qc.invalidateQueries({ queryKey: ["agent-session-summary"] });
 				// The project page's agents tab: its session pages, so the rows
 				// follow the token stats' totals above them.
 				qc.invalidateQueries({

@@ -1,6 +1,5 @@
 import {
 	type AbsoluteDateRange,
-	type AgentActivityRow,
 	type AiAgentSummary,
 	type Project,
 	resolveDateRange,
@@ -16,7 +15,7 @@ import {
 	ShapesIcon,
 	SparklesIcon,
 } from "lucide-react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -37,6 +36,7 @@ import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { formatDay } from "@/lib/format";
+import { type AgentActivityRow, activityRows } from "@/lib/session-summary";
 import { useWorkspace } from "@/lib/workspace";
 
 interface PeriodState {
@@ -73,18 +73,31 @@ export function useActivityPeriod(): PeriodState & {
 	return { ...state, range: resolveDateRange(state.period, timezone) };
 }
 
-/** The caller's own token rows for the shell's period, with their agents. */
+/**
+ * The caller's own token rows for the shell's period, with their agents: all
+ * their sessions (Other and every workspace) summarized per destination,
+ * project, bot, and day, each with its tokens per agent.
+ */
 export function useAgentActivity() {
 	const { range } = useActivityPeriod();
 	const timezone = useUserTimezone();
 	const query = useQuery({
-		queryKey: ["agent-activity", range, timezone],
-		queryFn: () => api.getAgentActivity(range),
+		queryKey: ["agent-session-summary", "mine", range, timezone],
+		queryFn: () =>
+			api.getAgentSessionSummary({
+				scope: "mine",
+				...range,
+				groupBy: ["workspace", "project", "bot", "date"],
+			}),
 	});
 	const agents = new Map<string, AiAgentSummary>(
 		(query.data?.agents ?? []).map((agent) => [agent.id, agent]),
 	);
-	return { query, agents, rows: query.data?.rows ?? [], range };
+	const rows = useMemo(
+		() => (query.data ? activityRows(query.data) : []),
+		[query.data],
+	);
+	return { query, agents, rows, range };
 }
 
 /** A workspace's name, or "Other" for null. */

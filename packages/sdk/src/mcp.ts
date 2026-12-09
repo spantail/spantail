@@ -435,7 +435,7 @@ export function registerSpantailTools(
 				"(the activity that belongs to no workspace). Each session has its agent, " +
 				"product, bot, project, title, start and end, agent time, tokens per " +
 				"model, and references. A quantity the agent did not report is null, " +
-				"never 0. For tokens over a period use get_agent_activity instead.",
+				"never 0. For totals over a period use get_agent_session_summary instead.",
 			inputSchema: {
 				...agentSessionFilterInput,
 				limit: z
@@ -499,25 +499,6 @@ export function registerSpantailTools(
 					...(mine ? { scope: "mine" as const } : {}),
 				}),
 			),
-	);
-
-	server.registerTool(
-		"get_agent_activity",
-		{
-			title: "Get your agent activity",
-			description:
-				"Your own agents' input and output tokens over a period, across every " +
-				"workspace you belong to and Other: one row per destination (workspace " +
-				"or Other), project, agent, bot, and day the sessions started on. Tokens " +
-				"are per agent: never add them up across agents. A token count is null " +
-				"when no session in the row reported it, and unknownTokens is true when " +
-				"some session in it did not.",
-			inputSchema: {
-				from: localDateSchema.describe("Start date YYYY-MM-DD (inclusive)"),
-				to: localDateSchema.describe("End date YYYY-MM-DD (inclusive)"),
-			},
-		},
-		(input) => run(() => client.getAgentActivity(input)),
 	);
 
 	server.registerTool(

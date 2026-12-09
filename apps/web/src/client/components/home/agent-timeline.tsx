@@ -1,6 +1,5 @@
 import {
 	type AgentSession,
-	type AgentTokenStats,
 	agentSessionTokenTotals,
 	formatDuration,
 	headlineTokens,
@@ -24,6 +23,7 @@ import { useAgentSessionLinks } from "@/hooks/use-activity-links";
 import { useToday } from "@/hooks/use-today";
 import { api } from "@/lib/api";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
+import type { TokenViews } from "@/lib/session-summary";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
@@ -51,7 +51,7 @@ export function AgentTimeline({
 	timezone,
 }: {
 	scope: Scope;
-	agents: AgentTokenStats["agents"];
+	agents: TokenViews["agents"];
 	projects: Project[];
 	timezone: string;
 }) {
@@ -117,7 +117,7 @@ function AgentColumn({
 	activeId,
 	onOpen,
 }: {
-	row: AgentTokenStats["agents"][number];
+	row: TokenViews["agents"][number];
 	scope: Scope;
 	projectById: Map<string, Project>;
 	timezone: string;

@@ -1,9 +1,4 @@
-import {
-	type AgentTokenStats,
-	formatDuration,
-	headlineTokens,
-	shiftDays,
-} from "@spantail/core";
+import { formatDuration, headlineTokens, shiftDays } from "@spantail/core";
 import { ChevronRightIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +9,7 @@ import { Sparkline } from "@/components/home/sparkline";
 import { TokenSplit } from "@/components/home/token-split";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCompactNumber } from "@/lib/format";
+import type { TokenViews } from "@/lib/session-summary";
 import { cn } from "@/lib/utils";
 import type { WorkViews } from "@/lib/work-summary";
 
@@ -32,7 +28,7 @@ export function HomeSummary({
 	to,
 }: {
 	work: WorkViews;
-	tokens: AgentTokenStats;
+	tokens: TokenViews;
 	/** Whether the user has ever had an agent session. */
 	connected: boolean;
 	from: string;

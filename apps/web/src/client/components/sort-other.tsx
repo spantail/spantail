@@ -53,8 +53,8 @@ export function SortOther({ session }: { session: AgentSession }) {
 	const assignable = open.filter((ws) => ws.role !== null);
 	const refresh = () =>
 		Promise.all(
-			["agent-activity", "agent-activity-sessions", "agent-sessions"].map(
-				(key) => queryClient.invalidateQueries({ queryKey: [key] }),
+			["agent-session-summary", "agent-sessions"].map((key) =>
+				queryClient.invalidateQueries({ queryKey: [key] }),
 			),
 		);
 

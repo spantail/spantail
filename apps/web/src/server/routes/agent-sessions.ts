@@ -4,7 +4,6 @@ import {
 	agentSessionSummaryQuerySchema,
 	assignAgentSessionInputSchema,
 	buildAgentSessionSummary,
-	buildAgentTokenStats,
 	deleteAgentSessionsInputSchema,
 	type GithubRefItem,
 	githubItemKey,
@@ -30,12 +29,12 @@ import {
 	listAgentSessionLinks,
 	listAgentSessionSummaryFacts,
 	listAgentSessions,
-	listAgentSessionTokenFacts,
 	listAiAgentSummaries,
 	listOwnAgentSessionsForDelete,
 	listWorkEntriesForAgentSession,
 	type MembershipRow,
 	moveOwnOtherSessionsToMapping,
+	ownAgentSessionsWithWorkEntries,
 	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
@@ -66,10 +65,28 @@ export async function serializeAgentSessions(
 		c.var.db,
 		rows.flatMap((row) => (row.agentId ? [row.agentId] : [])),
 	);
+	// A session is linked only by its own user's work entries; a page spans
+	// few users, so one lookup each.
+	const linked = new Set<string>();
+	const idsByUser = new Map<string, string[]>();
+	for (const row of rows) {
+		if (row.userId === null) continue;
+		idsByUser.set(row.userId, [...(idsByUser.get(row.userId) ?? []), row.id]);
+	}
+	for (const [userId, ids] of idsByUser) {
+		for (const id of await ownAgentSessionsWithWorkEntries(
+			c.var.db,
+			userId,
+			ids,
+		)) {
+			linked.add(id);
+		}
+	}
 	return rows.map((row) =>
 		serializeAgentSession(
 			row,
 			(row.agentId && agents.get(row.agentId)) || null,
+			linked.has(row.id),
 		),
 	);
 }
@@ -77,6 +94,7 @@ export async function serializeAgentSessions(
 function serializeAgentSession(
 	row: AgentSessionRow,
 	agent: AiAgentSummary | null,
+	hasWorkEntry: boolean,
 ): AgentSession {
 	return {
 		id: row.id,
@@ -95,6 +113,7 @@ function serializeAgentSession(
 		agentTimeMs: row.agentTimeMs,
 		startedAt: row.startedAt.toISOString(),
 		endedAt: row.endedAt?.toISOString() ?? null,
+		hasWorkEntry,
 	};
 }
 
@@ -134,7 +153,8 @@ async function resolveFilter(
 ): Promise<AgentSessionFilter> {
 	const { user } = requireScope(c, "read");
 	const timezone = resolveUserTimezone(user.timezone);
-	const { projectId, product, agentId, userId, botName, from, to } = query;
+	const { product, agentId, userId, botName, from, to } = query;
+	const projectId = query.noProject ? null : query.projectId;
 	if (query.workspaceId) {
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		return {
@@ -229,18 +249,6 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		return c.json(
 			buildAgentSessionSummary(facts, query.groupBy, filter.timezone, agents),
 		);
-	})
-	// Tokens per agent (in total, per day, per project) for the same filters,
-	// never added up across agents.
-	.get("/tokens", async (c) => {
-		const query = validate(listAgentSessionsQuerySchema, c.req.query());
-		const filter = await resolveFilter(c, query);
-		const sessions = await listAgentSessionTokenFacts(c.var.db, filter);
-		const agents = await listAiAgentSummaries(
-			c.var.db,
-			sessions.map((s) => s.agentId),
-		);
-		return c.json(buildAgentTokenStats(sessions, filter.timezone, agents));
 	})
 	// Deletes the caller's own sessions: the listed ids, or everything one of
 	// their connected machines sent (revoked or not). Owner-only — admins never

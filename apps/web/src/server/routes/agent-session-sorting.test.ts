@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import type { AgentActivitySession, AgentSession } from "@spantail/core";
+import type { AgentSession } from "@spantail/core";
 import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
 
@@ -83,11 +83,11 @@ async function insertSession(
 	});
 }
 
-const ACTIVITY =
-	"/api/v2/agent-activity/sessions?from=2026-12-01&to=2026-12-31";
+// The Agent activity page's session lists read the caller's own sessions.
+const SESSIONS = "/api/v2/agent-sessions?from=2026-12-01&to=2026-12-31";
 
 async function listIds(cookie: string, query = "") {
-	const res = await apiGet(`${ACTIVITY}${query}`, cookie);
+	const res = await apiGet(`${SESSIONS}${query}`, cookie);
 	expect(res.status).toBe(200);
 	return ((await res.json()) as AgentSession[]).map((s) => s.id).sort();
 }
@@ -107,18 +107,24 @@ it("lists the caller's own sessions by destination, agent, and bot", async () =>
 		agentId: "a-admin",
 		workspaceId: ctx.ws.id,
 	});
-	expect(await listIds(ctx.member)).toEqual(["s-other", "s-ws"]);
+	expect(await listIds(ctx.member, "&scope=mine")).toEqual(["s-other", "s-ws"]);
 	expect(await listIds(ctx.member, "&destination=other")).toEqual(["s-other"]);
-	expect(await listIds(ctx.member, `&workspaceId=${ctx.ws.id}`)).toEqual([
-		"s-ws",
+	expect(
+		await listIds(
+			ctx.member,
+			`&workspaceId=${ctx.ws.id}&userId=${ctx.ids.member}`,
+		),
+	).toEqual(["s-ws"]);
+	expect(
+		(await apiGet(`${SESSIONS}&workspaceId=${ctx.foreign.id}`, ctx.member))
+			.status,
+	).not.toBe(200);
+	expect(await listIds(ctx.member, "&scope=mine&botName=docs-bot")).toEqual([
+		"s-other",
 	]);
-	expect(await listIds(ctx.member, `&workspaceId=${ctx.foreign.id}`)).toEqual(
-		[],
-	);
-	expect(await listIds(ctx.member, "&botName=docs-bot")).toEqual(["s-other"]);
-	expect(await listIds(ctx.member, "&agentId=a-admin")).toEqual([]);
-	// An admin sees only their own, never the member's.
-	expect(await listIds(ctx.admin)).toEqual(["s-admin"]);
+	expect(await listIds(ctx.member, "&scope=mine&agentId=a-admin")).toEqual([]);
+	// An admin's own are only their own, never the member's.
+	expect(await listIds(ctx.admin, "&scope=mine")).toEqual(["s-admin"]);
 });
 
 it("lists a workspace's sessions of one project or of no project", async () => {
@@ -133,13 +139,13 @@ it("lists a workspace's sessions of one project or of no project", async () => {
 		await listIds(ctx.member, `${ws}&projectId=${ctx.project.id}`),
 	).toEqual(["s-project"]);
 	expect(await listIds(ctx.member, `${ws}&noProject=true`)).toEqual(["s-none"]);
-	// Both need the workspace, and they exclude each other.
+	// noProject needs the workspace, and excludes projectId.
 	for (const query of [
-		`&projectId=${ctx.project.id}`,
-		"&noProject=true",
+		"&scope=mine&noProject=true",
+		"&destination=other&noProject=true",
 		`${ws}&projectId=${ctx.project.id}&noProject=true`,
 	]) {
-		expect((await apiGet(`${ACTIVITY}${query}`, ctx.member)).status).toBe(400);
+		expect((await apiGet(`${SESSIONS}${query}`, ctx.member)).status).toBe(400);
 	}
 });
 
@@ -162,8 +168,8 @@ it("marks the caller's sessions that have a linked work entry", async () => {
 	// The session list marks the session as having a work entry.
 	await insertSession(ctx, "s-bare", { workspaceId: ctx.ws.id });
 	const list = (await (
-		await apiGet(ACTIVITY, ctx.member)
-	).json()) as AgentActivitySession[];
+		await apiGet(`${SESSIONS}&scope=mine`, ctx.member)
+	).json()) as AgentSession[];
 	expect(Object.fromEntries(list.map((s) => [s.id, s.hasWorkEntry]))).toEqual({
 		"s-ws": true,
 		"s-bare": false,
