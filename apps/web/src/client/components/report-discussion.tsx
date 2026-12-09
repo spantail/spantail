@@ -1,10 +1,16 @@
 import {
 	type Comment,
+	type ReportDiscussion as Discussion,
 	REACTION_EMOJIS,
 	type ReactionEmoji,
 	type ReactionSummary,
 } from "@spantail/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import {
 	MessageSquareIcon,
 	MoreHorizontalIcon,
@@ -207,7 +213,12 @@ function CommentItem({
 			reacted: boolean;
 		}) =>
 			api.setReportCommentReaction(reportContentId, comment.id, emoji, reacted),
-		onSuccess: invalidate,
+		onSuccess: (reactions) => {
+			// Written into the cache at once, so a click before the refetch lands
+			// reads the state this one left.
+			setCachedReactions(queryClient, reportContentId, comment.id, reactions);
+			invalidate();
+		},
 	});
 	const updateMutation = useMutation({
 		mutationFn: (body: string) =>
@@ -382,7 +393,10 @@ export function ReportDiscussion({
 			emoji: ReactionEmoji;
 			reacted: boolean;
 		}) => api.setReportReaction(reportContentId, emoji, reacted),
-		onSuccess: invalidate,
+		onSuccess: (reactions) => {
+			setCachedReactions(queryClient, reportContentId, null, reactions);
+			invalidate();
+		},
 	});
 	const addMutation = useMutation({
 		mutationFn: (body: string) => api.addReportComment(reportContentId, body),
@@ -460,4 +474,26 @@ export function ReportDiscussion({
 /** Whether the caller has reacted with this emoji: a click flips it. */
 function isMine(reactions: ReactionSummary[], emoji: ReactionEmoji): boolean {
 	return reactions.some((r) => r.emoji === emoji && r.reactedByMe);
+}
+
+/** Puts a reaction write's result into the cached discussion (body or comment). */
+function setCachedReactions(
+	queryClient: QueryClient,
+	reportContentId: string,
+	commentId: string | null,
+	reactions: ReactionSummary[],
+): void {
+	queryClient.setQueryData<Discussion>(
+		["report-discussion", reportContentId],
+		(current) =>
+			current &&
+			(commentId === null
+				? { ...current, reactions }
+				: {
+						...current,
+						comments: current.comments.map((c) =>
+							c.id === commentId ? { ...c, reactions } : c,
+						),
+					}),
+	);
 }
