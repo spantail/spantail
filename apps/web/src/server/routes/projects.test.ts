@@ -8,7 +8,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
@@ -21,14 +21,14 @@ it("creates, lists, and guards projects", async () => {
 	const member = await signUpUser("Member", "member@example.com");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 
 	const created = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/projects`,
+		`/api/v2/workspaces/${ws.id}/projects`,
 		{ slug: "spantail", name: "Spantail", description: "Work logging" },
 		admin,
 	);
@@ -38,7 +38,7 @@ it("creates, lists, and guards projects", async () => {
 
 	const dup = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/projects`,
+		`/api/v2/workspaces/${ws.id}/projects`,
 		{ slug: "spantail", name: "Other" },
 		admin,
 	);
@@ -46,18 +46,18 @@ it("creates, lists, and guards projects", async () => {
 
 	const memberCreate = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/projects`,
+		`/api/v2/workspaces/${ws.id}/projects`,
 		{ slug: "side", name: "Side" },
 		member,
 	);
 	expect(memberCreate.status).toBe(403);
 
 	const listed = (await (
-		await apiGet(`/api/v1/workspaces/${ws.id}/projects`, member)
+		await apiGet(`/api/v2/workspaces/${ws.id}/projects`, member)
 	).json()) as unknown[];
 	expect(listed).toHaveLength(1);
 
-	const fetched = await apiGet(`/api/v1/projects/${project.id}`, member);
+	const fetched = await apiGet(`/api/v2/projects/${project.id}`, member);
 	expect(fetched.status).toBe(200);
 });
 
@@ -66,7 +66,7 @@ it("archives a project via status and hides nothing from members", async () => {
 	const created = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
@@ -74,7 +74,7 @@ it("archives a project via status and hides nothing from members", async () => {
 
 	const archived = await apiJson(
 		"PATCH",
-		`/api/v1/projects/${created.id}`,
+		`/api/v2/projects/${created.id}`,
 		{ status: "archived" },
 		admin,
 	);
@@ -87,7 +87,7 @@ it("archives a project via status and hides nothing from members", async () => {
 	expect(body.archivedAt).not.toBeNull();
 
 	const outsider = await signUpUser("Outsider", "outsider@example.com");
-	const denied = await apiGet(`/api/v1/projects/${created.id}`, outsider);
+	const denied = await apiGet(`/api/v2/projects/${created.id}`, outsider);
 	expect(denied.status).toBe(404);
 });
 
@@ -96,7 +96,7 @@ it("updates a project's name, slug, color and description", async () => {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
@@ -104,7 +104,7 @@ it("updates a project's name, slug, color and description", async () => {
 
 	const updated = await apiJson(
 		"PATCH",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		{
 			name: "Spantail Web",
 			slug: "spantail-web",
@@ -130,7 +130,7 @@ it("creates a project with an explicit colour hue and symbol", async () => {
 	const { admin, ws } = await setup();
 	const created = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/projects`,
+		`/api/v2/workspaces/${ws.id}/projects`,
 		{ slug: "spantail", name: "Spantail", hue: 160, symbol: "star" },
 		admin,
 	);
@@ -147,7 +147,7 @@ it("defaults a project's symbol to circle when omitted", async () => {
 	const { admin, ws } = await setup();
 	const created = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/projects`,
+		`/api/v2/workspaces/${ws.id}/projects`,
 		{ slug: "spantail", name: "Spantail" },
 		admin,
 	);
@@ -160,14 +160,14 @@ it("rejects updating a slug to one already used in the workspace", async () => {
 	const { admin, ws } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/projects`,
+		`/api/v2/workspaces/${ws.id}/projects`,
 		{ slug: "alpha", name: "Alpha" },
 		admin,
 	);
 	const beta = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "beta", name: "Beta" },
 			admin,
 		)
@@ -175,7 +175,7 @@ it("rejects updating a slug to one already used in the workspace", async () => {
 
 	const conflict = await apiJson(
 		"PATCH",
-		`/api/v1/projects/${beta.id}`,
+		`/api/v2/projects/${beta.id}`,
 		{ slug: "alpha" },
 		admin,
 	);
@@ -187,7 +187,7 @@ it("deletes an archived project and orphans its entries instead of cascading", a
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
@@ -195,7 +195,7 @@ it("deletes an archived project and orphans its entries instead of cascading", a
 	const entry = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -209,7 +209,7 @@ it("deletes an archived project and orphans its entries instead of cascading", a
 	// Active projects cannot be deleted; archive first.
 	const tooEarly = await apiJson(
 		"DELETE",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		undefined,
 		admin,
 	);
@@ -217,25 +217,25 @@ it("deletes an archived project and orphans its entries instead of cascading", a
 
 	await apiJson(
 		"PATCH",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		{ status: "archived" },
 		admin,
 	);
 	const deleted = await apiJson(
 		"DELETE",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		undefined,
 		admin,
 	);
 	expect(deleted.status).toBe(204);
 
 	// The project is gone...
-	expect((await apiGet(`/api/v1/projects/${project.id}`, admin)).status).toBe(
+	expect((await apiGet(`/api/v2/projects/${project.id}`, admin)).status).toBe(
 		404,
 	);
 	// ...but its entry survives with a null projectId (ON DELETE SET NULL).
 	const entries = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, admin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, admin)
 	).json()) as Array<{ id: string; projectId: string | null }>;
 	const survivor = entries.find((e) => e.id === entry.id);
 	expect(survivor).toBeDefined();
@@ -247,28 +247,28 @@ it("forbids non-admins from deleting projects", async () => {
 	const member = await signUpUser("Member", "member@example.com");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"PATCH",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		{ status: "archived" },
 		admin,
 	);
 
 	const denied = await apiJson(
 		"DELETE",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		undefined,
 		member,
 	);
@@ -281,7 +281,7 @@ function putIcon(
 	contentType: string,
 	cookie: string,
 ) {
-	return appFetch(`/api/v1/projects/${id}/icon`, {
+	return appFetch(`/api/v2/projects/${id}/icon`, {
 		method: "PUT",
 		headers: { "content-type": contentType, cookie },
 		body,
@@ -293,14 +293,14 @@ it("uploads, serves, and removes a project icon", async () => {
 	const member = await signUpUser("Member", "member@example.com");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
@@ -324,22 +324,22 @@ it("uploads, serves, and removes a project icon", async () => {
 	expect(uploaded.status).toBe(200);
 	const { iconUrl } = (await uploaded.json()) as { iconUrl: string | null };
 	expect(iconUrl).toMatch(
-		new RegExp(`^/api/v1/projects/${project.id}/icon\\?v=`),
+		new RegExp(`^/api/v2/projects/${project.id}/icon\\?v=`),
 	);
 
 	// Any workspace member can see it, as they can see the project.
-	const served = await apiGet(`/api/v1/projects/${project.id}/icon`, member);
+	const served = await apiGet(`/api/v2/projects/${project.id}/icon`, member);
 	expect(served.status).toBe(200);
 	expect(served.headers.get("content-type")).toBe("image/png");
 	expect(new Uint8Array(await served.arrayBuffer())).toEqual(bytes);
 	const outsider = await signUpUser("Outsider", "outsider@example.com");
 	expect(
-		(await apiGet(`/api/v1/projects/${project.id}/icon`, outsider)).status,
+		(await apiGet(`/api/v2/projects/${project.id}/icon`, outsider)).status,
 	).toBe(404);
 
 	const removed = await apiJson(
 		"DELETE",
-		`/api/v1/projects/${project.id}/icon`,
+		`/api/v2/projects/${project.id}/icon`,
 		undefined,
 		admin,
 	);
@@ -348,7 +348,7 @@ it("uploads, serves, and removes a project icon", async () => {
 		null,
 	);
 	expect(
-		(await apiGet(`/api/v1/projects/${project.id}/icon`, admin)).status,
+		(await apiGet(`/api/v2/projects/${project.id}/icon`, admin)).status,
 	).toBe(404);
 });
 
@@ -358,7 +358,7 @@ it("deletes a project's icon with the project and with its workspace", async () 
 		(await (
 			await apiJson(
 				"POST",
-				`/api/v1/workspaces/${ws.id}/projects`,
+				`/api/v2/workspaces/${ws.id}/projects`,
 				{ slug, name: slug },
 				admin,
 			)
@@ -371,13 +371,13 @@ it("deletes a project's icon with the project and with its workspace", async () 
 
 	await apiJson(
 		"PATCH",
-		`/api/v1/projects/${first.id}`,
+		`/api/v2/projects/${first.id}`,
 		{ status: "archived" },
 		admin,
 	);
 	const deleted = await apiJson(
 		"DELETE",
-		`/api/v1/projects/${first.id}`,
+		`/api/v2/projects/${first.id}`,
 		undefined,
 		admin,
 	);
@@ -387,7 +387,7 @@ it("deletes a project's icon with the project and with its workspace", async () 
 
 	const wsDeleted = await apiJson(
 		"DELETE",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		undefined,
 		admin,
 	);

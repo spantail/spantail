@@ -51,7 +51,7 @@ const mePayload = {
 
 // The Better Auth client performs real HTTP through its own fetch wrapper;
 // mock it at the module boundary. The API client late-binds globalThis.fetch,
-// so the fetch stub below covers /api/v1/*.
+// so the fetch stub below covers /api/v2/*.
 const getSession = vi.fn();
 vi.mock("@/lib/auth-client", () => ({
 	authClient: {
@@ -92,13 +92,13 @@ beforeEach(() => {
 		vi.fn(async (input: RequestInfo | URL) => {
 			const url = new URL(String(input instanceof Request ? input.url : input));
 			switch (url.pathname) {
-				case "/api/v1/me":
+				case "/api/v2/me":
 					return json(mePayload);
-				case "/api/v1/work-entries/stats":
+				case "/api/v2/work-entries/stats":
 					return json(zeroStats);
 				case "/api/v2/agent-sessions/tokens":
 					return json({ agents: [] });
-				case "/api/v1/workspaces/ws1/projects":
+				case "/api/v2/workspaces/ws1/projects":
 					return json([{ ...projectPayload, id: "p1", workspaceId: "ws1" }]);
 				default:
 					return json([]);
@@ -204,7 +204,7 @@ it("redirects an admin with no workspace to the setup wizard", async () => {
 		vi.fn(async (input: RequestInfo | URL) => {
 			const url = new URL(String(input instanceof Request ? input.url : input));
 			switch (url.pathname) {
-				case "/api/v1/me":
+				case "/api/v2/me":
 					return json(adminNoWorkspace);
 				default:
 					return json([]);
@@ -293,9 +293,9 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 		vi.fn(async (input: RequestInfo | URL) => {
 			const url = new URL(String(input instanceof Request ? input.url : input));
 			switch (url.pathname) {
-				case "/api/v1/me":
+				case "/api/v2/me":
 					return json(twoWorkspaceMe);
-				case "/api/v1/work-entries/stats":
+				case "/api/v2/work-entries/stats":
 					return json(zeroStats);
 				case "/api/v2/agent-sessions/tokens":
 					return json({ agents: [] });
@@ -361,7 +361,7 @@ it("hides admin-only settings sections from non-admins", async () => {
 		vi.fn(async (input: RequestInfo | URL) => {
 			const url = new URL(String(input instanceof Request ? input.url : input));
 			switch (url.pathname) {
-				case "/api/v1/me":
+				case "/api/v2/me":
 					return json(nonAdminMe);
 				default:
 					return json([]);
@@ -405,7 +405,7 @@ it("keeps the settings workspace selection across sections", async () => {
 		vi.fn(async (input: RequestInfo | URL) => {
 			const url = new URL(String(input instanceof Request ? input.url : input));
 			switch (url.pathname) {
-				case "/api/v1/me":
+				case "/api/v2/me":
 					return json(twoWorkspaceMe);
 				default:
 					return json([]);

@@ -38,7 +38,7 @@ the owner's and a recipient's lists never mix.
 
 ### List a report's shares
 
-`GET /api/v1/reports/:id/shares` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/shares` <Badge text="scope: read" variant="note" />
 
 Returns the shares the report's **owner** minted (including plaintext tokens); links minted by
 delivery recipients belong to their inbox view and never appear here. Follows the report's read
@@ -63,7 +63,7 @@ workspace admin/owner of a single-workspace report. Anyone else gets `404`.
 
 ### Create a share
 
-`POST /api/v1/reports/:id/shares` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/shares` <Badge text="scope: write" variant="caution" />
 
 Owner only (re-checked against current workspace membership). Mints a link over the report's
 current immutable version. Both fields are optional; an empty body mints a no-passcode,
@@ -79,7 +79,7 @@ no-expiry link.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/shares" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/shares" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "passcode": "sunflower", "expiresInDays": 30 }'
@@ -106,8 +106,8 @@ Returns `201 Created`.
 
 ### Share a received message
 
-`POST /api/v1/inbox/:id/shares` <Badge text="scope: write" variant="caution" />
-`GET /api/v1/inbox/:id/shares` <Badge text="scope: read" variant="note" />
+`POST /api/v2/inbox/:id/shares` <Badge text="scope: write" variant="caution" />
+`GET /api/v2/inbox/:id/shares` <Badge text="scope: read" variant="note" />
 
 A [Send-to recipient](/api/inbox-realtime/) can mint the same kind of public link over a message
 in their inbox; the link serves exactly the **delivered version**. Recipient only — the sender
@@ -118,7 +118,7 @@ share](#create-a-share); `GET` lists the links the caller minted on this message
 
 ### Revoke a share
 
-`POST /api/v1/report-shares/:id/revoke` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/report-shares/:id/revoke` <Badge text="scope: write" variant="caution" />
 
 Creator only — the report owner or the delivery recipient who minted the link. Revocation only
 reduces exposure, so it skips the workspace membership re-check. Idempotent — re-revoking keeps
@@ -126,13 +126,13 @@ the first `revokedAt`. A revoked link immediately stops serving its content. Ret
 share object.
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/report-shares/shr_ab12cd/revoke" \
+curl -X POST "https://<your-instance>/api/v2/report-shares/shr_ab12cd/revoke" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## The public viewer
 
-The public viewer serves the shared version as HTML at `/share/:token` — no `/api/v1` prefix, no
+The public viewer serves the shared version as HTML at `/share/:token` — no `/api/v2` prefix, no
 authentication. Malformed, unknown, revoked, and expired tokens all return the same HTML `404`, so
 a link's past existence is never revealed. The page is served `noindex`, `no-store`, with a strict
 Content-Security-Policy.
@@ -191,7 +191,7 @@ A **reaction summary** aggregates one emoji: `{ "emoji": "+1", "count": 2, "reac
 
 ### Get the discussion
 
-`GET /api/v1/report-contents/:id/discussion` <Badge text="scope: read" variant="note" />
+`GET /api/v2/report-contents/:id/discussion` <Badge text="scope: read" variant="note" />
 
 Returns the version's body-level reactions and its comments (each with their own reactions), plus
 `shared` — `false` for a version that has never been sent (the UI hides the panel then).
@@ -199,7 +199,7 @@ Returns the version's body-level reactions and its comments (each with their own
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/report-contents/rct_q2v3/discussion" \
+curl "https://<your-instance>/api/v2/report-contents/rct_q2v3/discussion" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -231,7 +231,7 @@ curl "https://<your-instance>/api/v1/report-contents/rct_q2v3/discussion" \
 
 ### Add a comment
 
-`POST /api/v1/report-contents/:id/comments` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/report-contents/:id/comments` <Badge text="scope: write" variant="caution" />
 
 Participant only; the version must have been shared. Returns the created comment with `201`.
 
@@ -242,7 +242,7 @@ Participant only; the version must have been shared. Returns the created comment
 | `body` | string | yes | Markdown comment (1–10000 chars). |
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments" \
+curl -X POST "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "body": "Looks great — shipping it." }'
@@ -250,20 +250,20 @@ curl -X POST "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments" 
 
 ### Edit a comment
 
-`PATCH /api/v1/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
 
 Author only. Same `body` field as create. A missing comment, a wrong version, or a non-author all
 return `404` — which is never distinguished.
 
 ### Delete a comment
 
-`DELETE /api/v1/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
 
 Author only. Returns `204 No Content`.
 
 ### React to the version's body
 
-`PUT /api/v1/report-contents/:id/reactions` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/reactions` <Badge text="scope: write" variant="caution" />
 
 Participant only; the version must have been shared. Toggles the caller's reaction for the given
 emoji on the version's body (a second call with the same emoji removes it). Returns the body's
@@ -276,7 +276,7 @@ updated reaction summaries.
 | `emoji` | string | yes | One of the reaction keys (`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`). |
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions" \
+curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emoji": "rocket" }'
@@ -284,13 +284,13 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions" 
 
 ### React to a comment
 
-`PUT /api/v1/report-contents/:id/comments/:commentId/reactions` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/comments/:commentId/reactions` <Badge text="scope: write" variant="caution" />
 
 Participant only. Toggles the caller's reaction on a single comment (validated to belong to the
 version). Returns that comment's updated reaction summaries.
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cmt_7x/reactions" \
+curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments/cmt_7x/reactions" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emoji": "heart" }'
@@ -298,10 +298,10 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cm
 
 ### Add or remove a reaction
 
-`PUT /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
-`DELETE /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
-`PUT /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
-`DELETE /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
 
 Explicit-state variants of the toggles above, for clients that retry: `PUT` adds the caller's
 reaction and `DELETE` removes it, and repeating either is a no-op (adding a reaction that is already
@@ -311,6 +311,6 @@ version must have been shared, and a comment must belong to the version. Returns
 updated reaction summaries.
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions/%2B1" \
+curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions/%2B1" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```

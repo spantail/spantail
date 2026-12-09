@@ -18,7 +18,7 @@ turning it on requires a from address (otherwise every send would fail).
 
 ### Email enabled
 
-`GET /api/v1/instance/email-enabled` <Badge text="public" variant="tip" />
+`GET /api/v2/instance/email-enabled` <Badge text="public" variant="tip" />
 
 Public. Returns only the boolean — never the from address — so the forgot-password screen
 can choose between offering self-service recovery and telling the user to contact an admin.
@@ -29,14 +29,14 @@ can choose between offering self-service recovery and telling the user to contac
 
 ### Get email settings
 
-`GET /api/v1/instance/email` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/email` <Badge text="scope: admin" variant="danger" />
 
 Instance admin only. Returns the full email configuration.
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/instance/email" \
+curl "https://<your-instance>/api/v2/instance/email" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -53,7 +53,7 @@ curl "https://<your-instance>/api/v1/instance/email" \
 
 ### Update email settings
 
-`PATCH /api/v1/instance/email` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/email` <Badge text="scope: admin" variant="danger" />
 
 Instance admin only. Omitted `from*` fields keep their current values. Enabling delivery
 without a from address (current or supplied) returns `400`.
@@ -67,55 +67,11 @@ without a from address (current or supplied) returns `400`.
 | `emailFromName` | string \| null | no | Sender display name (≤ 100 chars). |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/instance/email" \
+curl -X PATCH "https://<your-instance>/api/v2/instance/email" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emailEnabled": true, "emailFromAddress": "noreply@example.com", "emailFromName": "Spantail" }'
 ```
-
-## Realtime updates (deprecated)
-
-Realtime updates are always on: every signed-in browser tab may open the
-[realtime WebSocket](/api/inbox-realtime#realtime). These two endpoints remain only for
-compatibility, since `/api/v1` grows by addition; new clients should not call them.
-
-### Realtime enabled
-
-`GET /api/v1/instance/realtime-enabled` <Badge text="public" variant="tip" />
-
-Deprecated. Always returns `true`.
-
-```json
-{ "enabled": true }
-```
-
-### Update realtime
-
-`PATCH /api/v1/instance/realtime` <Badge text="scope: admin" variant="danger" />
-
-Deprecated. Instance admin only. The body is still validated, but nothing is changed; the response is always `true`.
-
-**Request body**
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `realtimeEnabled` | boolean | yes | Ignored. |
-
-<Tabs>
-<TabItem label="curl">
-```bash
-curl -X PATCH "https://<your-instance>/api/v1/instance/realtime" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
-  -H "Content-Type: application/json" \
-  -d '{ "realtimeEnabled": true }'
-```
-</TabItem>
-<TabItem label="Response">
-```json
-{ "enabled": true }
-```
-</TabItem>
-</Tabs>
 
 ## Social login
 
@@ -124,7 +80,7 @@ configured in the environment; enabling an unconfigured provider returns `400`.
 
 ### Auth providers
 
-`GET /api/v1/instance/auth-providers` <Badge text="public" variant="tip" />
+`GET /api/v2/instance/auth-providers` <Badge text="public" variant="tip" />
 
 Public. Tells the login screen which social buttons to show. A provider is `true` only when
 an admin enabled it **and** the runtime has its credentials. `selfSignupAvailable` is `true`
@@ -134,7 +90,7 @@ sign-up form to bootstrap the first super-admin.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/instance/auth-providers"
+curl "https://<your-instance>/api/v2/instance/auth-providers"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -150,7 +106,7 @@ curl "https://<your-instance>/api/v1/instance/auth-providers"
 
 ### Get OAuth settings
 
-`GET /api/v1/instance/oauth` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/oauth` <Badge text="scope: admin" variant="danger" />
 
 Instance admin only. Reports each provider's enabled toggle and whether the runtime has its
 credentials (`configured`), plus the Google domain allowlist. Secrets never leave the
@@ -159,7 +115,7 @@ environment.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/instance/oauth" \
+curl "https://<your-instance>/api/v2/instance/oauth" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -176,7 +132,7 @@ curl "https://<your-instance>/api/v1/instance/oauth" \
 
 ### Update OAuth settings
 
-`PATCH /api/v1/instance/oauth` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/instance/oauth` <Badge text="scope: admin" variant="danger" />
 
 Instance admin only. Omitted fields keep their current values. Enabling a provider whose
 credentials are not configured returns `400`.
@@ -196,7 +152,7 @@ allowed. Out-of-domain Google users can still join by invitation.
 </Aside>
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/instance/oauth" \
+curl -X PATCH "https://<your-instance>/api/v2/instance/oauth" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "googleOAuthEnabled": true, "googleAllowedDomains": ["example.com"] }'
@@ -208,7 +164,7 @@ The version this instance runs, and whether a newer Spantail release is out.
 
 ### Version standing
 
-`GET /api/v1/instance/version` <Badge text="auth required" variant="note" />
+`GET /api/v2/instance/version` <Badge text="auth required" variant="note" />
 
 Any signed-in member (not just admins). Returns the instance's running version and whether a
 newer upstream release exists — the data behind the System page's update notice. The running
@@ -226,7 +182,7 @@ it is not an open proxy. Best-effort and cached; `latest` is `null` when the che
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/instance/version" \
+curl "https://<your-instance>/api/v2/instance/version" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>

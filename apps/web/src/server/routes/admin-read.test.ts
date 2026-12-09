@@ -14,7 +14,7 @@ import {
 // single-workspace reports. Non-admins are never widened; secrets never leak.
 
 async function userId(cookie: string): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	return me.user.id;
@@ -33,7 +33,7 @@ async function setup() {
 	const ws1 = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			iAdmin,
 		)
@@ -41,7 +41,7 @@ async function setup() {
 	const ws2 = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "globex", name: "Globex" },
 			iAdmin,
 		)
@@ -49,14 +49,14 @@ async function setup() {
 	// wsAdmin administers ws1; member and recipient are plain members of ws1.
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws1.id}/members`,
+		`/api/v2/workspaces/${ws1.id}/members`,
 		{ email: "wsadmin@example.com", role: "admin" },
 		iAdmin,
 	);
 	for (const email of ["member@example.com", "recipient@example.com"]) {
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws1.id}/members`,
+			`/api/v2/workspaces/${ws1.id}/members`,
 			{ email },
 			iAdmin,
 		);
@@ -64,7 +64,7 @@ async function setup() {
 	// member also belongs to ws2, so they can scope a multi-workspace report.
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws2.id}/members`,
+		`/api/v2/workspaces/${ws2.id}/members`,
 		{ email: "member@example.com" },
 		iAdmin,
 	);
@@ -74,7 +74,7 @@ async function setup() {
 	const single = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Single",
 				templateId: await defaultTemplateId(member),
@@ -86,7 +86,7 @@ async function setup() {
 	const multi = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Multi",
 				templateId: await defaultTemplateId(member),
@@ -113,25 +113,25 @@ it("grants instance admin (R) and workspace admin (R*) report reads", async () =
 	const { iAdmin, wsAdmin, member, outsider, single, multi } = await setup();
 
 	// Item read: instance admin reads either report.
-	expect((await apiGet(`/api/v1/reports/${single.id}`, iAdmin)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${single.id}`, iAdmin)).status).toBe(
 		200,
 	);
-	expect((await apiGet(`/api/v1/reports/${multi.id}`, iAdmin)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${multi.id}`, iAdmin)).status).toBe(
 		200,
 	);
 	// Workspace admin reads the single-workspace report (R*) but not the
 	// multi-workspace one (not a per-workspace partial view).
-	expect((await apiGet(`/api/v1/reports/${single.id}`, wsAdmin)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${single.id}`, wsAdmin)).status).toBe(
 		200,
 	);
-	expect((await apiGet(`/api/v1/reports/${multi.id}`, wsAdmin)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${multi.id}`, wsAdmin)).status).toBe(
 		404,
 	);
 	// The owner is unchanged; an unrelated user gets 404 (existence hidden).
-	expect((await apiGet(`/api/v1/reports/${single.id}`, member)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${single.id}`, member)).status).toBe(
 		200,
 	);
-	expect((await apiGet(`/api/v1/reports/${single.id}`, outsider)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${single.id}`, outsider)).status).toBe(
 		404,
 	);
 });
@@ -143,24 +143,24 @@ it("scopes report listing by ?ownerUserId and ?workspaceId", async () => {
 
 	// Instance admin lists a user's full set (both reports).
 	const adminList = (await (
-		await apiGet(`/api/v1/reports?ownerUserId=${memberId}`, iAdmin)
+		await apiGet(`/api/v2/reports?ownerUserId=${memberId}`, iAdmin)
 	).json()) as Array<{ id: string }>;
 	expect(adminList.map((r) => r.id).sort()).toEqual(
 		[single.id, multi.id].sort(),
 	);
 	// A non-instance-admin cannot use ?ownerUserId.
 	expect(
-		(await apiGet(`/api/v1/reports?ownerUserId=${memberId}`, wsAdmin)).status,
+		(await apiGet(`/api/v2/reports?ownerUserId=${memberId}`, wsAdmin)).status,
 	).toBe(403);
 
 	// Workspace admin lists only single-workspace reports scoped to ws1 (R*).
 	const wsList = (await (
-		await apiGet(`/api/v1/reports?workspaceId=${ws1.id}`, wsAdmin)
+		await apiGet(`/api/v2/reports?workspaceId=${ws1.id}`, wsAdmin)
 	).json()) as Array<{ id: string }>;
 	expect(wsList.map((r) => r.id)).toEqual([single.id]);
 	// A non-member non-admin gets 404 from the workspace gate.
 	expect(
-		(await apiGet(`/api/v1/reports?workspaceId=${ws1.id}`, outsider)).status,
+		(await apiGet(`/api/v2/reports?workspaceId=${ws1.id}`, outsider)).status,
 	).toBe(404);
 });
 
@@ -168,7 +168,7 @@ it("lets admins read a report's shares and discussion", async () => {
 	const { iAdmin, wsAdmin, member, outsider, single } = await setup();
 	const created = await apiJson(
 		"POST",
-		`/api/v1/reports/${single.id}/shares`,
+		`/api/v2/reports/${single.id}/shares`,
 		{},
 		member,
 	);
@@ -176,29 +176,29 @@ it("lets admins read a report's shares and discussion", async () => {
 
 	// Shares: admins read; the passcode hash never leaves the server.
 	for (const cookie of [iAdmin, wsAdmin]) {
-		const res = await apiGet(`/api/v1/reports/${single.id}/shares`, cookie);
+		const res = await apiGet(`/api/v2/reports/${single.id}/shares`, cookie);
 		expect(res.status).toBe(200);
 		const shares = (await res.json()) as Array<Record<string, unknown>>;
 		expect(shares).toHaveLength(1);
 		expect(shares[0]).not.toHaveProperty("passcodeHash");
 	}
 	expect(
-		(await apiGet(`/api/v1/reports/${single.id}/shares`, outsider)).status,
+		(await apiGet(`/api/v2/reports/${single.id}/shares`, outsider)).status,
 	).toBe(404);
 
 	// Discussion (keyed by the report's content version): admins read the
 	// thread without being a participant, through the owning report's access.
 	const contentId = single.reportContentId;
 	expect(
-		(await apiGet(`/api/v1/report-contents/${contentId}/discussion`, iAdmin))
+		(await apiGet(`/api/v2/report-contents/${contentId}/discussion`, iAdmin))
 			.status,
 	).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/report-contents/${contentId}/discussion`, wsAdmin))
+		(await apiGet(`/api/v2/report-contents/${contentId}/discussion`, wsAdmin))
 			.status,
 	).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/report-contents/${contentId}/discussion`, outsider))
+		(await apiGet(`/api/v2/report-contents/${contentId}/discussion`, outsider))
 			.status,
 	).toBe(404);
 });
@@ -209,7 +209,7 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 	const recipientId = await userId(recipient);
 	const sent = await apiJson(
 		"POST",
-		`/api/v1/reports/${single.id}/send`,
+		`/api/v2/reports/${single.id}/send`,
 		{ recipientUserIds: [recipientId] },
 		member,
 	);
@@ -217,21 +217,21 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 
 	// Instance admin reads the recipient's mailbox (R).
 	const byUser = (await (
-		await apiGet(`/api/v1/inbox?ownerUserId=${recipientId}`, iAdmin)
+		await apiGet(`/api/v2/inbox?ownerUserId=${recipientId}`, iAdmin)
 	).json()) as Array<{ id: string }>;
 	expect(byUser).toHaveLength(1);
 	const deliveryId = byUser[0]?.id ?? "";
 
 	// The recipient reads their own copy, setting their per-recipient read state.
 	expect(
-		(await apiJson("POST", `/api/v1/inbox/${deliveryId}/read`, {}, recipient))
+		(await apiJson("POST", `/api/v2/inbox/${deliveryId}/read`, {}, recipient))
 			.status,
 	).toBe(204);
 
 	// Workspace admin reads the workspace's deliveries (R*, single-ws report). The
 	// recipient's read-state never leaks into this cross-recipient view.
 	const byWs = (await (
-		await apiGet(`/api/v1/inbox?workspaceId=${ws1.id}`, wsAdmin)
+		await apiGet(`/api/v2/inbox?workspaceId=${ws1.id}`, wsAdmin)
 	).json()) as Array<{ id: string; readAt: string | null }>;
 	const wsItem = byWs.find((d) => d.id === deliveryId);
 	expect(wsItem).toBeDefined();
@@ -239,20 +239,20 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 
 	// Folders are per-recipient state and do not apply to the workspace view.
 	expect(
-		(await apiGet(`/api/v1/inbox?workspaceId=${ws1.id}&folder=trash`, wsAdmin))
+		(await apiGet(`/api/v2/inbox?workspaceId=${ws1.id}&folder=trash`, wsAdmin))
 			.status,
 	).toBe(400);
 
 	// Item read: admins read the delivery (read-state still not leaked); an
 	// outsider does not.
 	const adminItem = (await (
-		await apiGet(`/api/v1/inbox/${deliveryId}`, iAdmin)
+		await apiGet(`/api/v2/inbox/${deliveryId}`, iAdmin)
 	).json()) as { readAt: string | null };
 	expect(adminItem.readAt).toBeNull();
-	expect((await apiGet(`/api/v1/inbox/${deliveryId}`, wsAdmin)).status).toBe(
+	expect((await apiGet(`/api/v2/inbox/${deliveryId}`, wsAdmin)).status).toBe(
 		200,
 	);
-	expect((await apiGet(`/api/v1/inbox/${deliveryId}`, outsider)).status).toBe(
+	expect((await apiGet(`/api/v2/inbox/${deliveryId}`, outsider)).status).toBe(
 		404,
 	);
 });
@@ -264,7 +264,7 @@ it("requires the read scope for workspace-scoped admin reads via PAT", async () 
 			(await (
 				await apiJson(
 					"POST",
-					"/api/v1/tokens",
+					"/api/v2/tokens",
 					{ name: scopes.join("-"), scopes },
 					wsAdmin,
 				)
@@ -272,7 +272,7 @@ it("requires the read scope for workspace-scoped admin reads via PAT", async () 
 		).token;
 	const read = async (token: string) =>
 		(
-			await appFetch(`/api/v1/reports?workspaceId=${ws1.id}`, {
+			await appFetch(`/api/v2/reports?workspaceId=${ws1.id}`, {
 				headers: { authorization: `Bearer ${token}` },
 			})
 		).status;
@@ -288,14 +288,14 @@ it("lets only instance admins read another user's token metadata", async () => {
 	const memberId = await userId(member);
 	const created = await apiJson(
 		"POST",
-		"/api/v1/tokens",
+		"/api/v2/tokens",
 		{ name: "CI", scopes: ["read"] },
 		member,
 	);
 	expect(created.status).toBe(201);
 
 	const meta = (await (
-		await apiGet(`/api/v1/tokens?ownerUserId=${memberId}`, iAdmin)
+		await apiGet(`/api/v2/tokens?ownerUserId=${memberId}`, iAdmin)
 	).json()) as Array<Record<string, unknown>>;
 	expect(meta).toHaveLength(1);
 	// Only metadata: never the hash, the owner id, or a plaintext secret.
@@ -305,6 +305,6 @@ it("lets only instance admins read another user's token metadata", async () => {
 
 	// Tokens have no workspace dimension: a workspace admin cannot read them.
 	expect(
-		(await apiGet(`/api/v1/tokens?ownerUserId=${memberId}`, wsAdmin)).status,
+		(await apiGet(`/api/v2/tokens?ownerUserId=${memberId}`, wsAdmin)).status,
 	).toBe(403);
 });

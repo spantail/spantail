@@ -197,7 +197,7 @@ export const projectRoutes = new Hono<AppEnv>()
 		const project = await requireProjectForAdmin(c, c.req.param("id"));
 		const version = await putIconImage(c, projectIconKey(project.id));
 		const updated = await updateProject(c.var.db, project.id, {
-			iconUrl: `/api/v1/projects/${project.id}/icon?v=${version}`,
+			iconUrl: `/api/v2/projects/${project.id}/icon?v=${version}`,
 		});
 		publishToWorkspace(c, {
 			type: "project",

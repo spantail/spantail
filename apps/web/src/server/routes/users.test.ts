@@ -18,11 +18,11 @@ it("lists, creates, and grants admin (instance admin only)", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 
 	// Non-admins (and unauthenticated callers) cannot list users.
-	expect((await apiGet("/api/v1/users")).status).toBe(401);
+	expect((await apiGet("/api/v2/users")).status).toBe(401);
 
 	const created = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{ email: "bob@example.com", name: "Bob", grantAdmin: false },
 		admin,
 	);
@@ -39,7 +39,7 @@ it("lists, creates, and grants admin (instance admin only)", async () => {
 	// Duplicate email is rejected.
 	const dup = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{ email: "bob@example.com", name: "Bob 2" },
 		admin,
 	);
@@ -48,7 +48,7 @@ it("lists, creates, and grants admin (instance admin only)", async () => {
 	// Created admin via grantAdmin.
 	const adminCreated = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{ email: "carol@example.com", name: "Carol", grantAdmin: true },
 		admin,
 	);
@@ -56,7 +56,7 @@ it("lists, creates, and grants admin (instance admin only)", async () => {
 	expect(((await adminCreated.json()) as ManagedUser).isAdmin).toBe(true);
 
 	const list = (await (
-		await apiGet("/api/v1/users", admin)
+		await apiGet("/api/v2/users", admin)
 	).json()) as ManagedUser[];
 	expect(list).toHaveLength(3);
 	// Password-only accounts report no linked social providers.
@@ -67,7 +67,7 @@ it("lists, creates, and grants admin (instance admin only)", async () => {
 
 	// A non-admin cannot manage users.
 	const eveCookie = await signUpUser("Eve", "eve@example.com");
-	expect((await apiGet("/api/v1/users", eveCookie)).status).toBe(403);
+	expect((await apiGet("/api/v2/users", eveCookie)).status).toBe(403);
 });
 
 it("grants the template-author capability at creation", async () => {
@@ -75,7 +75,7 @@ it("grants the template-author capability at creation", async () => {
 
 	const created = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{
 			email: "ted@example.com",
 			name: "Ted",
@@ -96,7 +96,7 @@ it("disables and re-enables an account, locking out sign-in", async () => {
 	const frank = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/users",
+			"/api/v2/users",
 			{ email: "frank@example.com", name: "Frank" },
 			admin,
 		)
@@ -116,12 +116,12 @@ it("disables and re-enables an account, locking out sign-in", async () => {
 	const active = await signIn();
 	expect(active.status).toBe(200);
 	const frankCookie = active.headers.get("set-cookie")?.split(";")[0] ?? "";
-	expect((await apiGet("/api/v1/me", frankCookie)).status).toBe(200);
+	expect((await apiGet("/api/v2/me", frankCookie)).status).toBe(200);
 
 	// An admin disables Frank.
 	const disable = await apiJson(
 		"PATCH",
-		`/api/v1/users/${frank.id}`,
+		`/api/v2/users/${frank.id}`,
 		{ disabled: true },
 		admin,
 	);
@@ -130,7 +130,7 @@ it("disables and re-enables an account, locking out sign-in", async () => {
 
 	// His session is revoked, so both the API middleware and Better Auth's own
 	// session endpoint (which the SPA route guards call) report no session.
-	expect((await apiGet("/api/v1/me", frankCookie)).status).toBe(401);
+	expect((await apiGet("/api/v2/me", frankCookie)).status).toBe(401);
 	const session = await apiGet("/api/auth/get-session", frankCookie);
 	const sessionBody = (await session.json()) as unknown;
 	expect(sessionBody).toBeNull();
@@ -138,7 +138,7 @@ it("disables and re-enables an account, locking out sign-in", async () => {
 	// A fresh sign-in is blocked too, but the account still appears in the list.
 	expect((await signIn()).status).not.toBe(200);
 	const list = (await (
-		await apiGet("/api/v1/users", admin)
+		await apiGet("/api/v2/users", admin)
 	).json()) as ManagedUser[];
 	expect(list.find((u) => u.email === "frank@example.com")?.disabled).toBe(
 		true,
@@ -147,7 +147,7 @@ it("disables and re-enables an account, locking out sign-in", async () => {
 	// Re-enabling restores sign-in.
 	const enable = await apiJson(
 		"PATCH",
-		`/api/v1/users/${frank.id}`,
+		`/api/v2/users/${frank.id}`,
 		{ disabled: false },
 		admin,
 	);
@@ -157,12 +157,12 @@ it("disables and re-enables an account, locking out sign-in", async () => {
 
 it("refuses to disable your own account", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
-	const adminMe = (await (await apiGet("/api/v1/me", admin)).json()) as {
+	const adminMe = (await (await apiGet("/api/v2/me", admin)).json()) as {
 		user: { id: string };
 	};
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/users/${adminMe.user.id}`,
+		`/api/v2/users/${adminMe.user.id}`,
 		{ disabled: true },
 		admin,
 	);
@@ -174,20 +174,20 @@ it("deletes a user who authored a report template", async () => {
 
 	// A template author authors a custom template, then is deleted instance-wide.
 	const tina = await signUpUser("Tina", "tina@example.com");
-	const users = (await (await apiGet("/api/v1/users", admin)).json()) as {
+	const users = (await (await apiGet("/api/v2/users", admin)).json()) as {
 		id: string;
 		email: string;
 	}[];
 	const tinaId = users.find((u) => u.email === "tina@example.com")?.id ?? "";
 	await apiJson(
 		"PATCH",
-		`/api/v1/users/${tinaId}`,
+		`/api/v2/users/${tinaId}`,
 		{ canManageTemplates: true },
 		admin,
 	);
 	const template = await apiJson(
 		"POST",
-		"/api/v1/report-templates",
+		"/api/v2/report-templates",
 		{ name: "Tina template", body: "# {{ report.name }}" },
 		tina,
 	);
@@ -196,7 +196,7 @@ it("deletes a user who authored a report template", async () => {
 	// created_by is set null on delete, so this must not fail the FK (no 500).
 	const del = await apiJson(
 		"DELETE",
-		`/api/v1/users/${tinaId}`,
+		`/api/v2/users/${tinaId}`,
 		undefined,
 		admin,
 	);
@@ -204,7 +204,7 @@ it("deletes a user who authored a report template", async () => {
 
 	// The template survives, just without an author.
 	const list = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as { name: string }[];
 	expect(list.some((t) => t.name === "Tina template")).toBe(true);
 });
@@ -216,7 +216,7 @@ it("refuses to delete a workspace owner", async () => {
 	const owner = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/users",
+			"/api/v2/users",
 			{ email: "owner2@example.com", name: "Owner2", grantAdmin: true },
 			admin,
 		)
@@ -230,7 +230,7 @@ it("refuses to delete a workspace owner", async () => {
 	const ownerCookie = signIn.headers.get("set-cookie")?.split(";")[0] ?? "";
 	const ws = await apiJson(
 		"POST",
-		"/api/v1/workspaces",
+		"/api/v2/workspaces",
 		{ slug: "beta", name: "Beta" },
 		ownerCookie,
 	);
@@ -239,7 +239,7 @@ it("refuses to delete a workspace owner", async () => {
 	// Deleting the owner would orphan the workspace, so it is refused.
 	const del = await apiJson(
 		"DELETE",
-		`/api/v1/users/${owner.id}`,
+		`/api/v2/users/${owner.id}`,
 		undefined,
 		admin,
 	);
@@ -250,13 +250,13 @@ it("rejects direct user creation when email delivery is enabled", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	await apiJson(
 		"PATCH",
-		"/api/v1/instance/email",
+		"/api/v2/instance/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);
 	const res = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{ email: "x@example.com", name: "X" },
 		admin,
 	);
@@ -265,14 +265,14 @@ it("rejects direct user creation when email delivery is enabled", async () => {
 
 it("enforces last-admin and self guards", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
-	const adminMe = (await (await apiGet("/api/v1/me", admin)).json()) as {
+	const adminMe = (await (await apiGet("/api/v2/me", admin)).json()) as {
 		user: { id: string };
 	};
 
 	// Cannot demote yourself.
 	const selfDemote = await apiJson(
 		"PATCH",
-		`/api/v1/users/${adminMe.user.id}`,
+		`/api/v2/users/${adminMe.user.id}`,
 		{ isAdmin: false },
 		admin,
 	);
@@ -281,7 +281,7 @@ it("enforces last-admin and self guards", async () => {
 	// Cannot delete yourself.
 	const selfDelete = await apiJson(
 		"DELETE",
-		`/api/v1/users/${adminMe.user.id}`,
+		`/api/v2/users/${adminMe.user.id}`,
 		undefined,
 		admin,
 	);
@@ -291,7 +291,7 @@ it("enforces last-admin and self guards", async () => {
 	const second = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/users",
+			"/api/v2/users",
 			{ email: "dave@example.com", name: "Dave", grantAdmin: true },
 			admin,
 		)
@@ -310,7 +310,7 @@ it("enforces last-admin and self guards", async () => {
 
 	const demoteOther = await apiJson(
 		"PATCH",
-		`/api/v1/users/${second.id}`,
+		`/api/v2/users/${second.id}`,
 		{ isAdmin: false },
 		admin,
 	);
@@ -322,7 +322,7 @@ it("enforces last-admin and self guards", async () => {
 	// Now only the actor is admin; deleting the other (non-admin) is fine.
 	const del = await apiJson(
 		"DELETE",
-		`/api/v1/users/${second.id}`,
+		`/api/v2/users/${second.id}`,
 		undefined,
 		admin,
 	);

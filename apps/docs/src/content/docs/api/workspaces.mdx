@@ -28,7 +28,7 @@ Workspaces have no timezone; timezone is a per-user concept. See
 
 ## List workspaces
 
-`GET /api/v1/workspaces` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces` <Badge text="scope: read" variant="note" />
 
 Returns the workspaces the caller belongs to. Instance admins receive every workspace on the
 instance; for a workspace they are not a member of, `role` is `null`. Each item is a workspace
@@ -37,7 +37,7 @@ object with the caller's `role` (`owner`, `admin`, `member`, or `null`) added.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces" \
+curl "https://<your-instance>/api/v2/workspaces" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -49,7 +49,7 @@ curl "https://<your-instance>/api/v1/workspaces" \
     "slug": "demo",
     "name": "Demo",
     "accentColor": "blue",
-    "logoUrl": "/api/v1/workspaces/wrk_demo/logo?v=3f2a1c9d",
+    "logoUrl": "/api/v2/workspaces/wrk_demo/logo?v=3f2a1c9d",
     "settings": {},
     "createdAt": "2026-01-04T08:00:00.000Z",
     "archivedAt": null,
@@ -62,7 +62,7 @@ curl "https://<your-instance>/api/v1/workspaces" \
 
 ## Create a workspace
 
-`POST /api/v1/workspaces` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/workspaces` <Badge text="scope: admin" variant="danger" />
 
 Creates a workspace owned by the caller. Instance admin only. The `slug` must be unique across
 the instance; a duplicate returns `409 conflict`.
@@ -77,7 +77,7 @@ the instance; a duplicate returns `409 conflict`.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/workspaces" \
+curl -X POST "https://<your-instance>/api/v2/workspaces" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "slug": "demo", "name": "Demo" }'
@@ -103,14 +103,14 @@ Returns `201 Created`. The caller becomes the workspace owner.
 
 ## Get a workspace
 
-`GET /api/v1/workspaces/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id` <Badge text="scope: read" variant="note" />
 
 Returns a single workspace. Requires membership; a workspace the caller cannot see returns
 `404`.
 
 ## Update a workspace
 
-`PATCH /api/v1/workspaces/:id` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/workspaces/:id` <Badge text="scope: admin" variant="danger" />
 
 Updates workspace fields. Workspace admins only. All body fields are optional; send just what
 changes. Changing `slug` to one already taken returns `409 conflict`.
@@ -125,7 +125,7 @@ changes. Changing `slug` to one already taken returns `409 conflict`.
 | `archived` | boolean | no | `true` archives the workspace, `false` restores it (sets/clears `archivedAt`). |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/workspaces/wrk_demo" \
+curl -X PATCH "https://<your-instance>/api/v2/workspaces/wrk_demo" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "name": "Demo workspace", "accentColor": "teal" }'
@@ -143,7 +143,7 @@ workspace also stays possible.
 
 ## Delete a workspace
 
-`DELETE /api/v1/workspaces/:id` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id` <Badge text="scope: admin" variant="danger" />
 
 Permanently deletes a workspace. **Workspace owner only** (instance admins may also delete any
 workspace); a workspace admin who is not the owner gets `403`. An archived workspace can be
@@ -156,7 +156,7 @@ rendered its data survive, but the deleted workspace drops out of report scope v
 </Aside>
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/workspaces/wrk_demo" \
+curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
@@ -164,7 +164,7 @@ Returns `204 No Content`.
 
 ## Get the workspace logo
 
-`GET /api/v1/workspaces/:id/logo` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/logo` <Badge text="scope: read" variant="note" />
 
 Returns the raw logo image bytes (not JSON), served through the Worker so membership is
 checked on every load. Requires membership. Returns `404` when no logo is set. The response
@@ -172,7 +172,7 @@ carries an `ETag`; a matching `If-None-Match` yields `304 Not Modified`.
 
 ## Upload the workspace logo
 
-`PUT /api/v1/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
+`PUT /api/v2/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
 
 Uploads the logo. Workspace admins only. The request body is the raw image bytes, with the
 `Content-Type` set to the image type.
@@ -184,7 +184,7 @@ The maximum size is 1 MB. A wrong type, an empty file, or an oversized upload re
 </Aside>
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/workspaces/wrk_demo/logo" \
+curl -X PUT "https://<your-instance>/api/v2/workspaces/wrk_demo/logo" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: image/png" \
   --data-binary @logo.png
@@ -194,7 +194,7 @@ Returns the updated workspace object, with `logoUrl` pointing at the new logo.
 
 ## Delete the workspace logo
 
-`DELETE /api/v1/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
 
 Removes the logo. Workspace admins only. Returns the updated workspace object with `logoUrl`
 set to `null`.

@@ -8,7 +8,7 @@ import { getOutbox } from "../lib/mail/mailer";
 async function enableEmail(admin: string) {
 	await apiJson(
 		"PATCH",
-		"/api/v1/instance/email",
+		"/api/v2/instance/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);
@@ -27,7 +27,7 @@ it("requires email delivery to be enabled to invite", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	const off = await apiJson(
 		"POST",
-		"/api/v1/invitations",
+		"/api/v2/invitations",
 		{ email: "newbie@example.com" },
 		admin,
 	);
@@ -40,14 +40,14 @@ it("invites a user, who accepts and signs in", async () => {
 
 	const invited = await apiJson(
 		"POST",
-		"/api/v1/invitations",
+		"/api/v2/invitations",
 		{ email: "newbie@example.com", grantAdmin: true },
 		admin,
 	);
 	expect(invited.status).toBe(201);
 
 	const pending = (await (
-		await apiGet("/api/v1/invitations", admin)
+		await apiGet("/api/v2/invitations", admin)
 	).json()) as { email: string }[];
 	expect(pending).toHaveLength(1);
 	expect(pending[0]?.email).toBe("newbie@example.com");
@@ -55,7 +55,7 @@ it("invites a user, who accepts and signs in", async () => {
 	const token = lastInviteToken();
 
 	// Public token check returns the invited email.
-	const preview = await apiGet(`/api/v1/invitations/accept/${token}`);
+	const preview = await apiGet(`/api/v2/invitations/accept/${token}`);
 	expect(preview.status).toBe(200);
 	expect(((await preview.json()) as { email: string }).email).toBe(
 		"newbie@example.com",
@@ -64,18 +64,18 @@ it("invites a user, who accepts and signs in", async () => {
 	// Accept sets name + password and creates the account (granted admin).
 	const accepted = await apiJson(
 		"POST",
-		`/api/v1/invitations/accept/${token}`,
+		`/api/v2/invitations/accept/${token}`,
 		{ name: "Newbie", password: "newpassword123" },
 		undefined,
 	);
 	expect(accepted.status).toBe(201);
 
 	// The token is single-use now.
-	const reused = await apiGet(`/api/v1/invitations/accept/${token}`);
+	const reused = await apiGet(`/api/v2/invitations/accept/${token}`);
 	expect(reused.status).toBe(404);
 
 	// The new user exists and is an admin (grantAdmin was set).
-	const users = (await (await apiGet("/api/v1/users", admin)).json()) as {
+	const users = (await (await apiGet("/api/v2/users", admin)).json()) as {
 		email: string;
 		isAdmin: boolean;
 	}[];
@@ -104,27 +104,27 @@ it("grants the template-author capability on accept", async () => {
 
 	const invited = await apiJson(
 		"POST",
-		"/api/v1/invitations",
+		"/api/v2/invitations",
 		{ email: "author@example.com", grantTemplateAuthor: true },
 		admin,
 	);
 	expect(invited.status).toBe(201);
 	// The pending invitation echoes the grant for the admin list.
 	const pending = (await (
-		await apiGet("/api/v1/invitations", admin)
+		await apiGet("/api/v2/invitations", admin)
 	).json()) as { grantTemplateAuthor: boolean }[];
 	expect(pending[0]?.grantTemplateAuthor).toBe(true);
 
 	const token = lastInviteToken();
 	const accepted = await apiJson(
 		"POST",
-		`/api/v1/invitations/accept/${token}`,
+		`/api/v2/invitations/accept/${token}`,
 		{ name: "Author", password: "newpassword123" },
 		undefined,
 	);
 	expect(accepted.status).toBe(201);
 
-	const users = (await (await apiGet("/api/v1/users", admin)).json()) as {
+	const users = (await (await apiGet("/api/v2/users", admin)).json()) as {
 		email: string;
 		isAdmin: boolean;
 		canManageTemplates: boolean;
@@ -137,6 +137,6 @@ it("grants the template-author capability on accept", async () => {
 it("rejects an invalid invitation token", async () => {
 	await signUpUser("Admin", "admin@example.com");
 	expect(
-		(await apiGet("/api/v1/invitations/accept/not-a-real-token")).status,
+		(await apiGet("/api/v2/invitations/accept/not-a-real-token")).status,
 	).toBe(404);
 });

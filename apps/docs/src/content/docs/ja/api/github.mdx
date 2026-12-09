@@ -18,7 +18,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## GitHub の Issue から作業を記録する
 
-`POST /api/v1/github/log-work` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/github/log-work` <Badge text="scope: write" variant="caution" />
 
 git リモートしか知らないクライアントのために、GitHub の Issue に対して作業を記録します。
 サーバーがリモートを正規化し、リポジトリ→プロジェクトの対応付けを解決し、呼び出し元のタイムゾーンで
@@ -44,7 +44,7 @@ git リモートしか知らないクライアントのために、GitHub の Is
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/github/log-work" \
+curl -X POST "https://<your-instance>/api/v2/github/log-work" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -105,14 +105,14 @@ curl -X POST "https://<your-instance>/api/v1/github/log-work" \
 
 ### 対応付けの一覧
 
-`GET /api/v1/workspaces/:id/github-mappings` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/github-mappings` <Badge text="scope: read" variant="note" />
 
 任意のワークスペースメンバー。ワークスペースの対応付けを返します。
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces/wrk_demo/github-mappings" \
+curl "https://<your-instance>/api/v2/workspaces/wrk_demo/github-mappings" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -136,7 +136,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/github-mappings" \
 
 ### 対応付けの作成
 
-`POST /api/v1/workspaces/:id/github-mappings` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/workspaces/:id/github-mappings` <Badge text="scope: admin" variant="danger" />
 
 ワークスペース管理者。リポジトリをこのワークスペースのプロジェクトに対応付けます。App なしでも動作し
 （`manual` の対応付けを記録）、App があればリポジトリ id とインストールがサーバー側で解決されます。
@@ -154,13 +154,13 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/github-mappings" \
 
 ### 対応付けの削除
 
-`DELETE /api/v1/workspaces/:id/github-mappings/:mappingId` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id/github-mappings/:mappingId` <Badge text="scope: admin" variant="danger" />
 
 ワークスペース管理者。対応付けを削除します。`204 No Content` を返します。
 
 ### 未対応付けのリポジトリ
 
-`GET /api/v1/workspaces/:id/github-mappings/unmapped-repos` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/workspaces/:id/github-mappings/unmapped-repos` <Badge text="scope: admin" variant="danger" />
 
 ワークスペース管理者。App のインストールがカバーしていて、まだ誰も対応付けていないリポジトリ — ピッカーの
 ソースです。GitHub からライブで読み取り、App が無ければ空（`{ "repos": [] }`）です。
@@ -176,20 +176,20 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/github-mappings" \
 
 ### App の有効状態
 
-`GET /api/v1/instance/github/enabled` <Badge text="要認証" variant="note" />
+`GET /api/v2/instance/github/enabled` <Badge text="要認証" variant="note" />
 
 サインイン済みの任意のユーザー。「GitHub を接続」カードのゲートです。`{ "enabled": true }` を返します。
 
 ### App 設定の取得
 
-`GET /api/v1/instance/github` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者。App の表示用フィールドとインストールを返します。
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/instance/github" \
+curl "https://<your-instance>/api/v2/instance/github" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -209,7 +209,7 @@ App が未登録のとき `app` は `null` です。
 
 ### App の登録
 
-`POST /api/v1/instance/github/app/manifest` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/instance/github/app/manifest` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者。GitHub の
 [App マニフェストフロー](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest)
@@ -225,14 +225,14 @@ App が未登録のとき `app` は `null` です。
 
 ### App の削除
 
-`DELETE /api/v1/instance/github/app` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/instance/github/app` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者。App 設定と、記録済みのインストールを削除します。対応付けは残るため、`#N` の作業記録はリンクのみの縮退モードで
 動き続けます。`204 No Content` を返します。
 
 ### インストールのリポジトリ一覧
 
-`GET /api/v1/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
 
 インスタンス管理者。GitHub からライブで読み取り — 指定インストールが到達できるリポジトリと、それぞれが
 すでにプロジェクトに対応付け済みかどうかを返します。

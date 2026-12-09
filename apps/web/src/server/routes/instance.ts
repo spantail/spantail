@@ -4,10 +4,8 @@ import {
 	type EmailSettings,
 	normalizeAllowedDomains,
 	type OauthSettings,
-	type RealtimeEnabled,
 	updateEmailSettingsInputSchema,
 	updateOauthSettingsInputSchema,
-	updateRealtimeEnabledInputSchema,
 } from "@spantail/core";
 import {
 	countUsers,
@@ -92,17 +90,6 @@ export const instanceRoutes = new Hono<AppEnv>()
 					: input.emailFromName,
 		});
 		return c.json(toEmailSettings(row));
-	})
-	// Deprecated: realtime updates are always on (#300). Both endpoints stay
-	// because /api/v1 grows by addition; the read always reports on, and the
-	// admin write validates its body and changes nothing.
-	.get("/realtime-enabled", (c) =>
-		c.json({ enabled: true } satisfies RealtimeEnabled),
-	)
-	.patch("/realtime", async (c) => {
-		requireInstanceAdmin(c);
-		validate(updateRealtimeEnabledInputSchema, await c.req.json());
-		return c.json({ enabled: true } satisfies RealtimeEnabled);
 	})
 	// The instance's version standing (running version + whether a newer upstream
 	// release exists), surfaced on the System page to any authenticated member —

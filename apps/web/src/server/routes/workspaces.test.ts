@@ -11,7 +11,7 @@ import {
 const WS = { slug: "acme", name: "Acme" };
 
 async function createWs(cookie: string) {
-	const res = await apiJson("POST", "/api/v1/workspaces", WS, cookie);
+	const res = await apiJson("POST", "/api/v2/workspaces", WS, cookie);
 	return (await res.json()) as { id: string };
 }
 
@@ -21,7 +21,7 @@ function putLogo(
 	contentType: string,
 	cookie: string,
 ) {
-	return appFetch(`/api/v1/workspaces/${id}/logo`, {
+	return appFetch(`/api/v2/workspaces/${id}/logo`, {
 		method: "PUT",
 		headers: { "content-type": contentType, cookie },
 		body,
@@ -32,10 +32,10 @@ it("lets only instance admins create workspaces", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	const member = await signUpUser("Member", "member@example.com");
 
-	const denied = await apiJson("POST", "/api/v1/workspaces", WS, member);
+	const denied = await apiJson("POST", "/api/v2/workspaces", WS, member);
 	expect(denied.status).toBe(403);
 
-	const created = await apiJson("POST", "/api/v1/workspaces", WS, admin);
+	const created = await apiJson("POST", "/api/v2/workspaces", WS, admin);
 	expect(created.status).toBe(201);
 	const ws = (await created.json()) as { slug: string; archivedAt: null };
 	expect(ws.slug).toBe("acme");
@@ -46,7 +46,7 @@ it("rejects duplicate slugs", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	await createWs(admin);
 
-	const dup = await apiJson("POST", "/api/v1/workspaces", WS, admin);
+	const dup = await apiJson("POST", "/api/v2/workspaces", WS, admin);
 	expect(dup.status).toBe(409);
 });
 
@@ -55,18 +55,18 @@ it("scopes workspace reads to members", async () => {
 	const outsider = await signUpUser("Outsider", "outsider@example.com");
 	const ws = await createWs(admin);
 
-	const mine = await apiGet(`/api/v1/workspaces/${ws.id}`, admin);
+	const mine = await apiGet(`/api/v2/workspaces/${ws.id}`, admin);
 	expect(mine.status).toBe(200);
 
 	const listed = (await (
-		await apiGet("/api/v1/workspaces", admin)
+		await apiGet("/api/v2/workspaces", admin)
 	).json()) as Array<{
 		role: string;
 	}>;
 	expect(listed).toHaveLength(1);
 	expect(listed[0]?.role).toBe("owner");
 
-	const denied = await apiGet(`/api/v1/workspaces/${ws.id}`, outsider);
+	const denied = await apiGet(`/api/v2/workspaces/${ws.id}`, outsider);
 	expect(denied.status).toBe(404);
 });
 
@@ -80,23 +80,23 @@ it("lets an instance admin act on a workspace it is not a member of", async () =
 
 	// otherAdmin owns a workspace the bootstrap admin never joined.
 	const ws = (await (
-		await apiJson("POST", "/api/v1/workspaces", WS, otherAdmin)
+		await apiJson("POST", "/api/v2/workspaces", WS, otherAdmin)
 	).json()) as { id: string };
 
 	// Instance-admin bypass: read the container and its nested collections,
 	// and write workspace-admin-only routes — all without membership.
-	expect((await apiGet(`/api/v1/workspaces/${ws.id}`, admin)).status).toBe(200);
+	expect((await apiGet(`/api/v2/workspaces/${ws.id}`, admin)).status).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/workspaces/${ws.id}/members`, admin)).status,
+		(await apiGet(`/api/v2/workspaces/${ws.id}/members`, admin)).status,
 	).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/workspaces/${ws.id}/projects`, admin)).status,
+		(await apiGet(`/api/v2/workspaces/${ws.id}/projects`, admin)).status,
 	).toBe(200);
 	expect(
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/workspaces/${ws.id}`,
+				`/api/v2/workspaces/${ws.id}`,
 				{ name: "Renamed" },
 				admin,
 			)
@@ -104,13 +104,13 @@ it("lets an instance admin act on a workspace it is not a member of", async () =
 	).toBe(200);
 
 	// A non-admin non-member still gets 404 (existence is not revealed).
-	expect((await apiGet(`/api/v1/workspaces/${ws.id}`, outsider)).status).toBe(
+	expect((await apiGet(`/api/v2/workspaces/${ws.id}`, outsider)).status).toBe(
 		404,
 	);
 
 	// A missing workspace is 404 even for an instance admin.
 	expect(
-		(await apiGet("/api/v1/workspaces/does-not-exist", admin)).status,
+		(await apiGet("/api/v2/workspaces/does-not-exist", admin)).status,
 	).toBe(404);
 });
 
@@ -122,19 +122,19 @@ it("lists every workspace for an instance admin, role null for non-members", asy
 	);
 
 	const owned = (await (
-		await apiJson("POST", "/api/v1/workspaces", WS, admin)
+		await apiJson("POST", "/api/v2/workspaces", WS, admin)
 	).json()) as { id: string };
 	const foreign = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ ...WS, slug: "beta", name: "Beta" },
 			otherAdmin,
 		)
 	).json()) as { id: string };
 
 	// The collection endpoint and /me both surface every workspace for an admin.
-	for (const path of ["/api/v1/workspaces", "/api/v1/me"]) {
+	for (const path of ["/api/v2/workspaces", "/api/v2/me"]) {
 		const res = await apiGet(path, admin);
 		const payload = (await res.json()) as
 			| Array<{ id: string; role: string | null }>
@@ -153,14 +153,14 @@ it("updates and archives workspaces for admins only", async () => {
 	const ws = await createWs(admin);
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 
 	const denied = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ name: "X" },
 		member,
 	);
@@ -168,7 +168,7 @@ it("updates and archives workspaces for admins only", async () => {
 
 	const renamed = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ name: "Acme Inc", archived: true },
 		admin,
 	);
@@ -186,7 +186,7 @@ it("updates the slug and rejects collisions with another workspace", async () =>
 	const ws = await createWs(admin);
 	const other = await apiJson(
 		"POST",
-		"/api/v1/workspaces",
+		"/api/v2/workspaces",
 		{ ...WS, slug: "beta" },
 		admin,
 	);
@@ -194,7 +194,7 @@ it("updates the slug and rejects collisions with another workspace", async () =>
 
 	const renamed = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ slug: "acme-renamed" },
 		admin,
 	);
@@ -206,7 +206,7 @@ it("updates the slug and rejects collisions with another workspace", async () =>
 	// Re-applying the same slug to its own workspace is a no-op, not a conflict.
 	const same = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ slug: "acme-renamed" },
 		admin,
 	);
@@ -215,7 +215,7 @@ it("updates the slug and rejects collisions with another workspace", async () =>
 	// Taking another workspace's slug is rejected.
 	const conflict = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${otherWs.id}`,
+		`/api/v2/workspaces/${otherWs.id}`,
 		{ slug: "acme-renamed" },
 		admin,
 	);
@@ -231,10 +231,10 @@ it("uploads, serves, and removes a workspace logo", async () => {
 	expect(uploaded.status).toBe(200);
 	const body = (await uploaded.json()) as { logoUrl: string | null };
 	expect(body.logoUrl).toMatch(
-		new RegExp(`^/api/v1/workspaces/${ws.id}/logo\\?v=`),
+		new RegExp(`^/api/v2/workspaces/${ws.id}/logo\\?v=`),
 	);
 
-	const served = await apiGet(`/api/v1/workspaces/${ws.id}/logo`, admin);
+	const served = await apiGet(`/api/v2/workspaces/${ws.id}/logo`, admin);
 	expect(served.status).toBe(200);
 	expect(served.headers.get("content-type")).toBe("image/png");
 	expect(served.headers.get("cache-control")).toBe("private, no-cache");
@@ -243,14 +243,14 @@ it("uploads, serves, and removes a workspace logo", async () => {
 	// Revalidation re-runs auth and returns 304 when the ETag still matches.
 	const etag = served.headers.get("etag");
 	expect(etag).toBeTruthy();
-	const revalidated = await appFetch(`/api/v1/workspaces/${ws.id}/logo`, {
+	const revalidated = await appFetch(`/api/v2/workspaces/${ws.id}/logo`, {
 		headers: { cookie: admin, "if-none-match": etag as string },
 	});
 	expect(revalidated.status).toBe(304);
 
 	const removed = await apiJson(
 		"DELETE",
-		`/api/v1/workspaces/${ws.id}/logo`,
+		`/api/v2/workspaces/${ws.id}/logo`,
 		undefined,
 		admin,
 	);
@@ -259,7 +259,7 @@ it("uploads, serves, and removes a workspace logo", async () => {
 		null,
 	);
 
-	const gone = await apiGet(`/api/v1/workspaces/${ws.id}/logo`, admin);
+	const gone = await apiGet(`/api/v2/workspaces/${ws.id}/logo`, admin);
 	expect(gone.status).toBe(404);
 });
 
@@ -270,7 +270,7 @@ it("makes an archived workspace read-only until it is restored", async () => {
 
 	const archived = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ archived: true },
 		admin,
 	);
@@ -281,7 +281,7 @@ it("makes an archived workspace read-only until it is restored", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/workspaces/${ws.id}/projects`,
+				`/api/v2/workspaces/${ws.id}/projects`,
 				{ slug: "p1", name: "P1" },
 				admin,
 			)
@@ -291,7 +291,7 @@ it("makes an archived workspace read-only until it is restored", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/workspaces/${ws.id}/members`,
+				`/api/v2/workspaces/${ws.id}/members`,
 				{ email: "member@example.com" },
 				admin,
 			)
@@ -306,7 +306,7 @@ it("makes an archived workspace read-only until it is restored", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/workspaces/${ws.id}`,
+				`/api/v2/workspaces/${ws.id}`,
 				{ name: "Renamed" },
 				admin,
 			)
@@ -316,7 +316,7 @@ it("makes an archived workspace read-only until it is restored", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/workspaces/${ws.id}`,
+				`/api/v2/workspaces/${ws.id}`,
 				{ archived: false, name: "Renamed" },
 				admin,
 			)
@@ -324,18 +324,18 @@ it("makes an archived workspace read-only until it is restored", async () => {
 	).toBe(409);
 
 	// Reads still work.
-	expect((await apiGet(`/api/v1/workspaces/${ws.id}`, admin)).status).toBe(200);
+	expect((await apiGet(`/api/v2/workspaces/${ws.id}`, admin)).status).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/workspaces/${ws.id}/projects`, admin)).status,
+		(await apiGet(`/api/v2/workspaces/${ws.id}/projects`, admin)).status,
 	).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/workspaces/${ws.id}/members`, admin)).status,
+		(await apiGet(`/api/v2/workspaces/${ws.id}/members`, admin)).status,
 	).toBe(200);
 
 	// Unarchiving restores writes.
 	const restored = await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ archived: false },
 		admin,
 	);
@@ -347,7 +347,7 @@ it("makes an archived workspace read-only until it is restored", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/workspaces/${ws.id}/projects`,
+				`/api/v2/workspaces/${ws.id}/projects`,
 				{ slug: "p1", name: "P1" },
 				admin,
 			)
@@ -362,17 +362,17 @@ it("lets only the owner delete a workspace, not a workspace admin", async () => 
 	const wsAdminCookie = await signUpUser("WS Admin", "ws-admin@example.com");
 
 	const ws = (await (
-		await apiJson("POST", "/api/v1/workspaces", WS, owner)
+		await apiJson("POST", "/api/v2/workspaces", WS, owner)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		owner,
 	);
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "ws-admin@example.com", role: "admin" },
 		owner,
 	);
@@ -381,7 +381,7 @@ it("lets only the owner delete a workspace, not a workspace admin", async () => 
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}`,
+				`/api/v2/workspaces/${ws.id}`,
 				undefined,
 				memberCookie,
 			)
@@ -391,7 +391,7 @@ it("lets only the owner delete a workspace, not a workspace admin", async () => 
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}`,
+				`/api/v2/workspaces/${ws.id}`,
 				undefined,
 				wsAdminCookie,
 			)
@@ -399,10 +399,10 @@ it("lets only the owner delete a workspace, not a workspace admin", async () => 
 	).toBe(403);
 
 	expect(
-		(await apiJson("DELETE", `/api/v1/workspaces/${ws.id}`, undefined, owner))
+		(await apiJson("DELETE", `/api/v2/workspaces/${ws.id}`, undefined, owner))
 			.status,
 	).toBe(204);
-	expect((await apiGet(`/api/v1/workspaces/${ws.id}`, owner)).status).toBe(404);
+	expect((await apiGet(`/api/v2/workspaces/${ws.id}`, owner)).status).toBe(404);
 });
 
 it("lets an instance admin delete a workspace regardless of membership role", async () => {
@@ -411,13 +411,13 @@ it("lets an instance admin delete a workspace regardless of membership role", as
 
 	// Not a member at all: the bypass covers the owner requirement.
 	const foreign = (await (
-		await apiJson("POST", "/api/v1/workspaces", WS, owner)
+		await apiJson("POST", "/api/v2/workspaces", WS, owner)
 	).json()) as { id: string };
 	expect(
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${foreign.id}`,
+				`/api/v2/workspaces/${foreign.id}`,
 				undefined,
 				admin,
 			)
@@ -429,14 +429,14 @@ it("lets an instance admin delete a workspace regardless of membership role", as
 	const joined = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ ...WS, slug: "beta", name: "Beta" },
 			owner,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${joined.id}/members`,
+		`/api/v2/workspaces/${joined.id}/members`,
 		{ email: "admin@example.com" },
 		owner,
 	);
@@ -444,7 +444,7 @@ it("lets an instance admin delete a workspace regardless of membership role", as
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${joined.id}`,
+				`/api/v2/workspaces/${joined.id}`,
 				undefined,
 				admin,
 			)
@@ -456,7 +456,7 @@ it("lets an instance admin delete a workspace regardless of membership role", as
 		(
 			await apiJson(
 				"DELETE",
-				"/api/v1/workspaces/does-not-exist",
+				"/api/v2/workspaces/does-not-exist",
 				undefined,
 				admin,
 			)
@@ -470,7 +470,7 @@ it("deletes a workspace with its contents, even while archived", async () => {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "p1", name: "P1" },
 			owner,
 		)
@@ -478,21 +478,21 @@ it("deletes a workspace with its contents, even while archived", async () => {
 
 	await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ archived: true },
 		owner,
 	);
 	expect(
-		(await apiJson("DELETE", `/api/v1/workspaces/${ws.id}`, undefined, owner))
+		(await apiJson("DELETE", `/api/v2/workspaces/${ws.id}`, undefined, owner))
 			.status,
 	).toBe(204);
 
 	// The container and its cascaded contents are gone.
-	expect((await apiGet(`/api/v1/workspaces/${ws.id}`, owner)).status).toBe(404);
-	expect((await apiGet(`/api/v1/projects/${project.id}`, owner)).status).toBe(
+	expect((await apiGet(`/api/v2/workspaces/${ws.id}`, owner)).status).toBe(404);
+	expect((await apiGet(`/api/v2/projects/${project.id}`, owner)).status).toBe(
 		404,
 	);
-	const memberships = (await (await apiGet("/api/v1/me", owner)).json()) as {
+	const memberships = (await (await apiGet("/api/v2/me", owner)).json()) as {
 		memberships: unknown[];
 	};
 	expect(memberships.memberships).toHaveLength(0);
@@ -504,7 +504,7 @@ it("rejects logo uploads from non-admins and invalid files", async () => {
 	const ws = await createWs(admin);
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);

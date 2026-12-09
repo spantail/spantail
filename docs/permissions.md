@@ -15,8 +15,8 @@ For the entities this model governs — what they are and how they relate — se
 > workspace permissions, and activity in Other is visible only to its user. Details are decided
 > as each feature is developed; see [Open points (V2)](#open-points-v2).
 
-Business logic lives in `packages/core`/`packages/db`; the REST API (`/api/v1`, and
-`/api/v2` alongside it in V2) is the only enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
+Business logic lives in `packages/core`/`packages/db`; the REST API (`/api/v2`) is the only
+enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
 intentionally exposes only a usability-driven subset of what the API allows — **the API and
 MCP are not constrained by the UI and follow this spec directly** (the "Web is minimal; the API is
 complete" invariant in [`conventions.md`](./conventions.md#architecture-invariants)).
@@ -40,7 +40,7 @@ An **instance admin satisfies any workspace-role requirement** regardless of whe
 what role) they happen to be a member — the admin bypass (Principle 1) is not demoted by an
 incidental `member` row.
 
-A member's role is fixed when they are added (`POST /api/v1/workspaces/:id/members`): there is no
+A member's role is fixed when they are added (`POST /api/v2/workspaces/:id/members`): there is no
 role-change route, so a member can only be removed and re-added at another role. **Creating a
 workspace is instance-admin-only**; a workspace admin manages an existing workspace but cannot
 mint new ones.
@@ -164,14 +164,14 @@ Notes:
   registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
   no instance admin to opt in: nothing is captured until a user signs in on a machine, so each user
   opts in for themselves.
-- **Avatars are readable by any signed-in user** (`GET /api/v1/avatars/:userId`), with no
+- **Avatars are readable by any signed-in user** (`GET /api/v2/avatars/:userId`), with no
   shared-workspace check — an image keyed by a user id is not treated as sensitive. The rest of the
   profile row follows the matrix.
 - **Work entries are hybrid-scoped.** Writes are always author-only (self-service). Reads depend
   on `projectId`: assigned entries are project-scoped (project members + admins); unassigned
   entries (`projectId = null`, the state left when a project is deleted) are workspace-scoped.
 - **Bulk import may attribute entries to other users — instance admin only.** The batch import
-  endpoint (`POST /api/v1/work-entries/batch`, behind `spantail entries import`) lets a line name
+  endpoint (`POST /api/v2/work-entries/batch`, behind `spantail entries import`) lets a line name
   its author by email (the `user` field). This is the one write path where an admin sets another
   user's authorship, and it is bounded: only an instance admin may name an author other than
   themselves, the email must resolve to an existing **member of the target workspace**, and the
@@ -304,7 +304,7 @@ here so they are not mistaken for divergence:
   [Access matrix](#access-matrix).
 - **Frozen snapshots are point-in-time.** The project ACL is enforced at live render/read time, so
   a snapshot captures exactly what its author could see when it was generated. Persisted report
-  content (`GET /api/v1/reports/:id`, `GET /api/v1/inbox/:id`, public `/share/:token`) is not
+  content (`GET /api/v2/reports/:id`, `GET /api/v2/inbox/:id`, public `/share/:token`) is not
   re-filtered on later reads.
 - **Raw agent events have no read route.** Only aggregated agent entries are readable; per-turn
   event telemetry is write-only (ingest), for every role.
@@ -321,19 +321,18 @@ here so they are not mistaken for divergence:
   machine. Another user's ingest token is not found, admins included.
 - **Work-entry → agent-entry links assert provenance, not visibility.** When a work entry is
   created or edited with linked AI agent sessions (`agentEntryIds` on `POST` or `PATCH
-  /api/v1/work-entries`), every linked session must be the caller's **own**, in the entry's
+  /api/v2/work-entries`), every linked session must be the caller's **own**, in the entry's
   workspace — being able to *read* a colleague's session (admin or project member) is not
   enough, since a link claims "my work came with this session". Only the entry's author changes
   its links (and its GitHub issues and pull requests), like any other field. The read side is
-  the reverse and does not widen visibility: `GET /api/v1/work-entries/:id/agent-entries` (the
-  entry dialog's session summary) requires read access to the work entry, then filters the linked
-  sessions by the **same** private-by-default agent-entry ACL as `GET /api/v1/agent-entries`, so a
-  viewer sees only the subset of linked sessions they could already read directly (a non-owner may
-  get an empty list).
+  the reverse and does not widen visibility: `GET /api/v2/work-entries/:id/agent-sessions`
+  requires read access to the work entry, then filters the linked sessions by the **same**
+  private-by-default session access as `GET /api/v2/agent-sessions`, so a viewer sees only the
+  subset of linked sessions they could already read directly (a non-owner may get an empty list).
   The other direction is symmetric: `GET /api/v2/agent-sessions/:id/work-entries` requires read
   access to the session, then returns only the linked work entries the viewer could read (an Other
   session, readable only by its owner, lists only the owner's entries). The per-issue totals of
-  `GET /api/v1/work-entries/:id/github-refs` likewise count only entries the viewer could read.
+  `GET /api/v2/work-entries/:id/github-refs` likewise count only entries the viewer could read.
 - **Off-boarding is future work.** Admins never *write* user-scoped resources (see
   [Self-service](#self-service)); acting on a departed user's data will be a dedicated, audited
   admin API when the need arrives.

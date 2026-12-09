@@ -15,7 +15,7 @@ import {
 } from "../../../test/helpers";
 
 async function userId(cookie: string): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	return me.user.id;
@@ -30,7 +30,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
@@ -38,7 +38,7 @@ async function setup() {
 	for (const email of ["member@example.com", "carol@example.com"]) {
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email },
 			admin,
 		);
@@ -46,7 +46,7 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "app", name: "App" },
 			admin,
 		)
@@ -58,7 +58,7 @@ async function setup() {
 	};
 	await apiJson(
 		"POST",
-		`/api/v1/projects/${project.id}/members`,
+		`/api/v2/projects/${project.id}/members`,
 		{ userId: ids.member },
 		admin,
 	);
@@ -420,7 +420,7 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 		product: "codex",
 		agentId: "a-codex",
 	});
-	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, member);
+	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, member);
 
 	const res = await apiGet(
 		`/api/v2/agent-sessions/tokens?workspaceId=${ws.id}&userId=${u.member}`,
@@ -654,7 +654,7 @@ it("does not delete sessions in an archived workspace", async () => {
 	const { admin, member, ws } = await seedMachines();
 	await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ archived: true },
 		admin,
 	);

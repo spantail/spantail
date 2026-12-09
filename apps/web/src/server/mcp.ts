@@ -28,7 +28,7 @@ export function registerMcpRoute(app: Hono<AppEnv>): void {
 			return unauthorized(c);
 		}
 		// A disabled account is locked out immediately, including its tokens; the
-		// REST middleware enforces this for /api/v1, so mirror it here before the
+		// REST middleware enforces this for /api/v2, so mirror it here before the
 		// MCP transport is established (initialize/tools-list run before any tool
 		// call would reach the loopback REST client).
 		const owner = await getUserById(db, row.userId);

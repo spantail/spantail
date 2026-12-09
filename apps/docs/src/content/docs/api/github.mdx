@@ -17,7 +17,7 @@ are redirects and a webhook endpoint driven by GitHub and the SPA, not called di
 
 ## Log work from a GitHub issue
 
-`POST /api/v1/github/log-work` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/github/log-work` <Badge text="scope: write" variant="caution" />
 
 Logs a work entry against a GitHub issue for a client that only knows its git remotes. The
 server normalizes the remotes, resolves the repo→project mapping, parses the duration/date in the
@@ -43,7 +43,7 @@ the workspace. The entry is logged as the caller.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/github/log-work" \
+curl -X POST "https://<your-instance>/api/v2/github/log-work" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -104,14 +104,14 @@ unique instance-wide. The collection is nested under a workspace.
 
 ### List mappings
 
-`GET /api/v1/workspaces/:id/github-mappings` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/github-mappings` <Badge text="scope: read" variant="note" />
 
 Any workspace member. Returns the workspace's mappings.
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces/wrk_demo/github-mappings" \
+curl "https://<your-instance>/api/v2/workspaces/wrk_demo/github-mappings" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -135,7 +135,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/github-mappings" \
 
 ### Create a mapping
 
-`POST /api/v1/workspaces/:id/github-mappings` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/workspaces/:id/github-mappings` <Badge text="scope: admin" variant="danger" />
 
 Workspace admin. Maps a repository to a project in this workspace. Works without the App (records
 a `manual` mapping); with the App, the repo id and installation are resolved server-side. A repo
@@ -152,13 +152,13 @@ Returns `201 Created` with the created mapping (same shape as the list rows).
 
 ### Delete a mapping
 
-`DELETE /api/v1/workspaces/:id/github-mappings/:mappingId` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id/github-mappings/:mappingId` <Badge text="scope: admin" variant="danger" />
 
 Workspace admin. Removes the mapping. Returns `204 No Content`.
 
 ### Unmapped repositories
 
-`GET /api/v1/workspaces/:id/github-mappings/unmapped-repos` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/workspaces/:id/github-mappings/unmapped-repos` <Badge text="scope: admin" variant="danger" />
 
 Workspace admin. Repositories the App's installations cover that no one has mapped yet — the
 picker's source. Read live from GitHub; empty (`{ "repos": [] }`) without an App.
@@ -174,20 +174,20 @@ leave the server — only display data and toggles are returned.
 
 ### App enabled
 
-`GET /api/v1/instance/github/enabled` <Badge text="auth required" variant="note" />
+`GET /api/v2/instance/github/enabled` <Badge text="auth required" variant="note" />
 
 Any signed-in user. Gates the "Connect GitHub" card. Returns `{ "enabled": true }`.
 
 ### Get the App configuration
 
-`GET /api/v1/instance/github` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github` <Badge text="scope: admin" variant="danger" />
 
 Instance admin. Returns the App's display fields and its installations.
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/instance/github" \
+curl "https://<your-instance>/api/v2/instance/github" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -207,7 +207,7 @@ curl "https://<your-instance>/api/v1/instance/github" \
 
 ### Register the App
 
-`POST /api/v1/instance/github/app/manifest` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/instance/github/app/manifest` <Badge text="scope: admin" variant="danger" />
 
 Instance admin. Starts the GitHub
 [App Manifest flow](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest):
@@ -223,14 +223,14 @@ credentials encrypted. There is nothing to copy or paste.
 
 ### Remove the App
 
-`DELETE /api/v1/instance/github/app` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/instance/github/app` <Badge text="scope: admin" variant="danger" />
 
 Instance admin. Removes the App configuration and its recorded installations. Mappings survive, so `#N` log-work keeps working
 in the degraded, link-only form. Returns `204 No Content`.
 
 ### List an installation's repositories
 
-`GET /api/v1/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
+`GET /api/v2/instance/github/installations/:installationId/repos` <Badge text="scope: admin" variant="danger" />
 
 Instance admin. Read live from GitHub — the repositories a given installation can reach, each
 with whether it is already mapped to a project.

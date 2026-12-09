@@ -16,7 +16,7 @@ async function setup() {
 /** Finds a user's id by email via the instance-admin user list. */
 async function userIdByEmail(adminCookie: string, email: string) {
 	const users = (await (
-		await apiGet("/api/v1/users", adminCookie)
+		await apiGet("/api/v2/users", adminCookie)
 	).json()) as Array<{
 		id: string;
 		email: string;
@@ -37,20 +37,20 @@ it("seeds the starter templates at bootstrap signup and lists custom ones", asyn
 
 	// The bootstrap admin's instance is seeded with the three starter templates.
 	const seeded = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ id: string; name: string; enabled: boolean }>;
 	expect(seeded.length).toBe(3);
 	expect(seeded.every((t) => t.enabled)).toBe(true);
 
 	const created = await apiJson(
 		"POST",
-		"/api/v1/report-templates",
+		"/api/v2/report-templates",
 		templateInput,
 		admin,
 	);
 	expect(created.status).toBe(201);
 
-	const res = await apiGet("/api/v1/report-templates", admin);
+	const res = await apiGet("/api/v2/report-templates", admin);
 	expect(res.status).toBe(200);
 	const list = (await res.json()) as Array<{ id: string; name: string }>;
 	expect(list.map((t) => t.name)).toContain("Standup");
@@ -62,7 +62,7 @@ it("round-trips the optional default date range", async () => {
 
 	// The seeded starter templates each carry their type's default range.
 	const seeded = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ defaultDateRange: string | null }>;
 	expect(new Set(seeded.map((t) => t.defaultDateRange))).toEqual(
 		new Set(["today", "this_week", "this_month"]),
@@ -72,7 +72,7 @@ it("round-trips the optional default date range", async () => {
 	const created = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ ...templateInput, defaultDateRange: "this_week" },
 			admin,
 		)
@@ -84,7 +84,7 @@ it("round-trips the optional default date range", async () => {
 		(
 			await apiJson(
 				"POST",
-				"/api/v1/report-templates",
+				"/api/v2/report-templates",
 				{ ...templateInput, name: "Bad", defaultDateRange: "next_week" },
 				admin,
 			)
@@ -95,7 +95,7 @@ it("round-trips the optional default date range", async () => {
 	const cleared = (await (
 		await apiJson(
 			"PATCH",
-			`/api/v1/report-templates/${created.id}`,
+			`/api/v2/report-templates/${created.id}`,
 			{ defaultDateRange: null },
 			admin,
 		)
@@ -121,7 +121,7 @@ it("seeds the starter templates in the admin's language at bootstrap signup", as
 	const cookie = res.headers.get("set-cookie")?.split(";")[0] as string;
 
 	const list = (await (
-		await apiGet("/api/v1/report-templates", cookie)
+		await apiGet("/api/v2/report-templates", cookie)
 	).json()) as Array<{ name: string }>;
 	// Names come from the ja catalog (order is not guaranteed — the rows share a
 	// createdAt), so compare as sets.
@@ -139,7 +139,7 @@ it("does not re-seed the starter catalog once an instance is emptied", async () 
 	const admin = await signUpUser("Admin", "admin@example.com");
 
 	const seeded = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ id: string }>;
 	expect(seeded.length).toBe(3);
 
@@ -147,26 +147,26 @@ it("does not re-seed the starter catalog once an instance is emptied", async () 
 
 	// A later read finds the table empty and does not re-seed.
 	const again = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as unknown[];
 	expect(again).toEqual([]);
 });
 
 it("lets any authenticated user read templates but not anonymous callers", async () => {
 	const { admin, member } = await setup();
-	await apiJson("POST", "/api/v1/report-templates", templateInput, admin);
+	await apiJson("POST", "/api/v2/report-templates", templateInput, admin);
 
 	// Templates are instance-wide formats: every member can read the list. The
 	// instance already has the bootstrap-seeded catalog plus the admin's custom
 	// template; the member sees them all.
-	const memberList = await apiGet("/api/v1/report-templates", member);
+	const memberList = await apiGet("/api/v2/report-templates", member);
 	expect(memberList.status).toBe(200);
 	expect(
 		((await memberList.json()) as unknown[]).length,
 	).toBeGreaterThanOrEqual(1);
 
 	// Anonymous callers are rejected.
-	expect((await apiGet("/api/v1/report-templates")).status).toBe(401);
+	expect((await apiGet("/api/v2/report-templates")).status).toBe(401);
 });
 
 it("restricts template management to admins and template authors", async () => {
@@ -174,12 +174,12 @@ it("restricts template management to admins and template authors", async () => {
 
 	// A regular member can neither create...
 	expect(
-		(await apiJson("POST", "/api/v1/report-templates", templateInput, member))
+		(await apiJson("POST", "/api/v2/report-templates", templateInput, member))
 			.status,
 	).toBe(403);
 
 	const template = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 
 	// ...nor edit or delete.
@@ -187,7 +187,7 @@ it("restricts template management to admins and template authors", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/report-templates/${template.id}`,
+				`/api/v2/report-templates/${template.id}`,
 				{ name: "Member edit" },
 				member,
 			)
@@ -197,7 +197,7 @@ it("restricts template management to admins and template authors", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/report-templates/${template.id}`,
+				`/api/v2/report-templates/${template.id}`,
 				undefined,
 				member,
 			)
@@ -207,7 +207,7 @@ it("restricts template management to admins and template authors", async () => {
 	// Admins can edit.
 	const updated = await apiJson(
 		"PATCH",
-		`/api/v1/report-templates/${template.id}`,
+		`/api/v2/report-templates/${template.id}`,
 		{ name: "Standup v2" },
 		admin,
 	);
@@ -220,7 +220,7 @@ it("restricts template management to admins and template authors", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/users/${memberId}`,
+				`/api/v2/users/${memberId}`,
 				{ canManageTemplates: true },
 				admin,
 			)
@@ -228,7 +228,7 @@ it("restricts template management to admins and template authors", async () => {
 	).toBe(200);
 	const authored = await apiJson(
 		"POST",
-		"/api/v1/report-templates",
+		"/api/v2/report-templates",
 		{ ...templateInput, name: "Authored" },
 		member,
 	);
@@ -239,7 +239,7 @@ it("toggles enabled via the state route", async () => {
 	const { admin, member } = await setup();
 
 	const template = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 
 	// Members cannot change template state.
@@ -247,7 +247,7 @@ it("toggles enabled via the state route", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/report-templates/${template.id}/state`,
+				`/api/v2/report-templates/${template.id}/state`,
 				{ enabled: false },
 				member,
 			)
@@ -256,14 +256,14 @@ it("toggles enabled via the state route", async () => {
 
 	const state = await apiJson(
 		"PATCH",
-		`/api/v1/report-templates/${template.id}/state`,
+		`/api/v2/report-templates/${template.id}/state`,
 		{ enabled: false },
 		admin,
 	);
 	expect(state.status).toBe(200);
 
 	const list = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ id: string; enabled: boolean }>;
 	expect(list.find((t) => t.id === template.id)?.enabled).toBe(false);
 });
@@ -271,17 +271,17 @@ it("toggles enabled via the state route", async () => {
 it("fetches a template by id and 404s for unknown ids", async () => {
 	const { admin, member } = await setup();
 	const template = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 
-	const res = await apiGet(`/api/v1/report-templates/${template.id}`, member);
+	const res = await apiGet(`/api/v2/report-templates/${template.id}`, member);
 	expect(res.status).toBe(200);
 	expect(((await res.json()) as { body: string }).body).toContain(
 		"{{ report.name }}",
 	);
 
 	expect(
-		(await apiGet("/api/v1/report-templates/does-not-exist", member)).status,
+		(await apiGet("/api/v2/report-templates/does-not-exist", member)).status,
 	).toBe(404);
 });
 
@@ -293,7 +293,7 @@ it("makes the first created template the default when none exists yet", async ()
 	await env.DB.prepare("DELETE FROM report_templates").run();
 
 	const created = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string; isDefault: boolean };
 	expect(created.isDefault).toBe(true);
 
@@ -301,7 +301,7 @@ it("makes the first created template the default when none exists yet", async ()
 	const second = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ ...templateInput, name: "Second" },
 			admin,
 		)
@@ -313,7 +313,7 @@ it("flags the seeded template as default and protects it", async () => {
 	const { admin } = await setup();
 
 	const seeded = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ id: string; isDefault: boolean }>;
 	expect(seeded.length).toBe(3);
 	expect(seeded.filter((t) => t.isDefault)).toHaveLength(1);
@@ -322,7 +322,7 @@ it("flags the seeded template as default and protects it", async () => {
 	// The default cannot be deleted...
 	const del = await apiJson(
 		"DELETE",
-		`/api/v1/report-templates/${id}`,
+		`/api/v2/report-templates/${id}`,
 		undefined,
 		admin,
 	);
@@ -331,7 +331,7 @@ it("flags the seeded template as default and protects it", async () => {
 	// ...nor disabled.
 	const dis = await apiJson(
 		"PATCH",
-		`/api/v1/report-templates/${id}/state`,
+		`/api/v2/report-templates/${id}/state`,
 		{ enabled: false },
 		admin,
 	);
@@ -342,11 +342,11 @@ it("moves the default to another template, keeping exactly one", async () => {
 	const { admin, member } = await setup();
 
 	const seeded = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ id: string; isDefault: boolean }>;
 	const original = seeded.find((t) => t.isDefault)?.id as string;
 	const created = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 
 	// Members cannot set the default.
@@ -354,7 +354,7 @@ it("moves the default to another template, keeping exactly one", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/report-templates/${created.id}/default`,
+				`/api/v2/report-templates/${created.id}/default`,
 				undefined,
 				member,
 			)
@@ -363,14 +363,14 @@ it("moves the default to another template, keeping exactly one", async () => {
 
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/report-templates/${created.id}/default`,
+		`/api/v2/report-templates/${created.id}/default`,
 		undefined,
 		admin,
 	);
 	expect(res.status).toBe(200);
 
 	const list = (await (
-		await apiGet("/api/v1/report-templates", admin)
+		await apiGet("/api/v2/report-templates", admin)
 	).json()) as Array<{ id: string; isDefault: boolean }>;
 	expect(list.filter((t) => t.isDefault).map((t) => t.id)).toEqual([
 		created.id,
@@ -382,7 +382,7 @@ it("moves the default to another template, keeping exactly one", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/report-templates/${created.id}`,
+				`/api/v2/report-templates/${created.id}`,
 				undefined,
 				admin,
 			)
@@ -392,7 +392,7 @@ it("moves the default to another template, keeping exactly one", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/report-templates/${original}`,
+				`/api/v2/report-templates/${original}`,
 				undefined,
 				admin,
 			)
@@ -403,17 +403,17 @@ it("moves the default to another template, keeping exactly one", async () => {
 it("refuses to set a disabled template as the default", async () => {
 	const { admin } = await setup();
 	const created = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 	await apiJson(
 		"PATCH",
-		`/api/v1/report-templates/${created.id}/state`,
+		`/api/v2/report-templates/${created.id}/state`,
 		{ enabled: false },
 		admin,
 	);
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/report-templates/${created.id}/default`,
+		`/api/v2/report-templates/${created.id}/default`,
 		undefined,
 		admin,
 	);
@@ -425,17 +425,17 @@ it("refuses to delete a template referenced by a report", async () => {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	const template = (await (
-		await apiJson("POST", "/api/v1/report-templates", templateInput, admin)
+		await apiJson("POST", "/api/v2/report-templates", templateInput, admin)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Daily",
 			templateId: template.id,
@@ -446,7 +446,7 @@ it("refuses to delete a template referenced by a report", async () => {
 
 	const res = await apiJson(
 		"DELETE",
-		`/api/v1/report-templates/${template.id}`,
+		`/api/v2/report-templates/${template.id}`,
 		undefined,
 		admin,
 	);

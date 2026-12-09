@@ -22,7 +22,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
@@ -30,7 +30,7 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
@@ -48,7 +48,7 @@ async function createEntry(
 ) {
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws,
 			projectId: project,
@@ -74,11 +74,11 @@ it("creates, lists, updates, and deletes own reports only", async () => {
 	// Pin the report author to Asia/Tokyo so the "today" range resolves in the
 	// same zone as the assertion below, off the same clock — signUpUser leaves
 	// the timezone null (UTC), which disagrees with Tokyo for part of the day.
-	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, admin);
+	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, admin);
 
 	const created = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		baseReport(ws.id),
 		admin,
 	);
@@ -98,29 +98,29 @@ it("creates, lists, updates, and deletes own reports only", async () => {
 	expect(report.filters.dateRange).toEqual({ from: today, to: today });
 
 	// The list payload is metadata only — no rendered body.
-	const list = (await (await apiGet("/api/v1/reports", admin)).json()) as Array<
+	const list = (await (await apiGet("/api/v2/reports", admin)).json()) as Array<
 		Record<string, unknown>
 	>;
 	expect(list.map((r) => r.id)).toEqual([report.id]);
 	expect(list[0]).not.toHaveProperty("renderedMarkdown");
-	expect(await (await apiGet("/api/v1/reports", other)).json()).toEqual([]);
+	expect(await (await apiGet("/api/v2/reports", other)).json()).toEqual([]);
 
 	// The full report (with markdown) is fetched on demand.
-	const full = await apiGet(`/api/v1/reports/${report.id}`, admin);
+	const full = await apiGet(`/api/v2/reports/${report.id}`, admin);
 	expect(full.status).toBe(200);
 	expect(
 		((await full.json()) as { renderedMarkdown: string }).renderedMarkdown,
 	).toContain("Reviewed by QA");
 
 	// Other users get 404, not 403: existence stays hidden.
-	expect((await apiGet(`/api/v1/reports/${report.id}`, other)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${report.id}`, other)).status).toBe(
 		404,
 	);
 	expect(
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/reports/${report.id}`,
+				`/api/v2/reports/${report.id}`,
 				{ name: "Hijack" },
 				other,
 			)
@@ -130,7 +130,7 @@ it("creates, lists, updates, and deletes own reports only", async () => {
 	// Editing changes fields and re-renders, appending the next version.
 	const updated = await apiJson(
 		"PATCH",
-		`/api/v1/reports/${report.id}`,
+		`/api/v2/reports/${report.id}`,
 		{ ...baseReport(ws.id), name: "Renamed", note: "Re-reviewed" },
 		admin,
 	);
@@ -149,10 +149,10 @@ it("creates, lists, updates, and deletes own reports only", async () => {
 	expect(patched.note).toBe("Re-reviewed");
 
 	expect(
-		(await apiJson("DELETE", `/api/v1/reports/${report.id}`, undefined, admin))
+		(await apiJson("DELETE", `/api/v2/reports/${report.id}`, undefined, admin))
 			.status,
 	).toBe(204);
-	expect((await apiGet(`/api/v1/reports/${report.id}`, admin)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${report.id}`, admin)).status).toBe(
 		404,
 	);
 });
@@ -161,7 +161,7 @@ it("re-renders on edit, bumping the version and picking up field changes", async
 	const { admin, ws, project } = await setup();
 	await createEntry(admin, ws.id, project.id, "Wired the endpoint", ["api"]);
 	const report = (await (
-		await apiJson("POST", "/api/v1/reports", baseReport(ws.id), admin)
+		await apiJson("POST", "/api/v2/reports", baseReport(ws.id), admin)
 	).json()) as { id: string; totalMinutes: number; version: number };
 	expect(report.totalMinutes).toBe(30);
 	expect(report.version).toBe(1);
@@ -172,7 +172,7 @@ it("re-renders on edit, bumping the version and picking up field changes", async
 	const otherTemplate = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{
 				name: "Weekly",
 				body: "# {{ report.name }}\n{% for e in entries %}- {{ e.description }}\n{% endfor %}",
@@ -182,7 +182,7 @@ it("re-renders on edit, bumping the version and picking up field changes", async
 	).json()) as { id: string };
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/reports/${report.id}`,
+		`/api/v2/reports/${report.id}`,
 		{ ...baseReport(ws.id), templateId: otherTemplate.id },
 		admin,
 	);
@@ -206,7 +206,7 @@ it("previews a report without persisting it", async () => {
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports/preview",
+		"/api/v2/reports/preview",
 		baseReport(ws.id),
 		admin,
 	);
@@ -225,7 +225,7 @@ it("previews a report without persisting it", async () => {
 	expect(preview.content).toContain("Wired the endpoint");
 
 	// Nothing was persisted by a preview.
-	expect(await (await apiGet("/api/v1/reports", admin)).json()).toEqual([]);
+	expect(await (await apiGet("/api/v2/reports", admin)).json()).toEqual([]);
 });
 
 it("scopes report entries to the owner's own work, even for a workspace admin", async () => {
@@ -237,14 +237,14 @@ it("scopes report entries to the owner's own work, even for a workspace admin", 
 	const membership = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email: "other@example.com", role: "member" },
 			admin,
 		)
 	).json()) as { userId: string };
 	await apiJson(
 		"POST",
-		`/api/v1/projects/${project.id}/members`,
+		`/api/v2/projects/${project.id}/members`,
 		{ userId: membership.userId },
 		admin,
 	);
@@ -253,7 +253,7 @@ it("scopes report entries to the owner's own work, even for a workspace admin", 
 	// Default (no userIds): the admin's report includes only their own entry,
 	// not the workspace's other authors.
 	const ownScope = (await (
-		await apiJson("POST", "/api/v1/reports/preview", baseReport(ws.id), admin)
+		await apiJson("POST", "/api/v2/reports/preview", baseReport(ws.id), admin)
 	).json()) as { content: string; entryCount: number; totalMinutes: number };
 	expect(ownScope.entryCount).toBe(1);
 	expect(ownScope.totalMinutes).toBe(30);
@@ -264,7 +264,7 @@ it("scopes report entries to the owner's own work, even for a workspace admin", 
 	const instanceScope = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports/preview",
+			"/api/v2/reports/preview",
 			{
 				name: "Daily standup",
 				templateId: seededTemplateId,
@@ -281,7 +281,7 @@ it("scopes report entries to the owner's own work, even for a workspace admin", 
 	const crossUser = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports/preview",
+			"/api/v2/reports/preview",
 			{
 				name: "Team standup",
 				templateId: seededTemplateId,
@@ -304,7 +304,7 @@ it("returns initial name/note suggestions from the template's Liquid", async () 
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{
 				name: "Named",
 				body: "# {{ report.name }}",
@@ -318,7 +318,7 @@ it("returns initial name/note suggestions from the template's Liquid", async () 
 	// name is omitted: the preview renders it from the template's name Liquid.
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports/preview",
+		"/api/v2/reports/preview",
 		{
 			templateId: template.id,
 			filters: { workspaceIds: [ws.id], dateRange: "today" },
@@ -339,7 +339,7 @@ it("renders name suggestions from the selected scope, even with no entries", asy
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{
 				name: "Scoped",
 				body: "# {{ report.name }}",
@@ -353,7 +353,7 @@ it("renders name suggestions from the selected scope, even with no entries", asy
 	// resolves because name/note Liquid draws on the selected scope, not entries.
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports/preview",
+		"/api/v2/reports/preview",
 		{
 			templateId: template.id,
 			filters: {
@@ -376,7 +376,7 @@ it("drops projects outside the selected workspace scope from suggestions", async
 	const ws2 = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "beta", name: "Beta" },
 			admin,
 		)
@@ -384,7 +384,7 @@ it("drops projects outside the selected workspace scope from suggestions", async
 	const p2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws2.id}/projects`,
+			`/api/v2/workspaces/${ws2.id}/projects`,
 			{ slug: "secret", name: "Secret" },
 			admin,
 		)
@@ -392,7 +392,7 @@ it("drops projects outside the selected workspace scope from suggestions", async
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{
 				name: "Scoped2",
 				body: "# x",
@@ -406,7 +406,7 @@ it("drops projects outside the selected workspace scope from suggestions", async
 	// filter must not leak its name into the suggestion.
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports/preview",
+		"/api/v2/reports/preview",
 		{
 			templateId: template.id,
 			filters: {
@@ -428,7 +428,7 @@ it("omits the workspace name from the default name for instance scope", async ()
 	// A second workspace so instance scope spans more than one.
 	await apiJson(
 		"POST",
-		"/api/v1/workspaces",
+		"/api/v2/workspaces",
 		{ slug: "beta", name: "Beta" },
 		admin,
 	);
@@ -438,7 +438,7 @@ it("omits the workspace name from the default name for instance scope", async ()
 	const instance = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports/preview",
+			"/api/v2/reports/preview",
 			{ templateId, filters: { workspaceIds: [], dateRange: "today" } },
 			admin,
 		)
@@ -451,7 +451,7 @@ it("omits the workspace name from the default name for instance scope", async ()
 	const single = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports/preview",
+			"/api/v2/reports/preview",
 			{ templateId, filters: { workspaceIds: [ws.id], dateRange: "today" } },
 			admin,
 		)
@@ -465,7 +465,7 @@ it("renders entries inline, scoped by tags and date", async () => {
 	await createEntry(admin, ws.id, project.id, "Tidied the desk", ["chore"]);
 
 	const report = (await (
-		await apiJson("POST", "/api/v1/reports", baseReport(ws.id), admin)
+		await apiJson("POST", "/api/v2/reports", baseReport(ws.id), admin)
 	).json()) as { renderedMarkdown: string; totalMinutes: number };
 	expect(report.renderedMarkdown).toContain("Wired the endpoint");
 	expect(report.renderedMarkdown).not.toContain("Tidied the desk");
@@ -474,7 +474,7 @@ it("renders entries inline, scoped by tags and date", async () => {
 
 	// The total is metadata, so it rides along on the list payload too.
 	const list = (await (
-		await apiGet("/api/v1/reports", admin)
+		await apiGet("/api/v2/reports", admin)
 	).json()) as Array<{
 		totalMinutes: number;
 	}>;
@@ -490,7 +490,7 @@ it("redacts totalMinutes once the report owner loses workspace membership", asyn
 	const membership = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email: "bob@example.com", role: "member" },
 			admin,
 		)
@@ -498,19 +498,19 @@ it("redacts totalMinutes once the report owner loses workspace membership", asyn
 	// Bob joins the project so he can log entries against it.
 	await apiJson(
 		"POST",
-		`/api/v1/projects/${project.id}/members`,
+		`/api/v2/projects/${project.id}/members`,
 		{ userId: membership.userId },
 		admin,
 	);
 	await createEntry(bob, ws.id, project.id, "Wired the endpoint", ["api"]);
 
 	const report = (await (
-		await apiJson("POST", "/api/v1/reports", baseReport(ws.id), bob)
+		await apiJson("POST", "/api/v2/reports", baseReport(ws.id), bob)
 	).json()) as { id: string; totalMinutes: number };
 	expect(report.totalMinutes).toBe(30);
 
 	// While Bob is still a member, the list keeps the aggregate.
-	let list = (await (await apiGet("/api/v1/reports", bob)).json()) as Array<{
+	let list = (await (await apiGet("/api/v2/reports", bob)).json()) as Array<{
 		id: string;
 		totalMinutes: number | null;
 	}>;
@@ -522,13 +522,13 @@ it("redacts totalMinutes once the report owner loses workspace membership", asyn
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${membership.userId}`,
+				`/api/v2/workspaces/${ws.id}/members/${membership.userId}`,
 				undefined,
 				admin,
 			)
 		).status,
 	).toBe(204);
-	list = (await (await apiGet("/api/v1/reports", bob)).json()) as Array<{
+	list = (await (await apiGet("/api/v2/reports", bob)).json()) as Array<{
 		id: string;
 		totalMinutes: number | null;
 	}>;
@@ -549,7 +549,7 @@ it("stores a custom absolute period and renders that window", async () => {
 
 	const created = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			...baseReport(ws.id),
 			filters: {
@@ -577,7 +577,7 @@ it("passes the preset to templates only when one was chosen", async () => {
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ name: "Preset probe", body: "[{{ period.preset }}]{{ period.from }}" },
 			admin,
 		)
@@ -586,7 +586,7 @@ it("passes the preset to templates only when one was chosen", async () => {
 	const preset = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{ ...baseReport(ws.id), templateId: template.id },
 			admin,
 		)
@@ -596,7 +596,7 @@ it("passes the preset to templates only when one was chosen", async () => {
 	const absolute = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				...baseReport(ws.id),
 				templateId: template.id,
@@ -617,7 +617,7 @@ it("rejects filters outside the caller's workspace memberships", async () => {
 
 	const direct = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		baseReport(ws.id),
 		other,
 	);
@@ -628,7 +628,7 @@ it("rejects filters outside the caller's workspace memberships", async () => {
 
 	const ghost = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		baseReport(crypto.randomUUID()),
 		admin,
 	);
@@ -641,7 +641,7 @@ it("aggregates every workspace for instance scope but stores the empty set", asy
 	const ws2 = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "globex", name: "Globex" },
 			admin,
 		)
@@ -649,7 +649,7 @@ it("aggregates every workspace for instance scope but stores the empty set", asy
 	const project2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws2.id}/projects`,
+			`/api/v2/workspaces/${ws2.id}/projects`,
 			{ slug: "beta", name: "Beta" },
 			admin,
 		)
@@ -660,7 +660,7 @@ it("aggregates every workspace for instance scope but stores the empty set", asy
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Everything",
 			templateId,
@@ -695,7 +695,7 @@ it("rejects a project filter without a workspace", async () => {
 	const { admin, project, templateId } = await setup();
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Bad",
 			templateId,
@@ -714,7 +714,7 @@ it("rejects selecting more than one workspace", async () => {
 	const { admin, ws, templateId } = await setup();
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "TwoWs",
 			templateId,
@@ -733,7 +733,7 @@ it("rejects reports outside the caller's memberships or with an unknown template
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ name: "T", body: "{{ report.name }}" },
 			admin,
 		)
@@ -741,7 +741,7 @@ it("rejects reports outside the caller's memberships or with an unknown template
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "R",
 			templateId: template.id,
@@ -754,7 +754,7 @@ it("rejects reports outside the caller's memberships or with an unknown template
 
 	const unknownTemplate = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{ ...baseReport(ws.id), templateId: crypto.randomUUID() },
 		admin,
 	);
@@ -766,7 +766,7 @@ it("applies a custom template to any scope (templates are instance-scoped)", asy
 	const otherWs = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "labs", name: "Labs" },
 			admin,
 		)
@@ -775,7 +775,7 @@ it("applies a custom template to any scope (templates are instance-scoped)", asy
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ name: "Shared", body: "{{ report.name }}" },
 			admin,
 		)
@@ -785,7 +785,7 @@ it("applies a custom template to any scope (templates are instance-scoped)", asy
 	// that the template "belong to" a filtered workspace.
 	const forAcme = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{ ...baseReport(ws.id), templateId: template.id },
 		admin,
 	);
@@ -793,7 +793,7 @@ it("applies a custom template to any scope (templates are instance-scoped)", asy
 
 	const forLabs = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			...baseReport(otherWs.id),
 			templateId: template.id,
@@ -814,7 +814,7 @@ it("rejects malformed or oversized date ranges at create", async () => {
 	]) {
 		const res = await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{ ...baseReport(ws.id), filters: { workspaceIds: [ws.id], dateRange } },
 			admin,
 		);
@@ -826,14 +826,14 @@ it("revokes report content access when workspace membership is lost", async () =
 	const { admin, other, ws } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "other@example.com" },
 		admin,
 	);
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Mine",
 				templateId: seededTemplateId,
@@ -842,18 +842,18 @@ it("revokes report content access when workspace membership is lost", async () =
 			other,
 		)
 	).json()) as { id: string };
-	expect((await apiGet(`/api/v1/reports/${report.id}`, other)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${report.id}`, other)).status).toBe(
 		200,
 	);
 
-	const me = (await (await apiGet("/api/v1/me", other)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", other)).json()) as {
 		user: { id: string };
 	};
 	expect(
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${me.user.id}`,
+				`/api/v2/workspaces/${ws.id}/members/${me.user.id}`,
 				undefined,
 				admin,
 			)
@@ -861,14 +861,14 @@ it("revokes report content access when workspace membership is lost", async () =
 	).toBe(204);
 
 	// Reading the rendered content and re-rendering both need membership.
-	expect((await apiGet(`/api/v1/reports/${report.id}`, other)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${report.id}`, other)).status).toBe(
 		403,
 	);
 	expect(
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/reports/${report.id}`,
+				`/api/v2/reports/${report.id}`,
 				{ name: "Edited" },
 				other,
 			)
@@ -876,7 +876,7 @@ it("revokes report content access when workspace membership is lost", async () =
 	).toBe(403);
 	// The owner can still delete their own report (no data exposure).
 	expect(
-		(await apiJson("DELETE", `/api/v1/reports/${report.id}`, undefined, other))
+		(await apiJson("DELETE", `/api/v2/reports/${report.id}`, undefined, other))
 			.status,
 	).toBe(204);
 });
@@ -885,7 +885,7 @@ it("revokes instance-scope report access when a rendered workspace is left", asy
 	const { admin, other, ws } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "other@example.com" },
 		admin,
 	);
@@ -895,7 +895,7 @@ it("revokes instance-scope report access when a rendered workspace is left", asy
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Instance mine",
 				templateId: seededTemplateId,
@@ -905,18 +905,18 @@ it("revokes instance-scope report access when a rendered workspace is left", asy
 		)
 	).json()) as { id: string; filters: { workspaceIds: string[] } };
 	expect(report.filters.workspaceIds).toEqual([]);
-	expect((await apiGet(`/api/v1/reports/${report.id}`, other)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${report.id}`, other)).status).toBe(
 		200,
 	);
 
-	const me = (await (await apiGet("/api/v1/me", other)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", other)).json()) as {
 		user: { id: string };
 	};
 	expect(
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${me.user.id}`,
+				`/api/v2/workspaces/${ws.id}/members/${me.user.id}`,
 				undefined,
 				admin,
 			)
@@ -925,14 +925,14 @@ it("revokes instance-scope report access when a rendered workspace is left", asy
 
 	// Frozen scope was [ws]; after leaving it, the empty stored filter must still
 	// gate the read (and the edit re-render).
-	expect((await apiGet(`/api/v1/reports/${report.id}`, other)).status).toBe(
+	expect((await apiGet(`/api/v2/reports/${report.id}`, other)).status).toBe(
 		403,
 	);
 	expect(
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/reports/${report.id}`,
+				`/api/v2/reports/${report.id}`,
 				{ name: "Edited" },
 				other,
 			)
@@ -945,7 +945,7 @@ it("rejects creating a report with a disabled template", async () => {
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ name: "Active", body: "{{ report.name }}" },
 			admin,
 		)
@@ -953,7 +953,7 @@ it("rejects creating a report with a disabled template", async () => {
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{ ...baseReport(ws.id), templateId: template.id },
 			admin,
 		)
@@ -965,7 +965,7 @@ it("rejects creating a report with a disabled template", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/report-templates/${template.id}/state`,
+				`/api/v2/report-templates/${template.id}/state`,
 				{ enabled: false },
 				admin,
 			)
@@ -975,7 +975,7 @@ it("rejects creating a report with a disabled template", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/reports/${report.id}`,
+				`/api/v2/reports/${report.id}`,
 				{ ...baseReport(ws.id), templateId: template.id, name: "Edited" },
 				admin,
 			)
@@ -986,7 +986,7 @@ it("rejects creating a report with a disabled template", async () => {
 		(
 			await apiJson(
 				"POST",
-				"/api/v1/reports",
+				"/api/v2/reports",
 				{ ...baseReport(ws.id), templateId: template.id },
 				admin,
 			)
@@ -999,7 +999,7 @@ it("surfaces template rendering errors as bad_request and saves nothing", async 
 	const template = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/report-templates",
+			"/api/v2/report-templates",
 			{ name: "Evil", body: "{% include 'secrets' %}" },
 			admin,
 		)
@@ -1007,7 +1007,7 @@ it("surfaces template rendering errors as bad_request and saves nothing", async 
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{ ...baseReport(ws.id), templateId: template.id },
 		admin,
 	);
@@ -1016,7 +1016,7 @@ it("surfaces template rendering errors as bad_request and saves nothing", async 
 	expect(body.error.message).toContain("Template rendering failed");
 
 	// Nothing was persisted.
-	expect(await (await apiGet("/api/v1/reports", admin)).json()).toEqual([]);
+	expect(await (await apiGet("/api/v2/reports", admin)).json()).toEqual([]);
 });
 
 it("surfaces an instance-scope report under a project filter via its frozen scope", async () => {
@@ -1026,7 +1026,7 @@ it("surfaces an instance-scope report under a project filter via its frozen scop
 	// consult the frozen scope so the report still matches a project in it.
 	await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Instance",
 			templateId: seededTemplateId,
@@ -1035,7 +1035,7 @@ it("surfaces an instance-scope report under a project filter via its frozen scop
 		admin,
 	);
 	const list = (await (
-		await apiGet(`/api/v1/reports?projectId=${project.id}`, admin)
+		await apiGet(`/api/v2/reports?projectId=${project.id}`, admin)
 	).json()) as Array<{ name: string }>;
 	expect(list.map((r) => r.name)).toContain("Instance");
 });
@@ -1045,7 +1045,7 @@ it("filters and paginates the report list server-side", async () => {
 	const project2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "two", name: "Two" },
 			admin,
 		)
@@ -1057,7 +1057,7 @@ it("filters and paginates the report list server-side", async () => {
 	) =>
 		apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name,
 				templateId: seededTemplateId,
@@ -1091,7 +1091,7 @@ it("filters and paginates the report list server-side", async () => {
 	).toBe(201);
 
 	const fetchList = async (qs: string) =>
-		(await (await apiGet(`/api/v1/reports${qs}`, admin)).json()) as Array<{
+		(await (await apiGet(`/api/v2/reports${qs}`, admin)).json()) as Array<{
 			id: string;
 			name: string;
 		}>;
@@ -1136,28 +1136,28 @@ it("filters and paginates the report list server-side", async () => {
 it("lists distinct template ids in use", async () => {
 	const { admin, ws } = await setup();
 	expect(
-		await (await apiGet("/api/v1/reports/template-ids", admin)).json(),
+		await (await apiGet("/api/v2/reports/template-ids", admin)).json(),
 	).toEqual([]);
-	await apiJson("POST", "/api/v1/reports", baseReport(ws.id), admin);
+	await apiJson("POST", "/api/v2/reports", baseReport(ws.id), admin);
 	expect(
-		await (await apiGet("/api/v1/reports/template-ids", admin)).json(),
+		await (await apiGet("/api/v2/reports/template-ids", admin)).json(),
 	).toEqual([seededTemplateId]);
 });
 
 it("includes agent activity, own-scoped and ignoring the tag filter", async () => {
 	const { admin, other, ws, project } = await setup();
-	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, admin);
+	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, admin);
 	// `other` joins the workspace so their agent session is a realistic ACL case.
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "other@example.com", role: "member" },
 		admin,
 	);
 
 	const userId = async (cookie: string) =>
 		(
-			(await (await apiGet("/api/v1/me", cookie)).json()) as {
+			(await (await apiGet("/api/v2/me", cookie)).json()) as {
 				user: { id: string };
 			}
 		).user.id;
@@ -1208,7 +1208,7 @@ it("includes agent activity, own-scoped and ignoring the tag filter", async () =
 	// regardless, since sessions carry no tags.
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports/preview",
+		"/api/v2/reports/preview",
 		{
 			templateId: seededTemplateId,
 			filters: {
@@ -1238,26 +1238,26 @@ it("keeps the instance-admin bypass in report scope when the admin is a plain me
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			owner,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "iadmin@example.com", role: "member" },
 		owner,
 	);
 	const ownerId = (
-		(await (await apiGet("/api/v1/me", owner)).json()) as {
+		(await (await apiGet("/api/v2/me", owner)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			owner,
 		)
@@ -1267,7 +1267,7 @@ it("keeps the instance-admin bypass in report scope when the admin is a plain me
 	const preview = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports/preview",
+			"/api/v2/reports/preview",
 			{
 				name: "Team standup",
 				templateId,

@@ -20,19 +20,19 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -40,7 +40,7 @@ async function setup() {
 	const shared = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "shared", name: "Shared", memberUserIds: [memberId] },
 			admin,
 		)
@@ -48,7 +48,7 @@ async function setup() {
 	const secret = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "secret", name: "Secret" },
 			admin,
 		)
@@ -65,14 +65,14 @@ const mkEntry = (
 ) =>
 	apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{ workspaceId: wsId, projectId, durationMinutes: 30, description, tags },
 		cookie,
 	);
 
 const search = async (q: string, cookie?: string) =>
 	(await (
-		await apiGet(`/api/v1/search?q=${encodeURIComponent(q)}`, cookie)
+		await apiGet(`/api/v2/search?q=${encodeURIComponent(q)}`, cookie)
 	).json()) as SearchResult;
 
 it("matches work entries by description, case-insensitively", async () => {
@@ -129,7 +129,7 @@ it("scopes report results to the owner", async () => {
 	const templateId = await defaultTemplateId(admin);
 	const created = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Quarterly standup digest",
 			templateId,
@@ -146,7 +146,7 @@ it("scopes report results to the owner", async () => {
 
 it("rejects anonymous callers and a missing query", async () => {
 	const { admin } = await setup();
-	expect((await apiGet("/api/v1/search?q=anything")).status).toBe(401);
-	expect((await apiGet("/api/v1/search", admin)).status).toBe(400);
-	expect((await apiGet("/api/v1/search?q=", admin)).status).toBe(400);
+	expect((await apiGet("/api/v2/search?q=anything")).status).toBe(401);
+	expect((await apiGet("/api/v2/search", admin)).status).toBe(400);
+	expect((await apiGet("/api/v2/search?q=", admin)).status).toBe(400);
 });

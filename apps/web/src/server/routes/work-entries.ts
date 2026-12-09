@@ -23,7 +23,6 @@ import {
 	getWorkEntryOwnersByIds,
 	getWorkEntryStats,
 	isProjectMember,
-	listAgentEntriesForWorkEntry,
 	listAgentSessionsForWorkEntry,
 	listMembers,
 	listOwnAgentSessionsByExternalId,
@@ -40,7 +39,6 @@ import {
 import type { Context } from "hono";
 import { Hono } from "hono";
 
-import { serializeAgentEntry } from "../lib/agent-entry";
 import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";
 import {
@@ -364,24 +362,6 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		const { entry } = await requireEntryAccess(c, c.req.param("id"));
 		return c.json(await serializeEntry(c, entry));
 	})
-	// The agent sessions this entry was logged from (write-only provenance made
-	// readable). Requires read access to the entry, then filters linked sessions
-	// by the standard agent-entry ACL so a link never widens visibility.
-	.get("/:id/agent-entries", async (c) => {
-		const { user } = requireScope(c, "read");
-		const { entry, membership } = await requireEntryAccess(
-			c,
-			c.req.param("id"),
-		);
-		const access = resolveEntryAccess(entry.workspaceId, membership, user.id);
-		const timezone = resolveUserTimezone(user.timezone);
-		const rows = await listAgentEntriesForWorkEntry(c.var.db, {
-			workEntryId: entry.id,
-			workspaceId: entry.workspaceId,
-			access,
-		});
-		return c.json(rows.map((row) => serializeAgentEntry(row, timezone)));
-	})
 	// The entry's issues and pull requests, each with the work logged on it
 	// across the workspace: only entries the viewer may read count, so a
 	// total never reveals hidden work.
@@ -489,12 +469,12 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	});
 
 /**
- * V2 reads of a work entry (`/api/v2/work-entries`). The agent sessions it is
- * linked to: read access to the entry is required, then the linked sessions
- * are filtered by the workspace's session access, so a link never widens
- * visibility.
+ * A work entry's links to agent sessions. Read access to the entry is
+ * required, then the linked sessions are filtered by the workspace's session
+ * access, so a link never widens visibility. Mounted before workEntryRoutes,
+ * whose /:id would otherwise take /links.
  */
-export const workEntryV2Routes = new Hono<AppEnv>()
+export const workEntryLinkRoutes = new Hono<AppEnv>()
 	// The GitHub issue and the linked agent sessions of a page of work entries,
 	// both sides filtered by the caller's access in the workspace.
 	.get("/links", async (c) => {

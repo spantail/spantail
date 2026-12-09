@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
 
 async function userId(cookie: string): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	return me.user.id;
@@ -14,7 +14,7 @@ async function userId(cookie: string): Promise<string> {
 
 async function createWorkspace(cookie: string, slug: string) {
 	return (await (
-		await apiJson("POST", "/api/v1/workspaces", { slug, name: slug }, cookie)
+		await apiJson("POST", "/api/v2/workspaces", { slug, name: slug }, cookie)
 	).json()) as { id: string };
 }
 
@@ -43,14 +43,14 @@ async function setup() {
 	const foreign = await createWorkspace(admin, "globex");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "app", name: "App" },
 			admin,
 		)

@@ -65,7 +65,7 @@ const upgradeHeaders = (cookie: string) => ({
 
 async function userId(cookie: string): Promise<string> {
 	return (
-		(await (await apiGet("/api/v1/me", cookie)).json()) as {
+		(await (await apiGet("/api/v2/me", cookie)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -132,7 +132,7 @@ it("closes a connection that sends anything other than ping", async () => {
 it("upgrades a same-origin session caller to a WebSocket", async () => {
 	// The first user is the instance admin and can turn realtime on.
 	const cookie = await signUpUser("Owner", "owner@example.com");
-	const res = await appFetch("/api/v1/realtime", {
+	const res = await appFetch("/api/v2/realtime", {
 		headers: upgradeHeaders(cookie),
 	});
 	expect(res.status).toBe(101);
@@ -143,7 +143,7 @@ it("upgrades a same-origin session caller to a WebSocket", async () => {
 });
 
 it("rejects an unauthenticated subscriber", async () => {
-	const res = await appFetch("/api/v1/realtime", {
+	const res = await appFetch("/api/v2/realtime", {
 		headers: { upgrade: "websocket", origin: BASE },
 	});
 	expect(res.status).toBe(401);
@@ -151,17 +151,17 @@ it("rejects an unauthenticated subscriber", async () => {
 
 it("rejects a request that is not a WebSocket upgrade", async () => {
 	const cookie = await signUpUser("Owner", "owner@example.com");
-	const res = await appFetch("/api/v1/realtime", { headers: { cookie } });
+	const res = await appFetch("/api/v2/realtime", { headers: { cookie } });
 	expect(res.status).toBe(400);
 });
 
 it("rejects a cross-origin or origin-less upgrade", async () => {
 	const cookie = await signUpUser("Owner", "owner@example.com");
-	const crossOrigin = await appFetch("/api/v1/realtime", {
+	const crossOrigin = await appFetch("/api/v2/realtime", {
 		headers: { ...upgradeHeaders(cookie), origin: "https://evil.example" },
 	});
 	expect(crossOrigin.status).toBe(403);
-	const noOrigin = await appFetch("/api/v1/realtime", {
+	const noOrigin = await appFetch("/api/v2/realtime", {
 		headers: { cookie, upgrade: "websocket" },
 	});
 	expect(noOrigin.status).toBe(403);
@@ -173,21 +173,21 @@ it("pushes a workspace write to every member's connection", async () => {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme", timezone: "Asia/Tokyo" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{
 				slug: "spantail",
 				name: "Spantail",
@@ -199,12 +199,12 @@ it("pushes a workspace write to every member's connection", async () => {
 
 	// The member is listening; the admin's write must surface on their socket.
 	const socket = accept(
-		await appFetch("/api/v1/realtime", { headers: upgradeHeaders(member) }),
+		await appFetch("/api/v2/realtime", { headers: upgradeHeaders(member) }),
 	);
 
 	const created = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,

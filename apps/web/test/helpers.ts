@@ -53,7 +53,7 @@ export async function signUpUser(name: string, email: string): Promise<string> {
 	}
 	const created = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{ email, name },
 		bootstrapAdminCookie,
 	);
@@ -95,7 +95,7 @@ export async function signUpAdmin(
 	}
 	const created = await apiJson(
 		"POST",
-		"/api/v1/users",
+		"/api/v2/users",
 		{ email, name, grantAdmin: true },
 		bootstrapAdminCookie,
 	);
@@ -133,7 +133,7 @@ export async function apiGet(path: string, cookie?: string): Promise<Response> {
  * unique — so a pre-existing custom template can't shadow it.
  */
 export async function defaultTemplateId(cookie: string): Promise<string> {
-	const res = await apiGet("/api/v1/report-templates", cookie);
+	const res = await apiGet("/api/v2/report-templates", cookie);
 	if (!res.ok) {
 		throw new Error(
 			`report-templates list failed: ${res.status} ${await res.text()}`,
@@ -166,7 +166,7 @@ export async function apiJson(
  * does, and returns the plaintext with the row id and the user.
  */
 export async function issueIngestToken(cookie: string, machineName = "laptop") {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string; name: string };
 	};
 	const token = generateUserIngestToken();
@@ -184,7 +184,7 @@ export async function issueIngestToken(cookie: string, machineName = "laptop") {
  * is written directly, as an upgraded instance holds it.
  */
 export async function insertV1Agent(cookie: string, name = "CC") {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	const id = crypto.randomUUID();

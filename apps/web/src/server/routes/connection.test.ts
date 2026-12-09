@@ -51,7 +51,7 @@ it("locks out a disabled account's ingest tokens", async () => {
 
 it("cannot read anything with an ingest token", async () => {
 	const { token } = await connect("dee@example.com");
-	const res = await appFetch("/api/v1/me", {
+	const res = await appFetch("/api/v2/me", {
 		headers: { authorization: `Bearer ${token}` },
 	});
 	expect(res.status).toBe(403);

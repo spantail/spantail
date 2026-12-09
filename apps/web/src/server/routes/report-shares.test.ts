@@ -17,7 +17,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
@@ -25,7 +25,7 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
@@ -41,7 +41,7 @@ async function createReport(
 ): Promise<{ id: string; renderedMarkdown: string }> {
 	const entry = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: wsId,
 			projectId,
@@ -53,7 +53,7 @@ async function createReport(
 	expect(entry.status).toBe(201);
 	const res = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Daily",
 			templateId: await defaultTemplateId(cookie),
@@ -69,7 +69,7 @@ async function mintToken(
 	cookie: string,
 	scopes: Array<"read" | "write">,
 ): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	const token = generatePat();
@@ -89,7 +89,7 @@ it("creates and lists shares, referencing the minted content version", async () 
 
 	const created = await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/shares`,
+		`/api/v2/reports/${report.id}/shares`,
 		{ expiresInDays: 7, passcode: "open sesame" },
 		admin,
 	);
@@ -110,7 +110,7 @@ it("creates and lists shares, referencing the minted content version", async () 
 	expect(row?.content).toBe(report.renderedMarkdown);
 
 	// A body-less POST is fine: every field is optional.
-	const bare = await appFetch(`/api/v1/reports/${report.id}/shares`, {
+	const bare = await appFetch(`/api/v2/reports/${report.id}/shares`, {
 		method: "POST",
 		headers: { cookie: admin },
 	});
@@ -120,7 +120,7 @@ it("creates and lists shares, referencing the minted content version", async () 
 	expect(bareShare.expiresAt).toBeNull();
 
 	const list = (await (
-		await apiGet(`/api/v1/reports/${report.id}/shares`, admin)
+		await apiGet(`/api/v2/reports/${report.id}/shares`, admin)
 	).json()) as Array<Record<string, unknown>>;
 	expect(list).toHaveLength(2);
 	for (const row of list) {
@@ -134,13 +134,13 @@ it("keeps a published share frozen when the report is edited", async () => {
 	const { admin, ws, project } = await setup();
 	const report = await createReport(admin, ws.id, project.id);
 	const share = (await (
-		await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, admin)
+		await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, admin)
 	).json()) as { token: string };
 
 	// Editing re-renders and appends a new version; the share keeps its snapshot.
 	const edited = await apiJson(
 		"PATCH",
-		`/api/v1/reports/${report.id}`,
+		`/api/v2/reports/${report.id}`,
 		{
 			name: "Edited",
 			templateId: await defaultTemplateId(admin),
@@ -163,7 +163,7 @@ it("validates share inputs", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/reports/${report.id}/shares`,
+				`/api/v2/reports/${report.id}/shares`,
 				{ expiresInDays: 0 },
 				admin,
 			)
@@ -173,14 +173,14 @@ it("validates share inputs", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/reports/${report.id}/shares`,
+				`/api/v2/reports/${report.id}/shares`,
 				{ passcode: "abc" },
 				admin,
 			)
 		).status,
 	).toBe(400);
 
-	const malformed = await appFetch(`/api/v1/reports/${report.id}/shares`, {
+	const malformed = await appFetch(`/api/v2/reports/${report.id}/shares`, {
 		method: "POST",
 		headers: { "content-type": "application/json", cookie: admin },
 		body: "{not json",
@@ -192,21 +192,21 @@ it("hides shares from non-owners", async () => {
 	const { admin, other, ws, project } = await setup();
 	const report = await createReport(admin, ws.id, project.id);
 	const share = (await (
-		await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, admin)
+		await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, admin)
 	).json()) as { id: string };
 
 	expect(
-		(await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, other))
+		(await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, other))
 			.status,
 	).toBe(404);
 	expect(
-		(await apiGet(`/api/v1/reports/${report.id}/shares`, other)).status,
+		(await apiGet(`/api/v2/reports/${report.id}/shares`, other)).status,
 	).toBe(404);
 	expect(
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-shares/${share.id}/revoke`,
+				`/api/v2/report-shares/${share.id}/revoke`,
 				undefined,
 				other,
 			)
@@ -220,7 +220,7 @@ it("enforces PAT scopes on share management", async () => {
 	const readToken = await mintToken(admin, ["read"]);
 	const writeToken = await mintToken(admin, ["read", "write"]);
 
-	const denied = await appFetch(`/api/v1/reports/${report.id}/shares`, {
+	const denied = await appFetch(`/api/v2/reports/${report.id}/shares`, {
 		method: "POST",
 		headers: { authorization: `Bearer ${readToken}` },
 	});
@@ -231,14 +231,14 @@ it("enforces PAT scopes on share management", async () => {
 
 	expect(
 		(
-			await appFetch(`/api/v1/reports/${report.id}/shares`, {
+			await appFetch(`/api/v2/reports/${report.id}/shares`, {
 				headers: { authorization: `Bearer ${readToken}` },
 			})
 		).status,
 	).toBe(200);
 	expect(
 		(
-			await appFetch(`/api/v1/reports/${report.id}/shares`, {
+			await appFetch(`/api/v2/reports/${report.id}/shares`, {
 				method: "POST",
 				headers: { authorization: `Bearer ${writeToken}` },
 			})
@@ -250,29 +250,29 @@ it("blocks create and list after membership loss but still allows revoke", async
 	const { admin, other, ws, project } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "other@example.com" },
 		admin,
 	);
-	const me = (await (await apiGet("/api/v1/me", other)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", other)).json()) as {
 		user: { id: string };
 	};
 	// Join the project so `other` can log work and own the report (project ACL).
 	await apiJson(
 		"POST",
-		`/api/v1/projects/${project.id}/members`,
+		`/api/v2/projects/${project.id}/members`,
 		{ userId: me.user.id },
 		admin,
 	);
 	const report = await createReport(other, ws.id, project.id);
 	const share = (await (
-		await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, other)
+		await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, other)
 	).json()) as { id: string; token: string };
 	expect(
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${me.user.id}`,
+				`/api/v2/workspaces/${ws.id}/members/${me.user.id}`,
 				undefined,
 				admin,
 			)
@@ -280,11 +280,11 @@ it("blocks create and list after membership loss but still allows revoke", async
 	).toBe(204);
 
 	expect(
-		(await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, other))
+		(await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, other))
 			.status,
 	).toBe(403);
 	expect(
-		(await apiGet(`/api/v1/reports/${report.id}/shares`, other)).status,
+		(await apiGet(`/api/v2/reports/${report.id}/shares`, other)).status,
 	).toBe(403);
 	// Revoking only reduces exposure, so it still works; the revoked link then
 	// serves a 404 instead of its frozen body.
@@ -292,7 +292,7 @@ it("blocks create and list after membership loss but still allows revoke", async
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-shares/${share.id}/revoke`,
+				`/api/v2/report-shares/${share.id}/revoke`,
 				undefined,
 				other,
 			)
@@ -305,12 +305,12 @@ it("revokes idempotently, keeping the first timestamp", async () => {
 	const { admin, ws, project } = await setup();
 	const report = await createReport(admin, ws.id, project.id);
 	const share = (await (
-		await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, admin)
+		await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, admin)
 	).json()) as { id: string };
 
 	const first = await apiJson(
 		"POST",
-		`/api/v1/report-shares/${share.id}/revoke`,
+		`/api/v2/report-shares/${share.id}/revoke`,
 		undefined,
 		admin,
 	);
@@ -320,7 +320,7 @@ it("revokes idempotently, keeping the first timestamp", async () => {
 
 	const second = await apiJson(
 		"POST",
-		`/api/v1/report-shares/${share.id}/revoke`,
+		`/api/v2/report-shares/${share.id}/revoke`,
 		undefined,
 		admin,
 	);
@@ -334,20 +334,20 @@ it("cascades share deletion with the report", async () => {
 	const { admin, ws, project } = await setup();
 	const report = await createReport(admin, ws.id, project.id);
 	const share = (await (
-		await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, admin)
+		await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, admin)
 	).json()) as { id: string; token: string };
 	const db = createDb(env.DB);
 	expect(await getReportShareByToken(db, share.token)).toBeDefined();
 
 	expect(
-		(await apiJson("DELETE", `/api/v1/reports/${report.id}`, undefined, admin))
+		(await apiJson("DELETE", `/api/v2/reports/${report.id}`, undefined, admin))
 			.status,
 	).toBe(204);
 	expect(
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-shares/${share.id}/revoke`,
+				`/api/v2/report-shares/${share.id}/revoke`,
 				undefined,
 				admin,
 			)

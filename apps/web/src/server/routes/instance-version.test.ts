@@ -14,7 +14,7 @@ it("returns the instance version standing to an admin", async () => {
 	setUpdateCheckFetchForTests(async () => tagResponse("v9.9.9"));
 	const admin = await signUpUser("Admin", "admin@example.com");
 
-	const res = await apiGet("/api/v1/instance/version", admin);
+	const res = await apiGet("/api/v2/instance/version", admin);
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as {
 		current: string;
@@ -33,7 +33,7 @@ it("lets a non-admin member read the instance version too", async () => {
 	await signUpUser("Admin", "admin@example.com");
 	const member = await signUpUser("Member", "member@example.com");
 
-	const res = await apiGet("/api/v1/instance/version", member);
+	const res = await apiGet("/api/v2/instance/version", member);
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as { latest: string | null };
 	expect(body.latest).toBe("v9.9.9");
@@ -42,7 +42,7 @@ it("lets a non-admin member read the instance version too", async () => {
 it("rejects an unauthenticated caller (no version leak to anonymous)", async () => {
 	await signUpUser("Admin", "admin@example.com");
 
-	const res = await apiGet("/api/v1/instance/version");
+	const res = await apiGet("/api/v2/instance/version");
 	expect(res.status).toBe(401);
 });
 
@@ -52,7 +52,7 @@ it("reports no update when the upstream check is unavailable", async () => {
 	});
 	const admin = await signUpUser("Admin", "admin@example.com");
 
-	const res = await apiGet("/api/v1/instance/version", admin);
+	const res = await apiGet("/api/v2/instance/version", admin);
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as {
 		latest: string | null;

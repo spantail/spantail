@@ -11,7 +11,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 現在のユーザーの取得
 
-`GET /api/v1/me` <Badge text="scope: read" variant="note" />
+`GET /api/v2/me` <Badge text="scope: read" variant="note" />
 
 認証済みのユーザーと、その人が見えるワークスペース（それぞれに呼び出し元のロールを添えて）を返します。
 あらゆるクライアントにとって「自分は誰か」を知るための正規の呼び出しです。
@@ -19,7 +19,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/me" \
+curl "https://<your-instance>/api/v2/me" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -32,7 +32,7 @@ curl "https://<your-instance>/api/v1/me" \
     "email": "ana@example.com",
     "isAdmin": false,
     "canManageTemplates": false,
-    "imageUrl": "https://<your-instance>/api/v1/avatars/usr_ana",
+    "imageUrl": "https://<your-instance>/api/v2/avatars/usr_ana",
     "timezone": "Asia/Tokyo"
   },
   "memberships": [
@@ -68,11 +68,11 @@ curl "https://<your-instance>/api/v1/me" \
 
 ## 設定の更新
 
-`PATCH /api/v1/me` <Badge text="session only" variant="default" />
+`PATCH /api/v2/me` <Badge text="session only" variant="default" />
 
 呼び出し元自身のアカウント設定を更新します。現在は `timezone` のみで、取り込み時にローカル日付を
 計算し、タイムスタンプを表示する際の IANA ゾーンです。`null` を送ると UTC フォールバックに戻ります。
-`GET /api/v1/me` と同じ `{ user, memberships }` の形を返します。
+`GET /api/v2/me` と同じ `{ user, memberships }` の形を返します。
 
 設定はプロフィールの関心事であり API トークンの操作ではないため、セッション専用です。
 
@@ -83,7 +83,7 @@ curl "https://<your-instance>/api/v1/me" \
 | `timezone` | string \| null | はい | IANA タイムゾーン（例: `Asia/Tokyo`）、または UTC の場合は `null`。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/me" \
+curl -X PATCH "https://<your-instance>/api/v2/me" \
   -H "Content-Type: application/json" \
   -b cookies.txt \
   -d '{ "timezone": "Asia/Tokyo" }'
@@ -91,14 +91,14 @@ curl -X PATCH "https://<your-instance>/api/v1/me" \
 
 ## アバターのアップロード
 
-`POST /api/v1/me/avatar` <Badge text="session only" variant="default" />
+`POST /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 呼び出し元のアバターをアップロード（置換）します。リクエストボディは画像の生バイトで、`Content-Type`
 に画像の種類を設定します。対応形式は PNG、JPEG、WebP、GIF です。サイズ超過または空のアップロードは
 `400` で拒否されます。新しい `imageUrl` を含む `{ user, memberships }` を返します。
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/me/avatar" \
+curl -X POST "https://<your-instance>/api/v2/me/avatar" \
   -H "Content-Type: image/png" \
   -b cookies.txt \
   --data-binary @avatar.png
@@ -106,7 +106,7 @@ curl -X POST "https://<your-instance>/api/v1/me/avatar" \
 
 ## アバターの削除
 
-`DELETE /api/v1/me/avatar` <Badge text="session only" variant="default" />
+`DELETE /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 呼び出し元のアバターを削除します。`imageUrl` は `null` に戻り、どこでもイニシャルが表示されます。
 更新後の `{ user, memberships }` を返します。
@@ -119,7 +119,7 @@ GitHub アカウントを接続すると、GitHub の Issue から作業を記�
 
 ### GitHub リンクの取得
 
-`GET /api/v1/me/github` <Badge text="scope: read" variant="note" />
+`GET /api/v2/me/github` <Badge text="scope: read" variant="note" />
 
 呼び出し元のアカウントが GitHub アイデンティティに接続されているか、接続されている場合はその
 ログイン名を返します。
@@ -132,7 +132,7 @@ GitHub アカウントを接続すると、GitHub の Issue から作業を記�
 
 ### GitHub の切断
 
-`DELETE /api/v1/me/github` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/me/github` <Badge text="scope: write" variant="caution" />
 
 呼び出し元の GitHub リンクを削除します。`204 No Content` を返します。再接続するまでコメントからの
 作業記録は止まりますが、すでに記録したエントリは残ります。
@@ -158,7 +158,7 @@ Personal Access Token（PAT）は、あなたとしてプログラムからの�
 
 ### トークンの一覧
 
-`GET /api/v1/tokens` <Badge text="session only" variant="default" />
+`GET /api/v2/tokens` <Badge text="session only" variant="default" />
 
 呼び出し元自身のトークン（メタデータのみ）を一覧します。インスタンス管理者は `?ownerUserId=` を
 指定することで、別のユーザーのトークンメタデータを読めます <Badge text="scope: admin" variant="danger" />。
@@ -172,7 +172,7 @@ Personal Access Token（PAT）は、あなたとしてプログラムからの�
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/tokens" \
+curl "https://<your-instance>/api/v2/tokens" \
   -b cookies.txt
 ```
 </TabItem>
@@ -194,7 +194,7 @@ curl "https://<your-instance>/api/v1/tokens" \
 
 ### トークンの作成
 
-`POST /api/v1/tokens` <Badge text="session only" variant="default" />
+`POST /api/v2/tokens` <Badge text="session only" variant="default" />
 
 呼び出し元が所有するトークンを作成し、シークレットを含めて返します。
 
@@ -214,7 +214,7 @@ curl "https://<your-instance>/api/v1/tokens" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/tokens" \
+curl -X POST "https://<your-instance>/api/v2/tokens" \
   -H "Content-Type: application/json" \
   -b cookies.txt \
   -d '{
@@ -243,12 +243,12 @@ curl -X POST "https://<your-instance>/api/v1/tokens" \
 
 ### トークンの削除
 
-`DELETE /api/v1/tokens/:id` <Badge text="session only" variant="default" />
+`DELETE /api/v2/tokens/:id` <Badge text="session only" variant="default" />
 
 呼び出し元自身のトークンを 1 つ失効させます。`204 No Content` を返します。呼び出し元に属するトークンが
 ない場合は `404` です。失効はただちに反映されます。
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/tokens/tok_42" \
+curl -X DELETE "https://<your-instance>/api/v2/tokens/tok_42" \
   -b cookies.txt
 ```

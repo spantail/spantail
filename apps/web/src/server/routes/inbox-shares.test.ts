@@ -22,26 +22,26 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			owner,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "alice@example.com" },
 		owner,
 	);
 	const aliceId = (
-		(await (await apiGet("/api/v1/me", alice)).json()) as {
+		(await (await apiGet("/api/v2/me", alice)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Daily",
 				templateId: await defaultTemplateId(owner),
@@ -52,13 +52,13 @@ async function setup() {
 	).json()) as { id: string; renderedMarkdown: string };
 	const sent = await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ recipientUserIds: [aliceId] },
 		owner,
 	);
 	expect(sent.status).toBe(201);
 	const inbox = (await (
-		await apiGet("/api/v1/inbox?folder=inbox", alice)
+		await apiGet("/api/v2/inbox?folder=inbox", alice)
 	).json()) as Array<{ id: string }>;
 	const deliveryId = inbox[0]?.id as string;
 	expect(deliveryId).toBeTruthy();
@@ -69,7 +69,7 @@ async function mintToken(
 	cookie: string,
 	scopes: Array<"read" | "write">,
 ): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	const token = generatePat();
@@ -88,7 +88,7 @@ it("lets the recipient mint and list shares over the delivered version", async (
 
 	const created = await apiJson(
 		"POST",
-		`/api/v1/inbox/${deliveryId}/shares`,
+		`/api/v2/inbox/${deliveryId}/shares`,
 		{ expiresInDays: 7, passcode: "open sesame" },
 		alice,
 	);
@@ -101,7 +101,7 @@ it("lets the recipient mint and list shares over the delivered version", async (
 	expect(share).not.toHaveProperty("createdByUserId");
 
 	// A body-less POST is fine: every field is optional.
-	const bare = await appFetch(`/api/v1/inbox/${deliveryId}/shares`, {
+	const bare = await appFetch(`/api/v2/inbox/${deliveryId}/shares`, {
 		method: "POST",
 		headers: { cookie: alice },
 	});
@@ -109,7 +109,7 @@ it("lets the recipient mint and list shares over the delivered version", async (
 	const bareShare = (await bare.json()) as { token: string };
 
 	const list = (await (
-		await apiGet(`/api/v1/inbox/${deliveryId}/shares`, alice)
+		await apiGet(`/api/v2/inbox/${deliveryId}/shares`, alice)
 	).json()) as Array<Record<string, unknown>>;
 	expect(list).toHaveLength(2);
 	for (const row of list) {
@@ -141,11 +141,11 @@ it("hides the routes from the sender and unrelated users", async () => {
 	// sent-scope view of the batch never grants share access either.
 	for (const cookie of [owner, stranger]) {
 		expect(
-			(await apiJson("POST", `/api/v1/inbox/${deliveryId}/shares`, {}, cookie))
+			(await apiJson("POST", `/api/v2/inbox/${deliveryId}/shares`, {}, cookie))
 				.status,
 		).toBe(404);
 		expect(
-			(await apiGet(`/api/v1/inbox/${deliveryId}/shares`, cookie)).status,
+			(await apiGet(`/api/v2/inbox/${deliveryId}/shares`, cookie)).status,
 		).toBe(404);
 	}
 });
@@ -156,7 +156,7 @@ it("keeps working after the recipient loses workspace membership (email model)",
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${aliceId}`,
+				`/api/v2/workspaces/${ws.id}/members/${aliceId}`,
 				undefined,
 				owner,
 			)
@@ -167,7 +167,7 @@ it("keeps working after the recipient loses workspace membership (email model)",
 	// minting and listing require no live workspace membership.
 	const created = await apiJson(
 		"POST",
-		`/api/v1/inbox/${deliveryId}/shares`,
+		`/api/v2/inbox/${deliveryId}/shares`,
 		{},
 		alice,
 	);
@@ -175,21 +175,21 @@ it("keeps working after the recipient loses workspace membership (email model)",
 	const share = (await created.json()) as { token: string };
 	expect((await appFetch(`/share/${share.token}`)).status).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/inbox/${deliveryId}/shares`, alice)).status,
+		(await apiGet(`/api/v2/inbox/${deliveryId}/shares`, alice)).status,
 	).toBe(200);
 });
 
 it("lets only the recipient revoke, idempotently", async () => {
 	const { owner, alice, deliveryId } = await setup();
 	const share = (await (
-		await apiJson("POST", `/api/v1/inbox/${deliveryId}/shares`, {}, alice)
+		await apiJson("POST", `/api/v2/inbox/${deliveryId}/shares`, {}, alice)
 	).json()) as { id: string; token: string };
 
 	expect(
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-shares/${share.id}/revoke`,
+				`/api/v2/report-shares/${share.id}/revoke`,
 				undefined,
 				owner,
 			)
@@ -198,7 +198,7 @@ it("lets only the recipient revoke, idempotently", async () => {
 
 	const first = await apiJson(
 		"POST",
-		`/api/v1/report-shares/${share.id}/revoke`,
+		`/api/v2/report-shares/${share.id}/revoke`,
 		undefined,
 		alice,
 	);
@@ -209,7 +209,7 @@ it("lets only the recipient revoke, idempotently", async () => {
 
 	const second = await apiJson(
 		"POST",
-		`/api/v1/report-shares/${share.id}/revoke`,
+		`/api/v2/report-shares/${share.id}/revoke`,
 		undefined,
 		alice,
 	);
@@ -222,26 +222,26 @@ it("lets only the recipient revoke, idempotently", async () => {
 it("cascades delivery shares away with the report", async () => {
 	const { owner, alice, report, deliveryId } = await setup();
 	const share = (await (
-		await apiJson("POST", `/api/v1/inbox/${deliveryId}/shares`, {}, alice)
+		await apiJson("POST", `/api/v2/inbox/${deliveryId}/shares`, {}, alice)
 	).json()) as { token: string };
 	const db = createDb(env.DB);
 	expect(await getReportShareByToken(db, share.token)).toBeDefined();
 
 	expect(
-		(await apiJson("DELETE", `/api/v1/reports/${report.id}`, undefined, owner))
+		(await apiJson("DELETE", `/api/v2/reports/${report.id}`, undefined, owner))
 			.status,
 	).toBe(204);
 	// Report → content → share (and report → delivery) all cascade.
 	expect(await getReportShareByToken(db, share.token)).toBeUndefined();
 	expect((await appFetch(`/share/${share.token}`)).status).toBe(404);
-	expect((await apiGet(`/api/v1/inbox/${deliveryId}`, alice)).status).toBe(404);
+	expect((await apiGet(`/api/v2/inbox/${deliveryId}`, alice)).status).toBe(404);
 });
 
 it("keeps serving the sent version after the report is edited", async () => {
 	const { owner, alice, ws, report, deliveryId } = await setup();
 	const edited = await apiJson(
 		"PATCH",
-		`/api/v1/reports/${report.id}`,
+		`/api/v2/reports/${report.id}`,
 		{
 			name: "Edited",
 			templateId: await defaultTemplateId(owner),
@@ -253,7 +253,7 @@ it("keeps serving the sent version after the report is edited", async () => {
 
 	// Minted after the edit, the share still references the delivered version.
 	const share = (await (
-		await apiJson("POST", `/api/v1/inbox/${deliveryId}/shares`, {}, alice)
+		await apiJson("POST", `/api/v2/inbox/${deliveryId}/shares`, {}, alice)
 	).json()) as { token: string };
 	const row = await getReportShareByToken(createDb(env.DB), share.token);
 	expect(row?.content).toBe(report.renderedMarkdown);
@@ -268,7 +268,7 @@ it("enforces PAT scopes on inbox share management", async () => {
 	const readToken = await mintToken(alice, ["read"]);
 	const writeToken = await mintToken(alice, ["read", "write"]);
 
-	const denied = await appFetch(`/api/v1/inbox/${deliveryId}/shares`, {
+	const denied = await appFetch(`/api/v2/inbox/${deliveryId}/shares`, {
 		method: "POST",
 		headers: { authorization: `Bearer ${readToken}` },
 	});
@@ -279,14 +279,14 @@ it("enforces PAT scopes on inbox share management", async () => {
 
 	expect(
 		(
-			await appFetch(`/api/v1/inbox/${deliveryId}/shares`, {
+			await appFetch(`/api/v2/inbox/${deliveryId}/shares`, {
 				headers: { authorization: `Bearer ${readToken}` },
 			})
 		).status,
 	).toBe(200);
 	expect(
 		(
-			await appFetch(`/api/v1/inbox/${deliveryId}/shares`, {
+			await appFetch(`/api/v2/inbox/${deliveryId}/shares`, {
 				method: "POST",
 				headers: { authorization: `Bearer ${writeToken}` },
 			})
@@ -300,14 +300,14 @@ it("still shares a trashed message (trash is a folder, not deletion)", async () 
 		(
 			await apiJson(
 				"PATCH",
-				"/api/v1/inbox/flags",
+				"/api/v2/inbox/flags",
 				{ scope: "received", targetId: deliveryId, trashed: true },
 				alice,
 			)
 		).status,
 	).toBe(204);
 	expect(
-		(await apiJson("POST", `/api/v1/inbox/${deliveryId}/shares`, {}, alice))
+		(await apiJson("POST", `/api/v2/inbox/${deliveryId}/shares`, {}, alice))
 			.status,
 	).toBe(201);
 });
@@ -315,21 +315,21 @@ it("still shares a trashed message (trash is a folder, not deletion)", async () 
 it("keeps owner and recipient share lists separate", async () => {
 	const { owner, alice, report, deliveryId } = await setup();
 	const ownerShare = (await (
-		await apiJson("POST", `/api/v1/reports/${report.id}/shares`, {}, owner)
+		await apiJson("POST", `/api/v2/reports/${report.id}/shares`, {}, owner)
 	).json()) as { id: string };
 	const aliceShare = (await (
-		await apiJson("POST", `/api/v1/inbox/${deliveryId}/shares`, {}, alice)
+		await apiJson("POST", `/api/v2/inbox/${deliveryId}/shares`, {}, alice)
 	).json()) as { id: string };
 
 	// Both shares reference the same content version, but each list shows only
 	// the caller's own links.
 	const ownerList = (await (
-		await apiGet(`/api/v1/reports/${report.id}/shares`, owner)
+		await apiGet(`/api/v2/reports/${report.id}/shares`, owner)
 	).json()) as Array<{ id: string }>;
 	expect(ownerList.map((s) => s.id)).toEqual([ownerShare.id]);
 
 	const aliceList = (await (
-		await apiGet(`/api/v1/inbox/${deliveryId}/shares`, alice)
+		await apiGet(`/api/v2/inbox/${deliveryId}/shares`, alice)
 	).json()) as Array<{ id: string }>;
 	expect(aliceList.map((s) => s.id)).toEqual([aliceShare.id]);
 });

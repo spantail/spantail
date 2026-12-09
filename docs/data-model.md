@@ -245,7 +245,7 @@ The sources within those paths:
   Code's also carries agent time and the repository remote URL (but not the branch); Codex's
   carries neither agent time nor any repository fact. Neither marks a session's end. What each
   agent's export maps to is listed under [OTel GenAI mapping](#otel-genai-mapping). The endpoint
-  is `/api/v2/otlp` — an exporter appends `/v1/logs` and `/v1/metrics` — and takes OTLP/HTTP
+  is `/api/otlp` — an exporter appends `/v1/logs` and `/v1/metrics` — and takes OTLP/HTTP
   JSON or protobuf, optionally gzip-compressed.
 - **Hooks (supplement).** Facts OTel lacks: the bot name, an explicit workspace, the title, the
   branch, and the end. For Codex, a session-start hook also reports the repository URL and
@@ -663,14 +663,14 @@ A person logs work through any client; all five channels hit the same REST API a
 workspace-scoped depends on `projectId`.
 
 Every channel authors the entry as the calling human, with one exception: **bulk import**
-(`POST /api/v1/work-entries/batch`) lets an **instance admin** attribute each entry to another
+(`POST /api/v2/work-entries/batch`) lets an **instance admin** attribute each entry to another
 user by email (the `user` field), so a whole team's history can migrate in one pass. The named
 account must be a member of the target workspace; non-admins can only author their own entries.
 See [`permissions.md`](./permissions.md) for the bounds.
 
 ```mermaid
 flowchart LR
-    A["Human"] -->|"web / CLI / MCP / API / GitHub"| B["POST /api/v1/work-entries"]
+    A["Human"] -->|"web / CLI / MCP / API / GitHub"| B["POST /api/v2/work-entries"]
     B --> C["work_entries row<br/>date · duration · description · tags · source"]
     C -->|"projectId set"| D["Project-scoped"]
     C -->|"projectId null"| E["Workspace-scoped"]

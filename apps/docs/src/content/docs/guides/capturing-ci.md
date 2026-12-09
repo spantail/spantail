@@ -45,7 +45,7 @@ With `claude-code-action`, pass them through its `settings` input:
           "OTEL_LOGS_EXPORTER": "otlp",
           "OTEL_METRICS_EXPORTER": "otlp",
           "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
-          "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/v2/otlp",
+          "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/otlp",
           "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer ${{ secrets.SPANTAIL_INGEST_TOKEN }}",
           "OTEL_METRICS_INCLUDE_REPOSITORY": "true",
           "OTEL_METRIC_EXPORT_INTERVAL": "10000"
@@ -63,7 +63,7 @@ Running `claude -p` yourself, set them on the step:
     OTEL_LOGS_EXPORTER: otlp
     OTEL_METRICS_EXPORTER: otlp
     OTEL_EXPORTER_OTLP_PROTOCOL: http/json
-    OTEL_EXPORTER_OTLP_ENDPOINT: https://<your-instance>/api/v2/otlp
+    OTEL_EXPORTER_OTLP_ENDPOINT: https://<your-instance>/api/otlp
     OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer ${{ secrets.SPANTAIL_INGEST_TOKEN }}
     OTEL_METRICS_INCLUDE_REPOSITORY: "true"
     OTEL_METRIC_EXPORT_INTERVAL: "10000"

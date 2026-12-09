@@ -70,7 +70,6 @@ it("lists a workspace's sessions, unknowns shown as unknown", async () => {
 		{ path: "/workspaces", body: [acme] },
 		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
 		{
-			version: "v2",
 			path: "/agent-sessions",
 			body: [
 				session({}),
@@ -128,7 +127,7 @@ it("lists a workspace's sessions, unknowns shown as unknown", async () => {
 });
 
 it("lists the caller's own sessions in Other", async () => {
-	const stub = fakeApi([{ version: "v2", path: "/agent-sessions", body: [] }]);
+	const stub = fakeApi([{ path: "/agent-sessions", body: [] }]);
 	const { ctx, stderr, configDir } = createTestContext({ fetch: stub.fetch });
 	loggedIn(configDir);
 
@@ -157,7 +156,6 @@ it("rejects --other with a workspace or project", async () => {
 it("lists the caller's agents with their built names", async () => {
 	const stub = fakeApi([
 		{
-			version: "v2",
 			path: "/agents",
 			body: [agent, { ...agent, id: "agt2", kind: "api_key", ordinal: null }],
 		},

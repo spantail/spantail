@@ -38,14 +38,14 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			owner,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		owner,
 	);
@@ -53,7 +53,7 @@ async function setup() {
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Daily",
 				templateId,
@@ -63,7 +63,7 @@ async function setup() {
 		)
 	).json()) as { id: string; reportContentId: string };
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -82,7 +82,7 @@ async function setup() {
 async function send(report: { id: string }, owner: string, memberId: string) {
 	await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ recipientUserIds: [memberId] },
 		owner,
 	);
@@ -90,7 +90,7 @@ async function send(report: { id: string }, owner: string, memberId: string) {
 
 const getDiscussion = async (contentId: string, user: string) =>
 	(await (
-		await apiGet(`/api/v1/report-contents/${contentId}/discussion`, user)
+		await apiGet(`/api/v2/report-contents/${contentId}/discussion`, user)
 	).json()) as Discussion;
 
 it("hides the discussion from non-participants but not the owner of an unsent report", async () => {
@@ -102,12 +102,12 @@ it("hides the discussion from non-participants but not the owner of an unsent re
 
 	// A user with no delivery and no ownership gets a 404 (existence hidden).
 	expect(
-		(await apiGet(`/api/v1/report-contents/${contentId}/discussion`, outsider))
+		(await apiGet(`/api/v2/report-contents/${contentId}/discussion`, outsider))
 			.status,
 	).toBe(404);
 	// The member has not received it yet either.
 	expect(
-		(await apiGet(`/api/v1/report-contents/${contentId}/discussion`, member))
+		(await apiGet(`/api/v2/report-contents/${contentId}/discussion`, member))
 			.status,
 	).toBe(404);
 });
@@ -119,7 +119,7 @@ it("blocks mutations until the version has been shared", async () => {
 		(
 			await apiJson(
 				"PUT",
-				`/api/v1/report-contents/${contentId}/reactions`,
+				`/api/v2/report-contents/${contentId}/reactions`,
 				{ emoji: "+1" },
 				owner,
 			)
@@ -129,7 +129,7 @@ it("blocks mutations until the version has been shared", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-contents/${contentId}/comments`,
+				`/api/v2/report-contents/${contentId}/comments`,
 				{ body: "hi" },
 				owner,
 			)
@@ -145,7 +145,7 @@ it("lets the sender and recipient share one comment thread", async () => {
 	const created = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/report-contents/${contentId}/comments`,
+			`/api/v2/report-contents/${contentId}/comments`,
 			{ body: "Looks good **to me**" },
 			member,
 		)
@@ -169,7 +169,7 @@ it("toggles body and comment reactions idempotently", async () => {
 	const added = (await (
 		await apiJson(
 			"PUT",
-			`/api/v1/report-contents/${contentId}/reactions`,
+			`/api/v2/report-contents/${contentId}/reactions`,
 			{ emoji: "+1" },
 			owner,
 		)
@@ -182,7 +182,7 @@ it("toggles body and comment reactions idempotently", async () => {
 	const removed = (await (
 		await apiJson(
 			"PUT",
-			`/api/v1/report-contents/${contentId}/reactions`,
+			`/api/v2/report-contents/${contentId}/reactions`,
 			{ emoji: "+1" },
 			owner,
 		)
@@ -193,14 +193,14 @@ it("toggles body and comment reactions idempotently", async () => {
 	const comment = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/report-contents/${contentId}/comments`,
+			`/api/v2/report-contents/${contentId}/comments`,
 			{ body: "nice" },
 			member,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"PUT",
-		`/api/v1/report-contents/${contentId}/comments/${comment.id}/reactions`,
+		`/api/v2/report-contents/${contentId}/comments/${comment.id}/reactions`,
 		{ emoji: "heart" },
 		owner,
 	);
@@ -217,7 +217,7 @@ it("sets body and comment reactions to an explicit state", async () => {
 		apiJson("PUT", path, undefined, cookie);
 	const del = (path: string, cookie: string) =>
 		apiJson("DELETE", path, undefined, cookie);
-	const body = `/api/v1/report-contents/${contentId}/reactions/${encodeURIComponent("+1")}`;
+	const body = `/api/v2/report-contents/${contentId}/reactions/${encodeURIComponent("+1")}`;
 
 	// Like the toggle, writes wait until the version has been shared.
 	expect((await put(body, owner)).status).toBe(400);
@@ -242,12 +242,12 @@ it("sets body and comment reactions to an explicit state", async () => {
 	const comment = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/report-contents/${contentId}/comments`,
+			`/api/v2/report-contents/${contentId}/comments`,
 			{ body: "nice" },
 			member,
 		)
 	).json()) as { id: string };
-	const onComment = `/api/v1/report-contents/${contentId}/comments/${comment.id}/reactions/heart`;
+	const onComment = `/api/v2/report-contents/${contentId}/comments/${comment.id}/reactions/heart`;
 	await put(onComment, owner);
 	await put(onComment, owner);
 	const view = await getDiscussion(contentId, member);
@@ -259,13 +259,13 @@ it("sets body and comment reactions to an explicit state", async () => {
 
 	// Unknown emoji, foreign comments, and non-participants are rejected.
 	expect(
-		(await put(`/api/v1/report-contents/${contentId}/reactions/smile`, owner))
+		(await put(`/api/v2/report-contents/${contentId}/reactions/smile`, owner))
 			.status,
 	).toBe(400);
 	expect(
 		(
 			await put(
-				`/api/v1/report-contents/${contentId}/comments/nonexistent/reactions/eyes`,
+				`/api/v2/report-contents/${contentId}/comments/nonexistent/reactions/eyes`,
 				owner,
 			)
 		).status,
@@ -281,7 +281,7 @@ it("scopes comment edit and delete to the author", async () => {
 	const comment = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/report-contents/${contentId}/comments`,
+			`/api/v2/report-contents/${contentId}/comments`,
 			{ body: "draft" },
 			member,
 		)
@@ -292,7 +292,7 @@ it("scopes comment edit and delete to the author", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/report-contents/${contentId}/comments/${comment.id}`,
+				`/api/v2/report-contents/${contentId}/comments/${comment.id}`,
 				{ body: "hijacked" },
 				owner,
 			)
@@ -302,7 +302,7 @@ it("scopes comment edit and delete to the author", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/report-contents/${contentId}/comments/${comment.id}`,
+				`/api/v2/report-contents/${contentId}/comments/${comment.id}`,
 				undefined,
 				owner,
 			)
@@ -314,7 +314,7 @@ it("scopes comment edit and delete to the author", async () => {
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/report-contents/${contentId}/comments/${comment.id}`,
+				`/api/v2/report-contents/${contentId}/comments/${comment.id}`,
 				{ body: "final" },
 				member,
 			)
@@ -324,7 +324,7 @@ it("scopes comment edit and delete to the author", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/report-contents/${contentId}/comments/${comment.id}`,
+				`/api/v2/report-contents/${contentId}/comments/${comment.id}`,
 				undefined,
 				member,
 			)
@@ -343,7 +343,7 @@ it("rejects a comment-level reaction on a comment not in the version", async () 
 		(
 			await apiJson(
 				"PUT",
-				`/api/v1/report-contents/${contentId}/comments/nonexistent/reactions`,
+				`/api/v2/report-contents/${contentId}/comments/nonexistent/reactions`,
 				{ emoji: "eyes" },
 				owner,
 			)
@@ -358,7 +358,7 @@ it("scopes the thread to the version that was sent", async () => {
 	await send(report, owner, memberId);
 	await apiJson(
 		"POST",
-		`/api/v1/report-contents/${contentId}/comments`,
+		`/api/v2/report-contents/${contentId}/comments`,
 		{ body: "on v1" },
 		member,
 	);
@@ -367,7 +367,7 @@ it("scopes the thread to the version that was sent", async () => {
 	const updated = (await (
 		await apiJson(
 			"PATCH",
-			`/api/v1/reports/${report.id}`,
+			`/api/v2/reports/${report.id}`,
 			{
 				name: "Daily v2",
 				templateId,
@@ -382,14 +382,14 @@ it("scopes the thread to the version that was sent", async () => {
 	// The v1 recipient holds no delivery of v2: its thread is hidden from them
 	// (read and write), while their v1 thread stays intact.
 	expect(
-		(await apiGet(`/api/v1/report-contents/${v2ContentId}/discussion`, member))
+		(await apiGet(`/api/v2/report-contents/${v2ContentId}/discussion`, member))
 			.status,
 	).toBe(404);
 	expect(
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-contents/${v2ContentId}/comments`,
+				`/api/v2/report-contents/${v2ContentId}/comments`,
 				{ body: "sneak into v2" },
 				member,
 			)
@@ -410,7 +410,7 @@ it("scopes the thread to the version that was sent", async () => {
 	expect(v2Shared.comments).toHaveLength(0);
 	await apiJson(
 		"POST",
-		`/api/v1/report-contents/${v2ContentId}/comments`,
+		`/api/v2/report-contents/${v2ContentId}/comments`,
 		{ body: "on v2" },
 		member,
 	);
@@ -423,7 +423,7 @@ it("keeps the thread shared after the last recipient is deleted", async () => {
 	await send(report, owner, memberId);
 	await apiJson(
 		"POST",
-		`/api/v1/report-contents/${contentId}/comments`,
+		`/api/v2/report-contents/${contentId}/comments`,
 		{ body: "Reviewed, looks good" },
 		member,
 	);
@@ -431,7 +431,7 @@ it("keeps the thread shared after the last recipient is deleted", async () => {
 	// Delete the member's account (owner is the bootstrap instance admin). Their
 	// delivery cascades away, but the comment is retained with a null author.
 	expect(
-		(await apiJson("DELETE", `/api/v1/users/${memberId}`, undefined, owner))
+		(await apiJson("DELETE", `/api/v2/users/${memberId}`, undefined, owner))
 			.status,
 	).toBe(204);
 
@@ -445,7 +445,7 @@ it("keeps the thread shared after the last recipient is deleted", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-contents/${contentId}/comments`,
+				`/api/v2/report-contents/${contentId}/comments`,
 				{ body: "Thanks for the review" },
 				owner,
 			)
@@ -458,25 +458,25 @@ it("cascades report deletion to its comments and reactions", async () => {
 	await send(report, owner, memberId);
 	await apiJson(
 		"POST",
-		`/api/v1/report-contents/${contentId}/comments`,
+		`/api/v2/report-contents/${contentId}/comments`,
 		{ body: "to be removed" },
 		member,
 	);
 	await apiJson(
 		"PUT",
-		`/api/v1/report-contents/${contentId}/reactions`,
+		`/api/v2/report-contents/${contentId}/reactions`,
 		{ emoji: "rocket" },
 		owner,
 	);
 	expect((await getDiscussion(contentId, owner)).comments).toHaveLength(1);
 
 	expect(
-		(await apiJson("DELETE", `/api/v1/reports/${report.id}`, undefined, owner))
+		(await apiJson("DELETE", `/api/v2/reports/${report.id}`, undefined, owner))
 			.status,
 	).toBe(204);
 	// The report's versions (and their discussions) are gone for everyone.
 	expect(
-		(await apiGet(`/api/v1/report-contents/${contentId}/discussion`, owner))
+		(await apiGet(`/api/v2/report-contents/${contentId}/discussion`, owner))
 			.status,
 	).toBe(404);
 });

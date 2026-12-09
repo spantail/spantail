@@ -84,9 +84,9 @@ it("falls back to a mailbox message id for a recipient", async () => {
 	expect(await runCli(["report", "discussion", "msg-1"], ctx)).toBe(0);
 	expect(stdout.text()).toContain("Nice work!");
 	expect(api.calls.map((call) => call.url.pathname)).toEqual([
-		"/api/v1/reports/msg-1",
-		"/api/v1/inbox/msg-1",
-		"/api/v1/report-contents/rep-1-v1/discussion",
+		"/api/v2/reports/msg-1",
+		"/api/v2/inbox/msg-1",
+		"/api/v2/report-contents/rep-1-v1/discussion",
 	]);
 });
 

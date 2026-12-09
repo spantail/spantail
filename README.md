@@ -42,7 +42,7 @@ through the same API.
 
 Spantail runs entirely on Cloudflare:
 
-- **Workers** — a single Worker serves the REST API (`/api/v1`), the MCP endpoint (`/mcp`), shared report views, and the SPA static assets
+- **Workers** — a single Worker serves the REST API (`/api/v2`), the MCP endpoint (`/mcp`), shared report views, and the SPA static assets
 - **D1** — primary database
 - **R2** — uploaded images (user avatars, workspace logos)
 

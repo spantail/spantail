@@ -115,7 +115,6 @@ it("views one entry with a resolved project slug", async () => {
 		},
 		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
 		{
-			version: "v2",
 			path: "/work-entries/entry-1/agent-sessions",
 			body: [{ id: "s1" }, { id: "s2" }],
 		},

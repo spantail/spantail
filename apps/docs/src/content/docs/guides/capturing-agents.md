@@ -339,7 +339,7 @@ settings (`~/.claude/settings.json`); Claude Code ignores them in a repository's
     "OTEL_LOGS_EXPORTER": "otlp",
     "OTEL_METRICS_EXPORTER": "otlp",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
-    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/v2/otlp",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/otlp",
     "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer <ingest token>",
     "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
   }
@@ -362,7 +362,7 @@ Codex takes the full logs address, including `/v1/logs`:
 
 ```toml
 [otel]
-exporter = { otlp-http = { endpoint = "https://<your-instance>/api/v2/otlp/v1/logs", protocol = "json", headers = { "authorization" = "Bearer <ingest token>" } } }
+exporter = { otlp-http = { endpoint = "https://<your-instance>/api/otlp/v1/logs", protocol = "json", headers = { "authorization" = "Bearer <ingest token>" } } }
 ```
 
 Spantail accepts Codex's **logs** only; leave Codex's trace and metrics exporters pointed
@@ -377,7 +377,7 @@ an `otlphttp` exporter:
 ```yaml
 exporters:
   otlphttp/spantail:
-    endpoint: https://<your-instance>/api/v2/otlp
+    endpoint: https://<your-instance>/api/otlp
     headers:
       Authorization: Bearer ${env:SPANTAIL_INGEST_TOKEN}
 service:

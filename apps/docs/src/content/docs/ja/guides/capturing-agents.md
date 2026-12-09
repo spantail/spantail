@@ -335,7 +335,7 @@ GitHub の Issue とプルリクエスト（番号）です。作業記録を開
     "OTEL_LOGS_EXPORTER": "otlp",
     "OTEL_METRICS_EXPORTER": "otlp",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
-    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/v2/otlp",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://<your-instance>/api/otlp",
     "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer <取り込み用トークン>",
     "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
   }
@@ -359,7 +359,7 @@ Codex には、`/v1/logs` まで含めたログの送り先を書きます。
 
 ```toml
 [otel]
-exporter = { otlp-http = { endpoint = "https://<your-instance>/api/v2/otlp/v1/logs", protocol = "json", headers = { "authorization" = "Bearer <取り込み用トークン>" } } }
+exporter = { otlp-http = { endpoint = "https://<your-instance>/api/otlp/v1/logs", protocol = "json", headers = { "authorization" = "Bearer <取り込み用トークン>" } } }
 ```
 
 Spantail が受け取る Codex の信号は**ログ**だけです。トレースとメトリクスのエクスポーターは
@@ -375,7 +375,7 @@ Spantail が受け取る Codex の信号は**ログ**だけです。トレース
 ```yaml
 exporters:
   otlphttp/spantail:
-    endpoint: https://<your-instance>/api/v2/otlp
+    endpoint: https://<your-instance>/api/otlp
     headers:
       Authorization: Bearer ${env:SPANTAIL_INGEST_TOKEN}
 service:

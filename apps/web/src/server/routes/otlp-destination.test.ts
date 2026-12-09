@@ -116,7 +116,7 @@ it("places an OTLP session by the repository mapping", async () => {
 		["model", "claude-opus-5-5"],
 		["request_id", "req_1"],
 	].map(([key, value]) => ({ key, value: { stringValue: value } }));
-	const res = await appFetch("/api/v2/otlp/v1/logs", {
+	const res = await appFetch("/api/otlp/v1/logs", {
 		method: "POST",
 		headers: {
 			"content-type": "application/json",

@@ -105,9 +105,13 @@ function isOurHelper(value: unknown): boolean {
 	);
 }
 
+// The OTLP endpoint sits outside the API version (the OpenTelemetry spec
+// decides the /v1/logs path the exporter appends). Before v2.0.0 it was under
+// /api/v2; signing out still recognizes that endpoint as ours.
 function otlpEndpoint(baseUrl: string): string {
-	return `${baseUrl.replace(/\/+$/, "")}/api/v2/otlp`;
+	return `${baseUrl.replace(/\/+$/, "")}/api/otlp`;
 }
+const OUR_OTLP_PATH = /\/api\/(?:v2\/)?otlp$/;
 
 // --- Existing OpenTelemetry configuration ---------------------------------
 
@@ -312,15 +316,12 @@ export function removeClaudeSettings(ctx: CliContext): boolean {
 	delete settings.otelHeadersHelper;
 	if (isObject(settings.env)) {
 		const env = { ...settings.env };
-		const ours = claudeEnv(
-			String(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "").replace(
-				/\/api\/v2\/otlp$/,
-				"",
-			),
-		);
+		const endpoint = String(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "");
+		const ours = claudeEnv(endpoint.replace(OUR_OTLP_PATH, ""));
 		for (const [name, value] of Object.entries(ours)) {
 			if (env[name] === value) delete env[name];
 		}
+		if (OUR_OTLP_PATH.test(endpoint)) delete env.OTEL_EXPORTER_OTLP_ENDPOINT;
 		if (Object.keys(env).length === 0) delete settings.env;
 		else settings.env = env;
 	}

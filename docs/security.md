@@ -16,7 +16,7 @@ already lives in one of those, this doc summarizes and links rather than restati
 > ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
 > by one.
 
-Enforcement is server-side. The REST API (`/api/v1`, and `/api/v2` alongside it in V2) and the MCP endpoint are the gate
+Enforcement is server-side. The REST API (`/api/v2`) and the MCP endpoint are the gate
 for every client — the Web SPA, CLI, and MCP are all clients of that API, so **never trust
 the client**. The public `/share/:token` page is itself a server-rendered surface in
 `apps/web`, not an API client. Route handlers in `apps/web/src/server` enforce the
@@ -192,7 +192,7 @@ A report snapshot captures exactly what its author could see when it was generat
 persisted content is **not re-filtered against live entries on later reads** — see
 [`permissions.md`](./permissions.md). The deliberate consequence differs by surface:
 
-- The **owner** reading their own report (`GET /api/v1/reports/:id`) still has workspace
+- The **owner** reading their own report (`GET /api/v2/reports/:id`) still has workspace
   membership re-checked against the snapshot's **frozen render scope**
   (`snapshotWorkspaceIds`, falling back to `filters.workspaceIds` on legacy rows), so losing
   **workspace** membership revokes access. This holds for instance scope too: it stores an empty
@@ -254,7 +254,7 @@ invariants:
 - The bootstrap admin is the first email/password sign-up; public sign-up closes
   immediately afterward, and social login is unavailable until an admin exists — so there
   is no window to claim admin on a fresh instance.
-- The realtime WebSocket (`GET /api/v1/realtime`) is **session-only and same-origin**. A
+- The realtime WebSocket (`GET /api/v2/realtime`) is **session-only and same-origin**. A
   WebSocket handshake is not subject to CORS, so the route rejects an upgrade whose `Origin` is
   not the instance's own; otherwise a page on another site could open the socket with the
   user's cookie. Signals carry no data (clients re-fetch through the authorized REST API), and

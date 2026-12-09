@@ -28,7 +28,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## ワークスペースの一覧
 
-`GET /api/v1/workspaces` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces` <Badge text="scope: read" variant="note" />
 
 呼び出し元が所属するワークスペースを返します。インスタンス管理者にはインスタンス上のすべての
 ワークスペースが返り、メンバーでないワークスペースについては `role` が `null` になります。各項目は
@@ -38,7 +38,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces" \
+curl "https://<your-instance>/api/v2/workspaces" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -50,7 +50,7 @@ curl "https://<your-instance>/api/v1/workspaces" \
     "slug": "demo",
     "name": "Demo",
     "accentColor": "blue",
-    "logoUrl": "/api/v1/workspaces/wrk_demo/logo?v=3f2a1c9d",
+    "logoUrl": "/api/v2/workspaces/wrk_demo/logo?v=3f2a1c9d",
     "settings": {},
     "createdAt": "2026-01-04T08:00:00.000Z",
     "archivedAt": null,
@@ -63,7 +63,7 @@ curl "https://<your-instance>/api/v1/workspaces" \
 
 ## ワークスペースの作成
 
-`POST /api/v1/workspaces` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/workspaces` <Badge text="scope: admin" variant="danger" />
 
 呼び出し元をオーナーとするワークスペースを作成します。インスタンス管理者のみ。`slug` はインスタンス内で
 一意である必要があり、重複すると `409 conflict` を返します。
@@ -78,7 +78,7 @@ curl "https://<your-instance>/api/v1/workspaces" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/workspaces" \
+curl -X POST "https://<your-instance>/api/v2/workspaces" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "slug": "demo", "name": "Demo" }'
@@ -104,14 +104,14 @@ curl -X POST "https://<your-instance>/api/v1/workspaces" \
 
 ## ワークスペースの取得
 
-`GET /api/v1/workspaces/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id` <Badge text="scope: read" variant="note" />
 
 単一のワークスペースを返します。メンバーシップが必要です。呼び出し元から見えないワークスペースは
 `404` を返します。
 
 ## ワークスペースの更新
 
-`PATCH /api/v1/workspaces/:id` <Badge text="scope: admin" variant="danger" />
+`PATCH /api/v2/workspaces/:id` <Badge text="scope: admin" variant="danger" />
 
 ワークスペースのフィールドを更新します。ワークスペース管理者のみ。ボディの各フィールドは任意で、
 変更分だけを送ります。`slug` を既に使われているものに変更すると `409 conflict` を返します。
@@ -126,7 +126,7 @@ curl -X POST "https://<your-instance>/api/v1/workspaces" \
 | `archived` | boolean | いいえ | `true` でアーカイブ、`false` で復元（`archivedAt` を設定/解除）。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/workspaces/wrk_demo" \
+curl -X PATCH "https://<your-instance>/api/v2/workspaces/wrk_demo" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "name": "Demo workspace", "accentColor": "teal" }'
@@ -144,7 +144,7 @@ curl -X PATCH "https://<your-instance>/api/v1/workspaces/wrk_demo" \
 
 ## ワークスペースの削除
 
-`DELETE /api/v1/workspaces/:id` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id` <Badge text="scope: admin" variant="danger" />
 
 ワークスペースを完全に削除します。**ワークスペースオーナーのみ**（インスタンス管理者も任意の
 ワークスペースを削除できます）。オーナーでないワークスペース管理者は `403` になります。
@@ -158,7 +158,7 @@ curl -X PATCH "https://<your-instance>/api/v1/workspaces/wrk_demo" \
 </Aside>
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/workspaces/wrk_demo" \
+curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
@@ -166,7 +166,7 @@ curl -X DELETE "https://<your-instance>/api/v1/workspaces/wrk_demo" \
 
 ## ワークスペースロゴの取得
 
-`GET /api/v1/workspaces/:id/logo` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/logo` <Badge text="scope: read" variant="note" />
 
 ロゴ画像の生バイト（JSON ではない）を返します。Worker 経由で配信されるため、読み込みのたびに
 メンバーシップが検証されます。メンバーシップが必要です。ロゴが未設定の場合は `404` を返します。
@@ -174,7 +174,7 @@ curl -X DELETE "https://<your-instance>/api/v1/workspaces/wrk_demo" \
 
 ## ワークスペースロゴのアップロード
 
-`PUT /api/v1/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
+`PUT /api/v2/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
 
 ロゴをアップロードします。ワークスペース管理者のみ。リクエストボディは画像の生バイトで、`Content-Type`
 に画像の種別を設定します。
@@ -185,7 +185,7 @@ curl -X DELETE "https://<your-instance>/api/v1/workspaces/wrk_demo" \
 </Aside>
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/workspaces/wrk_demo/logo" \
+curl -X PUT "https://<your-instance>/api/v2/workspaces/wrk_demo/logo" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: image/png" \
   --data-binary @logo.png
@@ -195,7 +195,7 @@ curl -X PUT "https://<your-instance>/api/v1/workspaces/wrk_demo/logo" \
 
 ## ワークスペースロゴの削除
 
-`DELETE /api/v1/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id/logo` <Badge text="scope: admin" variant="danger" />
 
 ロゴを削除します。ワークスペース管理者のみ。`logoUrl` を `null` にした更新後のワークスペース
 オブジェクトを返します。

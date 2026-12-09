@@ -191,7 +191,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 	// the sender's recipient validation at send time was the dissemination
 	// gate. Links reference the delivered content version, so they serve
 	// exactly what was received, and revocation stays with the recipient (the
-	// creator) via POST /api/v1/report-shares/:id/revoke.
+	// creator) via POST /api/v2/report-shares/:id/revoke.
 	.post("/:id/shares", async (c) => {
 		const { user } = requireScope(c, "write");
 		const row = await requireReceivedMessage(c, c.req.param("id"), user.id);

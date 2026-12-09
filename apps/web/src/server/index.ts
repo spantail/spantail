@@ -4,14 +4,13 @@ import { Hono } from "hono";
 import { createAuth } from "./auth";
 import { errorResponse } from "./lib/errors";
 import { resolveSocialConfig } from "./lib/oauth";
-import { retiredV1Agents } from "./lib/retired";
+import { retiredV1Api } from "./lib/retired";
 import { pickRequestLocale } from "./lib/share-page";
 import { registerMcpRoute } from "./mcp";
 import { requireAgentIngestEnabled } from "./middleware/agent-ingest";
 import { loadAuth } from "./middleware/auth";
 import { requestContext } from "./middleware/context";
 import { agentActivityRoutes } from "./routes/agent-activity";
-import { agentEntryRoutes } from "./routes/agent-entries";
 import { agentSessionIngestRoutes } from "./routes/agent-session-ingest";
 import { agentSessionRoutes } from "./routes/agent-sessions";
 import { aiAgentRoutes } from "./routes/ai-agents";
@@ -40,7 +39,7 @@ import { shareRoutes } from "./routes/share";
 import { tokenRoutes } from "./routes/tokens";
 import { userRoutes } from "./routes/users";
 import { githubWebhookRoutes } from "./routes/webhooks/github";
-import { workEntryRoutes, workEntryV2Routes } from "./routes/work-entries";
+import { workEntryLinkRoutes, workEntryRoutes } from "./routes/work-entries";
 import { workspaceRoutes } from "./routes/workspaces";
 import type { AppEnv } from "./types";
 
@@ -102,70 +101,69 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 	).handler(c.req.raw);
 });
 
-const v1 = new Hono<AppEnv>();
-v1.use(loadAuth);
-v1.route("/me", meRoutes);
-v1.route("/avatars", avatarRoutes);
-v1.route("/inbox", inboxRoutes);
-v1.route("/users", userRoutes);
-v1.route("/invitations", invitationRoutes);
-v1.route("/instance/github", instanceGithubRoutes);
-v1.route("/instance", instanceRoutes);
-v1.route("/github", githubRoutes);
-v1.route("/workspaces", workspaceRoutes);
-v1.route("/projects", projectRoutes);
-v1.route("/realtime", realtimeRoutes);
-v1.route("/report-shares", reportShareRoutes);
-v1.route("/report-templates", reportTemplateRoutes);
-v1.route("/reports", reportRoutes);
-// Discussion endpoints (/report-contents/:id/discussion, comments, reactions)
-// for the report owner + the Send-to recipients of that content version.
-v1.route("/report-contents", reportDiscussionRoutes);
-v1.route("/work-entries", workEntryRoutes);
-v1.route("/search", searchRoutes);
-// V1 agent registration, agent access tokens and ingest are retired; the V1
-// sessions stay readable until their readers move to /api/v2.
-v1.all("/agents", retiredV1Agents);
-v1.all("/agents/*", retiredV1Agents);
-v1.all("/agent-events", retiredV1Agents);
-v1.all("/agent-events/*", retiredV1Agents);
-v1.post("/agent-entries", retiredV1Agents);
-v1.post("/agent-entries/delete", retiredV1Agents);
-v1.route("/agent-entries", agentEntryRoutes);
-v1.route("/tokens", tokenRoutes);
-
-app.route("/api/v1", v1);
-
-// V2 agent-activity API, served alongside /api/v1 (see docs/conventions.md,
-// "V2 ships /api/v2 alongside /api/v1"). It shares /api/v1's auth middleware,
-// the app-wide error handler and not-found shape, and the per-route rate-limit
-// middleware; each V2 feature mounts its routes here.
-const v2 = new Hono<AppEnv>();
-v2.use(loadAuth);
+// Spantail's own API, one versioned path (docs/conventions.md, "One API, one
+// path"). Endpoints whose shape an outside spec decides (auth, GitHub, OTLP,
+// MCP) and pages people open (share) sit outside it at fixed paths.
+const api = new Hono<AppEnv>();
+api.use(loadAuth);
 // An operator can turn agent capture off for the deployment; listing and
 // revoking connected machines stays available.
-v2.use("/connect/*", requireAgentIngestEnabled);
-v2.use("/connection/*", requireAgentIngestEnabled);
-v2.use("/otlp/*", requireAgentIngestEnabled);
-v2.route("/agent-sessions", agentSessionRoutes);
-v2.route("/agent-activity", agentActivityRoutes);
-v2.route("/agents", aiAgentRoutes);
-v2.use("/ingest/*", requireAgentIngestEnabled);
-v2.route("/connect", connectRoutes);
-v2.route("/connection", connectionRoutes);
-v2.route("/ingest-tokens", ingestTokenRoutes);
-v2.route("/work-entries", workEntryV2Routes);
-v2.route("/projects", projectGithubRoutes);
-v2.route("/otlp", otlpRoutes);
-v2.route("/ingest/agent-sessions", agentSessionIngestRoutes);
-app.route("/api/v2", v2);
+api.use("/connect/*", requireAgentIngestEnabled);
+api.use("/connection/*", requireAgentIngestEnabled);
+api.use("/ingest/*", requireAgentIngestEnabled);
+api.route("/me", meRoutes);
+api.route("/avatars", avatarRoutes);
+api.route("/inbox", inboxRoutes);
+api.route("/users", userRoutes);
+api.route("/invitations", invitationRoutes);
+api.route("/instance/github", instanceGithubRoutes);
+api.route("/instance", instanceRoutes);
+api.route("/github", githubRoutes);
+api.route("/workspaces", workspaceRoutes);
+// Before projectRoutes, which shares the /projects prefix.
+api.route("/projects", projectGithubRoutes);
+api.route("/projects", projectRoutes);
+api.route("/realtime", realtimeRoutes);
+api.route("/report-shares", reportShareRoutes);
+api.route("/report-templates", reportTemplateRoutes);
+api.route("/reports", reportRoutes);
+// Discussion endpoints (/report-contents/:id/discussion, comments, reactions)
+// for the report owner + the Send-to recipients of that content version.
+api.route("/report-contents", reportDiscussionRoutes);
+// Before workEntryRoutes, whose /:id would otherwise take /links.
+api.route("/work-entries", workEntryLinkRoutes);
+api.route("/work-entries", workEntryRoutes);
+api.route("/search", searchRoutes);
+api.route("/tokens", tokenRoutes);
+api.route("/agent-sessions", agentSessionRoutes);
+api.route("/agent-activity", agentActivityRoutes);
+api.route("/agents", aiAgentRoutes);
+api.route("/connect", connectRoutes);
+api.route("/connection", connectionRoutes);
+api.route("/ingest-tokens", ingestTokenRoutes);
+api.route("/ingest/agent-sessions", agentSessionIngestRoutes);
+app.route("/api/v2", api);
+
+// main's V1 API is gone: an old CLI, SDK, or plugin is told to update rather
+// than having its V1-shaped requests land on /api/v2.
+app.all("/api/v1", retiredV1Api);
+app.all("/api/v1/*", retiredV1Api);
+
+// OTLP/HTTP: the OpenTelemetry spec decides the /v1/logs and /v1/metrics
+// paths an exporter appends to its endpoint, so it sits outside the API
+// version, where a new API version never moves every machine's settings.
+const otlp = new Hono<AppEnv>();
+otlp.use(loadAuth);
+otlp.use(requireAgentIngestEnabled);
+otlp.route("/", otlpRoutes);
+app.route("/api/otlp", otlp);
 
 // Development-only email outbox viewer (404s in production).
 app.route("/api/dev/mail", devMailRoutes);
 
 // GitHub App surfaces: the signed webhook receiver and the browser redirect
 // flows (manifest setup callback, Connect GitHub). Authenticated per-route,
-// not by the /api/v1 and /api/v2 middleware chains.
+// not by the /api/v2 middleware chain.
 const github = new Hono<AppEnv>();
 github.route("/webhook", githubWebhookRoutes);
 github.route("/", githubConnectRoutes);
@@ -180,7 +178,7 @@ registerMcpRoute(app);
 
 // Collapse duplicate slashes in the request path before Hono routes so a
 // trailing slash on a configured base URL (e.g. the plugin's apiUrl) can't
-// produce an unroutable "//api/v1/…" or "//mcp". Hono matches the route once
+// produce an unroutable "//api/v2/…" or "//mcp". Hono matches the route once
 // from the incoming URL, so a middleware rewrite can't re-route a doubled-slash
 // path — the normalization has to sit in front of app.fetch. Only the pathname
 // is touched (query and everything else are preserved), and only a request that

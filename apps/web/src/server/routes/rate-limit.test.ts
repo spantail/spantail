@@ -12,26 +12,26 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail", memberUserIds: [memberId] },
 			admin,
 		)
@@ -42,7 +42,7 @@ async function setup() {
 function createEntry(cookie: string, ws: string, project: string) {
 	return apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws,
 			projectId: project,
@@ -58,7 +58,7 @@ async function createPat(cookie: string): Promise<string> {
 	const { token } = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/tokens",
+			"/api/v2/tokens",
 			{ name: "dev", scopes: ["read", "write"] },
 			cookie,
 		)
@@ -68,7 +68,7 @@ async function createPat(cookie: string): Promise<string> {
 
 /** Creates a work entry authenticated with a bearer token (PAT). */
 function createEntryWithToken(token: string, ws: string, project: string) {
-	return appFetch("/api/v1/work-entries", {
+	return appFetch("/api/v2/work-entries", {
 		method: "POST",
 		headers: {
 			authorization: `Bearer ${token}`,

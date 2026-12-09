@@ -13,8 +13,8 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 プロジェクトは `active` か `archived` のいずれかです。アーカイブすると、レポート用に残しつつ
 日常のピッカーからは隠されます。プロジェクトは削除する前にアーカイブする必要があります。
 
-コレクションのエンドポイントはワークスペース配下にネストされ（`/api/v1/workspaces/:id/projects`）、
-項目のエンドポイントはフラットです（`/api/v1/projects/:id`）。
+コレクションのエンドポイントはワークスペース配下にネストされ（`/api/v2/workspaces/:id/projects`）、
+項目のエンドポイントはフラットです（`/api/v2/projects/:id`）。
 
 ## プロジェクトオブジェクト
 
@@ -32,14 +32,14 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## プロジェクトの一覧
 
-`GET /api/v1/workspaces/:id/projects` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/projects` <Badge text="scope: read" variant="note" />
 
 ワークスペース内のすべてのプロジェクトを返します。メンバーシップが必要です。
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
+curl "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -64,7 +64,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 
 ## プロジェクトの作成
 
-`POST /api/v1/workspaces/:id/projects` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/workspaces/:id/projects` <Badge text="scope: write" variant="caution" />
 
 ワークスペースにプロジェクトを作成します。ワークスペース管理者のみ。`slug` はワークスペース内で
 一意である必要があり、重複すると `409 conflict` を返します。`memberUserIds` の各 ID は、既に
@@ -83,7 +83,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
+curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -116,7 +116,7 @@ curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 
 ## 自分のプロジェクト ID 一覧
 
-`GET /api/v1/workspaces/:id/projects/mine` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/projects/mine` <Badge text="scope: read" variant="note" />
 
 このワークスペースで呼び出し元が所属するプロジェクトの ID を、素の文字列配列で返します。
 「記録できるプロジェクト」のピッカーを駆動します。メンバーシップが必要です。
@@ -127,7 +127,7 @@ curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 
 ## プロジェクト横断のメンバー一覧
 
-`GET /api/v1/workspaces/:id/projects/members` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/projects/members` <Badge text="scope: read" variant="note" />
 
 ワークスペース内のすべてのプロジェクトのメンバーを 1 回の呼び出しで返します。プロジェクトテーブルの
 アバタースタックの描画に使います。メンバーシップが必要です。
@@ -145,14 +145,14 @@ curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 
 ## プロジェクトの取得
 
-`GET /api/v1/projects/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id` <Badge text="scope: read" variant="note" />
 
 単一のプロジェクトを返します。プロジェクトのワークスペースのメンバーシップが必要です。そうでない
 場合は `404`。
 
 ## プロジェクトの更新
 
-`PATCH /api/v1/projects/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
 
 プロジェクトのフィールドを更新します。ワークスペース管理者のみ。ボディの各フィールドは任意で、
 変更分だけを送ります。`slug` をワークスペース内で既に使われているものに変更すると `409 conflict` を
@@ -169,7 +169,7 @@ curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 | `status` | string | いいえ | `active` または `archived`。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/projects/prj_site" \
+curl -X PATCH "https://<your-instance>/api/v2/projects/prj_site" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "status": "archived" }'
@@ -179,7 +179,7 @@ curl -X PATCH "https://<your-instance>/api/v1/projects/prj_site" \
 
 ## プロジェクトの削除
 
-`DELETE /api/v1/projects/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
 
 プロジェクトを完全に削除します。ワークスペース管理者のみ。`204 No Content` を返します。
 
@@ -190,7 +190,7 @@ curl -X PATCH "https://<your-instance>/api/v1/projects/prj_site" \
 
 ## プロジェクトメンバーの一覧
 
-`GET /api/v1/projects/:id/members` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id/members` <Badge text="scope: read" variant="note" />
 
 プロジェクトのメンバーを返します。プロジェクトのワークスペースのメンバーシップが必要です。
 
@@ -205,7 +205,7 @@ curl -X PATCH "https://<your-instance>/api/v1/projects/prj_site" \
 
 ## プロジェクトメンバーの追加
 
-`POST /api/v1/projects/:id/members` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/projects/:id/members` <Badge text="scope: write" variant="caution" />
 
 ユーザーをプロジェクトに追加します。ワークスペース管理者のみ。対象ユーザーは、プロジェクトの
 ワークスペースのメンバーである必要があります。そうでない場合は `400 bad_request` を返します。
@@ -217,7 +217,7 @@ curl -X PATCH "https://<your-instance>/api/v1/projects/prj_site" \
 | `userId` | string | はい | 追加するワークスペースメンバーのユーザー ID。 |
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/projects/prj_site/members" \
+curl -X POST "https://<your-instance>/api/v2/projects/prj_site/members" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "userId": "usr_ana" }'
@@ -227,12 +227,12 @@ curl -X POST "https://<your-instance>/api/v1/projects/prj_site/members" \
 
 ## プロジェクトメンバーの削除
 
-`DELETE /api/v1/projects/:id/members/:userId` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id/members/:userId` <Badge text="scope: write" variant="caution" />
 
 ユーザーをプロジェクトから削除します。ワークスペース管理者のみ。`204 No Content` を返します。
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/projects/prj_site/members/usr_ana" \
+curl -X DELETE "https://<your-instance>/api/v2/projects/prj_site/members/usr_ana" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 

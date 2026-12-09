@@ -25,26 +25,26 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail", memberUserIds: [memberId] },
 			admin,
 		)
@@ -58,11 +58,11 @@ it("creates an entry defaulting the date to today in the author timezone", async
 	// Asia/Tokyo so the defaulted entry date and the assertion below both resolve
 	// in the same zone off the same clock — otherwise the dates disagree whenever
 	// the suite runs in the UTC window where Tokyo is already on the next day.
-	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, admin);
+	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, admin);
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -85,7 +85,7 @@ it("records the source from the auth channel and X-Spantail-Client hint", async 
 	const viaSession = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -101,14 +101,14 @@ it("records the source from the auth channel and X-Spantail-Client hint", async 
 	const { token } = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/tokens",
+			"/api/v2/tokens",
 			{ name: "dev", scopes: ["read", "write"] },
 			admin,
 		)
 	).json()) as { token: string };
 
 	const sourceFor = async (client?: string) => {
-		const res = await appFetch("/api/v1/work-entries", {
+		const res = await appFetch("/api/v2/work-entries", {
 			method: "POST",
 			headers: {
 				"content-type": "application/json",
@@ -138,7 +138,7 @@ it("rejects projects from another workspace", async () => {
 	const otherWs = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "other", name: "Other" },
 			admin,
 		)
@@ -146,7 +146,7 @@ it("rejects projects from another workspace", async () => {
 	const foreignProject = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${otherWs.id}/projects`,
+			`/api/v2/workspaces/${otherWs.id}/projects`,
 			{ slug: "p", name: "P" },
 			admin,
 		)
@@ -154,7 +154,7 @@ it("rejects projects from another workspace", async () => {
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: foreignProject.id,
@@ -171,7 +171,7 @@ it("filters the list by project, user, and date range", async () => {
 	const mk = (cookie: string, date: string, description: string) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -186,20 +186,20 @@ it("filters the list by project, user, and date range", async () => {
 	await mk(member, "2026-06-10", "m1");
 
 	const all = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, member)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, member)
 	).json()) as unknown[];
 	expect(all).toHaveLength(3);
 
 	const ranged = (await (
 		await apiGet(
-			`/api/v1/work-entries?workspaceId=${ws.id}&from=2026-06-05&to=2026-06-30`,
+			`/api/v2/work-entries?workspaceId=${ws.id}&from=2026-06-05&to=2026-06-30`,
 			admin,
 		)
 	).json()) as Array<{ description: string }>;
 	expect(ranged).toHaveLength(2);
 
 	const me = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}&limit=1`, admin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}&limit=1`, admin)
 	).json()) as unknown[];
 	expect(me).toHaveLength(1);
 });
@@ -209,7 +209,7 @@ it("filters the list by tag", async () => {
 	const mk = (description: string, tags: string[]) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -224,17 +224,17 @@ it("filters the list by tag", async () => {
 	await mk("a3", []);
 
 	const bug = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}&tag=bug`, admin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}&tag=bug`, admin)
 	).json()) as Array<{ description: string }>;
 	expect(bug.map((e) => e.description)).toEqual(["a1"]);
 
 	const design = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}&tag=design`, admin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}&tag=design`, admin)
 	).json()) as unknown[];
 	expect(design).toHaveLength(1);
 
 	const none = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}&tag=missing`, admin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}&tag=missing`, admin)
 	).json()) as unknown[];
 	expect(none).toHaveLength(0);
 });
@@ -244,7 +244,7 @@ it("lists distinct tags in scope, sorted", async () => {
 	const other = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "ops", name: "Ops" },
 			admin,
 		)
@@ -252,7 +252,7 @@ it("lists distinct tags in scope, sorted", async () => {
 	const mk = (projectId: string, tags: string[]) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId,
@@ -268,7 +268,7 @@ it("lists distinct tags in scope, sorted", async () => {
 
 	// Workspace-wide: distinct and sorted across both projects.
 	const all = (await (
-		await apiGet(`/api/v1/work-entries/tags?workspaceId=${ws.id}`, admin)
+		await apiGet(`/api/v2/work-entries/tags?workspaceId=${ws.id}`, admin)
 	).json()) as string[];
 	expect(all).toEqual(["api", "bug", "ops"]);
 
@@ -276,7 +276,7 @@ it("lists distinct tags in scope, sorted", async () => {
 	// captured by the "/:id" route.
 	const scoped = (await (
 		await apiGet(
-			`/api/v1/work-entries/tags?workspaceId=${ws.id}&projectId=${project.id}`,
+			`/api/v2/work-entries/tags?workspaceId=${ws.id}&projectId=${project.id}`,
 			admin,
 		)
 	).json()) as string[];
@@ -288,7 +288,7 @@ it("lets only the author update or delete an entry", async () => {
 	const entry = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -300,14 +300,14 @@ it("lets only the author update or delete an entry", async () => {
 	).json()) as { id: string };
 
 	// Other members can read but not modify.
-	expect((await apiGet(`/api/v1/work-entries/${entry.id}`, admin)).status).toBe(
+	expect((await apiGet(`/api/v2/work-entries/${entry.id}`, admin)).status).toBe(
 		200,
 	);
 	expect(
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/work-entries/${entry.id}`,
+				`/api/v2/work-entries/${entry.id}`,
 				{ durationMinutes: 1 },
 				admin,
 			)
@@ -316,7 +316,7 @@ it("lets only the author update or delete an entry", async () => {
 
 	const patched = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entry.id}`,
+		`/api/v2/work-entries/${entry.id}`,
 		{ durationMinutes: 45, note: "added a note" },
 		member,
 	);
@@ -332,7 +332,7 @@ it("lets only the author update or delete an entry", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/work-entries/${entry.id}`,
+				`/api/v2/work-entries/${entry.id}`,
 				undefined,
 				admin,
 			)
@@ -342,14 +342,14 @@ it("lets only the author update or delete an entry", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/work-entries/${entry.id}`,
+				`/api/v2/work-entries/${entry.id}`,
 				undefined,
 				member,
 			)
 		).status,
 	).toBe(204);
 	expect(
-		(await apiGet(`/api/v1/work-entries/${entry.id}`, member)).status,
+		(await apiGet(`/api/v2/work-entries/${entry.id}`, member)).status,
 	).toBe(404);
 });
 
@@ -358,13 +358,13 @@ async function setupStats() {
 	const p2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ctx.ws.id}/projects`,
+			`/api/v2/workspaces/${ctx.ws.id}/projects`,
 			{ slug: "ops", name: "Ops", memberUserIds: [ctx.memberId] },
 			ctx.admin,
 		)
 	).json()) as { id: string };
 	const userId = async (cookie: string) => {
-		const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+		const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 			user: { id: string };
 		};
 		return me.user.id;
@@ -377,7 +377,7 @@ async function setupStats() {
 	) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ctx.ws.id,
 				projectId,
@@ -414,7 +414,7 @@ type Stats = {
 
 const getStats = async (query: string, cookie: string) =>
 	(await (
-		await apiGet(`/api/v1/work-entries/stats?${query}`, cookie)
+		await apiGet(`/api/v2/work-entries/stats?${query}`, cookie)
 	).json()) as Stats;
 
 it("aggregates totals, by-date, by-project, and by-user stats", async () => {
@@ -505,11 +505,11 @@ it("returns zeroed stats for an empty range", async () => {
 
 it("rejects invalid stats queries", async () => {
 	const { admin, ws } = await setup();
-	expect((await apiGet("/api/v1/work-entries/stats", admin)).status).toBe(400);
+	expect((await apiGet("/api/v2/work-entries/stats", admin)).status).toBe(400);
 	expect(
 		(
 			await apiGet(
-				`/api/v1/work-entries/stats?workspaceId=${ws.id}&from=2026-13-40`,
+				`/api/v2/work-entries/stats?workspaceId=${ws.id}&from=2026-13-40`,
 				admin,
 			)
 		).status,
@@ -519,11 +519,11 @@ it("rejects invalid stats queries", async () => {
 it("denies anonymous and non-member stats access", async () => {
 	const { ws } = await setup();
 	expect(
-		(await apiGet(`/api/v1/work-entries/stats?workspaceId=${ws.id}`)).status,
+		(await apiGet(`/api/v2/work-entries/stats?workspaceId=${ws.id}`)).status,
 	).toBe(401);
 	const outsider = await signUpUser("Outsider2", "out2@example.com");
 	expect(
-		(await apiGet(`/api/v1/work-entries/stats?workspaceId=${ws.id}`, outsider))
+		(await apiGet(`/api/v2/work-entries/stats?workspaceId=${ws.id}`, outsider))
 			.status,
 	).toBe(404);
 });
@@ -531,12 +531,12 @@ it("denies anonymous and non-member stats access", async () => {
 it("denies anonymous and non-member access", async () => {
 	const { admin, ws } = await setup();
 	expect(
-		(await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`)).status,
+		(await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`)).status,
 	).toBe(401);
 
 	const outsider = await signUpUser("Outsider", "out@example.com");
 	expect(
-		(await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, outsider))
+		(await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, outsider))
 			.status,
 	).toBe(404);
 	void admin;
@@ -547,7 +547,7 @@ it("lets an entry orphaned by project deletion be edited without a project", asy
 	const entry = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -561,7 +561,7 @@ it("lets an entry orphaned by project deletion be edited without a project", asy
 	// Orphan the entry: archive then delete its project.
 	await apiJson(
 		"PATCH",
-		`/api/v1/projects/${project.id}`,
+		`/api/v2/projects/${project.id}`,
 		{ status: "archived" },
 		admin,
 	);
@@ -569,7 +569,7 @@ it("lets an entry orphaned by project deletion be edited without a project", asy
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/projects/${project.id}`,
+				`/api/v2/projects/${project.id}`,
 				undefined,
 				admin,
 			)
@@ -579,7 +579,7 @@ it("lets an entry orphaned by project deletion be edited without a project", asy
 	// Editing other fields while keeping projectId null succeeds.
 	const updated = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entry.id}`,
+		`/api/v2/work-entries/${entry.id}`,
 		{ projectId: null, description: "Edited while unassigned" },
 		admin,
 	);
@@ -614,7 +614,7 @@ const postBatch = (
 ) =>
 	apiJson(
 		"POST",
-		"/api/v1/work-entries/batch",
+		"/api/v2/work-entries/batch",
 		{ workspaceId, entries },
 		cookie,
 	);
@@ -622,7 +622,7 @@ const postBatch = (
 const listEntries = async (cookie: string, workspaceId: string) =>
 	(await (
 		await apiGet(
-			`/api/v1/work-entries?workspaceId=${workspaceId}&limit=200`,
+			`/api/v2/work-entries?workspaceId=${workspaceId}&limit=200`,
 			cookie,
 		)
 	).json()) as Array<{
@@ -638,7 +638,7 @@ it("bulk-inserts entries across projects and insert chunks atomically", async ()
 	const p2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "ops", name: "Ops" },
 			admin,
 		)
@@ -696,7 +696,7 @@ it("upserts entries by externalId instead of duplicating", async () => {
 	expect((await postBatch(admin, ws.id, entries)).status).toBe(201);
 
 	// The externalId is the entry id, addressable directly.
-	const before = await apiGet("/api/v1/work-entries/legacy-3", admin);
+	const before = await apiGet("/api/v2/work-entries/legacy-3", admin);
 	expect(before.status).toBe(200);
 	const beforeBody = (await before.json()) as {
 		id: string;
@@ -720,7 +720,7 @@ it("upserts entries by externalId instead of duplicating", async () => {
 	expect(listed.every((e) => e.description.startsWith("v2"))).toBe(true);
 
 	const after = (await (
-		await apiGet("/api/v1/work-entries/legacy-3", admin)
+		await apiGet("/api/v2/work-entries/legacy-3", admin)
 	).json()) as { createdAt: string; description: string };
 	expect(after.description).toBe("v2 3");
 	expect(after.createdAt).toBe(beforeBody.createdAt);
@@ -770,21 +770,21 @@ it("rejects an externalId owned by another user or workspace with 409", async ()
 	const otherWs = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "other", name: "Other" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${otherWs.id}/members`,
+		`/api/v2/workspaces/${otherWs.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const otherProject = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${otherWs.id}/projects`,
+			`/api/v2/workspaces/${otherWs.id}/projects`,
 			{ slug: "p", name: "P", memberUserIds: [memberId] },
 			admin,
 		)
@@ -809,7 +809,7 @@ it("rolls back the whole batch when a foreign-id conflict races past the pre-che
 	};
 	expect((await postBatch(member, ws.id, [mine])).status).toBe(201);
 	const adminId = (
-		(await (await apiGet("/api/v1/me", admin)).json()) as {
+		(await (await apiGet("/api/v2/me", admin)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -872,7 +872,7 @@ it("writes nothing when any batch entry is invalid", async () => {
 	const otherWs = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "other", name: "Other" },
 			admin,
 		)
@@ -880,7 +880,7 @@ it("writes nothing when any batch entry is invalid", async () => {
 	const foreignProject = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${otherWs.id}/projects`,
+			`/api/v2/workspaces/${otherWs.id}/projects`,
 			{ slug: "p", name: "P" },
 			admin,
 		)
@@ -908,7 +908,7 @@ it("writes nothing when any batch entry is invalid", async () => {
 	delete missingDate.entryDate;
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries/batch",
+		"/api/v2/work-entries/batch",
 		{ workspaceId: ws.id, entries: [...good, missingDate] },
 		admin,
 	);
@@ -952,7 +952,7 @@ it("enforces workspace membership, project access, and write scope on batch", as
 	const restricted = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "private", name: "Private" },
 			admin,
 		)
@@ -978,12 +978,12 @@ it("enforces workspace membership, project access, and write scope on batch", as
 	const { token } = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/tokens",
+			"/api/v2/tokens",
 			{ name: "ro", scopes: ["read"] },
 			admin,
 		)
 	).json()) as { token: string };
-	const scoped = await appFetch("/api/v1/work-entries/batch", {
+	const scoped = await appFetch("/api/v2/work-entries/batch", {
 		method: "POST",
 		headers: {
 			"content-type": "application/json",
@@ -1007,7 +1007,7 @@ it("enforces workspace membership, project access, and write scope on batch", as
 it("lets an instance admin attribute imported entries to other users by email", async () => {
 	const { admin, member, memberId, ws, project } = await setup();
 	const adminId = (
-		(await (await apiGet("/api/v1/me", admin)).json()) as {
+		(await (await apiGet("/api/v2/me", admin)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -1037,7 +1037,7 @@ it("lets an instance admin attribute imported entries to other users by email", 
 	expect((await getWorkEntryById(db, "for-admin"))?.userId).toBe(adminId);
 
 	// The member can reach their attributed entry as its author.
-	const mine = await apiGet("/api/v1/work-entries/for-member", member);
+	const mine = await apiGet("/api/v2/work-entries/for-member", member);
 	expect(mine.status).toBe(200);
 });
 
@@ -1101,7 +1101,7 @@ it("fails up front when an author email is unknown or not a workspace member", a
 it("keeps admin cross-user import idempotent, but blocks re-owning an id", async () => {
 	const { admin, memberId, ws, project } = await setup();
 	const adminId = (
-		(await (await apiGet("/api/v1/me", admin)).json()) as {
+		(await (await apiGet("/api/v2/me", admin)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -1146,7 +1146,7 @@ it("rejects unassigning a live entry from its project", async () => {
 	const entry = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -1160,7 +1160,7 @@ it("rejects unassigning a live entry from its project", async () => {
 	// The project still exists, so nulling its project is not allowed.
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entry.id}`,
+		`/api/v2/work-entries/${entry.id}`,
 		{ projectId: null },
 		admin,
 	);
@@ -1205,7 +1205,7 @@ it("links the created entry to the caller's own agent entries", async () => {
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -1231,7 +1231,7 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 	const create = (cookie: string, agentEntryIds: string[]) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -1250,7 +1250,7 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 	const ws2 = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "other", name: "Other" },
 			admin,
 		)
@@ -1258,14 +1258,14 @@ it("rejects linking unknown, foreign-owner, or cross-workspace agent entries", a
 	const project2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws2.id}/projects`,
+			`/api/v2/workspaces/${ws2.id}/projects`,
 			{ slug: "p2", name: "P2" },
 			admin,
 		)
 	).json()) as { id: string };
 	const crossWorkspace = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws2.id,
 			projectId: project2.id,
@@ -1287,7 +1287,7 @@ it("caps agentEntryIds per entry", async () => {
 	const { admin, ws, project } = await setupWithAgentIngest();
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -1309,7 +1309,7 @@ it("links the caller's own agent entry via sessionId, best-effort", async () => 
 	const create = (cookie: string, body: object) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -1354,7 +1354,7 @@ it("cascades link rows when either side is deleted", async () => {
 		(await (
 			await apiJson(
 				"POST",
-				"/api/v1/work-entries",
+				"/api/v2/work-entries",
 				{
 					workspaceId: ws.id,
 					projectId: project.id,
@@ -1370,12 +1370,12 @@ it("cascades link rows when either side is deleted", async () => {
 	// Deleting the work entry drops its links; the agent entries survive.
 	const first = await create();
 	expect(await linkRowsFor(first.id)).toHaveLength(2);
-	await apiJson("DELETE", `/api/v1/work-entries/${first.id}`, undefined, admin);
+	await apiJson("DELETE", `/api/v2/work-entries/${first.id}`, undefined, admin);
 	expect(await linkRowsFor(first.id)).toHaveLength(0);
-	const agentList = (await (
-		await apiGet(`/api/v1/agent-entries?workspaceId=${ws.id}`, admin)
+	const sessions = (await (
+		await apiGet(`/api/v2/agent-sessions?workspaceId=${ws.id}`, admin)
 	).json()) as unknown[];
-	expect(agentList).toHaveLength(2);
+	expect(sessions).toHaveLength(2);
 
 	// Deleting the agent sessions drops the links; the work entry survives.
 	const second = await create();
@@ -1383,7 +1383,7 @@ it("cascades link rows when either side is deleted", async () => {
 		.bind(a, b)
 		.run();
 	expect(await linkRowsFor(second.id)).toHaveLength(0);
-	const entryRes = await apiGet(`/api/v1/work-entries/${second.id}`, admin);
+	const entryRes = await apiGet(`/api/v2/work-entries/${second.id}`, admin);
 	expect(entryRes.status).toBe(200);
 });
 
@@ -1392,7 +1392,7 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 	const created = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -1406,7 +1406,7 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 
 	await apiJson(
 		"PATCH",
-		`/api/v1/workspaces/${ws.id}`,
+		`/api/v2/workspaces/${ws.id}`,
 		{ archived: true },
 		admin,
 	);
@@ -1415,7 +1415,7 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 		(
 			await apiJson(
 				"POST",
-				"/api/v1/work-entries",
+				"/api/v2/work-entries",
 				{
 					workspaceId: ws.id,
 					projectId: project.id,
@@ -1431,7 +1431,7 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 		(
 			await apiJson(
 				"POST",
-				"/api/v1/work-entries/batch",
+				"/api/v2/work-entries/batch",
 				{
 					workspaceId: ws.id,
 					entries: [
@@ -1451,7 +1451,7 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 		(
 			await apiJson(
 				"PATCH",
-				`/api/v1/work-entries/${created.id}`,
+				`/api/v2/work-entries/${created.id}`,
 				{ description: "edited" },
 				admin,
 			)
@@ -1461,7 +1461,7 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/work-entries/${created.id}`,
+				`/api/v2/work-entries/${created.id}`,
 				undefined,
 				admin,
 			)
@@ -1470,10 +1470,10 @@ it("rejects entry writes in an archived workspace, reads still work", async () =
 
 	// Existing entries stay readable.
 	expect(
-		(await apiGet(`/api/v1/work-entries/${created.id}`, admin)).status,
+		(await apiGet(`/api/v2/work-entries/${created.id}`, admin)).status,
 	).toBe(200);
 	expect(
-		(await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, admin)).status,
+		(await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, admin)).status,
 	).toBe(200);
 });
 
@@ -1486,7 +1486,7 @@ async function createLinkedEntry(
 ): Promise<string> {
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: wsId,
 			projectId,
@@ -1501,145 +1501,6 @@ async function createLinkedEntry(
 	return ((await res.json()) as { id: string }).id;
 }
 
-it("returns the linked agent sessions, serialized and chronological", async () => {
-	const { admin, ws, project, agentFor } = await setupWithAgentIngest();
-	const ingest = await agentFor(admin);
-	const later = await ingest("later", {
-		startedAt: "2026-06-02T10:00:00.000Z",
-		usage: { totalTokens: 500, costUsd: 1.5 },
-		context: { refs: ["github:acme/repo#7"] },
-	});
-	const earlier = await ingest("earlier", {
-		startedAt: "2026-06-01T10:00:00.000Z",
-		usage: { totalTokens: 800 },
-		context: { refs: ["github:acme/repo#8"] },
-	});
-	const entryId = await createLinkedEntry(admin, ws.id, project.id, [
-		later,
-		earlier,
-	]);
-
-	const res = await apiGet(
-		`/api/v1/work-entries/${entryId}/agent-entries`,
-		admin,
-	);
-	expect(res.status).toBe(200);
-	const rows = (await res.json()) as Array<{
-		id: string;
-		entryDate: string;
-		rollupEventCount?: number;
-		usage: { totalTokens: number } | null;
-		context: { refs?: string[] } | null;
-	}>;
-	// Ordered by startedAt ascending.
-	expect(rows.map((r) => r.id)).toEqual([earlier, later]);
-	// Serialized: entryDate derived, internal rollup counter stripped.
-	expect(rows[0]?.entryDate).toBeDefined();
-	expect(rows[0]?.rollupEventCount).toBeUndefined();
-	expect(rows[1]?.usage?.totalTokens).toBe(500);
-	expect(rows[1]?.context?.refs).toEqual(["github:acme/repo#7"]);
-});
-
-it("filters linked sessions by the agent-entry ACL", async () => {
-	const { admin, member, ws, project, agentFor } = await setupWithAgentIngest();
-	const ingest = await agentFor(admin);
-	// One session assigned to the shared project (a project member may read it),
-	// one unassigned (owner-only agent activity).
-	const assigned = await ingest("assigned", { projectId: project.id });
-	const unassigned = await ingest("unassigned");
-	const entryId = await createLinkedEntry(admin, ws.id, project.id, [
-		assigned,
-		unassigned,
-	]);
-
-	const asAdmin = (await (
-		await apiGet(`/api/v1/work-entries/${entryId}/agent-entries`, admin)
-	).json()) as Array<{ id: string }>;
-	expect(asAdmin.map((r) => r.id).sort()).toEqual(
-		[assigned, unassigned].sort(),
-	);
-
-	const asMember = await apiGet(
-		`/api/v1/work-entries/${entryId}/agent-entries`,
-		member,
-	);
-	expect(asMember.status).toBe(200);
-	// The member reads the entry (project member) but sees only the session in
-	// their project — the owner-only unassigned one stays hidden.
-	expect(
-		((await asMember.json()) as Array<{ id: string }>).map((r) => r.id),
-	).toEqual([assigned]);
-});
-
-it("returns an empty list for an entry with no linked sessions", async () => {
-	const { admin, ws, project } = await setupWithAgentIngest();
-	const entryId = await createLinkedEntry(admin, ws.id, project.id, []);
-	const res = await apiGet(
-		`/api/v1/work-entries/${entryId}/agent-entries`,
-		admin,
-	);
-	expect(res.status).toBe(200);
-	expect(await res.json()).toEqual([]);
-});
-
-it("404s for an unknown or unreadable entry", async () => {
-	const { admin, member, ws, agentFor } = await setupWithAgentIngest();
-	const ingest = await agentFor(admin);
-	const a = await ingest("a", { projectId: undefined });
-
-	expect(
-		(await apiGet("/api/v1/work-entries/no-such-id/agent-entries", admin))
-			.status,
-	).toBe(404);
-
-	// An entry in a project the member does not belong to is invisible to them.
-	const privateProject = (await (
-		await apiJson(
-			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
-			{ slug: "private", name: "Private" },
-			admin,
-		)
-	).json()) as { id: string };
-	const entryId = await createLinkedEntry(admin, ws.id, privateProject.id, [a]);
-	expect(
-		(await apiGet(`/api/v1/work-entries/${entryId}/agent-entries`, member))
-			.status,
-	).toBe(404);
-});
-
-it("never surfaces a linked session from another workspace", async () => {
-	const { admin, ws, project, agentFor } = await setupWithAgentIngest();
-	// A second workspace owned by the same admin, with a session logged there.
-	const ws2 = (await (
-		await apiJson(
-			"POST",
-			"/api/v1/workspaces",
-			{ slug: "other", name: "Other" },
-			admin,
-		)
-	).json()) as { id: string };
-	const ingest = await agentFor(admin);
-	const foreign = await ingest("foreign", { workspaceId: ws2.id });
-
-	// A ws1 entry, with a corrupt cross-workspace link inserted directly (the API
-	// rejects such a link at create; this asserts the read-side workspace guard).
-	const entryId = await createLinkedEntry(admin, ws.id, project.id, []);
-	const db = createDb(env.DB as D1Database);
-	await db.insert(schema.workEntryAgentEntries).values({
-		workEntryId: entryId,
-		agentSessionId: foreign,
-		createdAt: new Date(),
-	});
-
-	// Even though the admin owns the foreign session (ACL `self` branch), the
-	// workspace guard keeps a cross-workspace link from surfacing it here.
-	const rows = (await (
-		await apiGet(`/api/v1/work-entries/${entryId}/agent-entries`, admin)
-	).json()) as unknown[];
-	expect(rows).toEqual([]);
-});
-
 it("keeps the instance-admin bypass when the admin is also a plain member", async () => {
 	// An instance admin holding a plain `member` row in a workspace owned by
 	// someone else, belonging to none of its projects: that incidental row must
@@ -1650,7 +1511,7 @@ it("keeps the instance-admin bypass when the admin is also a plain member", asyn
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			owner,
 		)
@@ -1658,7 +1519,7 @@ it("keeps the instance-admin bypass when the admin is also a plain member", asyn
 	for (const email of ["iadmin@example.com", "plain@example.com"]) {
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email },
 			owner,
 		);
@@ -1666,7 +1527,7 @@ it("keeps the instance-admin bypass when the admin is also a plain member", asyn
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			owner,
 		)
@@ -1674,7 +1535,7 @@ it("keeps the instance-admin bypass when the admin is also a plain member", asyn
 	const entry = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -1687,21 +1548,21 @@ it("keeps the instance-admin bypass when the admin is also a plain member", asyn
 
 	// The instance admin reads the project-assigned entry (matrix `R`).
 	expect(
-		(await apiGet(`/api/v1/work-entries/${entry.id}`, iAdmin)).status,
+		(await apiGet(`/api/v2/work-entries/${entry.id}`, iAdmin)).status,
 	).toBe(200);
 	const adminList = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, iAdmin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, iAdmin)
 	).json()) as Array<{ id: string }>;
 	expect(adminList.map((e) => e.id)).toEqual([entry.id]);
 
 	// A workspace member who is not an instance admin still cannot: the entry's
 	// existence is not revealed.
 	expect(
-		(await apiGet(`/api/v1/work-entries/${entry.id}`, plainMember)).status,
+		(await apiGet(`/api/v2/work-entries/${entry.id}`, plainMember)).status,
 	).toBe(404);
 	expect(
 		await (
-			await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, plainMember)
+			await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, plainMember)
 		).json(),
 	).toEqual([]);
 });
@@ -1719,7 +1580,7 @@ async function insertV2Session(
 		startedAt?: string;
 	},
 ): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	await createDb(env.DB)
@@ -1784,7 +1645,7 @@ it("links the caller's V2 session by its external id", async () => {
 	});
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -1844,7 +1705,7 @@ it("rejects linking another user's V2 session", async () => {
 	});
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -1896,7 +1757,7 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 		(
 			(await (
 				await apiGet(
-					`/api/v1/work-entries?workspaceId=${ws.id}&agentId=${agentId}`,
+					`/api/v2/work-entries?workspaceId=${ws.id}&agentId=${agentId}`,
 					member,
 				)
 			).json()) as Array<{ id: string }>
@@ -1907,7 +1768,7 @@ it("narrows the list and stats to entries linked to one agent's sessions", async
 	expect(await listIds("a-2")).toEqual([both]);
 	const stats = (await (
 		await apiGet(
-			`/api/v1/work-entries/stats?workspaceId=${ws.id}&agentId=a-2`,
+			`/api/v2/work-entries/stats?workspaceId=${ws.id}&agentId=a-2`,
 			member,
 		)
 	).json()) as { totalMinutes: number; entryCount: number };
@@ -1919,18 +1780,18 @@ it("does not narrow by agent through a session the caller cannot read", async ()
 	const other = await signUpUser("Other", "other@example.com");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "other@example.com" },
 		admin,
 	);
 	const otherId = (
-		(await (await apiGet("/api/v1/me", other)).json()) as {
+		(await (await apiGet("/api/v2/me", other)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	await apiJson(
 		"POST",
-		`/api/v1/projects/${project.id}/members`,
+		`/api/v2/projects/${project.id}/members`,
 		{ userId: otherId },
 		admin,
 	);
@@ -1957,7 +1818,7 @@ it("does not narrow by agent through a session the caller cannot read", async ()
 		(
 			(await (
 				await apiGet(
-					`/api/v1/work-entries?workspaceId=${ws.id}&agentId=a-1`,
+					`/api/v2/work-entries?workspaceId=${ws.id}&agentId=a-1`,
 					cookie,
 				)
 			).json()) as Array<{ id: string }>
@@ -1967,7 +1828,7 @@ it("does not narrow by agent through a session the caller cannot read", async ()
 	expect(
 		(
 			(await (
-				await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, other)
+				await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, other)
 			).json()) as Array<{ id: string }>
 		).map((e) => e.id),
 	).toEqual([entry]);
@@ -2001,7 +1862,7 @@ it("reads a page of entries' linked sessions, and sessions' entries", async () =
 	const other = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "other", name: "Other" },
 			admin,
 		)
@@ -2063,7 +1924,7 @@ it("carries several GitHub issues and pull requests, separate from tags", async 
 	const { admin, ws, project } = await setup();
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -2094,17 +1955,17 @@ it("carries several GitHub issues and pull requests, separate from tags", async 
 	expect(created.tags).toEqual(["api"]);
 
 	const got = (await (
-		await apiGet(`/api/v1/work-entries/${created.id}`, admin)
+		await apiGet(`/api/v2/work-entries/${created.id}`, admin)
 	).json()) as { githubRefs: unknown };
 	expect(got.githubRefs).toEqual(refs);
 	const listed = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, admin)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, admin)
 	).json()) as Array<{ id: string; githubRefs: unknown }>;
 	expect(listed.find((e) => e.id === created.id)?.githubRefs).toEqual(refs);
 
 	const bad = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -2126,7 +1987,7 @@ it("lets the author change an entry's links after it is created", async () => {
 	// Only the description changes: the links stay as they are.
 	const plain = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entryId}`,
+		`/api/v2/work-entries/${entryId}`,
 		{ description: "renamed" },
 		admin,
 	);
@@ -2136,7 +1997,7 @@ it("lets the author change an entry's links after it is created", async () => {
 	// Lists given are replaced as a whole.
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entryId}`,
+		`/api/v2/work-entries/${entryId}`,
 		{
 			agentEntryIds: [b],
 			githubRefs: [{ repo: "acme/web", number: 3 }],
@@ -2151,7 +2012,7 @@ it("lets the author change an entry's links after it is created", async () => {
 
 	const cleared = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entryId}`,
+		`/api/v2/work-entries/${entryId}`,
 		{ agentEntryIds: [], githubRefs: [] },
 		admin,
 	);
@@ -2179,7 +2040,7 @@ it("never lets an edit link someone else's session or touch another's entry", as
 	// read; nothing changes.
 	const res = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entryId}`,
+		`/api/v2/work-entries/${entryId}`,
 		{ agentEntryIds: [own, foreign] },
 		member,
 	);
@@ -2189,7 +2050,7 @@ it("never lets an edit link someone else's session or touch another's entry", as
 	// A workspace admin can read the entry but not change its links.
 	const asAdmin = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entryId}`,
+		`/api/v2/work-entries/${entryId}`,
 		{ githubRefs: [{ repo: "acme/web", number: 1 }] },
 		admin,
 	);
@@ -2209,7 +2070,7 @@ it("filters the session list to one user", async () => {
 		projectId: project.id,
 	});
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -2228,7 +2089,7 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 	const log = (cookie: string, minutes: number, projectId: string | null) =>
 		apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId,
@@ -2246,7 +2107,7 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 	const hidden = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "hidden", name: "Hidden" },
 			admin,
 		)
@@ -2254,7 +2115,7 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 	await log(admin, 600, hidden.id);
 
 	const asMember = await apiGet(
-		`/api/v1/work-entries/${mine.id}/github-refs`,
+		`/api/v2/work-entries/${mine.id}/github-refs`,
 		member,
 	);
 	expect(asMember.status).toBe(200);
@@ -2268,7 +2129,7 @@ it("totals each of an entry's issues over the entries the viewer may read", asyn
 		},
 	]);
 	const asAdmin = await apiGet(
-		`/api/v1/work-entries/${mine.id}/github-refs`,
+		`/api/v2/work-entries/${mine.id}/github-refs`,
 		admin,
 	);
 	expect(await asAdmin.json()).toEqual([

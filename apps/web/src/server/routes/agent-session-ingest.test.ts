@@ -82,7 +82,7 @@ const events = () =>
 it("completes a session whose OTLP export was partly lost, without duplicates", async () => {
 	const { token, tokenId, user } = await connect("ada");
 	// Only the first model call reached the OTLP endpoint.
-	const otlp = await appFetch("/api/v2/otlp/v1/logs", {
+	const otlp = await appFetch("/api/otlp/v1/logs", {
 		method: "POST",
 		headers: {
 			"content-type": "application/json",
@@ -295,7 +295,7 @@ it("records no new title while the user has titles turned off, and keeps stored 
 	};
 	await ingest(token, { ...body, sessionId: "s1", title: "Kept" });
 
-	const off = await appFetch("/api/v1/me", {
+	const off = await appFetch("/api/v2/me", {
 		method: "PATCH",
 		headers: { "content-type": "application/json", cookie },
 		body: JSON.stringify({ recordAgentSessionTitles: false }),

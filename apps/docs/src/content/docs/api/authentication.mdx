@@ -5,7 +5,7 @@ description: Session cookies, Personal Access Tokens, ingest tokens, and the /ap
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Every endpoint under `/api/v1` (except a handful of public ones) requires authentication.
+Every endpoint under `/api/v2` (except a handful of public ones) requires authentication.
 There are three ways to authenticate, and the right one depends on who is calling:
 
 | Method | Credential | Used by | Scopes |
@@ -36,7 +36,7 @@ A Personal Access Token (PAT) acts as you, for programmatic access. Create one f
 then send it as a Bearer token:
 
 ```bash
-curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo" \
+curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
@@ -96,7 +96,7 @@ Re-enabling the account restores its sessions and tokens.
 ## Auth endpoints
 
 Sign-in, sign-up, and password recovery are handled by [Better Auth](https://www.better-auth.com/)
-under `/api/auth`, **not** `/api/v1`. They set or clear the session cookie. The fields below
+under `/api/auth`, **not** `/api/v2`. They set or clear the session cookie. The fields below
 are the common ones; Better Auth accepts additional options not documented here.
 
 ### Sign in

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
 
 it("returns a structured 401 for anonymous requests", async () => {
-	const res = await apiGet("/api/v1/me");
+	const res = await apiGet("/api/v2/me");
 
 	expect(res.status).toBe(401);
 	expect(await res.json()).toEqual({
@@ -14,7 +14,7 @@ it("returns a structured 401 for anonymous requests", async () => {
 it("returns the user and memberships for a session", async () => {
 	const cookie = await signUpUser("Alice", "alice@example.com");
 
-	const res = await apiGet("/api/v1/me", cookie);
+	const res = await apiGet("/api/v2/me", cookie);
 
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as {
@@ -30,14 +30,14 @@ it("sets and clears the caller's timezone preference", async () => {
 	const cookie = await signUpUser("Tz", "tz@example.com");
 
 	// Defaults to null (the UTC fallback) until the user sets one.
-	const initial = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const initial = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { timezone: string | null };
 	};
 	expect(initial.user.timezone).toBeNull();
 
 	const set = await apiJson(
 		"PATCH",
-		"/api/v1/me",
+		"/api/v2/me",
 		{ timezone: "Asia/Tokyo" },
 		cookie,
 	);
@@ -46,7 +46,7 @@ it("sets and clears the caller's timezone preference", async () => {
 	expect(setBody.user.timezone).toBe("Asia/Tokyo");
 
 	// Persisted server-side, visible on the next read.
-	const persisted = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const persisted = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { timezone: string | null };
 	};
 	expect(persisted.user.timezone).toBe("Asia/Tokyo");
@@ -54,7 +54,7 @@ it("sets and clears the caller's timezone preference", async () => {
 	// Null clears it back to the UTC fallback.
 	const cleared = await apiJson(
 		"PATCH",
-		"/api/v1/me",
+		"/api/v2/me",
 		{ timezone: null },
 		cookie,
 	);
@@ -67,7 +67,7 @@ it("sets and clears the caller's timezone preference", async () => {
 	// An invalid IANA name is rejected at the boundary.
 	const bad = await apiJson(
 		"PATCH",
-		"/api/v1/me",
+		"/api/v2/me",
 		{ timezone: "Mars/Olympus" },
 		cookie,
 	);
@@ -80,15 +80,15 @@ it("turns agent session titles off and on, leaving the timezone alone", async ()
 		user: { timezone: string | null; recordAgentSessionTitles: boolean };
 	};
 	const me = async () =>
-		((await (await apiGet("/api/v1/me", cookie)).json()) as Body).user;
+		((await (await apiGet("/api/v2/me", cookie)).json()) as Body).user;
 
 	// On by default.
 	expect((await me()).recordAgentSessionTitles).toBe(true);
-	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, cookie);
+	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, cookie);
 
 	const off = await apiJson(
 		"PATCH",
-		"/api/v1/me",
+		"/api/v2/me",
 		{ recordAgentSessionTitles: false },
 		cookie,
 	);
@@ -103,11 +103,11 @@ it("turns agent session titles off and on, leaving the timezone alone", async ()
 	});
 
 	// A request that updates nothing is rejected.
-	expect((await apiJson("PATCH", "/api/v1/me", {}, cookie)).status).toBe(400);
+	expect((await apiJson("PATCH", "/api/v2/me", {}, cookie)).status).toBe(400);
 });
 
 it("returns a structured 404 for unknown api paths", async () => {
-	const res = await apiGet("/api/v1/nope");
+	const res = await apiGet("/api/v2/nope");
 
 	expect(res.status).toBe(404);
 	const body = (await res.json()) as { error: { code: string } };

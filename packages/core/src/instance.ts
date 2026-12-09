@@ -30,23 +30,6 @@ export type UpdateEmailSettingsInput = z.infer<
 >;
 
 /**
- * Projection of whether realtime updates are on. Read by any client to decide
- * whether to open the realtime WebSocket; written by an instance admin. Off by
- * default while the hibernating hub's Durable Object usage is being measured.
- */
-export const realtimeEnabledSchema = z.object({
-	enabled: z.boolean(),
-});
-export type RealtimeEnabled = z.infer<typeof realtimeEnabledSchema>;
-
-export const updateRealtimeEnabledInputSchema = z.object({
-	realtimeEnabled: z.boolean(),
-});
-export type UpdateRealtimeEnabledInput = z.infer<
-	typeof updateRealtimeEnabledInputSchema
->;
-
-/**
  * The instance's version standing, shown on the (public) System page to any
  * member. Read from a best-effort check against upstream GitHub releases:
  * `current` is the running build's version, `latest` the newest upstream release
