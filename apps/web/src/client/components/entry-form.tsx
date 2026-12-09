@@ -241,8 +241,8 @@ export function EntryForm({
 						note: payload.note ?? null,
 						startedAt: startedAt ?? null,
 						endedAt: endedAt ?? null,
-						// Linked sessions are not edited here (the API, CLI, and MCP
-						// do that), so the update leaves them as they are.
+						// Linked sessions are not edited here (the API does that),
+						// so the update leaves them as they are.
 						githubRefs,
 					})
 				: api.createWorkEntry({
