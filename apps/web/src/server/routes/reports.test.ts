@@ -1123,6 +1123,21 @@ it("filters and paginates the report list server-side", async () => {
 		"Mar",
 	]);
 
+	// The summary counts what the list pages through, under the same filters.
+	const count = async (qs: string) =>
+		(
+			(await (await apiGet(`/api/v2/reports/summary${qs}`, admin)).json()) as {
+				reportCount: number;
+			}
+		).reportCount;
+	expect(await count("")).toBe(4);
+	expect(await count("?from=2025-02-15")).toBe(3);
+	expect(await count(`?projectId=${project2.id}`)).toBe(3);
+	expect(await count(`?templateId=${seededTemplateId}&to=2025-01-15`)).toBe(1);
+	expect((await apiGet("/api/v2/reports/summary?limit=2", admin)).status).toBe(
+		400,
+	);
+
 	// templateId is the tab filter; an unused template returns nothing.
 	expect(await names(`?templateId=${crypto.randomUUID()}`)).toEqual([]);
 	expect(await names(`?templateId=${seededTemplateId}`)).toEqual([

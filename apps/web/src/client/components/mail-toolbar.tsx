@@ -1,4 +1,4 @@
-import type { MailFolder, MailItem, MailItemDetail } from "@spantail/core";
+import type { MailFolder, MailItemDetail } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -14,6 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { usePagedWalk } from "@/hooks/use-paged-walk";
 import { api } from "@/lib/api";
 import { useMailActions } from "@/lib/use-mail";
 import { cn } from "@/lib/utils";
@@ -28,15 +29,17 @@ export function MailToolbar({
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const actions = useMailActions();
-	const list = useQuery({
-		queryKey: ["mail", folder],
-		queryFn: () => api.listInbox(folder),
+	const { index, prev, next } = usePagedWalk({
+		queryKey: ["mail", folder, "walk"],
+		fetchPage: (page) => api.listInbox(folder, page),
+		id: item.id,
 	});
-	const items: MailItem[] = list.data ?? [];
-	const index = items.findIndex((m) => m.id === item.id);
-	const prev = index > 0 ? items[index - 1] : undefined;
-	const next =
-		index >= 0 && index < items.length - 1 ? items[index + 1] : undefined;
+	// The folder's size, shared with the sidebar's counts.
+	const counts = useQuery({
+		queryKey: ["mail-counts"],
+		queryFn: () => api.getMailboxCounts(),
+	});
+	const total = counts.data?.[folder];
 
 	const close = () => navigate({ to: "/messages/$folder", params: { folder } });
 	const open = (messageId: string) =>
@@ -140,11 +143,11 @@ export function MailToolbar({
 				</Button>
 			)}
 			<div className="ml-auto flex items-center gap-1">
-				{index >= 0 && items.length > 0 && (
+				{index >= 0 && total !== undefined && total > index && (
 					<span className="text-muted-foreground mr-1 text-xs tabular-nums">
 						{t("messages.toolbar.position", {
 							index: index + 1,
-							total: items.length,
+							total,
 						})}
 					</span>
 				)}

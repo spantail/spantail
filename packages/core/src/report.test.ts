@@ -1,8 +1,10 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { listInboxQuerySchema } from "./delivery";
 import {
 	absoluteDateRangeSchema,
 	filterEntriesByTags,
+	listReportsQuerySchema,
 	MAX_REPORT_SPAN_DAYS,
 	reportFiltersInputSchema,
 	reportFiltersSchema,
@@ -147,4 +149,23 @@ it("filters entries by any matching tag", () => {
 	expect(
 		filterEntriesByTags(entries, ["api", "docs"]).map((e) => e.id),
 	).toEqual(["a"]);
+});
+
+describe("list page sizes", () => {
+	it("pages reports and messages 50 at a time unless asked, at most 200", () => {
+		expect(listReportsQuerySchema.parse({})).toMatchObject({
+			limit: 50,
+			offset: 0,
+		});
+		expect(listInboxQuerySchema.parse({})).toMatchObject({
+			limit: 50,
+			offset: 0,
+		});
+		expect(listReportsQuerySchema.safeParse({ limit: "201" }).success).toBe(
+			false,
+		);
+		expect(listInboxQuerySchema.safeParse({ limit: "201" }).success).toBe(
+			false,
+		);
+	});
 });

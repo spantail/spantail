@@ -204,3 +204,22 @@ it("rejects flag conflicts and flagless calls", async () => {
 		expect(stderr.text()).toContain(message);
 	}
 });
+
+it("pages with --limit and --offset and hints at the next page", async () => {
+	const api = fakeApi([
+		{
+			path: "/messages",
+			body: [mailItemFixture(), mailItemFixture({ id: "mail-2" })],
+		},
+	]);
+	const { ctx, stderr, configDir } = createTestContext({ fetch: api.fetch });
+	loggedIn(configDir);
+
+	expect(
+		await runCli(["inbox", "list", "--limit", "2", "--offset", "4"], ctx),
+	).toBe(0);
+	const query = api.calls[0]?.url.searchParams;
+	expect(query?.get("limit")).toBe("2");
+	expect(query?.get("offset")).toBe("4");
+	expect(stderr.text()).toContain("More may follow with --offset 6");
+});

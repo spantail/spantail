@@ -24,3 +24,19 @@ export function isParseArgsError(error: unknown): error is Error {
 		String(error.code).startsWith("ERR_PARSE_ARGS")
 	);
 }
+
+/** Parses an integer flag in [min, max], or returns the fallback when absent. */
+export function integerFlag(
+	name: string,
+	value: string | undefined,
+	fallback: number,
+	min: number,
+	max = Number.MAX_SAFE_INTEGER,
+): number {
+	if (value === undefined) return fallback;
+	const n = Number(value);
+	if (!Number.isInteger(n) || n < min || n > max) {
+		throw new UsageError(`invalid --${name} "${value}"`);
+	}
+	return n;
+}

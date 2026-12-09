@@ -72,7 +72,7 @@ workspaces the owner no longer fully belongs to.
 | `projectId` | string | no | Filter to reports scoped to a project. |
 | `from` | string | no | Keep reports whose period overlaps on/after this date `YYYY-MM-DD`. |
 | `to` | string | no | Keep reports whose period overlaps on/before this date `YYYY-MM-DD`. |
-| `limit` | integer | no | Page size, 1–200. Omitted returns the full filtered set. |
+| `limit` | integer | no | Page size, 1–200 (default 50). `GET /reports/summary` counts the whole filtered set. |
 | `offset` | integer | no | Rows to skip (default 0). |
 
 <Tabs>
@@ -106,6 +106,17 @@ curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
 ```
 </TabItem>
 </Tabs>
+
+## Count reports
+
+`GET /api/v2/reports/summary` <Badge text="scope: read" variant="note" />
+
+How many reports the list pages through with the same query parameters (all of them except
+`limit` and `offset`), for showing a position such as "4 of 70". The same access rules apply.
+
+```json
+{ "reportCount": 70 }
+```
 
 ## List template ids in use
 

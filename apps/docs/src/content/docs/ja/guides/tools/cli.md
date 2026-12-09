@@ -152,7 +152,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `spantail report templates` | レポートテンプレートを ID 付きで一覧。 |
 | `spantail report create` | テンプレートとフィルタからレポートを作成（`--template`、`--range` または `--from`/`--to`、`--project`、`--user`、`--tag`）。 |
 | `spantail report preview` | 保存せずにレポートを描画。 |
-| `spantail report list` | 保存済みレポートを ID 付きで一覧。 |
+| `spantail report list` | 保存済みレポートを ID 付きで 50 件ずつ一覧。`--limit` と `--offset` でページを送れます。 |
 | `spantail report view <id>` | レポートの描画済み Markdown を標準出力に表示（状態は標準エラーへ）。 |
 | `spantail report edit <id>` | 変更したフィールドで再描画（省略したフラグは現在値を維持）。 |
 | `spantail report delete <id>` | レポートを削除（`--yes` がなければ確認）。 |
@@ -175,7 +175,7 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 
 | コマンド | 説明 |
 |---|---|
-| `spantail inbox list` | メールボックスのフォルダを一覧（`--folder inbox\|starred\|sent\|archive\|trash`）。 |
+| `spantail inbox list` | メールボックスのフォルダを 50 件ずつ一覧（`--folder inbox\|starred\|sent\|archive\|trash`）。`--limit` と `--offset` でページを送れます。 |
 | `spantail inbox view <id>` | 受信したレポートのスナップショットを表示（既読にはしません）。 |
 | `spantail inbox counts` | フォルダ別件数（未読数を含む）。 |
 | `spantail inbox read <id>` / `unread <id>` / `read-all` | 既読状態を管理。 |

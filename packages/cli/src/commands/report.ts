@@ -8,7 +8,7 @@ import { SpantailApiError } from "@spantail/sdk";
 import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
-import { CliError, UsageError } from "../errors";
+import { CliError, integerFlag, UsageError } from "../errors";
 import { formatTable, truncate } from "../output";
 import {
 	buildReportFilters,
@@ -32,7 +32,8 @@ Options:
   --project <slug>     Only reports scoped to this project
   --from <YYYY-MM-DD>  Only reports whose period overlaps on or after this date
   --to <YYYY-MM-DD>    Only reports whose period overlaps on or before this date
-  --limit <n>          Maximum reports to show (default: all, max: 200)
+  --limit <n>          Maximum reports to show (default: 50, max: 200)
+  --offset <n>         Reports to skip, for the next page
   -h, --help           Show this help
 `;
 
@@ -149,6 +150,7 @@ export async function reportList(
 			from: { type: "string" },
 			to: { type: "string" },
 			limit: { type: "string" },
+			offset: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
@@ -162,15 +164,8 @@ export async function reportList(
 			throw new UsageError(`invalid --${flag} "${value}"; use YYYY-MM-DD`);
 		}
 	}
-	let limit: number | undefined;
-	if (values.limit !== undefined) {
-		limit = Number(values.limit);
-		if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
-			throw new UsageError(
-				`invalid --limit "${values.limit}"; use an integer between 1 and 200`,
-			);
-		}
-	}
+	const limit = integerFlag("limit", values.limit, 50, 1, 200);
+	const offset = integerFlag("offset", values.offset, 0, 0);
 
 	const client = createClient(ctx, requireConnection(ctx));
 	let projectId: string | undefined;
@@ -188,6 +183,7 @@ export async function reportList(
 		from: values.from,
 		to: values.to,
 		limit,
+		offset,
 	});
 	if (reports.length === 0) {
 		ctx.stderr.write(
@@ -206,6 +202,9 @@ export async function reportList(
 			]),
 		)}\n`,
 	);
+	if (reports.length === limit) {
+		ctx.stderr.write(`More may follow with --offset ${offset + limit}\n`);
+	}
 	return 0;
 }
 

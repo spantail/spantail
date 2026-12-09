@@ -101,9 +101,11 @@ export interface ListReportsFilter {
 	projectId?: string;
 	from?: string;
 	to?: string;
-	// Omit limit to return the full filtered set (used for prev/next navigation).
-	limit?: number;
-	offset?: number;
+}
+
+export interface ListReportsPage extends ListReportsFilter {
+	limit: number;
+	offset: number;
 }
 
 /**
@@ -146,49 +148,85 @@ function reportFilterConditions(filter: ListReportsFilter): SQL[] {
 	return conditions;
 }
 
+/** A single owner's reports. */
+const ownerScope = (ownerUserId: string) =>
+	eq(reports.ownerUserId, ownerUserId);
+
+/**
+ * Reports scoped to a single workspace (a workspace admin's `R*`): only reports
+ * whose scope resolves to exactly this one workspace
+ * (`filters.workspaceIds === [workspaceId]`). Multi-workspace reports are not a
+ * per-workspace partial view — they stay visible to instance admins only.
+ */
+const workspaceScope = (workspaceId: string) => sql`(
+	json_array_length(json_extract(${reports.filters}, '$.workspaceIds')) = 1
+	and exists (select 1 from json_each(json_extract(${reports.filters}, '$.workspaceIds')) where value = ${workspaceId})
+)`;
+
 /** Runs a report listing for the given scope condition + optional filters. */
 function listReportMeta(
 	db: Database,
 	scope: SQL,
-	filter: ListReportsFilter,
+	page: ListReportsPage,
 ): Promise<ReportMetaRow[]> {
-	const query = db
-		.select()
+	return (
+		db
+			.select()
+			.from(reports)
+			.where(and(scope, ...reportFilterConditions(page)))
+			// id breaks createdAt ties so offset paging is stable.
+			.orderBy(desc(reports.createdAt), desc(reports.id))
+			.limit(page.limit)
+			.offset(page.offset)
+	);
+}
+
+/** Counts the reports a listing with the same scope and filters would page through. */
+async function countReports(
+	db: Database,
+	scope: SQL,
+	filter: ListReportsFilter,
+): Promise<number> {
+	const row = await db
+		.select({ count: count() })
 		.from(reports)
 		.where(and(scope, ...reportFilterConditions(filter)))
-		// id breaks createdAt ties so offset paging is stable.
-		.orderBy(desc(reports.createdAt), desc(reports.id))
-		.$dynamic();
-	if (filter.limit !== undefined)
-		query.limit(filter.limit).offset(filter.offset ?? 0);
-	return query;
+		.get();
+	return row?.count ?? 0;
 }
 
 /** List a single owner's report headers (no content), newest first. */
 export function listReportMetaByOwner(
 	db: Database,
 	ownerUserId: string,
-	filter: ListReportsFilter,
+	page: ListReportsPage,
 ): Promise<ReportMetaRow[]> {
-	return listReportMeta(db, eq(reports.ownerUserId, ownerUserId), filter);
+	return listReportMeta(db, ownerScope(ownerUserId), page);
 }
 
-/**
- * List report headers scoped to a single workspace (a workspace admin's `R*`):
- * only reports whose scope resolves to exactly this one workspace
- * (`filters.workspaceIds === [workspaceId]`). Multi-workspace reports are not a
- * per-workspace partial view — they stay visible to instance admins only.
- */
+export function countReportsByOwner(
+	db: Database,
+	ownerUserId: string,
+	filter: ListReportsFilter,
+): Promise<number> {
+	return countReports(db, ownerScope(ownerUserId), filter);
+}
+
+/** List report headers scoped to a single workspace (see workspaceScope). */
 export function listReportMetaByWorkspace(
 	db: Database,
 	workspaceId: string,
-	filter: ListReportsFilter,
+	page: ListReportsPage,
 ): Promise<ReportMetaRow[]> {
-	const singleWorkspace = sql`(
-		json_array_length(json_extract(${reports.filters}, '$.workspaceIds')) = 1
-		and exists (select 1 from json_each(json_extract(${reports.filters}, '$.workspaceIds')) where value = ${workspaceId})
-	)`;
-	return listReportMeta(db, singleWorkspace, filter);
+	return listReportMeta(db, workspaceScope(workspaceId), page);
+}
+
+export function countReportsByWorkspace(
+	db: Database,
+	workspaceId: string,
+	filter: ListReportsFilter,
+): Promise<number> {
+	return countReports(db, workspaceScope(workspaceId), filter);
 }
 
 /** Distinct template ids that own at least one of the caller's reports. */
