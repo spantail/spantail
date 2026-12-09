@@ -1,12 +1,12 @@
+import { env } from "cloudflare:workers";
 import { splitFrontMatter, todayInTimezone } from "@spantail/core";
+import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
 
 import {
 	apiGet,
 	apiJson,
 	defaultTemplateId,
-	insertV1Agent,
-	insertV1AgentEntry,
 	signUpAdmin,
 	signUpUser,
 } from "../../../test/helpers";
@@ -1155,26 +1155,54 @@ it("includes agent activity, own-scoped and ignoring the tag filter", async () =
 		admin,
 	);
 
-	const adminAgent = await insertV1Agent(admin);
-	const otherAgent = await insertV1Agent(other);
-	await insertV1AgentEntry(adminAgent, {
+	const userId = async (cookie: string) =>
+		(
+			(await (await apiGet("/api/v1/me", cookie)).json()) as {
+				user: { id: string };
+			}
+		).user.id;
+	const session = (id: string, userIdValue: string) => ({
+		id,
+		userId: userIdValue,
+		product: "claude_code" as const,
+		externalSessionId: id,
 		workspaceId: ws.id,
-		sessionId: "admin-s1",
-		projectId: project.id,
-		durationMinutes: 42,
-		usage: { totalTokens: 1234, inputTokens: 800, outputTokens: 400 },
-		startedAt: "2026-06-15T09:00:00Z",
+		destinationSource: "explicit" as const,
+		startedAt: new Date("2026-06-15T09:00:00Z"),
 	});
-	// A workspace-level session owned by `other` (no project → owner-only under
-	// the private-by-default ACL). The report also defaults to own-scope, so it
-	// must never surface in the admin's report.
-	await insertV1AgentEntry(otherAgent, {
-		workspaceId: ws.id,
-		sessionId: "other-s1",
-		durationMinutes: 15,
-		usage: { totalTokens: 9999 },
-		startedAt: "2026-06-15T09:00:00Z",
-	});
+	await createDb(env.DB)
+		.insert(schema.agentSessions)
+		.values([
+			{
+				...session("admin-s1", await userId(admin)),
+				projectId: project.id,
+				agentTimeMs: 42 * 60_000,
+				usage: [
+					{
+						model: "claude-opus-4-8",
+						inputTokens: 800,
+						outputTokens: 400,
+						cacheReadTokens: 0,
+						cacheCreationTokens: 0,
+					},
+				],
+			},
+			// A workspace-level session owned by `other` (no project → owner-only
+			// under the private-by-default ACL). The report also defaults to
+			// own-scope, so it must never surface in the admin's report.
+			{
+				...session("other-s1", await userId(other)),
+				usage: [
+					{
+						model: "claude-opus-4-8",
+						inputTokens: 9999,
+						outputTokens: 0,
+						cacheReadTokens: 0,
+						cacheCreationTokens: 0,
+					},
+				],
+			},
+		]);
 
 	// A tag filter that no agent session can match: agent activity is included
 	// regardless, since sessions carry no tags.
@@ -1194,8 +1222,8 @@ it("includes agent activity, own-scoped and ignoring the tag filter", async () =
 	expect(res.status).toBe(200);
 	const preview = (await res.json()) as { content: string };
 	expect(preview.content).toContain("Agent activity");
-	expect(preview.content).toContain("1234 tokens");
-	expect(preview.content).toContain("42m");
+	expect(preview.content).toContain("input 800 / output 400 tokens");
+	expect(preview.content).toContain("agent time 42m");
 	// `other`'s session is excluded by own-scoping + the private-by-default ACL.
 	expect(preview.content).not.toContain("9999");
 });

@@ -25,7 +25,8 @@
 
 ## Agent activity
 
-2 sessions · 1h 05m · 1500 tokens
+- Claude Code — input 600 / output 300 tokens (some unknown) · agent time 40m (some unknown)
+- Codex — tokens unknown · agent time 25m
 
 ## Notes
 

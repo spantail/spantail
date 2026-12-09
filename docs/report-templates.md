@@ -29,20 +29,19 @@ The render context exposes:
 | `groups.by_date` | Entries grouped by day; each group has `key`, `total_minutes`, `entries`. |
 | `groups.by_user` | Entries grouped by member; each group has `name`, `total_minutes`, `entries`. |
 | `entry.description`, `entry.duration_minutes`, `entry.user_name`, `entry.project_name`, `entry.tags` | Per-entry fields. |
-| `agents` | Registered agents in scope; each has `id`, `name`, `type`. |
-| `agent_entries` | The AI agent sessions in scope; iterate for the per-session fields below. |
-| `totals.agents` | AI-agent rollup: `sessions`, `minutes`, `hours`, `tokens`, `input_tokens`, `output_tokens`. |
-| `agent_groups.by_agent` | AI agent sessions (shown in the app as agent activity) grouped by agent; each group has `name`, `session_count`, `total_minutes`, `total_tokens`, `entries` (also `by_date`, `by_project`, `by_user`). |
-| `agent_entry.duration_minutes`, `agent_entry.active_duration_minutes`, `agent_entry.total_tokens`, `agent_entry.input_tokens`, `agent_entry.output_tokens`, `agent_entry.cost_usd`, `agent_entry.model`, `agent_entry.agent_name` | Per-session fields (iterate `agent_entries`). `duration_minutes` is the wall-clock span; `active_duration_minutes` excludes idle gaps (> 15 min between events) and is `nil` on sessions without events — fall back with `{{ agent_entry.active_duration_minutes | default: agent_entry.duration_minutes }}`. |
+| `agent_sessions` | The agent sessions in the report's workspaces (never Other), started in the period, narrowed to its projects and members like entries. Each has `agent_id`, `agent_name`, `product`, `bot_name`, `workspace_name`, `project_name`, `user_name`, `title`, `date` (the local day it started on), `started_at`, `ended_at`, `agent_time_ms` and `agent_time_minutes` (groups and totals add the milliseconds up, then round once), `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_creation_tokens` (summed over its models), `models`, and `refs`. |
+| `agent_groups.by_agent` | Sessions grouped per agent, by name. Each group has `name`, `product`, `sessions`, `session_count`, `input_tokens`, `output_tokens`, `agent_time_minutes` (each summed over the sessions that reported it, `nil` when none did), and `unknown_tokens_count` / `unknown_agent_time_count` (how many sessions did not). |
+| `agent_groups.by_date`, `agent_groups.by_project`, `agent_groups.by_user`, `agent_groups.by_bot` | Sessions grouped by day (oldest first), project, member, or bot (a bot is its user and the name it claimed; sessions without a bot are left out). Each group has `key`, `name`, `sessions`, `session_count`, `agent_time_minutes`, `unknown_agent_time_count`, and `tokens_by_agent` — one entry per agent with `agent_name`, `product`, `session_count`, `input_tokens`, `output_tokens`, and `unknown_tokens_count`. |
+| `totals.agents` | `sessions` (how many), `agent_time_minutes` (summed over the sessions that reported it), `unknown_agent_time_count`, and `unknown_tokens_count`. There is no token total. |
 
-Agent-activity notes: on V2 the report engine still reads the V1 sessions, and the fields above
-are the V1 shape. It moves to V2 AI agent sessions before the V1 tables are dropped (#346); the
-new fields follow the core rules — tokens are shown per agent, not summed across agents — and are
-settled in #324. Saved and sent reports keep the content they were rendered with. Sessions carry
-no tags, so a report's tag filter never narrows them. Token
-buckets are optional per agent, so `input_tokens + output_tokens` can be less than `total_tokens`,
-and a source that exposes no usage contributes `0`. Guard the section with
-`{% if totals.agents.sessions > 0 %}` so it renders only when there is agent activity.
+Agent-activity notes: a quantity an agent did not report is `nil`, never `0` — a session's tokens
+or agent time, and a group's when no session in it reported them; the `unknown_*_count` fields say
+how many sessions did not. Tokens are per agent: no field adds them up across agents, so a group on
+any key other than the agent carries them only in `tokens_by_agent`. Agent time is a time, so it
+is added up across agents. A session not yet tied to an agent goes under its product's unknown
+agent ("Claude Code - Unknown"). Sessions carry no tags, so a report's tag filter never narrows
+them. Guard the section with `{% if agent_groups.by_agent.size > 0 %}` so it renders only when
+there is agent activity. Saved and sent reports keep the content they were rendered with.
 
 Filters: `format_duration` (minutes to `1h 30m`), plus the standard safe LiquidJS filters
 (`size`, `join`, …). For safety, raw-HTML passthrough, file/include tags, and prototype access are

@@ -655,8 +655,7 @@ export async function generateDataset(
 					entries: entries.map(toEngineEntry),
 					// Seed reports are frozen snapshots; agent activity is exercised by
 					// the live report-generation route, not these pre-rendered bodies.
-					agents: [],
-					agentEntries: [],
+					agentSessions: [],
 				};
 				const rendered = await renderReport(tmpl.body, context);
 				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
@@ -763,8 +762,7 @@ export async function generateDataset(
 				entries: entries.map(toEngineEntry),
 				// Seed reports are frozen snapshots; agent activity is exercised by
 				// the live report-generation route, not these pre-rendered bodies.
-				agents: [],
-				agentEntries: [],
+				agentSessions: [],
 			};
 			const rendered = await renderReport(tmpl.body, context);
 			const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
@@ -878,8 +876,7 @@ export async function generateDataset(
 					entries: entries.map(toEngineEntry),
 					// Seed reports are frozen snapshots; agent activity is exercised by
 					// the live report-generation route, not these pre-rendered bodies.
-					agents: [],
-					agentEntries: [],
+					agentSessions: [],
 				};
 				const rendered = await renderReport(tmpl.body, context);
 				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);

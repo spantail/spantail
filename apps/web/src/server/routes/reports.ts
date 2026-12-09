@@ -28,8 +28,8 @@ import {
 	getMembership,
 	getReportById,
 	getReportTemplateById,
-	listAgentEntriesForReport,
-	listAgentsByIds,
+	listAgentSessionsForReport,
+	listAiAgentSummaries,
 	listMembers,
 	listMembersByProject,
 	listMembersInAllWorkspaces,
@@ -271,10 +271,10 @@ async function renderReportDocument(
 	const entries = filterEntriesByTags(rows, filters.tags);
 	// Agent sessions carry no tags, so the tag filter does not apply to them:
 	// they are included in the report regardless of `filters.tags`.
-	const agentRows = await listAgentEntriesForReport(c.var.db, {
+	const sessionRows = await listAgentSessionsForReport(c.var.db, {
 		workspaceIds,
 		projectIds: filters.projectIds,
-		ownerUserIds: userIds,
+		userIds,
 		from: range.from,
 		to: range.to,
 		timezone,
@@ -285,7 +285,7 @@ async function renderReportDocument(
 	const [projects, users, agents] = await Promise.all([
 		listProjectsByIds(c.var.db, [
 			...new Set(
-				[...entries, ...agentRows].flatMap((e) =>
+				[...entries, ...sessionRows].flatMap((e) =>
 					e.projectId ? [e.projectId] : [],
 				),
 			),
@@ -293,27 +293,38 @@ async function renderReportDocument(
 		listUsersByIds(c.var.db, [
 			...new Set([
 				...entries.map((e) => e.userId),
-				...agentRows.map((e) => e.ownerUserId),
+				...sessionRows.flatMap((e) => (e.userId ? [e.userId] : [])),
 			]),
 		]),
-		listAgentsByIds(c.var.db, [...new Set(agentRows.map((e) => e.agentId))]),
+		listAiAgentSummaries(
+			c.var.db,
+			sessionRows.flatMap((row) => (row.agentId ? [row.agentId] : [])),
+		),
 	]);
-	// Agent entries store only timestamps; derive each session's calendar day in
+	// Sessions store only timestamps; derive each session's calendar day in
 	// the report timezone (same read-time projection as the agent screens).
-	const agentEntries = agentRows.map((entry) => ({
-		id: entry.id,
-		workspaceId: entry.workspaceId,
-		projectId: entry.projectId,
-		ownerUserId: entry.ownerUserId,
-		agentId: entry.agentId,
-		entryDate: todayInTimezone(timezone, entry.startedAt),
-		durationMinutes: entry.durationMinutes,
-		activeDurationMinutes: entry.activeDurationMinutes,
-		usage: entry.usage,
-		description: entry.description,
-		startedAt: entry.startedAt.toISOString(),
-		endedAt: entry.endedAt ? entry.endedAt.toISOString() : null,
-	}));
+	const agentSessions = sessionRows.flatMap((row) =>
+		row.workspaceId
+			? [
+					{
+						id: row.id,
+						workspaceId: row.workspaceId,
+						projectId: row.projectId,
+						userId: row.userId,
+						agent: (row.agentId && agents.get(row.agentId)) || null,
+						product: row.product,
+						botName: row.claimedBotName,
+						title: row.title,
+						date: todayInTimezone(timezone, row.startedAt),
+						startedAt: row.startedAt.toISOString(),
+						endedAt: row.endedAt?.toISOString() ?? null,
+						agentTimeMs: row.agentTimeMs,
+						usage: row.usage,
+						refs: row.refs,
+					},
+				]
+			: [],
+	);
 
 	const preset =
 		typeof filters.dateRange === "string" ? filters.dateRange : null;
@@ -333,9 +344,8 @@ async function renderReportDocument(
 		})),
 		projects,
 		users: users.map((u) => ({ id: u.id, name: u.name })),
-		agents: agents.map((a) => ({ id: a.id, name: a.name, type: a.type })),
 		entries,
-		agentEntries,
+		agentSessions,
 	};
 	let body: string;
 	try {
@@ -589,9 +599,8 @@ export const reportRoutes = new Hono<AppEnv>()
 				users: userRows
 					.filter((u) => memberIds.has(u.id))
 					.map((u) => ({ id: u.id, name: u.name })),
-				agents: [],
 				entries: [],
-				agentEntries: [],
+				agentSessions: [],
 			};
 			suggestedName = await renderReportField(nameTemplate, fieldContext, 100);
 			suggestedNote = await renderReportField(

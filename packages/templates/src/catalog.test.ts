@@ -77,10 +77,12 @@ function fixtureFor(key: string, locale: string): ReportContextInput {
 			),
 			entry("e4", "p1", "u2", "2026-06-20", 60, "Wired the run endpoint", null),
 		],
-		agents: [{ id: "a1", name: "Claude Code", type: "claude_code" }],
-		agentEntries: [
-			agentEntry("ae1", "a1", "p1", "u1", "2026-06-15", 40, 1000),
-			agentEntry("ae2", "a1", "p3", "u2", "2026-06-18", 25, 500),
+		agentSessions: [
+			// Two agents; one session of each reports no tokens, so the
+			// partly-unknown and wholly-unknown lines both render.
+			agentSession("s1", seat, "p1", "u1", "2026-06-15", 40, 600, 300),
+			agentSession("s2", seat, "p1", "u1", "2026-06-15", null, null, null),
+			agentSession("s3", codex, "p3", "u2", "2026-06-18", 25, null, null),
 		],
 	};
 }
@@ -107,32 +109,51 @@ function entry(
 	};
 }
 
-function agentEntry(
+const seat = {
+	id: "a1",
+	product: "claude_code" as const,
+	kind: "seat" as const,
+	name: null,
+	ordinal: null,
+};
+const codex = { ...seat, id: "a2", product: "codex" as const };
+
+function agentSession(
 	id: string,
-	agentId: string,
+	agent: typeof seat | typeof codex,
 	projectId: string,
-	ownerUserId: string,
-	entryDate: string,
-	durationMinutes: number,
-	totalTokens: number,
+	userId: string,
+	date: string,
+	agentTimeMinutes: number | null,
+	inputTokens: number | null,
+	outputTokens: number | null,
 ) {
 	return {
 		id,
 		workspaceId: projectId === "p3" ? "ws2" : "ws1",
 		projectId,
-		ownerUserId,
-		agentId,
-		entryDate,
-		durationMinutes,
-		activeDurationMinutes: null,
-		usage: {
-			totalTokens,
-			inputTokens: totalTokens * 0.6,
-			outputTokens: totalTokens * 0.3,
-		},
-		description: null,
-		startedAt: `${entryDate}T00:00:00.000Z`,
+		userId,
+		agent,
+		product: agent.product,
+		botName: null,
+		title: null,
+		date,
+		startedAt: `${date}T00:00:00.000Z`,
 		endedAt: null,
+		agentTimeMs: agentTimeMinutes === null ? null : agentTimeMinutes * 60_000,
+		usage:
+			inputTokens === null || outputTokens === null
+				? null
+				: [
+						{
+							model: "claude-opus-4-8",
+							inputTokens,
+							outputTokens,
+							cacheReadTokens: 0,
+							cacheCreationTokens: 0,
+						},
+					],
+		refs: null,
 	};
 }
 
