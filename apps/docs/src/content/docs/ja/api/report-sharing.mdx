@@ -37,7 +37,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ### レポートの共有一覧
 
-`GET /api/v1/reports/:id/shares` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/shares` <Badge text="scope: read" variant="note" />
 
 レポートの**所有者**が発行した共有（プレーンテキストのトークンを含む）を返します。配信の受信者が発行した
 リンクは受信トレイ側のビューに属し、ここには現れません。レポートの読み取りアクセスに従います。
@@ -62,7 +62,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ### 共有の作成
 
-`POST /api/v1/reports/:id/shares` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/shares` <Badge text="scope: write" variant="caution" />
 
 所有者のみ（現在のワークスペースメンバーシップで再チェック）。レポートの現在の不変バージョンへの
 リンクを発行します。両フィールドとも任意で、空ボディはパスコードなし・無期限のリンクを発行します。
@@ -77,7 +77,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/shares" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/shares" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "passcode": "sunflower", "expiresInDays": 30 }'
@@ -104,8 +104,8 @@ curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/shares" \
 
 ### 受信メッセージの共有
 
-`POST /api/v1/inbox/:id/shares` <Badge text="scope: write" variant="caution" />
-`GET /api/v1/inbox/:id/shares` <Badge text="scope: read" variant="note" />
+`POST /api/v2/inbox/:id/shares` <Badge text="scope: write" variant="caution" />
+`GET /api/v2/inbox/:id/shares` <Badge text="scope: read" variant="note" />
 
 [Send-to の受信者](/ja/api/inbox-realtime/)は、受信トレイのメッセージにも同じ公開リンクを発行できます。
 リンクが配信するのは**配信されたバージョン**そのものです。受信者のみが使え、送信者を含む他のユーザーには
@@ -116,20 +116,20 @@ curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/shares" \
 
 ### 共有の失効
 
-`POST /api/v1/report-shares/:id/revoke` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/report-shares/:id/revoke` <Badge text="scope: write" variant="caution" />
 
 発行者のみ — レポート所有者、または受信トレイからリンクを発行した受信者。失効は露出を減らすだけなので、
 ワークスペースメンバーシップの再チェックは省略されます。冪等で、再失効しても最初の `revokedAt` を保持
 します。失効したリンクはコンテンツの配信を直ちに停止します。更新後の共有オブジェクトを返します。
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/report-shares/shr_ab12cd/revoke" \
+curl -X POST "https://<your-instance>/api/v2/report-shares/shr_ab12cd/revoke" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## 公開ビューア
 
-公開ビューアは共有されたバージョンを `/share/:token` で HTML として配信します（`/api/v1` プレフィックス
+公開ビューアは共有されたバージョンを `/share/:token` で HTML として配信します（`/api/v2` プレフィックス
 なし・認証なし）。不正・不明・失効・期限切れのトークンはすべて同じ HTML の `404` を返すため、リンクが過去に存在した
 ことは決して明かされません。ページは `noindex`・`no-store`・厳格な Content-Security-Policy で配信されます。
 
@@ -188,7 +188,7 @@ curl -X POST "https://<your-instance>/share/Hs9Kp2mNv8rT3wYbL6dQx7" \
 
 ### ディスカッションの取得
 
-`GET /api/v1/report-contents/:id/discussion` <Badge text="scope: read" variant="note" />
+`GET /api/v2/report-contents/:id/discussion` <Badge text="scope: read" variant="note" />
 
 バージョンの本文レベルのリアクションとコメント（各自のリアクション付き）に加え、`shared` を返します。
 一度も送信されていないバージョンでは `shared` は `false`（その場合 UI はパネルを隠します）。
@@ -196,7 +196,7 @@ curl -X POST "https://<your-instance>/share/Hs9Kp2mNv8rT3wYbL6dQx7" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/report-contents/rct_q2v3/discussion" \
+curl "https://<your-instance>/api/v2/report-contents/rct_q2v3/discussion" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -228,7 +228,7 @@ curl "https://<your-instance>/api/v1/report-contents/rct_q2v3/discussion" \
 
 ### コメントの追加
 
-`POST /api/v1/report-contents/:id/comments` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/report-contents/:id/comments` <Badge text="scope: write" variant="caution" />
 
 参加者のみ。バージョンが共有済みである必要があります。作成したコメントを `201` で返します。
 
@@ -239,7 +239,7 @@ curl "https://<your-instance>/api/v1/report-contents/rct_q2v3/discussion" \
 | `body` | string | はい | Markdown のコメント（1〜10000 文字）。 |
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments" \
+curl -X POST "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "body": "Looks great — shipping it." }'
@@ -247,20 +247,20 @@ curl -X POST "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments" 
 
 ### コメントの編集
 
-`PATCH /api/v1/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
 
 作成者のみ。作成と同じ `body` フィールド。存在しないコメント・誤ったバージョン・非作成者はいずれも `404` を
 返し、区別されません。
 
 ### コメントの削除
 
-`DELETE /api/v1/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-contents/:id/comments/:commentId` <Badge text="scope: write" variant="caution" />
 
 作成者のみ。`204 No Content` を返します。
 
 ### バージョン本文へのリアクション
 
-`PUT /api/v1/report-contents/:id/reactions` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/reactions` <Badge text="scope: write" variant="caution" />
 
 参加者のみ。バージョンが共有済みである必要があります。指定された絵文字での呼び出し元のリアクションを
 バージョン本文にトグルします（同じ絵文字で再度呼ぶと解除）。本文の更新後のリアクション集計を返します。
@@ -272,7 +272,7 @@ curl -X POST "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments" 
 | `emoji` | string | はい | リアクションキーのいずれか（`+1`、`-1`、`laugh`、`hooray`、`confused`、`heart`、`rocket`、`eyes`）。 |
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions" \
+curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emoji": "rocket" }'
@@ -280,13 +280,13 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions" 
 
 ### コメントへのリアクション
 
-`PUT /api/v1/report-contents/:id/comments/:commentId/reactions` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/comments/:commentId/reactions` <Badge text="scope: write" variant="caution" />
 
 参加者のみ。単一コメント（そのバージョンに属することを検証）への呼び出し元のリアクションをトグル
 します。そのコメントの更新後のリアクション集計を返します。
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cmt_7x/reactions" \
+curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments/cmt_7x/reactions" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emoji": "heart" }'
@@ -294,10 +294,10 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cm
 
 ### リアクションの追加・削除
 
-`PUT /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
-`DELETE /api/v1/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
-`PUT /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
-`DELETE /api/v1/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-contents/:id/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`PUT /api/v2/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-contents/:id/comments/:commentId/reactions/:emoji` <Badge text="scope: write" variant="caution" />
 
 上記のトグルを、状態を明示する形にしたものです。リトライするクライアント向けで、`PUT` は呼び出し元の
 リアクションを追加し、`DELETE` は削除します。どちらも繰り返し呼んでも結果は変わりません（すでに付いて
@@ -307,6 +307,6 @@ curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/comments/cm
 属することが必要です。対象の更新後のリアクション集計を返します。
 
 ```bash
-curl -X PUT "https://<your-instance>/api/v1/report-contents/rct_q2v3/reactions/%2B1" \
+curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions/%2B1" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```

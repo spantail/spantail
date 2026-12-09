@@ -27,7 +27,7 @@ import type { AppEnv } from "../types";
 
 /**
  * OTLP/HTTP receiver for agent activity (docs/data-model.md, Ingest paths).
- * Clients point their exporter's base endpoint at `/api/v2/otlp`, so the
+ * Clients point their exporter's base endpoint at `/api/otlp`, so the
  * signals land on `/v1/logs` and `/v1/metrics` (Claude Code exports both,
  * Codex logs only); traces are not accepted.
  * Authenticated by a user ingest token: every session belongs to the token's

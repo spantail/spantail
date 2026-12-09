@@ -6,7 +6,7 @@ import { getOutbox } from "../lib/mail/mailer";
 async function enableEmail(admin: string) {
 	await apiJson(
 		"PATCH",
-		"/api/v1/instance/email",
+		"/api/v2/instance/email",
 		{ emailEnabled: true, emailFromAddress: "noreply@example.com" },
 		admin,
 	);
@@ -34,12 +34,12 @@ it("exposes email-enabled publicly (unauthenticated)", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 
 	// Default: off, readable without a session.
-	const off = await apiGet("/api/v1/instance/email-enabled");
+	const off = await apiGet("/api/v2/instance/email-enabled");
 	expect(off.status).toBe(200);
 	expect(await off.json()).toEqual({ enabled: false });
 
 	await enableEmail(admin);
-	const on = await apiGet("/api/v1/instance/email-enabled");
+	const on = await apiGet("/api/v2/instance/email-enabled");
 	expect(await on.json()).toEqual({ enabled: true });
 });
 

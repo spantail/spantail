@@ -5,7 +5,7 @@ description: Send the session facts OpenTelemetry does not carry, and backfill m
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Agents send their activity over OpenTelemetry (`/api/v2/otlp`). This endpoint carries the rest,
+Agents send their activity over OpenTelemetry (`/api/otlp`). This endpoint carries the rest,
 into the same **AI agent session** (shown in the app as agent activity):
 
 - **Hooks** report the facts OpenTelemetry lacks: the title, a claimed bot name, an explicit

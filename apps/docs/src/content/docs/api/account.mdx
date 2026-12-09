@@ -12,7 +12,7 @@ programmatic access. For how those tokens are presented and scoped, see
 
 ## Get the current user
 
-`GET /api/v1/me` <Badge text="scope: read" variant="note" />
+`GET /api/v2/me` <Badge text="scope: read" variant="note" />
 
 Returns the authenticated user together with the workspaces they can see (each with the
 caller's role in it). This is the canonical "who am I" call for any client.
@@ -20,7 +20,7 @@ caller's role in it). This is the canonical "who am I" call for any client.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/me" \
+curl "https://<your-instance>/api/v2/me" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -33,7 +33,7 @@ curl "https://<your-instance>/api/v1/me" \
     "email": "ana@example.com",
     "isAdmin": false,
     "canManageTemplates": false,
-    "imageUrl": "https://<your-instance>/api/v1/avatars/usr_ana",
+    "imageUrl": "https://<your-instance>/api/v2/avatars/usr_ana",
     "timezone": "Asia/Tokyo"
   },
   "memberships": [
@@ -69,12 +69,12 @@ an instance admin can see a workspace they do not belong to.
 
 ## Update preferences
 
-`PATCH /api/v1/me` <Badge text="session only" variant="default" />
+`PATCH /api/v2/me` <Badge text="session only" variant="default" />
 
 Updates the caller's own account preferences. Currently this is just `timezone`: the IANA
 zone in which local dates are computed at ingest and timestamps are displayed. Send `null` to
 clear it back to the UTC fallback. Returns the updated `{ user, memberships }` shape, like
-`GET /api/v1/me`.
+`GET /api/v2/me`.
 
 Session-only: preferences are a profile concern, not an API-token operation.
 
@@ -85,7 +85,7 @@ Session-only: preferences are a profile concern, not an API-token operation.
 | `timezone` | string \| null | yes | IANA timezone (e.g. `Asia/Tokyo`), or `null` for UTC. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/me" \
+curl -X PATCH "https://<your-instance>/api/v2/me" \
   -H "Content-Type: application/json" \
   -b cookies.txt \
   -d '{ "timezone": "Asia/Tokyo" }'
@@ -93,7 +93,7 @@ curl -X PATCH "https://<your-instance>/api/v1/me" \
 
 ## Upload an avatar
 
-`POST /api/v1/me/avatar` <Badge text="session only" variant="default" />
+`POST /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 Uploads (replaces) the caller's avatar. The request body is the raw image bytes; set
 `Content-Type` to the image type. Accepted types are PNG, JPEG, WebP, and GIF; oversized or
@@ -101,7 +101,7 @@ empty uploads are rejected with `400`. Returns the updated `{ user, memberships 
 new `imageUrl`.
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/me/avatar" \
+curl -X POST "https://<your-instance>/api/v2/me/avatar" \
   -H "Content-Type: image/png" \
   -b cookies.txt \
   --data-binary @avatar.png
@@ -109,7 +109,7 @@ curl -X POST "https://<your-instance>/api/v1/me/avatar" \
 
 ## Remove an avatar
 
-`DELETE /api/v1/me/avatar` <Badge text="session only" variant="default" />
+`DELETE /api/v2/me/avatar` <Badge text="session only" variant="default" />
 
 Removes the caller's avatar; `imageUrl` falls back to `null` (initials are shown everywhere).
 Returns the updated `{ user, memberships }`.
@@ -122,7 +122,7 @@ callback in the browser; these endpoints read and remove it.
 
 ### Get the GitHub link
 
-`GET /api/v1/me/github` <Badge text="scope: read" variant="note" />
+`GET /api/v2/me/github` <Badge text="scope: read" variant="note" />
 
 Returns whether the caller's account is linked to a GitHub identity, and the linked login when it
 is.
@@ -135,7 +135,7 @@ When not linked, the response is `{ "linked": false }`.
 
 ### Disconnect GitHub
 
-`DELETE /api/v1/me/github` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/me/github` <Badge text="scope: write" variant="caution" />
 
 Removes the caller's GitHub link. Returns `204 No Content`. Comment commands stop logging work
 until the account is reconnected; entries already logged stay.
@@ -161,7 +161,7 @@ The secret value is **never** part of this object — only metadata leaves the s
 
 ### List tokens
 
-`GET /api/v1/tokens` <Badge text="session only" variant="default" />
+`GET /api/v2/tokens` <Badge text="session only" variant="default" />
 
 Lists the caller's own tokens (metadata only). An instance admin may instead read another
 user's token metadata by passing `?ownerUserId=` <Badge text="scope: admin" variant="danger" />.
@@ -175,7 +175,7 @@ user's token metadata by passing `?ownerUserId=` <Badge text="scope: admin" vari
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/tokens" \
+curl "https://<your-instance>/api/v2/tokens" \
   -b cookies.txt
 ```
 </TabItem>
@@ -197,7 +197,7 @@ curl "https://<your-instance>/api/v1/tokens" \
 
 ### Create a token
 
-`POST /api/v1/tokens` <Badge text="session only" variant="default" />
+`POST /api/v2/tokens` <Badge text="session only" variant="default" />
 
 Creates a token owned by the caller and returns it with the secret included.
 
@@ -217,7 +217,7 @@ afterwards. Store it securely; if it is lost, delete the token and create a new 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/tokens" \
+curl -X POST "https://<your-instance>/api/v2/tokens" \
   -H "Content-Type: application/json" \
   -b cookies.txt \
   -d '{
@@ -246,12 +246,12 @@ Returns `201 Created`.
 
 ### Delete a token
 
-`DELETE /api/v1/tokens/:id` <Badge text="session only" variant="default" />
+`DELETE /api/v2/tokens/:id` <Badge text="session only" variant="default" />
 
 Revokes one of the caller's own tokens. Returns `204 No Content`, or `404` if no such token
 belongs to the caller. Revocation is immediate.
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/tokens/tok_42" \
+curl -X DELETE "https://<your-instance>/api/v2/tokens/tok_42" \
   -b cookies.txt
 ```

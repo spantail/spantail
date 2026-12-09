@@ -32,7 +32,7 @@ it("builds urls, query strings, and auth headers", async () => {
 	const call = calls[0];
 	if (!call) throw new Error("expected a fetch call");
 	expect(call.url).toBe(
-		"https://spantail.example.com/api/v1/work-entries?workspaceId=ws1&from=2026-06-01&limit=10",
+		"https://spantail.example.com/api/v2/work-entries?workspaceId=ws1&from=2026-06-01&limit=10",
 	);
 	if (!call.init) throw new Error("expected fetch init options");
 	expect((call.init.headers as Record<string, string>).authorization).toBe(
@@ -86,12 +86,10 @@ it("returns undefined for 204 responses", async () => {
 	await expect(client.deleteWorkEntry("e1")).resolves.toBeUndefined();
 });
 
-it("routes requests to /api/v2 when the endpoint asks for it", async () => {
+it("sends every request to /api/v2", async () => {
 	const { client, calls } = stubClient(200, {});
 
-	// No V2 endpoint is exposed yet; exercise the shared request plumbing that
-	// V2 methods call with `version: "v2"`.
-	await client["request"]("GET", "/ping", { version: "v2" });
+	await client["request"]("GET", "/ping");
 
 	expect(calls[0]?.url).toBe("https://spantail.example.com/api/v2/ping");
 });

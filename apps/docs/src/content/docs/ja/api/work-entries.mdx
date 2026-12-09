@@ -34,7 +34,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 作業記録の一覧
 
-`GET /api/v1/work-entries` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries` <Badge text="scope: read" variant="note" />
 
 ワークスペース内のエントリを新しい順で返します。プロジェクト ACL が適用されます。プロジェクトに
 割り当てられたエントリは、ワークスペース管理者・作成者・そのプロジェクトのメンバーにのみ見えます。
@@ -56,7 +56,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026-06-01&to=2026-06-30" \
+curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&from=2026-06-01&to=2026-06-30" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -87,7 +87,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
 
 ## 作業記録の作成
 
-`POST /api/v1/work-entries` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/work-entries` <Badge text="scope: write" variant="caution" />
 
 呼び出し元を作成者とするエントリを作成します。呼び出し元はワークスペースのメンバーであり、対象
 プロジェクトへのアクセス権を持つ必要があります。資格情報単位でレート制限されます。
@@ -111,7 +111,7 @@ curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&from=2026
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/work-entries" \
+curl -X POST "https://<your-instance>/api/v2/work-entries" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -151,7 +151,7 @@ curl -X POST "https://<your-instance>/api/v1/work-entries" \
 
 ## 作業記録の一括作成
 
-`POST /api/v1/work-entries/batch` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/work-entries/batch` <Badge text="scope: write" variant="caution" />
 
 1 つのワークスペースに対して最大 **100** 件のエントリを、単一のアトミックな
 リクエストで一括登録します — 全件書き込まれるか、1 件も書き込まれないかの
@@ -182,7 +182,7 @@ curl -X POST "https://<your-instance>/api/v1/work-entries" \
 Spantail エントリの対応付けが必要な場合 — にのみ指定します。
 
 - `externalId` はそのままエントリの `id` になるため、旧 ID でエントリを
-  直接参照できます（`GET /api/v1/work-entries/:id`）。
+  直接参照できます（`GET /api/v2/work-entries/:id`）。
 - 同じ `externalId` のエントリを再送すると、重複作成ではなく**その場で更新**
   されます。`externalId` のないエントリは素の insert で、再送すると重複します。
 - インスタンス全体でユニークである必要があります（主キーのため）。移行元の
@@ -201,7 +201,7 @@ Spantail エントリの対応付けが必要な場合 — にのみ指定しま
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/work-entries/batch" \
+curl -X POST "https://<your-instance>/api/v2/work-entries/batch" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -235,27 +235,13 @@ curl -X POST "https://<your-instance>/api/v1/work-entries/batch" \
 
 ## 作業記録の取得
 
-`GET /api/v1/work-entries/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/:id` <Badge text="scope: read" variant="note" />
 
 単一のエントリを返します。一覧と同じプロジェクト ACL が適用され、隠されたエントリは `404` を返します。
 
-## エントリに紐づく AI エージェントセッションの取得
-
-`GET /api/v1/work-entries/:id/agent-entries` <Badge text="scope: read" variant="note" />
-
-このエントリに紐づく [V1 の AI エージェントセッション](/ja/api/agent-ingest/)を返します。返すのは V1 から
-引き継いだセッションだけです。紐づくすべてのセッションは
-[作業記録に紐づくセッションを取得する](/ja/api/agent-sessions/#作業記録に紐づくセッションを取得する)（`/api/v2`）で
-取得します。読み取りアクセスはエントリ本体と同じです。
-
-```bash
-curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
-```
-
 ## 作業記録の GitHub 累計の取得
 
-`GET /api/v1/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/:id/github-refs` <Badge text="scope: read" variant="note" />
 
 作業記録の GitHub の Issue・PR を、それぞれに記録された作業の累計とともに返します:
 `{ repo, number, totalMinutes, entryCount, item }`。累計は、同じ Issue・PR を持つ、その作業記録の
@@ -265,13 +251,13 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/agent-entries" \
 GitHub から届く前は `null` です。読み取りアクセスは作業記録本体と同じです。
 
 ```bash
-curl "https://<your-instance>/api/v1/work-entries/we_01/github-refs" \
+curl "https://<your-instance>/api/v2/work-entries/we_01/github-refs" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## 作業記録の更新
 
-`PATCH /api/v1/work-entries/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/work-entries/:id` <Badge text="scope: write" variant="caution" />
 
 エントリを編集できるのは作成者だけです。ボディの各フィールドは任意で、変更分だけを送ります。
 制約は作成時と同じです。
@@ -287,7 +273,7 @@ curl "https://<your-instance>/api/v1/work-entries/we_01/github-refs" \
 </Aside>
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/work-entries/we_01J8" \
+curl -X PATCH "https://<your-instance>/api/v2/work-entries/we_01J8" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "durationMinutes": 120, "note": "Extended to cover edge cases" }'
@@ -295,13 +281,13 @@ curl -X PATCH "https://<your-instance>/api/v1/work-entries/we_01J8" \
 
 ## 作業記録の削除
 
-`DELETE /api/v1/work-entries/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/work-entries/:id` <Badge text="scope: write" variant="caution" />
 
 削除できるのは作成者だけです。`204 No Content` を返します。
 
 ## 統計
 
-`GET /api/v1/work-entries/stats` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/stats` <Badge text="scope: read" variant="note" />
 
 一覧と同じフィルタ集合（`workspaceId` 必須。加えて `projectId`、`userId`、`tag`、`agentId`、`from`、`to`）で
 集計した合計を返します。ページングはありません。
@@ -324,7 +310,7 @@ curl -X PATCH "https://<your-instance>/api/v1/work-entries/we_01J8" \
 
 ## タグ
 
-`GET /api/v1/work-entries/tags` <Badge text="scope: read" variant="note" />
+`GET /api/v2/work-entries/tags` <Badge text="scope: read" variant="note" />
 
 フィルタのドロップダウンを埋めるための、スコープ内の重複なしタグを返します。`workspaceId`（必須）と
 任意の `projectId` を受け付けます。

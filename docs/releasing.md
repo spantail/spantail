@@ -15,8 +15,8 @@ Bump rules:
 
 - **patch** (`v1.3.0` → `v1.3.1`) — small improvements and bug fixes.
 - **minor** (`v1.3.0` → `v1.4.0`) — new features, backward compatible.
-- **major** (`v1.x` → `v2.0.0`) — a breaking change. A breaking API change ships as a new API
-  version alongside the old one (`/api/v2` next to `/api/v1`); see
+- **major** (`v1.x` → `v2.0.0`) — a breaking change. From `v2.0.0` on, a breaking API change ships
+  as a new API version alongside the old one (`/api/v3` next to `/api/v2`); see
   [`conventions.md`](./conventions.md#architecture-invariants).
 
 Releases started at `v0.1.0`. While in `0.x`, breaking changes were a minor bump (the SemVer `0.x`
@@ -33,9 +33,9 @@ Notes:
 `v2.0.0` is the V2 release, which reworks the agent-activity model (see
 [`data-model.md`](./data-model.md#domain-agent-activity)). It is developed on the `v2` branch,
 where pull requests for V2 are opened, and released by merging `v2` into `main` and tagging
-`v2.0.0` on `main` as in [Cutting a release](#cutting-a-release). It carries the one exception to
-"`/api/v1` grows by addition" — the V1 agent endpoints stop (see
-[`conventions.md`](./conventions.md#architecture-invariants)) — and migrates V1 AI agent sessions (shown in the app as agent activity) to
+`v2.0.0` on `main` as in [Cutting a release](#cutting-a-release). It replaces main's V1 API
+(`/api/v1`, which answers `410 gone`) with `/api/v2` (see
+[`conventions.md`](./conventions.md#architecture-invariants)), so CLI `0.3.0` ships with it, and it migrates V1 AI agent sessions (shown in the app as agent activity) to
 the V2 model (see [`data-model.md`](./data-model.md#migration-from-v1)). Upgrading an instance to it
 has its own steps, including a dry run for very large instances (see
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
@@ -91,7 +91,7 @@ good categorization.
 
 The `spantail` CLI is published to npm on its **own track**: `cli-vX.Y.Z` tags, versioned by
 `packages/cli/package.json`. Its version says nothing about the server version — the two are
-independent, joined only by the `/api/v1` contract (see
+independent, joined only by the `/api/v2` contract (see
 [`conventions.md`](./conventions.md)). SemVer here describes the CLI's own commands and output.
 
 1. Bump `version` in `packages/cli/package.json` and commit it on `main`.

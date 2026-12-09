@@ -41,7 +41,7 @@ template-author capability (`user.canManageTemplates`), not a workspace role.
 
 ## List templates
 
-`GET /api/v1/report-templates` <Badge text="scope: read" variant="note" />
+`GET /api/v2/report-templates` <Badge text="scope: read" variant="note" />
 
 Returns all templates. The starter catalog (Daily, Weekly, Monthly, from `@spantail/templates`) is
 seeded once at instance bootstrap — when the first user, the instance admin, signs up — in that
@@ -51,7 +51,7 @@ Listing does not seed.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/report-templates" \
+curl "https://<your-instance>/api/v2/report-templates" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -75,7 +75,7 @@ curl "https://<your-instance>/api/v1/report-templates" \
 
 ## Create a template
 
-`POST /api/v1/report-templates` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/report-templates` <Badge text="scope: write" variant="caution" />
 
 Requires instance admin or the template-author capability. Created templates are enabled.
 
@@ -93,7 +93,7 @@ Requires instance admin or the template-author capability. Created templates are
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/report-templates" \
+curl -X POST "https://<your-instance>/api/v2/report-templates" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -123,13 +123,13 @@ Returns `201 Created`.
 
 ## Get a template
 
-`GET /api/v1/report-templates/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/report-templates/:id` <Badge text="scope: read" variant="note" />
 
 Returns a single template. Unknown id returns `404`.
 
 ## Update a template
 
-`PATCH /api/v1/report-templates/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-templates/:id` <Badge text="scope: write" variant="caution" />
 
 Requires instance admin or the template-author capability. All body fields are optional; send just
 what changes. Use [Set template state](#set-template-state) to enable or disable instead.
@@ -146,7 +146,7 @@ what changes. Use [Set template state](#set-template-state) to enable or disable
 | `defaultDateRange` | string \| null | no | Default date range, or `null` to fall back to Today. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly" \
+curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "description": "Weekly totals, per project and per person." }'
@@ -154,7 +154,7 @@ curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly" \
 
 ## Set template state
 
-`PATCH /api/v1/report-templates/:id/state` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-templates/:id/state` <Badge text="scope: write" variant="caution" />
 
 Requires instance admin or the template-author capability. Enables or disables a template,
 separately from body edits. A disabled (archived) template can no longer back a new or edited
@@ -169,7 +169,7 @@ first.
 | `enabled` | boolean | yes | `true` to enable, `false` to disable. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly/state" \
+curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/state" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "enabled": false }'
@@ -177,7 +177,7 @@ curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly/state"
 
 ## Set as default
 
-`PATCH /api/v1/report-templates/:id/default` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-templates/:id/default` <Badge text="scope: write" variant="caution" />
 
 Requires instance admin or the template-author capability. Makes this template the **sole
 instance default** — the one the compose form preselects — clearing the flag from whichever
@@ -185,13 +185,13 @@ template held it. A disabled template cannot become the default (`409 conflict`)
 updated template.
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly/default" \
+curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/default" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## Delete a template
 
-`DELETE /api/v1/report-templates/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-templates/:id` <Badge text="scope: write" variant="caution" />
 
 Requires instance admin or the template-author capability. Two guards return `409 conflict`: a
 template still referenced by saved reports cannot be deleted (disable it instead), and the

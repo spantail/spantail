@@ -123,7 +123,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
 		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
 		const version = await putIconImage(c, workspaceLogoKey(workspaceId));
 		const updated = await updateWorkspace(c.var.db, workspaceId, {
-			logoUrl: `/api/v1/workspaces/${workspaceId}/logo?v=${version}`,
+			logoUrl: `/api/v2/workspaces/${workspaceId}/logo?v=${version}`,
 		});
 		return c.json(updated);
 	})

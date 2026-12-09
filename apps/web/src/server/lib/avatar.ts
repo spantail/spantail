@@ -75,5 +75,5 @@ export function resolveAvatarUrl(
 ): string | null {
 	if (!image) return null;
 	if (/^https?:\/\//.test(image)) return image;
-	return `/api/v1/avatars/${userId}?v=${image}`;
+	return `/api/v2/avatars/${userId}?v=${image}`;
 }

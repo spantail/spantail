@@ -7,7 +7,7 @@ async function setup() {
 	const member = await signUpUser("Member", "member@example.com");
 	const res = await apiJson(
 		"POST",
-		"/api/v1/workspaces",
+		"/api/v2/workspaces",
 		{ slug: "acme", name: "Acme" },
 		admin,
 	);
@@ -20,7 +20,7 @@ it("adds registered users by email", async () => {
 
 	const unknown = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "ghost@example.com" },
 		admin,
 	);
@@ -28,7 +28,7 @@ it("adds registered users by email", async () => {
 
 	const added = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
@@ -38,19 +38,19 @@ it("adds registered users by email", async () => {
 
 	const dup = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	expect(dup.status).toBe(409);
 
 	// The added member can now read the workspace, but cannot manage members.
-	expect((await apiGet(`/api/v1/workspaces/${ws.id}`, member)).status).toBe(
+	expect((await apiGet(`/api/v2/workspaces/${ws.id}`, member)).status).toBe(
 		200,
 	);
 	const denied = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "admin@example.com" },
 		member,
 	);
@@ -61,12 +61,12 @@ it("removes members but never the owner", async () => {
 	const { admin, ws } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const members = (await (
-		await apiGet(`/api/v1/workspaces/${ws.id}/members`, admin)
+		await apiGet(`/api/v2/workspaces/${ws.id}/members`, admin)
 	).json()) as {
 		userId: string;
 		role: string;
@@ -78,7 +78,7 @@ it("removes members but never the owner", async () => {
 
 	const ownerDenied = await apiJson(
 		"DELETE",
-		`/api/v1/workspaces/${ws.id}/members/${owner.userId}`,
+		`/api/v2/workspaces/${ws.id}/members/${owner.userId}`,
 		undefined,
 		admin,
 	);
@@ -86,7 +86,7 @@ it("removes members but never the owner", async () => {
 
 	const removed = await apiJson(
 		"DELETE",
-		`/api/v1/workspaces/${ws.id}/members/${member.userId}`,
+		`/api/v2/workspaces/${ws.id}/members/${member.userId}`,
 		undefined,
 		admin,
 	);

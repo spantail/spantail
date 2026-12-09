@@ -41,7 +41,7 @@ strict filters、parse/render/memory の制限、file タグ無効）でレン�
 
 ## テンプレートの一覧
 
-`GET /api/v1/report-templates` <Badge text="scope: read" variant="note" />
+`GET /api/v2/report-templates` <Badge text="scope: read" variant="note" />
 
 すべてのテンプレートを返します。インスタンスにテンプレートが 1 つもない場合（新規またはアップグレード後の
 インスタンス）、スターターカタログ（日報・週報・月報。`@spantail/templates` から、リクエストの
@@ -52,7 +52,7 @@ strict filters、parse/render/memory の制限、file タグ無効）でレン�
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/report-templates" \
+curl "https://<your-instance>/api/v2/report-templates" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -76,7 +76,7 @@ curl "https://<your-instance>/api/v1/report-templates" \
 
 ## テンプレートの作成
 
-`POST /api/v1/report-templates` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/report-templates` <Badge text="scope: write" variant="caution" />
 
 インスタンス管理者または template-author 権限が必要です。作成されたテンプレートは有効状態です。
 
@@ -94,7 +94,7 @@ curl "https://<your-instance>/api/v1/report-templates" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/report-templates" \
+curl -X POST "https://<your-instance>/api/v2/report-templates" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -124,13 +124,13 @@ curl -X POST "https://<your-instance>/api/v1/report-templates" \
 
 ## テンプレートの取得
 
-`GET /api/v1/report-templates/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/report-templates/:id` <Badge text="scope: read" variant="note" />
 
 単一のテンプレートを返します。不明な ID は `404` を返します。
 
 ## テンプレートの更新
 
-`PATCH /api/v1/report-templates/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-templates/:id` <Badge text="scope: write" variant="caution" />
 
 インスタンス管理者または template-author 権限が必要です。ボディの各フィールドは任意で、変更分だけを
 送ります。有効/無効の切り替えは代わりに [テンプレート状態の設定](#テンプレート状態の設定) を使います。
@@ -147,7 +147,7 @@ curl -X POST "https://<your-instance>/api/v1/report-templates" \
 | `defaultDateRange` | string \| null | いいえ | 既定の期間。`null` で今日にフォールバック。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly" \
+curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "description": "Weekly totals, per project and per person." }'
@@ -155,7 +155,7 @@ curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly" \
 
 ## テンプレート状態の設定
 
-`PATCH /api/v1/report-templates/:id/state` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-templates/:id/state` <Badge text="scope: write" variant="caution" />
 
 インスタンス管理者または template-author 権限が必要です。本文の編集とは別に、テンプレートを有効/無効に
 します。無効化（アーカイブ）したテンプレートは新規/編集レポートの土台にできなくなりますが、既存の
@@ -169,7 +169,7 @@ curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly" \
 | `enabled` | boolean | はい | 有効化は `true`、無効化は `false`。 |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly/state" \
+curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/state" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "enabled": false }'
@@ -177,20 +177,20 @@ curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly/state"
 
 ## 既定に設定
 
-`PATCH /api/v1/report-templates/:id/default` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/report-templates/:id/default` <Badge text="scope: write" variant="caution" />
 
 インスタンス管理者または template-author 権限が必要です。このテンプレートを**インスタンスの唯一の
 既定**（作成フォームが最初に選ぶもの）にし、それまで持っていたテンプレートのフラグを外します。無効な
 テンプレートは既定にできません（`409 conflict`）。更新後のテンプレートを返します。
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/report-templates/tpl_weekly/default" \
+curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly/default" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## テンプレートの削除
 
-`DELETE /api/v1/report-templates/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/report-templates/:id` <Badge text="scope: write" variant="caution" />
 
 インスタンス管理者または template-author 権限が必要です。`409 conflict` を返すガードが 2 つあります。
 保存済みレポートから参照されているテンプレートは削除できません（代わりに無効化してください）。また、

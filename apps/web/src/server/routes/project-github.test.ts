@@ -9,7 +9,7 @@ import { expect, it } from "vitest";
 import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
 
 async function userId(cookie: string): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	return me.user.id;
@@ -24,7 +24,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
@@ -32,7 +32,7 @@ async function setup() {
 	for (const email of ["member@example.com", "outsider@example.com"]) {
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email },
 			admin,
 		);
@@ -40,7 +40,7 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "app", name: "App" },
 			admin,
 		)
@@ -51,7 +51,7 @@ async function setup() {
 	};
 	await apiJson(
 		"POST",
-		`/api/v1/projects/${project.id}/members`,
+		`/api/v2/projects/${project.id}/members`,
 		{ userId: ids.member },
 		admin,
 	);
@@ -94,7 +94,7 @@ async function seed() {
 	] as const) {
 		const res = await apiJson(
 			"POST",
-			"/api/v1/work-entries",
+			"/api/v2/work-entries",
 			{
 				workspaceId: ws.id,
 				projectId: project.id,
@@ -110,7 +110,7 @@ async function seed() {
 	// The admin's entry on #1: counts in #1's total.
 	await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -346,7 +346,7 @@ it("tells nothing of a repository the workspace has not mapped", async () => {
 	const other = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "other", name: "Other" },
 			admin,
 		)
@@ -354,7 +354,7 @@ it("tells nothing of a repository the workspace has not mapped", async () => {
 	const otherProject = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${other.id}/projects`,
+			`/api/v2/workspaces/${other.id}/projects`,
 			{ slug: "secret", name: "Secret" },
 			admin,
 		)
@@ -370,7 +370,7 @@ it("tells nothing of a repository the workspace has not mapped", async () => {
 	// A reference anyone may put on their own entry grants nothing.
 	await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -404,12 +404,12 @@ it("gives the panels GitHub's facts on mapped repositories only", async () => {
 	const entryRefs = async () => {
 		const entries = (await (
 			await apiGet(
-				`/api/v1/work-entries?workspaceId=${ws.id}&projectId=${project.id}&from=2026-12-03&to=2026-12-03`,
+				`/api/v2/work-entries?workspaceId=${ws.id}&projectId=${project.id}&from=2026-12-03&to=2026-12-03`,
 				member,
 			)
 		).json()) as { id: string }[];
 		return (await (
-			await apiGet(`/api/v1/work-entries/${entries[0]?.id}/github-refs`, member)
+			await apiGet(`/api/v2/work-entries/${entries[0]?.id}/github-refs`, member)
 		).json()) as { number: number; item: unknown }[];
 	};
 	const sessionItems = async () =>

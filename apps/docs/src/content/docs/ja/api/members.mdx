@@ -14,7 +14,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 オーナーと管理者はワークスペース内のすべてのプロジェクトを管理し、一般メンバーはプロジェクト
 メンバーシップによって制限されます（[プロジェクト](/ja/api/projects/) を参照）。メンバーは
-ワークスペース配下にネストされるため、すべてのエンドポイントのパスは `/api/v1/workspaces/:id` で
+ワークスペース配下にネストされるため、すべてのエンドポイントのパスは `/api/v2/workspaces/:id` で
 始まります。
 
 ## メンバーオブジェクト
@@ -31,14 +31,14 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## メンバーの一覧
 
-`GET /api/v1/workspaces/:id/members` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/members` <Badge text="scope: read" variant="note" />
 
 ワークスペースのすべてのメンバーを返します。メンバーシップが必要です。
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces/wrk_demo/members" \
+curl "https://<your-instance>/api/v2/workspaces/wrk_demo/members" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -61,7 +61,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/members" \
 
 ## メンバーの追加
 
-`POST /api/v1/workspaces/:id/members` <Badge text="scope: admin" variant="danger" />
+`POST /api/v2/workspaces/:id/members` <Badge text="scope: admin" variant="danger" />
 
 既存ユーザーをメールアドレスでワークスペースに追加します。ワークスペース管理者のみ。対象ユーザーは
 インスタンスに既にアカウントを持っている必要があります。該当するメールのユーザーがいない場合は
@@ -77,7 +77,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/members" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/members" \
+curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/members" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "email": "ben@example.com", "role": "member" }'
@@ -102,7 +102,7 @@ curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/members" \
 
 ## メンバーの削除
 
-`DELETE /api/v1/workspaces/:id/members/:userId` <Badge text="scope: admin" variant="danger" />
+`DELETE /api/v2/workspaces/:id/members/:userId` <Badge text="scope: admin" variant="danger" />
 
 メンバーをワークスペースから削除します。ワークスペース管理者のみ。このワークスペース内での
 プロジェクトメンバーシップも合わせて削除されます。`204 No Content` を返します。
@@ -113,6 +113,6 @@ curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/members" \
 </Aside>
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/workspaces/wrk_demo/members/usr_ben" \
+curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo/members/usr_ben" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```

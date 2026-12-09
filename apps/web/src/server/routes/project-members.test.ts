@@ -15,7 +15,7 @@ import {
  */
 
 async function userId(cookie: string): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	return me.user.id;
@@ -29,7 +29,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			owner,
 		)
@@ -37,7 +37,7 @@ async function setup() {
 	for (const email of ["alice@example.com", "bob@example.com"]) {
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email },
 			owner,
 		);
@@ -48,7 +48,7 @@ async function setup() {
 	const projectA = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "alpha", name: "Alpha", memberUserIds: [aliceId] },
 			owner,
 		)
@@ -56,7 +56,7 @@ async function setup() {
 	const projectB = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "beta", name: "Beta", memberUserIds: [bobId] },
 			owner,
 		)
@@ -72,7 +72,7 @@ const logEntry = (
 ) =>
 	apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: wsId,
 			projectId,
@@ -89,7 +89,7 @@ it("scopes work-entry reads to project members, the author, and admins", async (
 
 	const list = async (cookie: string) =>
 		(await (
-			await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, cookie)
+			await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, cookie)
 		).json()) as Array<{ projectId: string }>;
 
 	// Each member sees only their own project's entries.
@@ -102,7 +102,7 @@ it("scopes work-entry reads to project members, the author, and admins", async (
 
 	// Stats follow the same scope.
 	const aliceStats = (await (
-		await apiGet(`/api/v1/work-entries/stats?workspaceId=${ws.id}`, alice)
+		await apiGet(`/api/v2/work-entries/stats?workspaceId=${ws.id}`, alice)
 	).json()) as { totalMinutes: number };
 	expect(aliceStats.totalMinutes).toBe(30);
 });
@@ -114,10 +114,10 @@ it("hides a non-member's project entry by id (404, not 403)", async () => {
 	).json()) as {
 		id: string;
 	};
-	expect((await apiGet(`/api/v1/work-entries/${entry.id}`, alice)).status).toBe(
+	expect((await apiGet(`/api/v2/work-entries/${entry.id}`, alice)).status).toBe(
 		404,
 	);
-	expect((await apiGet(`/api/v1/work-entries/${entry.id}`, bob)).status).toBe(
+	expect((await apiGet(`/api/v2/work-entries/${entry.id}`, bob)).status).toBe(
 		200,
 	);
 });
@@ -136,14 +136,14 @@ it("makes unassigned entries visible to every workspace member", async () => {
 	// Deleting the project orphans the entry (projectId → null).
 	await apiJson(
 		"PATCH",
-		`/api/v1/projects/${projectA.id}`,
+		`/api/v2/projects/${projectA.id}`,
 		{ status: "archived" },
 		owner,
 	);
-	await apiJson("DELETE", `/api/v1/projects/${projectA.id}`, undefined, owner);
+	await apiJson("DELETE", `/api/v2/projects/${projectA.id}`, undefined, owner);
 	// Alice (never a member of any surviving project) now sees the orphaned entry.
 	const list = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, alice)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, alice)
 	).json()) as Array<{ id: string; projectId: string | null }>;
 	expect(list.map((e) => e.id)).toEqual([entry.id]);
 	expect(list[0]?.projectId).toBeNull();
@@ -158,7 +158,7 @@ it("still lets an author edit their own entry after leaving the project", async 
 	// Owner removes Alice from projectA.
 	await apiJson(
 		"DELETE",
-		`/api/v1/projects/${projectA.id}/members/${aliceId}`,
+		`/api/v2/projects/${projectA.id}/members/${aliceId}`,
 		undefined,
 		owner,
 	);
@@ -166,7 +166,7 @@ it("still lets an author edit their own entry after leaving the project", async 
 	// Editing other fields with the project unchanged stays allowed.
 	const edit = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entry.id}`,
+		`/api/v2/work-entries/${entry.id}`,
 		{ projectId: projectA.id, note: "still mine" },
 		alice,
 	);
@@ -175,7 +175,7 @@ it("still lets an author edit their own entry after leaving the project", async 
 	// But reassigning to a project she is not a member of is rejected.
 	const reassign = await apiJson(
 		"PATCH",
-		`/api/v1/work-entries/${entry.id}`,
+		`/api/v2/work-entries/${entry.id}`,
 		{ projectId: projectB.id },
 		alice,
 	);
@@ -191,7 +191,7 @@ it("excludes non-member project entries from a report render", async () => {
 	const preview = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports/preview",
+			"/api/v2/reports/preview",
 			{
 				name: "Daily",
 				templateId: await defaultTemplateId(alice),
@@ -212,7 +212,7 @@ it("restricts report recipients to those who can read the snapshot's projects", 
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Daily",
 				templateId: await defaultTemplateId(alice),
@@ -225,7 +225,7 @@ it("restricts report recipients to those who can read the snapshot's projects", 
 	// Bob is a workspace member but only in projectB, so he cannot receive it; the
 	// workspace owner (admin) can.
 	const recipients = (await (
-		await apiGet(`/api/v1/reports/${report.id}/recipients`, alice)
+		await apiGet(`/api/v2/reports/${report.id}/recipients`, alice)
 	).json()) as Array<{ id: string }>;
 	expect(recipients.map((r) => r.id)).toContain(ownerId);
 	expect(recipients.map((r) => r.id)).not.toContain(bobId);
@@ -234,7 +234,7 @@ it("restricts report recipients to those who can read the snapshot's projects", 
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/send`,
 				{ recipientUserIds: [bobId] },
 				alice,
 			)
@@ -244,7 +244,7 @@ it("restricts report recipients to those who can read the snapshot's projects", 
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/reports/${report.id}/send`,
+				`/api/v2/reports/${report.id}/send`,
 				{ recipientUserIds: [ownerId] },
 				alice,
 			)
@@ -258,7 +258,7 @@ it("blocks Send-to for a legacy report with unknown snapshot scope", async () =>
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Daily",
 				templateId: await defaultTemplateId(alice),
@@ -276,7 +276,7 @@ it("blocks Send-to for a legacy report with unknown snapshot scope", async () =>
 
 	// No one is eligible until the report is re-rendered.
 	const recipients = (await (
-		await apiGet(`/api/v1/reports/${report.id}/recipients`, alice)
+		await apiGet(`/api/v2/reports/${report.id}/recipients`, alice)
 	).json()) as unknown[];
 	expect(recipients).toHaveLength(0);
 });
@@ -286,7 +286,7 @@ it("lets admins manage members and members view the list", async () => {
 
 	// A member can view the project's member list.
 	const before = (await (
-		await apiGet(`/api/v1/projects/${projectA.id}/members`, alice)
+		await apiGet(`/api/v2/projects/${projectA.id}/members`, alice)
 	).json()) as Array<{ userId: string }>;
 	expect(before.map((m) => m.userId)).toEqual([aliceId]);
 
@@ -295,7 +295,7 @@ it("lets admins manage members and members view the list", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/projects/${projectA.id}/members`,
+				`/api/v2/projects/${projectA.id}/members`,
 				{ userId: bobId },
 				alice,
 			)
@@ -307,7 +307,7 @@ it("lets admins manage members and members view the list", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/projects/${projectA.id}/members`,
+				`/api/v2/projects/${projectA.id}/members`,
 				{ userId: bobId },
 				owner,
 			)
@@ -316,7 +316,7 @@ it("lets admins manage members and members view the list", async () => {
 	// Bob can now read projectA's entries.
 	await logEntry(alice, ws.id, projectA.id, 30);
 	const list = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, bob)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, bob)
 	).json()) as unknown[];
 	expect(list).toHaveLength(1);
 
@@ -325,7 +325,7 @@ it("lets admins manage members and members view the list", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/projects/${projectA.id}/members/${bobId}`,
+				`/api/v2/projects/${projectA.id}/members/${bobId}`,
 				undefined,
 				owner,
 			)
@@ -340,7 +340,7 @@ it("rejects adding a non-workspace user as a project member", async () => {
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/projects/${projectA.id}/members`,
+				`/api/v2/projects/${projectA.id}/members`,
 				{ userId: await userId(outsider) },
 				owner,
 			)
@@ -354,7 +354,7 @@ it("drops project memberships when a user leaves the workspace", async () => {
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${aliceId}`,
+				`/api/v2/workspaces/${ws.id}/members/${aliceId}`,
 				undefined,
 				owner,
 			)
@@ -363,12 +363,12 @@ it("drops project memberships when a user leaves the workspace", async () => {
 	// Re-add Alice to the workspace; she is no longer in projectA.
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "alice@example.com" },
 		owner,
 	);
 	const members = (await (
-		await apiGet(`/api/v1/projects/${projectA.id}/members`, owner)
+		await apiGet(`/api/v2/projects/${projectA.id}/members`, owner)
 	).json()) as Array<{ userId: string }>;
 	expect(members.map((m) => m.userId)).not.toContain(aliceId);
 });
@@ -376,7 +376,7 @@ it("drops project memberships when a user leaves the workspace", async () => {
 it("returns the caller's own project ids for the entry picker", async () => {
 	const { alice, ws, projectA } = await setup();
 	const mine = (await (
-		await apiGet(`/api/v1/workspaces/${ws.id}/projects/mine`, alice)
+		await apiGet(`/api/v2/workspaces/${ws.id}/projects/mine`, alice)
 	).json()) as string[];
 	expect(mine).toEqual([projectA.id]);
 });
@@ -384,7 +384,7 @@ it("returns the caller's own project ids for the entry picker", async () => {
 it("exposes project members for the workspace avatar stacks", async () => {
 	const { owner, aliceId, bobId, ws, projectA, projectB } = await setup();
 	const rows = (await (
-		await apiGet(`/api/v1/workspaces/${ws.id}/projects/members`, owner)
+		await apiGet(`/api/v2/workspaces/${ws.id}/projects/members`, owner)
 	).json()) as Array<{ projectId: string; userId: string }>;
 	expect(rows).toContainEqual(
 		expect.objectContaining({ projectId: projectA.id, userId: aliceId }),

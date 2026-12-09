@@ -52,7 +52,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## レポートの一覧
 
-`GET /api/v1/reports` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports` <Badge text="scope: read" variant="note" />
 
 レポートのメタデータ（本文なし）を新しい順で返します。既定では呼び出し元自身のレポートを読みます。
 インスタンス管理者は `ownerUserId` で他ユーザーの集合を、ワークスペースの管理者・オーナーは
@@ -76,7 +76,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/reports?templateId=tpl_weekly&limit=50" \
+curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -107,7 +107,7 @@ curl "https://<your-instance>/api/v1/reports?templateId=tpl_weekly&limit=50" \
 
 ## 使用中のテンプレート ID 一覧
 
-`GET /api/v1/reports/template-ids` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/template-ids` <Badge text="scope: read" variant="note" />
 
 呼び出し元がレポートを持つ、重複なしのテンプレート ID を返します。すべてのレポートを読み込まずに、UI が
 関連するテンプレートのタブを表示できます。
@@ -118,7 +118,7 @@ curl "https://<your-instance>/api/v1/reports?templateId=tpl_weekly&limit=50" \
 
 ## レポートのプレビュー
 
-`POST /api/v1/reports/preview` <Badge text="scope: read" variant="note" />
+`POST /api/v2/reports/preview` <Badge text="scope: read" variant="note" />
 
 レポートを **保存せずに** レンダリングします。作成ダイアログのライブプレビュー用です。作成と同じ
 メンバーシップ・テンプレート検証と同じレンダリングを実行するため、プレビューは保存される内容と一致します。
@@ -129,7 +129,7 @@ curl "https://<your-instance>/api/v1/reports?templateId=tpl_weekly&limit=50" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports/preview" \
+curl -X POST "https://<your-instance>/api/v2/reports/preview" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -163,7 +163,7 @@ curl -X POST "https://<your-instance>/api/v1/reports/preview" \
 
 ## レポートの作成
 
-`POST /api/v1/reports` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports` <Badge text="scope: write" variant="caution" />
 
 ドキュメントをレンダリングし、バージョン `1` として保存します。呼び出し元は
 `filters.workspaceIds` のすべてのワークスペースに所属している必要があります。テンプレートは存在し、かつ
@@ -182,7 +182,7 @@ curl -X POST "https://<your-instance>/api/v1/reports/preview" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports" \
+curl -X POST "https://<your-instance>/api/v2/reports" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -225,7 +225,7 @@ curl -X POST "https://<your-instance>/api/v1/reports" \
 
 ## レポートの取得
 
-`GET /api/v1/reports/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id` <Badge text="scope: read" variant="note" />
 
 `renderedMarkdown` を含む単一のレポートを返します。読み取れるのは、所有者、インスタンス管理者、または
 単一ワークスペースレポートのそのワークスペースの管理者・オーナーです（レポートが厳密に 1 つの
@@ -235,7 +235,7 @@ curl -X POST "https://<your-instance>/api/v1/reports" \
 
 ## レポートの更新
 
-`PATCH /api/v1/reports/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/reports/:id` <Badge text="scope: write" variant="caution" />
 
 所有者のみ。編集はレポートのフィールドを変更し、ドキュメントを **再レンダリング** して、新しい不変の
 コンテンツバージョンを追加します。`version` は 1 つ増えます。リクエストボディは作成と同じ形（`name`・
@@ -244,7 +244,7 @@ curl -X POST "https://<your-instance>/api/v1/reports" \
 エラーは `400` を返します。
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/reports/rep_q2" \
+curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -265,14 +265,14 @@ curl -X PATCH "https://<your-instance>/api/v1/reports/rep_q2" \
 
 ## レポートの削除
 
-`DELETE /api/v1/reports/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/reports/:id` <Badge text="scope: write" variant="caution" />
 
 所有者のみ。共有と配信（それぞれが固定コピーを保持）はレポート行とともにカスケード削除されます。
 `204 No Content` を返します。
 
 ## 受信者
 
-`GET /api/v1/reports/:id/recipients` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/recipients` <Badge text="scope: read" variant="note" />
 
 所有者のみ。[送信](#レポートの送信) の候補受信者を返します。レポートのワークスペース全体のメンバーの
 和集合（すでにそのデータに資格のある人）から送信者を除き、`snapshotProjectIds` に取得された **すべて** の
@@ -289,7 +289,7 @@ curl -X PATCH "https://<your-instance>/api/v1/reports/rep_q2" \
 
 ## レポートの送信
 
-`POST /api/v1/reports/:id/send` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/send` <Badge text="scope: write" variant="caution" />
 
 所有者のみ。レポートの現在の **不変バージョン** を各受信者の受信トレイに届けます。各受信者は
 [受信者](#受信者) の候補集合に含まれている必要があり、送信でデータを見られる範囲を広げることはできません。
@@ -309,7 +309,7 @@ curl -X PATCH "https://<your-instance>/api/v1/reports/rep_q2" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/send" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/send" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -329,7 +329,7 @@ curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/send" \
 
 ## 送信履歴
 
-`GET /api/v1/reports/:id/sends` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/sends` <Badge text="scope: read" variant="note" />
 
 レポートの送信履歴 — **送信**バッチごとに 1 件、新しい順です。読み取りアクセスは
 [受信者](#受信者)や共有と同じ（オーナー、インスタンス管理者、またはそのレポートのワークスペースの
@@ -339,7 +339,7 @@ curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/send" \
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/reports/rep_q2/sends" \
+curl "https://<your-instance>/api/v2/reports/rep_q2/sends" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>

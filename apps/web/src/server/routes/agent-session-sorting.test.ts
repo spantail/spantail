@@ -1,16 +1,12 @@
 import { env } from "cloudflare:workers";
-import type {
-	AgentActivitySession,
-	AgentSession,
-	WorkEntry,
-} from "@spantail/core";
+import type { AgentActivitySession, AgentSession } from "@spantail/core";
 import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
 
 import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
 
 async function userId(cookie: string): Promise<string> {
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
 	};
 	return me.user.id;
@@ -23,21 +19,21 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const foreign = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "globex", name: "Globex" },
 			admin,
 		)
@@ -45,7 +41,7 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "app", name: "App" },
 			admin,
 		)

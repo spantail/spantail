@@ -153,26 +153,26 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail", memberUserIds: [memberId] },
 			admin,
 		)
@@ -432,7 +432,7 @@ it("creates a github-sourced entry with title, labels, ref, and reply", async ()
 
 it("interprets the date in the author's timezone", async () => {
 	const ctx = await seedIntegration();
-	await apiJson("PATCH", "/api/v1/me", { timezone: "Asia/Tokyo" }, ctx.member);
+	await apiJson("PATCH", "/api/v2/me", { timezone: "Asia/Tokyo" }, ctx.member);
 	// 12:00Z on 7/5 is 21:00 JST 7/5; "today" must be 7/5, not UTC's 7/5 too —
 	// use 20:00Z (7/6 05:00 JST) to make the timezone visible.
 	const payload = commentPayload({ body: "@spantail 2h today" });
@@ -577,13 +577,13 @@ it("enforces the project ACL for workspace members outside the project", async (
 	// A second workspace member who is NOT a member of the mapped project.
 	const other = await signUpUser("Colleague", "colleague@example.com");
 	const otherId = (
-		(await (await apiGet("/api/v1/me", other)).json()) as {
+		(await (await apiGet("/api/v2/me", other)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/members`,
+		`/api/v2/workspaces/${ctx.ws.id}/members`,
 		{ email: "colleague@example.com" },
 		ctx.admin,
 	);
@@ -624,7 +624,7 @@ it("rejects linked users outside the mapped workspace with a reply", async () =>
 	// Re-point the identity to a user who is not a member of the workspace.
 	const outsider = await signUpUser("Outsider", "outsider@example.com");
 	const outsiderId = (
-		(await (await apiGet("/api/v1/me", outsider)).json()) as {
+		(await (await apiGet("/api/v2/me", outsider)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
@@ -703,7 +703,7 @@ it("gates the manifest endpoint to instance admins and binds a state cookie", as
 	const ctx = await setup();
 	const forbidden = await apiJson(
 		"POST",
-		"/api/v1/instance/github/app/manifest",
+		"/api/v2/instance/github/app/manifest",
 		{ owner: null },
 		ctx.member,
 	);
@@ -711,7 +711,7 @@ it("gates the manifest endpoint to instance admins and binds a state cookie", as
 
 	const res = await apiJson(
 		"POST",
-		"/api/v1/instance/github/app/manifest",
+		"/api/v2/instance/github/app/manifest",
 		{ owner: "acme" },
 		ctx.admin,
 	);
@@ -747,7 +747,7 @@ it("gates the manifest endpoint to instance admins and binds a state cookie", as
 	// Personal-account owner posts to the user-scoped endpoint.
 	const personal = await apiJson(
 		"POST",
-		"/api/v1/instance/github/app/manifest",
+		"/api/v2/instance/github/app/manifest",
 		{ owner: null },
 		ctx.admin,
 	);
@@ -759,7 +759,7 @@ it("converts the manifest code and stores decryptable credentials", async () => 
 	const ctx = await setup();
 	const init = await apiJson(
 		"POST",
-		"/api/v1/instance/github/app/manifest",
+		"/api/v2/instance/github/app/manifest",
 		{ owner: null },
 		ctx.admin,
 	);
@@ -813,7 +813,7 @@ it("rejects setup callbacks without a live instance-admin session", async () => 
 	const ctx = await setup();
 	const init = await apiJson(
 		"POST",
-		"/api/v1/instance/github/app/manifest",
+		"/api/v2/instance/github/app/manifest",
 		{ owner: null },
 		ctx.admin,
 	);
@@ -908,10 +908,10 @@ it("redirects anonymous connect attempts to the login screen", async () => {
 
 it("reports app status and installations to admins only", async () => {
 	const ctx = await seedIntegration();
-	expect((await apiGet("/api/v1/instance/github", ctx.member)).status).toBe(
+	expect((await apiGet("/api/v2/instance/github", ctx.member)).status).toBe(
 		403,
 	);
-	const res = await apiGet("/api/v1/instance/github", ctx.admin);
+	const res = await apiGet("/api/v2/instance/github", ctx.admin);
 	const status = (await res.json()) as {
 		app: { slug: string } | null;
 		installations: unknown[];
@@ -920,14 +920,14 @@ it("reports app status and installations to admins only", async () => {
 	expect(status.installations).toHaveLength(1);
 
 	// Any signed-in user may read the boolean gate.
-	const enabled = await apiGet("/api/v1/instance/github/enabled", ctx.member);
+	const enabled = await apiGet("/api/v2/instance/github/enabled", ctx.member);
 	expect(await enabled.json()).toEqual({ enabled: true });
 });
 
 it("lists installation repos live with mapping status", async () => {
 	const ctx = await seedIntegration();
 	const res = await apiGet(
-		"/api/v1/instance/github/installations/555/repos",
+		"/api/v2/instance/github/installations/555/repos",
 		ctx.admin,
 	);
 	expect(res.status).toBe(200);
@@ -944,7 +944,7 @@ it("removes the app config but keeps mappings on delete", async () => {
 	const ctx = await seedIntegration();
 	const res = await apiJson(
 		"DELETE",
-		"/api/v1/instance/github/app",
+		"/api/v2/instance/github/app",
 		undefined,
 		ctx.admin,
 	);

@@ -255,7 +255,7 @@ export async function generateDataset(
 			// The full app-relative URL the client uses as the logo <img> src; the
 			// "?v=" cache-buster is a stable slice of the (deterministic) id.
 			logoUrl: hasLogo(ws.id)
-				? `/api/v1/workspaces/${ws.id}/logo?v=${ws.id.slice(0, 8)}`
+				? `/api/v2/workspaces/${ws.id}/logo?v=${ws.id.slice(0, 8)}`
 				: null,
 			settings: {},
 			createdAt: baseCreatedAt,

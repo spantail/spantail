@@ -47,7 +47,7 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
 
 | Path | Role |
 |---|---|
-| `apps/web/src/server` | Hono routes (`/api/v1`), MCP handler (`/mcp`), share views. Keep handlers thin. |
+| `apps/web/src/server` | Hono routes (`/api/v2`), MCP handler (`/mcp`), share views. Keep handlers thin. |
 | `apps/web/src/client` | React SPA. File-based routes in `src/client/routes` (TanStack Router). |
 | `apps/docs` | Astro Starlight docs (en root + ja). |
 | `packages/core` | Domain logic, Zod schemas, report engine. Runtime-agnostic — no Workers/DOM APIs. |
@@ -65,25 +65,21 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   be — nothing more. The API (and the CLI and MCP on it) provides the whole spec: a capability is
   never cut from the API because the web app has no screen for it. Add a screen only when users
   need it. For what this means for access, see [`permissions.md`](./permissions.md).
-- **`/api/v1` grows by addition.** From `v1.0.0` on, endpoints and fields may be added but never
-  removed or repurposed; a breaking change ships as `/api/v2` alongside. Until then (`0.x`) the API
-  may still break — see [`releasing.md`](./releasing.md). This is what lets the CLI ship on its own
-  release track: an older CLI keeps working against a newer server. Only the reverse can break,
-  since the API rejects request fields it does not know, so the CLI declares the oldest server it is
-  tested against (`MIN_SERVER_VERSION` in `packages/cli/src/version.ts`) and warns when it meets an
-  older one. Raise it in the same change that starts depending on something newer.
-- **V2 ships `/api/v2` alongside `/api/v1`.** V2 reworks the agent-activity model (see
-  [`data-model.md`](./data-model.md#domain-agent-activity)), so its API is served as `/api/v2`
-  next to `/api/v1`; `/api/v1` is not rewritten. There is one deliberate exception to "never
-  removed": the V1 agent endpoints — agent registration, per-agent tokens, and ingest — stop in
-  `v2.0.0` with no compatibility window, because the model they write no longer exists; they
-  answer `410 gone`, and users update the plugin and sign in on each machine again. The rest of `/api/v1` stays (derived, not yet
-  confirmed). Open points, settled by the features: what `/api/v2` covers (draft: only what V2
-  changes — agent activity, ingest, ingest tokens, agents, bots — while unchanged
-  parts stay on `/api/v1`), and the V1 agent-activity read endpoints such as session lists and
-  aggregates (draft: they stop once their callers — the web app, CLI, MCP, and plugin — move to
-  V2; until then they read the V1 tables, kept read-only). See [`releasing.md`](./releasing.md) for how `v2.0.0`
-  is released.
+- **One API, one path.** Spantail's own API — the one its clients (web, CLI, SDK, MCP) call — is
+  `/api/v2`. Endpoints whose shape an outside specification decides sit outside it at fixed,
+  unversioned paths, because a new API version must never force every machine, GitHub App,
+  OAuth app, or MCP client to be reconfigured: authentication (`/api/auth`), OpenTelemetry
+  ingest (`/api/otlp`), the GitHub App (`/api/github`), MCP (`/mcp`), and the share pages people
+  open (`/share`). `v2.0.0` replaced main's V1 API (`/api/v1`) instead of extending it; every
+  `/api/v1` path answers `410 gone`. See [`releasing.md`](./releasing.md) for how `v2.0.0` is
+  released.
+- **`/api/v2` grows by addition.** From `v2.0.0` on, endpoints and fields may be added but never
+  removed or repurposed; a breaking change ships as `/api/v3` alongside. This is what lets the CLI
+  ship on its own release track: an older CLI keeps working against a newer server. Only the
+  reverse can break, since the API rejects request fields it does not know, so the CLI declares
+  the oldest server it is tested against (`MIN_SERVER_VERSION` in `packages/cli/src/version.ts`)
+  and warns when it meets an older one. Raise it in the same change that starts depending on
+  something newer.
 - **Single source of truth for types.** Zod schemas in `packages/core` define entities and
   request/response shapes. Validate at the API boundary with them. Never redeclare these types.
 - **Data access** goes through query functions in `packages/db`. No inline SQL or ad-hoc Drizzle

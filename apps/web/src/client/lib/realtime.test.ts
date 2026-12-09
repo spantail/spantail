@@ -116,7 +116,7 @@ afterEach(() => {
 describe("connectRealtime", () => {
 	it("connects to the realtime endpoint while visible and relays signals", () => {
 		expect(FakeSocket.all).toHaveLength(1);
-		expect(latest().url).toMatch(/^ws:\/\/[^/]+\/api\/v1\/realtime$/);
+		expect(latest().url).toMatch(/^ws:\/\/[^/]+\/api\/v2\/realtime$/);
 		latest().open();
 		latest().receive('{"type":"message"}');
 		expect(onEvent).toHaveBeenCalledWith('{"type":"message"}');

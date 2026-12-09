@@ -55,7 +55,6 @@ function machine(options: { claude?: boolean; codex?: boolean } = {}) {
 const approved: FakeRoute[] = [
 	{
 		method: "POST",
-		version: "v2",
 		path: "/connect",
 		status: 201,
 		body: {
@@ -69,14 +68,12 @@ const approved: FakeRoute[] = [
 	},
 	{
 		method: "POST",
-		version: "v2",
 		path: "/connect/token",
 		once: true,
 		body: { status: "pending" },
 	},
 	{
 		method: "POST",
-		version: "v2",
 		path: "/connect/token",
 		body: {
 			status: "connected",
@@ -147,7 +144,7 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 		CLAUDE_CODE_ENABLE_TELEMETRY: "1",
 		OTEL_LOGS_EXPORTER: "otlp",
 		OTEL_METRICS_EXPORTER: "otlp",
-		OTEL_EXPORTER_OTLP_ENDPOINT: `${SERVER}/api/v2/otlp`,
+		OTEL_EXPORTER_OTLP_ENDPOINT: `${SERVER}/api/otlp`,
 	});
 	expect(m.read(".claude/settings.json")).not.toContain("spantail_uit_new");
 
@@ -160,7 +157,7 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 		headers_helper: `${m.spantail} otel-headers --server ${SERVER}`,
 		exporter: {
 			"otlp-http": {
-				endpoint: `${SERVER}/api/v2/otlp/v1/logs`,
+				endpoint: `${SERVER}/api/otlp/v1/logs`,
 				protocol: "json",
 			},
 		},
@@ -264,7 +261,6 @@ it("signs out: revokes the token and removes only what signing in wrote", async 
 	const out = context(m, [
 		{
 			method: "DELETE",
-			version: "v2",
 			path: "/connection",
 			status: 204,
 			body: null,
@@ -281,6 +277,24 @@ it("signs out: revokes the token and removes only what signing in wrote", async 
 	});
 	expect(m.read(".codex/config.toml")).toBe('model = "x"\n');
 	expect(m.json(".codex/hooks.json").hooks).toEqual({});
+});
+
+it("signs out of settings that still point at the pre-v2.0.0 OTLP path", async () => {
+	const m = machine({ codex: false });
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+	// A machine signed in during V2 development sent OTLP under /api/v2.
+	const file = path.join(m.home, ".claude", "settings.json");
+	const settings = m.json(".claude/settings.json");
+	settings.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${SERVER}/api/otlp`;
+	writeFileSync(file, JSON.stringify(settings));
+
+	const out = context(m, [
+		{ method: "DELETE", path: "/connection", status: 204, body: null },
+	]);
+	copySignin(signedIn.configDir, out.configDir);
+	expect(await runCli(["signout"], out.ctx)).toBe(0);
+	expect(m.json(".claude/settings.json").env).toBeUndefined();
 });
 
 it("keeps the user's own Codex hook commands that share a group with ours", async () => {
@@ -313,7 +327,6 @@ it("keeps the user's own Codex hook commands that share a group with ours", asyn
 	const out = context(m, [
 		{
 			method: "DELETE",
-			version: "v2",
 			path: "/connection",
 			status: 204,
 			body: null,
@@ -332,7 +345,6 @@ it("reports the sign-in and each agent's settings", async () => {
 
 	const status = context(m, [
 		{
-			version: "v2",
 			path: "/connection",
 			body: { user: { id: "u1", name: "Ana" }, machineName: "ana-laptop" },
 		},
@@ -345,7 +357,6 @@ it("reports the sign-in and each agent's settings", async () => {
 
 	const revoked = context(m, [
 		{
-			version: "v2",
 			path: "/connection",
 			status: 401,
 			body: {

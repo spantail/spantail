@@ -9,7 +9,7 @@ const PNG_BYTES = new Uint8Array([
 ]);
 
 function uploadAvatar(cookie: string, contentType: string, body: BodyInit) {
-	return appFetch("/api/v1/me/avatar", {
+	return appFetch("/api/v2/me/avatar", {
 		method: "POST",
 		headers: { "content-type": contentType, cookie },
 		body,
@@ -24,10 +24,10 @@ it("uploads, serves, and removes the caller's avatar", async () => {
 	const { user } = (await upload.json()) as {
 		user: { imageUrl: string | null };
 	};
-	expect(user.imageUrl).toMatch(/^\/api\/v1\/avatars\/[^?]+\?v=[a-f0-9]{16}$/);
+	expect(user.imageUrl).toMatch(/^\/api\/v2\/avatars\/[^?]+\?v=[a-f0-9]{16}$/);
 
 	// /me now reflects the resolved avatar URL.
-	const me = (await (await apiGet("/api/v1/me", cookie)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { imageUrl: string | null };
 	};
 	expect(me.user.imageUrl).toBe(user.imageUrl);
@@ -38,7 +38,7 @@ it("uploads, serves, and removes the caller's avatar", async () => {
 	expect(served.headers.get("content-type")).toBe("image/png");
 
 	// Removing it clears the URL and 404s the object.
-	const removed = await appFetch("/api/v1/me/avatar", {
+	const removed = await appFetch("/api/v2/me/avatar", {
 		method: "DELETE",
 		headers: { cookie },
 	});
@@ -74,18 +74,18 @@ it("removes the avatar object when the user is deleted", async () => {
 	// The first user is the instance admin; they delete the second.
 	const adminCookie = await signUpUser("Admin", "admin@example.com");
 	const bobCookie = await signUpUser("Bob", "bob2@example.com");
-	const bob = (await (await apiGet("/api/v1/me", bobCookie)).json()) as {
+	const bob = (await (await apiGet("/api/v2/me", bobCookie)).json()) as {
 		user: { id: string };
 	};
 
 	await uploadAvatar(bobCookie, "image/png", PNG_BYTES);
 	expect(
-		(await apiGet(`/api/v1/avatars/${bob.user.id}`, adminCookie)).status,
+		(await apiGet(`/api/v2/avatars/${bob.user.id}`, adminCookie)).status,
 	).toBe(200);
 
 	const del = await apiJson(
 		"DELETE",
-		`/api/v1/users/${bob.user.id}`,
+		`/api/v2/users/${bob.user.id}`,
 		undefined,
 		adminCookie,
 	);
@@ -93,12 +93,12 @@ it("removes the avatar object when the user is deleted", async () => {
 
 	// The orphaned object is gone, not just hidden.
 	expect(
-		(await apiGet(`/api/v1/avatars/${bob.user.id}`, adminCookie)).status,
+		(await apiGet(`/api/v2/avatars/${bob.user.id}`, adminCookie)).status,
 	).toBe(404);
 });
 
 it("requires authentication to upload", async () => {
-	const res = await appFetch("/api/v1/me/avatar", {
+	const res = await appFetch("/api/v2/me/avatar", {
 		method: "POST",
 		headers: { "content-type": "image/png" },
 		body: PNG_BYTES,

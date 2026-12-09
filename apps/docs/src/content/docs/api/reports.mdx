@@ -54,7 +54,7 @@ spanning at most 366 days). Whichever you send, the stored report keeps the reso
 
 ## List reports
 
-`GET /api/v1/reports` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports` <Badge text="scope: read" variant="note" />
 
 Returns report metadata (no rendered body), newest first. By default the caller reads their own
 reports. Instance admins can read another user's set with `ownerUserId`; a workspace admin/owner
@@ -78,7 +78,7 @@ workspaces the owner no longer fully belongs to.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/reports?templateId=tpl_weekly&limit=50" \
+curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -109,7 +109,7 @@ curl "https://<your-instance>/api/v1/reports?templateId=tpl_weekly&limit=50" \
 
 ## List template ids in use
 
-`GET /api/v1/reports/template-ids` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/template-ids` <Badge text="scope: read" variant="note" />
 
 Returns the distinct template ids the caller has reports for, so a UI can surface the relevant
 template tabs without loading every report.
@@ -120,7 +120,7 @@ template tabs without loading every report.
 
 ## Preview a report
 
-`POST /api/v1/reports/preview` <Badge text="scope: read" variant="note" />
+`POST /api/v2/reports/preview` <Badge text="scope: read" variant="note" />
 
 Renders a report **without persisting it** — the compose dialog's live preview. It runs the same
 membership and template validation and the same render as create, so the preview matches what would
@@ -131,7 +131,7 @@ The request body is identical to [Create a report](#create-a-report).
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports/preview" \
+curl -X POST "https://<your-instance>/api/v2/reports/preview" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -165,7 +165,7 @@ defines no such default.
 
 ## Create a report
 
-`POST /api/v1/reports` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports` <Badge text="scope: write" variant="caution" />
 
 Renders the document and persists it as version `1`. The caller must belong to every workspace in
 `filters.workspaceIds`. The template must exist and be enabled — a disabled template returns
@@ -184,7 +184,7 @@ un-renderable state.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports" \
+curl -X POST "https://<your-instance>/api/v2/reports" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -227,7 +227,7 @@ Returns `201 Created`.
 
 ## Get a report
 
-`GET /api/v1/reports/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id` <Badge text="scope: read" variant="note" />
 
 Returns a single report including its `renderedMarkdown`. Readable by the owner, an instance admin,
 or a workspace admin/owner of the report's single workspace (only when the report is scoped to
@@ -237,7 +237,7 @@ Anyone else gets `404`.
 
 ## Update a report
 
-`PATCH /api/v1/reports/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/reports/:id` <Badge text="scope: write" variant="caution" />
 
 Owner only. Editing changes the report's fields, **re-renders** the document, and appends a new
 immutable content version — `version` is bumped by one. The request body is the same shape as
@@ -246,7 +246,7 @@ the owner must still belong to every filtered workspace, the template must be en
 error returns `400`.
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/reports/rep_q2" \
+curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -267,14 +267,14 @@ froze; re-rendering only changes the report's current version.
 
 ## Delete a report
 
-`DELETE /api/v1/reports/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/reports/:id` <Badge text="scope: write" variant="caution" />
 
 Owner only. Shares (references to the report's versions) and deliveries (frozen copies) cascade
 away with the report. Returns `204 No Content`.
 
 ## Recipients
 
-`GET /api/v1/reports/:id/recipients` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/recipients` <Badge text="scope: read" variant="note" />
 
 Owner only. Returns the candidate recipients for [Send](#send-a-report): the union of members
 across the report's workspaces (people already entitled to its data), minus the sender, filtered to
@@ -291,7 +291,7 @@ eligible until the report is re-rendered.
 
 ## Send a report
 
-`POST /api/v1/reports/:id/send` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/reports/:id/send` <Badge text="scope: write" variant="caution" />
 
 Owner only. Drops the report's current **immutable version** into each recipient's inbox. Each
 recipient must be in the [recipients](#recipients) candidate set, so a send can never widen who
@@ -312,7 +312,7 @@ At least one recipient or `sendToSelf` must be present.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/reports/rep_q2/send" \
+curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/send" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -332,7 +332,7 @@ Returns `201 Created`. `delivered` counts only teammate recipients; a self-copy 
 
 ## Send history
 
-`GET /api/v1/reports/:id/sends` <Badge text="scope: read" variant="note" />
+`GET /api/v2/reports/:id/sends` <Badge text="scope: read" variant="note" />
 
 The report's send history — one entry per **Send** batch, newest first. Same read access as
 [recipients](#recipients) and shares (owner, instance admin, or an admin of the report's
@@ -342,7 +342,7 @@ but the owner**, so an admin reader can't see whether a single recipient opened 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/reports/rep_q2/sends" \
+curl "https://<your-instance>/api/v2/reports/rep_q2/sends" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>

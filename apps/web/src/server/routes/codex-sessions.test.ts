@@ -51,7 +51,7 @@ const completed = (at: string) =>
 	});
 
 function otlp(token: string, ...records: ReturnType<typeof codexRecord>[]) {
-	return appFetch("/api/v2/otlp/v1/logs", {
+	return appFetch("/api/otlp/v1/logs", {
 		method: "POST",
 		headers: {
 			"content-type": "application/json",

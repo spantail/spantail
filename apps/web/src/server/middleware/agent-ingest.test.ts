@@ -31,8 +31,8 @@ it("turns connecting and V2 agent ingest off when the deployment says so", async
 		appFetch("/api/v2/connection", {
 			headers: { authorization: `Bearer ${token}` },
 		}),
-		post("/api/v2/otlp/v1/logs", { resourceLogs: [] }, token),
-		post("/api/v2/otlp/v1/metrics", { resourceMetrics: [] }, token),
+		post("/api/otlp/v1/logs", { resourceLogs: [] }, token),
+		post("/api/otlp/v1/metrics", { resourceMetrics: [] }, token),
 		post(
 			"/api/v2/ingest/agent-sessions",
 			{ product: "claude_code", sessionId: "s1" },
@@ -60,7 +60,7 @@ it("keeps agent ingest on for any other value", async () => {
 	for (const value of [undefined, "", "true"]) {
 		if (value === undefined) delete settings.AGENT_INGEST_ENABLED;
 		else settings.AGENT_INGEST_ENABLED = value;
-		const res = await post("/api/v2/otlp/v1/logs", { resourceLogs: [] }, token);
+		const res = await post("/api/otlp/v1/logs", { resourceLogs: [] }, token);
 		expect(res.status).toBe(200);
 		expect((await post("/api/v2/connect", { machineName: "m" })).status).toBe(
 			201,

@@ -18,7 +18,7 @@ async function mintToken(
 ): Promise<string> {
 	const db = createDb(env.DB);
 	const me = await (
-		await apiGet("/api/v1/me", await signInCookie(userEmail))
+		await apiGet("/api/v2/me", await signInCookie(userEmail))
 	).json();
 	const token = generatePat();
 	await createApiToken(db, {
@@ -64,7 +64,7 @@ it("authenticates valid tokens and rejects invalid or expired ones", async () =>
 	cookies.clear();
 	const token = await mintToken("alice@example.com", ["read"]);
 
-	const ok = await bearerGet("/api/v1/me", token);
+	const ok = await bearerGet("/api/v2/me", token);
 	expect(ok.status).toBe(200);
 	const me = (await ok.json()) as { user: { email: string } };
 	expect(me.user.email).toBe("alice@example.com");
@@ -72,19 +72,19 @@ it("authenticates valid tokens and rejects invalid or expired ones", async () =>
 	expect(
 		(
 			await bearerGet(
-				"/api/v1/me",
+				"/api/v2/me",
 				"spantail_pat_invalidinvalidinvalidinvalidinvalidinv",
 			)
 		).status,
 	).toBe(401);
-	expect((await bearerGet("/api/v1/me", "garbage")).status).toBe(401);
+	expect((await bearerGet("/api/v2/me", "garbage")).status).toBe(401);
 
 	const expired = await mintToken(
 		"alice@example.com",
 		["read"],
 		new Date(Date.now() - 1000),
 	);
-	expect((await bearerGet("/api/v1/me", expired)).status).toBe(401);
+	expect((await bearerGet("/api/v2/me", expired)).status).toBe(401);
 });
 
 it("enforces the scope matrix", async () => {
@@ -93,7 +93,7 @@ it("enforces the scope matrix", async () => {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			adminCookie,
 		)
@@ -101,7 +101,7 @@ it("enforces the scope matrix", async () => {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "p", name: "P" },
 			adminCookie,
 		)
@@ -112,12 +112,12 @@ it("enforces the scope matrix", async () => {
 
 	// read scope: GETs pass, mutations fail with insufficient_scope.
 	expect(
-		(await bearerGet(`/api/v1/work-entries?workspaceId=${ws.id}`, readToken))
+		(await bearerGet(`/api/v2/work-entries?workspaceId=${ws.id}`, readToken))
 			.status,
 	).toBe(200);
 	const denied = await bearerJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -134,7 +134,7 @@ it("enforces the scope matrix", async () => {
 	// write scope: entry mutations pass, workspace admin operations fail.
 	const created = await bearerJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -147,7 +147,7 @@ it("enforces the scope matrix", async () => {
 
 	const wsDenied = await bearerJson(
 		"POST",
-		"/api/v1/workspaces",
+		"/api/v2/workspaces",
 		{ slug: "other", name: "Other" },
 		writeToken,
 	);
@@ -157,7 +157,7 @@ it("enforces the scope matrix", async () => {
 	).toBe("insufficient_scope");
 
 	// reports: read scope can list but neither create nor edit.
-	expect((await bearerGet("/api/v1/reports", readToken)).status).toBe(200);
+	expect((await bearerGet("/api/v2/reports", readToken)).status).toBe(200);
 	const reportInput = {
 		name: "Daily",
 		templateId: await defaultTemplateId(adminCookie),
@@ -165,7 +165,7 @@ it("enforces the scope matrix", async () => {
 	};
 	const reportDenied = await bearerJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		reportInput,
 		readToken,
 	);
@@ -175,11 +175,11 @@ it("enforces the scope matrix", async () => {
 	).toBe("insufficient_scope");
 
 	const report = (await (
-		await bearerJson("POST", "/api/v1/reports", reportInput, writeToken)
+		await bearerJson("POST", "/api/v2/reports", reportInput, writeToken)
 	).json()) as { id: string };
 	const editDenied = await bearerJson(
 		"PATCH",
-		`/api/v1/reports/${report.id}`,
+		`/api/v2/reports/${report.id}`,
 		{ name: "Renamed" },
 		readToken,
 	);
@@ -191,7 +191,7 @@ it("enforces the scope matrix", async () => {
 		(
 			await bearerJson(
 				"PATCH",
-				`/api/v1/reports/${report.id}`,
+				`/api/v2/reports/${report.id}`,
 				{ ...reportInput, name: "Renamed" },
 				writeToken,
 			)

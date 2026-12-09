@@ -116,7 +116,7 @@ function post(
 	body: BodyInit,
 	headers: Record<string, string> = { "content-type": "application/json" },
 ) {
-	return appFetch(`/api/v2/otlp/v1/${signal}`, {
+	return appFetch(`/api/otlp/v1/${signal}`, {
 		method: "POST",
 		headers: {
 			...headers,
@@ -242,7 +242,7 @@ it("rejects requests it cannot attribute or read", async () => {
 	const body = JSON.stringify(logsBody("s1", ["r1"]));
 	expect((await post("logs", null, body)).status).toBe(401);
 	// A signed-in browser session is not an ingest credential.
-	const res = await appFetch("/api/v2/otlp/v1/logs", {
+	const res = await appFetch("/api/otlp/v1/logs", {
 		method: "POST",
 		headers: { cookie, "content-type": "application/json" },
 		body,
@@ -263,7 +263,7 @@ it("rejects requests it cannot attribute or read", async () => {
 	// Traces are not accepted.
 	expect(
 		(
-			await appFetch("/api/v2/otlp/v1/traces", {
+			await appFetch("/api/otlp/v1/traces", {
 				method: "POST",
 				headers: { authorization: `Bearer ${token}` },
 				body: "{}",

@@ -183,6 +183,12 @@ these additions.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
   deployed, the old one fails on the dropped agent-token table and agents switch. Workers Builds
   runs both steps in one build; by hand, deploy right after migrating.
+- **The API moves to `/api/v2`.** Every `/api/v1` path answers `410 gone`, so the CLI must be
+  `0.3.0` or later, and scripts and SDK clients of your own move to `/api/v2`. Nothing to
+  reconfigure on the instance: the GitHub App (`/api/github`), sign-in with Google or GitHub
+  (`/api/auth`), MCP (`/mcp`), and share links (`/share`) keep their URLs. OpenTelemetry ingest
+  moves to `/api/otlp`, which `spantail signin` writes on each machine. Migration `0032` points
+  stored workspace logos and project icons at `/api/v2`.
 - **Report templates read V2 agent activity.** The agent fields of report templates change
   (see [`report-templates.md`](./report-templates.md#available-data)): `agents` and
   `agent_entries` are gone, replaced by `agent_sessions`. The `agent_groups` and `totals.agents`

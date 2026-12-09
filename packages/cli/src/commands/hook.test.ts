@@ -26,7 +26,6 @@ function hookContext(payload: unknown, signedIn = true) {
 	const api = fakeApi([
 		{
 			method: "POST",
-			version: "v2",
 			path: "/ingest/agent-sessions",
 			status: 204,
 			body: null,

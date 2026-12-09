@@ -11,37 +11,32 @@ they can do, you can do directly over HTTP.
 
 ## Base URL
 
-The REST API lives under `/api/v1` on your instance:
-
-```
-https://<your-instance>/api/v1
-```
-
-The agent-activity endpoints reworked in V2 live under `/api/v2`, served alongside `/api/v1`:
+The REST API lives under `/api/v2` on your instance:
 
 ```
 https://<your-instance>/api/v2
 ```
 
-The rest of the API stays on `/api/v1`, so a client uses both base paths. Each endpoint page shows
-the full path. Both share the same authentication, error shape, and rate limiting.
-
 Replace `<your-instance>` with your own Worker domain (its `*.workers.dev` URL or a custom
-domain). A few endpoints sit outside `/api/v1` and `/api/v2`: authentication under
-`/api/auth` (see [Authentication](/api/authentication/)), the [health check](#health-check)
-at `/api/health`, and the public share views under `/share`.
+domain). Endpoints whose shape an outside specification decides, and pages people open, sit
+outside `/api/v2` at fixed paths that do not change with the API version:
+
+- authentication under `/api/auth` (see [Authentication](/api/authentication/));
+- OpenTelemetry (OTLP/HTTP) ingest at `/api/otlp` (see [Agent session ingest](/api/agent-session-ingest/));
+- the GitHub App's webhook and redirects under `/api/github`;
+- the [MCP endpoint](/guides/tools/mcp/) at `/mcp`;
+- the [health check](#health-check) at `/api/health`;
+- the public share views under `/share`.
 
 ## Stability
 
-Each API version only grows: endpoints and fields may be added, but never removed or
+From `v2.0.0` on, `/api/v2` only grows: endpoints and fields may be added, but never removed or
 repurposed. A breaking change ships as a new version alongside the existing one, which keeps
 working. Write clients that ignore response fields they do not recognize.
 
-- **`/api/v1`** has grown by addition since `v1.0.0`. The one exception is in `v2.0.0`: the V1
-  agent endpoints — agent registration, per-agent tokens, and agent ingest — stop, with no
-  compatibility window, because the agent model they write was replaced. Update the plugin and
-  sign in on each machine again.
-- **`/api/v2`** follows the same rule from `v2.0.0` on.
+`v2.0.0` replaced the API of Spantail v1 (`/api/v1`) rather than extending it: every
+`/api/v1` path answers `410 gone`. Update the CLI and the plugin, and point your own clients
+at `/api/v2`.
 
 Every `/api` response carries the instance's version in the `x-spantail-version` header, so a
 client can tell which server it is talking to without an extra request.
@@ -85,7 +80,7 @@ and cap (for example, work entries default to `50` and cap at `200`), while othe
 are returned as a plain JSON array; page by incrementing `offset`.
 
 ```bash
-curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo&limit=50&offset=50" \
+curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&offset=50" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 

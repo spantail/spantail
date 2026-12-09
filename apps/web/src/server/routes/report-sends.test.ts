@@ -28,7 +28,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			owner,
 		)
@@ -36,20 +36,20 @@ async function setup() {
 	for (const email of ["alice@example.com", "bob@example.com"]) {
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/members`,
+			`/api/v2/workspaces/${ws.id}/members`,
 			{ email },
 			owner,
 		);
 	}
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "wsadmin@example.com", role: "admin" },
 		owner,
 	);
 	const idOf = async (cookie: string) =>
 		(
-			(await (await apiGet("/api/v1/me", cookie)).json()) as {
+			(await (await apiGet("/api/v2/me", cookie)).json()) as {
 				user: { id: string };
 			}
 		).user.id;
@@ -58,7 +58,7 @@ async function setup() {
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Daily",
 				templateId: await defaultTemplateId(owner),
@@ -72,14 +72,14 @@ async function setup() {
 
 const sends = async (cookie: string, reportId: string) =>
 	(await (
-		await apiGet(`/api/v1/reports/${reportId}/sends`, cookie)
+		await apiGet(`/api/v2/reports/${reportId}/sends`, cookie)
 	).json()) as ReportSend[];
 
 it("lists one history entry per send batch, with read counts", async () => {
 	const { owner, alice, report, aliceId, bobId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ recipientUserIds: [aliceId, bobId], message: "Please review" },
 		owner,
 	);
@@ -96,9 +96,9 @@ it("lists one history entry per send batch, with read counts", async () => {
 
 	// Alice opens her copy → the batch's read count rises to 1.
 	const aliceInbox = (await (
-		await apiGet("/api/v1/inbox?folder=inbox", alice)
+		await apiGet("/api/v2/inbox?folder=inbox", alice)
 	).json()) as { id: string }[];
-	await apiJson("POST", `/api/v1/inbox/${aliceInbox[0]?.id}/read`, {}, alice);
+	await apiJson("POST", `/api/v2/inbox/${aliceInbox[0]?.id}/read`, {}, alice);
 
 	const after = await sends(owner, report.id);
 	expect(after[0]?.readCount).toBe(1);
@@ -108,7 +108,7 @@ it("excludes a self-copy from the recipient list and count", async () => {
 	const { owner, report, aliceId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ recipientUserIds: [aliceId], sendToSelf: true },
 		owner,
 	);
@@ -122,7 +122,7 @@ it("keeps a self-only send as an entry with zero recipients", async () => {
 	const { owner, report } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ sendToSelf: true },
 		owner,
 	);
@@ -135,7 +135,7 @@ it("keeps a self-only send as an entry with zero recipients", async () => {
 
 it("does not reveal another user's report send history", async () => {
 	const { alice, report } = await setup();
-	const res = await apiGet(`/api/v1/reports/${report.id}/sends`, alice);
+	const res = await apiGet(`/api/v2/reports/${report.id}/sends`, alice);
 	expect(res.status).toBe(404);
 });
 
@@ -147,14 +147,14 @@ it("revokes instance-scope send history when a rendered workspace is left", asyn
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "other@example.com" },
 		admin,
 	);
@@ -164,7 +164,7 @@ it("revokes instance-scope send history when a rendered workspace is left", asyn
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Instance mine",
 				templateId: await defaultTemplateId(other),
@@ -175,17 +175,17 @@ it("revokes instance-scope send history when a rendered workspace is left", asyn
 	).json()) as { id: string; filters: { workspaceIds: string[] } };
 	expect(report.filters.workspaceIds).toEqual([]);
 	expect(
-		(await apiGet(`/api/v1/reports/${report.id}/sends`, other)).status,
+		(await apiGet(`/api/v2/reports/${report.id}/sends`, other)).status,
 	).toBe(200);
 
-	const me = (await (await apiGet("/api/v1/me", other)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", other)).json()) as {
 		user: { id: string };
 	};
 	expect(
 		(
 			await apiJson(
 				"DELETE",
-				`/api/v1/workspaces/${ws.id}/members/${me.user.id}`,
+				`/api/v2/workspaces/${ws.id}/members/${me.user.id}`,
 				undefined,
 				admin,
 			)
@@ -195,7 +195,7 @@ it("revokes instance-scope send history when a rendered workspace is left", asyn
 	// Frozen scope was [ws]; after leaving it, the send history is revoked too —
 	// the same gate GET /:id applies to the report itself.
 	expect(
-		(await apiGet(`/api/v1/reports/${report.id}/sends`, other)).status,
+		(await apiGet(`/api/v2/reports/${report.id}/sends`, other)).status,
 	).toBe(403);
 });
 
@@ -203,15 +203,15 @@ it("lets a workspace admin read the owner's send history but redacts read state"
 	const { owner, alice, wsAdmin, report, aliceId } = await setup();
 	await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ recipientUserIds: [aliceId] },
 		owner,
 	);
 	// Alice opens her copy, so the owner's history shows one read.
 	const aliceInbox = (await (
-		await apiGet("/api/v1/inbox?folder=inbox", alice)
+		await apiGet("/api/v2/inbox?folder=inbox", alice)
 	).json()) as { id: string }[];
-	await apiJson("POST", `/api/v1/inbox/${aliceInbox[0]?.id}/read`, {}, alice);
+	await apiJson("POST", `/api/v2/inbox/${aliceInbox[0]?.id}/read`, {}, alice);
 
 	// wsAdmin never sent this report, but reads it (R*); the history is scoped to
 	// the report's owner as sender, so it still lists the owner's send — but the

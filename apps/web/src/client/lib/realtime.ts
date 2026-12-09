@@ -119,7 +119,7 @@ export function connectRealtime({
 	onEvent,
 	onReconnect,
 }: RealtimeConnectionOptions): () => void {
-	const url = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/v1/realtime`;
+	const url = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/v2/realtime`;
 	let socket: WebSocket | null = null;
 	// The socket started together with the page's initial queries, if the tab was
 	// visible at mount. Only its open may skip the catch-up refetch.

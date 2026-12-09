@@ -80,26 +80,26 @@ async function setup(opts?: { withApp?: boolean }) {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "member@example.com" },
 		admin,
 	);
 	const memberId = (
-		(await (await apiGet("/api/v1/me", member)).json()) as {
+		(await (await apiGet("/api/v2/me", member)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail", memberUserIds: [memberId] },
 			admin,
 		)
@@ -107,7 +107,7 @@ async function setup(opts?: { withApp?: boolean }) {
 	const { token } = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/tokens",
+			"/api/v2/tokens",
 			{ name: "dev", scopes: ["read", "write"] },
 			member,
 		)
@@ -160,7 +160,7 @@ function logWork(
 	body: unknown,
 	client?: string,
 ): Promise<Response> {
-	return appFetch("/api/v1/github/log-work", {
+	return appFetch("/api/v2/github/log-work", {
 		method: "POST",
 		headers: {
 			authorization: `Bearer ${token}`,
@@ -215,7 +215,7 @@ it("logs work against a mapped repo with issue enrichment", async () => {
 it("totals an issue over entries logged from GitHub and linked by hand", async () => {
 	const ctx = await setup();
 	await logWork(ctx.token, { remotes: REMOTES, issueNumber: 5, args: "1h" });
-	const res = await appFetch("/api/v1/work-entries", {
+	const res = await appFetch("/api/v2/work-entries", {
 		method: "POST",
 		headers: {
 			authorization: `Bearer ${ctx.token}`,
@@ -257,7 +257,7 @@ it("totals an issue only over entries in the mapped workspace", async () => {
 	const other = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "elsewhere", name: "Elsewhere" },
 			ctx.admin,
 		)
@@ -265,14 +265,14 @@ it("totals an issue only over entries in the mapped workspace", async () => {
 	const otherProject = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${other.id}/projects`,
+			`/api/v2/workspaces/${other.id}/projects`,
 			{ slug: "misc", name: "Misc" },
 			ctx.admin,
 		)
 	).json()) as { id: string };
 	const res = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: other.id,
 			projectId: otherProject.id,
@@ -295,7 +295,7 @@ it("totals an issue only over entries in the mapped workspace", async () => {
 
 it("heals a renamed repo's links without colliding on an entry carrying both names", async () => {
 	const ctx = await setup();
-	const res = await appFetch("/api/v1/work-entries", {
+	const res = await appFetch("/api/v2/work-entries", {
 		method: "POST",
 		headers: {
 			authorization: `Bearer ${ctx.token}`,
@@ -392,7 +392,7 @@ it("hides mappings of foreign workspaces", async () => {
 	const { token } = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/tokens",
+			"/api/v2/tokens",
 			{ name: "s", scopes: ["read", "write"] },
 			stranger,
 		)
@@ -509,13 +509,13 @@ it("does not link foreign sessions and keeps a bare-URL note without titles", as
 	const ctx = await setup();
 	const other = await signUpUser("Other", "other@example.com");
 	const otherId = (
-		(await (await apiGet("/api/v1/me", other)).json()) as {
+		(await (await apiGet("/api/v2/me", other)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/members`,
+		`/api/v2/workspaces/${ctx.ws.id}/members`,
 		{ email: "other@example.com" },
 		ctx.admin,
 	);
@@ -554,13 +554,13 @@ it("links sessions named by id and carries further issues", async () => {
 	const ctx = await setup();
 	const other = await signUpUser("Other", "other@example.com");
 	const otherId = (
-		(await (await apiGet("/api/v1/me", other)).json()) as {
+		(await (await apiGet("/api/v2/me", other)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/members`,
+		`/api/v2/workspaces/${ctx.ws.id}/members`,
 		{ email: "other@example.com" },
 		ctx.admin,
 	);
@@ -646,7 +646,7 @@ it("keeps the bare-URL note when linked sessions have no description", async () 
 it("manages workspace repo mappings with admin gating and 409 on conflicts", async () => {
 	const ctx = await setup();
 	const list = await apiGet(
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
 		ctx.member,
 	);
 	expect(list.status).toBe(200);
@@ -655,7 +655,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 	// Members cannot create mappings.
 	const forbidden = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
 		{ repoFullName: "Acme/Other", projectId: ctx.project.id },
 		ctx.member,
 	);
@@ -663,7 +663,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 
 	const created = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
 		{ repoFullName: "Acme/Other", projectId: ctx.project.id },
 		ctx.admin,
 	);
@@ -687,14 +687,14 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 	const project2 = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ctx.ws.id}/projects`,
+			`/api/v2/workspaces/${ctx.ws.id}/projects`,
 			{ slug: "ops", name: "Ops", memberUserIds: [ctx.memberId] },
 			ctx.admin,
 		)
 	).json()) as { id: string };
 	const manual = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
 		{ repoFullName: "acme/elsewhere", projectId: project2.id },
 		ctx.admin,
 	);
@@ -703,7 +703,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 
 	const conflict = await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
 		{ repoFullName: "acme/other", projectId: ctx.project.id },
 		ctx.admin,
 	);
@@ -711,7 +711,7 @@ it("manages workspace repo mappings with admin gating and 409 on conflicts", asy
 
 	const removed = await apiJson(
 		"DELETE",
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings/${mapping.id}`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings/${mapping.id}`,
 		undefined,
 		ctx.admin,
 	);
@@ -758,13 +758,13 @@ it("requires the admin PAT scope for mapping writes", async () => {
 	const { token } = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/tokens",
+			"/api/v2/tokens",
 			{ name: "rw", scopes: ["read", "write"] },
 			ctx.admin,
 		)
 	).json()) as { token: string };
 	const res = await appFetch(
-		`/api/v1/workspaces/${ctx.ws.id}/github-mappings`,
+		`/api/v2/workspaces/${ctx.ws.id}/github-mappings`,
 		{
 			method: "POST",
 			headers: {
@@ -782,7 +782,7 @@ it("requires the admin PAT scope for mapping writes", async () => {
 
 it("exposes and clears the caller's github identity", async () => {
 	const ctx = await setup();
-	expect(await (await apiGet("/api/v1/me/github", ctx.member)).json()).toEqual({
+	expect(await (await apiGet("/api/v2/me/github", ctx.member)).json()).toEqual({
 		linked: false,
 	});
 
@@ -792,19 +792,19 @@ it("exposes and clears the caller's github identity", async () => {
 		userId: ctx.memberId,
 		login: "octocat",
 	});
-	expect(await (await apiGet("/api/v1/me/github", ctx.member)).json()).toEqual({
+	expect(await (await apiGet("/api/v2/me/github", ctx.member)).json()).toEqual({
 		linked: true,
 		login: "octocat",
 	});
 
 	const res = await apiJson(
 		"DELETE",
-		"/api/v1/me/github",
+		"/api/v2/me/github",
 		undefined,
 		ctx.member,
 	);
 	expect(res.status).toBe(204);
-	expect(await (await apiGet("/api/v1/me/github", ctx.member)).json()).toEqual({
+	expect(await (await apiGet("/api/v2/me/github", ctx.member)).json()).toEqual({
 		linked: false,
 	});
 });

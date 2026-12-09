@@ -13,8 +13,8 @@ they belong to.
 A project is `active` or `archived`. Archiving keeps it for reporting while hiding it from
 day-to-day pickers; a project must be archived before it can be deleted.
 
-Collection endpoints are nested under a workspace (`/api/v1/workspaces/:id/projects`); item
-endpoints are flat (`/api/v1/projects/:id`).
+Collection endpoints are nested under a workspace (`/api/v2/workspaces/:id/projects`); item
+endpoints are flat (`/api/v2/projects/:id`).
 
 ## The project object
 
@@ -32,14 +32,14 @@ endpoints are flat (`/api/v1/projects/:id`).
 
 ## List projects
 
-`GET /api/v1/workspaces/:id/projects` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/projects` <Badge text="scope: read" variant="note" />
 
 Returns every project in the workspace. Requires membership.
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
+curl "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -64,7 +64,7 @@ curl "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
 
 ## Create a project
 
-`POST /api/v1/workspaces/:id/projects` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/workspaces/:id/projects` <Badge text="scope: write" variant="caution" />
 
 Creates a project in the workspace. Workspace admins only. The `slug` must be unique within
 the workspace; a duplicate returns `409 conflict`. Each id in `memberUserIds` must already be a
@@ -83,7 +83,7 @@ member of the workspace, otherwise the request returns `400 bad_request`.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl -X POST "https://<your-instance>/api/v1/workspaces/wrk_demo/projects" \
+curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
@@ -116,7 +116,7 @@ Returns `201 Created`.
 
 ## List my project ids
 
-`GET /api/v1/workspaces/:id/projects/mine` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/projects/mine` <Badge text="scope: read" variant="note" />
 
 Returns the ids of the projects the caller belongs to in this workspace, as a plain string
 array. Drives the "projects I can log to" picker. Requires membership.
@@ -127,7 +127,7 @@ array. Drives the "projects I can log to" picker. Requires membership.
 
 ## List members across projects
 
-`GET /api/v1/workspaces/:id/projects/members` <Badge text="scope: read" variant="note" />
+`GET /api/v2/workspaces/:id/projects/members` <Badge text="scope: read" variant="note" />
 
 Returns project members across every project in the workspace, in one call — for rendering the
 projects table's avatar stacks. Requires membership.
@@ -145,13 +145,13 @@ projects table's avatar stacks. Requires membership.
 
 ## Get a project
 
-`GET /api/v1/projects/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id` <Badge text="scope: read" variant="note" />
 
 Returns a single project. Requires membership of the project's workspace; otherwise `404`.
 
 ## Update a project
 
-`PATCH /api/v1/projects/:id` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
 
 Updates project fields. Workspace admins only. All body fields are optional; send just what
 changes. Changing `slug` to one already taken in the workspace returns `409 conflict`. Setting
@@ -168,7 +168,7 @@ changes. Changing `slug` to one already taken in the workspace returns `409 conf
 | `status` | string | no | `active` or `archived`. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/projects/prj_site" \
+curl -X PATCH "https://<your-instance>/api/v2/projects/prj_site" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "status": "archived" }'
@@ -178,7 +178,7 @@ Returns the updated project object.
 
 ## Delete a project
 
-`DELETE /api/v1/projects/:id` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id` <Badge text="scope: write" variant="caution" />
 
 Permanently deletes a project. Workspace admins only. Returns `204 No Content`.
 
@@ -189,7 +189,7 @@ archive it first.
 
 ## List project members
 
-`GET /api/v1/projects/:id/members` <Badge text="scope: read" variant="note" />
+`GET /api/v2/projects/:id/members` <Badge text="scope: read" variant="note" />
 
 Returns the members of a project. Requires membership of the project's workspace.
 
@@ -204,7 +204,7 @@ Returns the members of a project. Requires membership of the project's workspace
 
 ## Add a project member
 
-`POST /api/v1/projects/:id/members` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/projects/:id/members` <Badge text="scope: write" variant="caution" />
 
 Adds a user to the project. Workspace admins only. The user must already be a member of the
 project's workspace, otherwise the request returns `400 bad_request`.
@@ -216,7 +216,7 @@ project's workspace, otherwise the request returns `400 bad_request`.
 | `userId` | string | yes | User id of a workspace member to add. |
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/projects/prj_site/members" \
+curl -X POST "https://<your-instance>/api/v2/projects/prj_site/members" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "userId": "usr_ana" }'
@@ -226,12 +226,12 @@ Returns `201 Created` with the new project member object.
 
 ## Remove a project member
 
-`DELETE /api/v1/projects/:id/members/:userId` <Badge text="scope: write" variant="caution" />
+`DELETE /api/v2/projects/:id/members/:userId` <Badge text="scope: write" variant="caution" />
 
 Removes a user from the project. Workspace admins only. Returns `204 No Content`.
 
 ```bash
-curl -X DELETE "https://<your-instance>/api/v1/projects/prj_site/members/usr_ana" \
+curl -X DELETE "https://<your-instance>/api/v2/projects/prj_site/members/usr_ana" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 

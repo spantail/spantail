@@ -25,7 +25,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			admin,
 		)
@@ -33,14 +33,14 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			admin,
 		)
 	).json()) as { id: string };
 	const entry = await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -52,7 +52,7 @@ async function setup() {
 	expect(entry.status).toBe(201);
 	const report = await apiJson(
 		"POST",
-		"/api/v1/reports",
+		"/api/v2/reports",
 		{
 			name: "Daily <Report>",
 			templateId,
@@ -73,7 +73,7 @@ async function createShare(
 ): Promise<{ id: string; token: string }> {
 	const res = await apiJson(
 		"POST",
-		`/api/v1/reports/${reportId}/shares`,
+		`/api/v2/reports/${reportId}/shares`,
 		body,
 		admin,
 	);
@@ -83,7 +83,7 @@ async function createShare(
 
 async function listShares(admin: string, reportId: string) {
 	return (await (
-		await apiGet(`/api/v1/reports/${reportId}/shares`, admin)
+		await apiGet(`/api/v2/reports/${reportId}/shares`, admin)
 	).json()) as Array<{
 		id: string;
 		viewCount: number;
@@ -167,7 +167,7 @@ it("returns a uniform 404 for invalid, unknown, revoked, and expired links", asy
 		(
 			await apiJson(
 				"POST",
-				`/api/v1/report-shares/${revoked.id}/revoke`,
+				`/api/v2/report-shares/${revoked.id}/revoke`,
 				undefined,
 				admin,
 			)
@@ -180,7 +180,7 @@ it("returns a uniform 404 for invalid, unknown, revoked, and expired links", asy
 	const db = createDb(env.DB);
 	const current = await getCurrentReportContent(db, reportId);
 	if (!current) throw new Error("report content missing");
-	const me = (await (await apiGet("/api/v1/me", admin)).json()) as {
+	const me = (await (await apiGet("/api/v2/me", admin)).json()) as {
 		user: { id: string };
 	};
 	const expired = await createReportShare(db, {

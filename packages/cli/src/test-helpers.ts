@@ -48,9 +48,8 @@ export function scriptedPrompter(
 
 export interface FakeRoute {
 	method?: string;
-	/** Path under /api/v1 (or /api/v2 with `version`), e.g. "/me". */
+	/** Path under /api/v2, e.g. "/me". */
 	path: string;
-	version?: "v1" | "v2";
 	status?: number;
 	body: unknown;
 	/** Consume this route after one match, so sequential calls can differ. */
@@ -64,7 +63,7 @@ export interface FakeCall {
 	headers: Record<string, string>;
 }
 
-/** A fetch stub serving canned /api/v1 responses and recording calls. */
+/** A fetch stub serving canned /api/v2 responses and recording calls. */
 export function fakeApi(routes: FakeRoute[]) {
 	const calls: FakeCall[] = [];
 	const consumed = new Set<FakeRoute>();
@@ -81,7 +80,7 @@ export function fakeApi(routes: FakeRoute[]) {
 		const route = routes.find(
 			(candidate) =>
 				(candidate.method ?? "GET") === method &&
-				url.pathname === `/api/${candidate.version ?? "v1"}${candidate.path}` &&
+				url.pathname === `/api/v2${candidate.path}` &&
 				!consumed.has(candidate),
 		);
 		if (route?.once) consumed.add(route);

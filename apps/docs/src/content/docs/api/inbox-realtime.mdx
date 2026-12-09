@@ -58,12 +58,12 @@ Opening a single item (`GET /inbox/:id`) returns the same fields plus `renderedM
 each with `id`, `name`, `email`, `imageUrl`).
 
 A recipient can also mint public share links over a received message's delivered version via
-`POST`/`GET /api/v1/inbox/:id/shares` — see
+`POST`/`GET /api/v2/inbox/:id/shares` — see
 [Sharing & discussion](/api/report-sharing/#share-a-received-message).
 
 ## List the mailbox
 
-`GET /api/v1/inbox` <Badge text="scope: read" variant="note" />
+`GET /api/v2/inbox` <Badge text="scope: read" variant="note" />
 
 Returns the caller's deliveries for the given folder, newest first.
 
@@ -89,7 +89,7 @@ Passing a non-default `folder` together with `workspaceId` returns `400`.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/inbox?folder=inbox&limit=50" \
+curl "https://<your-instance>/api/v2/inbox?folder=inbox&limit=50" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -122,14 +122,14 @@ curl "https://<your-instance>/api/v1/inbox?folder=inbox&limit=50" \
 
 ## Folder counts
 
-`GET /api/v1/inbox/counts` <Badge text="scope: read" variant="note" />
+`GET /api/v2/inbox/counts` <Badge text="scope: read" variant="note" />
 
 Returns per-folder counts for the mailbox sidebar. `unread` is the Inbox badge count.
 
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/inbox/counts" \
+curl "https://<your-instance>/api/v2/inbox/counts" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -149,7 +149,7 @@ curl "https://<your-instance>/api/v1/inbox/counts" \
 
 ## Unread count
 
-`GET /api/v1/inbox/unread-count` <Badge text="scope: read" variant="note" />
+`GET /api/v2/inbox/unread-count` <Badge text="scope: read" variant="note" />
 
 Returns just the caller's unread Inbox count — a cheap poll for a header badge.
 
@@ -159,18 +159,18 @@ Returns just the caller's unread Inbox count — a cheap poll for a header badge
 
 ## Mark all read
 
-`POST /api/v1/inbox/read-all` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/inbox/read-all` <Badge text="scope: write" variant="caution" />
 
 Marks every message in the caller's Inbox as read. Returns `204 No Content`.
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/inbox/read-all" \
+curl -X POST "https://<your-instance>/api/v2/inbox/read-all" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## Set flags
 
-`PATCH /api/v1/inbox/flags` <Badge text="scope: write" variant="caution" />
+`PATCH /api/v2/inbox/flags` <Badge text="scope: write" variant="caution" />
 
 Toggles one or more flags on a mailbox target — a received delivery or a sent batch. At
 least one flag must be provided. A target the caller does not own returns `404`.
@@ -186,7 +186,7 @@ least one flag must be provided. A target the caller does not own returns `404`.
 | `trashed` | boolean | no | Set the trash flag. |
 
 ```bash
-curl -X PATCH "https://<your-instance>/api/v1/inbox/flags" \
+curl -X PATCH "https://<your-instance>/api/v2/inbox/flags" \
   -H "Authorization: Bearer spantail_pat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "scope": "received", "targetId": "msg_01", "starred": true }'
@@ -196,7 +196,7 @@ Returns `204 No Content`.
 
 ## Get a message
 
-`GET /api/v1/inbox/:id` <Badge text="scope: read" variant="note" />
+`GET /api/v2/inbox/:id` <Badge text="scope: read" variant="note" />
 
 Returns one mailbox item with its frozen `renderedMarkdown`. The caller's relationship to
 the delivery picks the variant: a recipient gets the received detail, the sender gets the
@@ -207,7 +207,7 @@ reports only). A message hidden from the caller returns `404`.
 <Tabs>
 <TabItem label="curl">
 ```bash
-curl "https://<your-instance>/api/v1/inbox/msg_01" \
+curl "https://<your-instance>/api/v2/inbox/msg_01" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 </TabItem>
@@ -239,21 +239,21 @@ curl "https://<your-instance>/api/v1/inbox/msg_01" \
 
 ## Mark one read / unread
 
-`POST /api/v1/inbox/:id/read` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/inbox/:id/read` <Badge text="scope: write" variant="caution" />
 
-`POST /api/v1/inbox/:id/unread` <Badge text="scope: write" variant="caution" />
+`POST /api/v2/inbox/:id/unread` <Badge text="scope: write" variant="caution" />
 
 Set or clear the read state of a single received message. A message not in the caller's
 mailbox returns `404`. Both return `204 No Content`.
 
 ```bash
-curl -X POST "https://<your-instance>/api/v1/inbox/msg_01/read" \
+curl -X POST "https://<your-instance>/api/v2/inbox/msg_01/read" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
 ## Realtime
 
-`GET /api/v1/realtime` <Badge text="session only" variant="default" />
+`GET /api/v2/realtime` <Badge text="session only" variant="default" />
 
 A [WebSocket](https://developer.mozilla.org/docs/Web/API/WebSocket) of lightweight
 cache-invalidation signals for the authenticated user. The web app opens it with the browser's

@@ -225,6 +225,13 @@
       "when": 1796796208495,
       "tag": "0031_starter_templates_v2_agent_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1796806580843,
+      "tag": "0032_api_v2_image_urls",
+      "breakpoints": true
     }
   ]
 }

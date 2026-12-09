@@ -2,14 +2,10 @@ import type {
 	AcceptInvitationInput,
 	AddProjectMemberInput,
 	AddWorkspaceMemberInputData,
-	Agent,
 	AgentActivity,
 	AgentActivityQuery,
 	AgentActivitySession,
 	AgentActivitySessionsQueryData,
-	AgentEntry,
-	AgentEntryStats,
-	AgentEntryStatsQuery,
 	AgentSession,
 	AgentSessionIngestInput,
 	AgentSessionLinks,
@@ -57,7 +53,6 @@ import type {
 	LinkAgentSessionRepositoryInput,
 	LinkAgentSessionRepositoryResult,
 	LinkLookupQueryData,
-	ListAgentEntriesQueryData,
 	ListAgentSessionsQueryData,
 	ListInboxQueryData,
 	ListReportsQueryData,
@@ -183,17 +178,12 @@ export class SpantailClient {
 			// Pre-serialized payload (e.g. an image upload) sent verbatim with its own
 			// content type, bypassing JSON encoding.
 			rawBody?: { data: Blob; contentType: string };
-			// The API version the endpoint lives under: V2 agent-activity endpoints
-			// are served from /api/v2, everything else from /api/v1.
-			version?: "v1" | "v2";
 			// Send no Authorization header: for public calls that a client with a
 			// stale (e.g. revoked) token must still be able to make.
 			anonymous?: boolean;
 		} = {},
 	): Promise<T> {
-		const url = new URL(
-			`${this.baseUrl}/api/${options.version ?? "v1"}${path}`,
-		);
+		const url = new URL(`${this.baseUrl}/api/v2${path}`);
 		for (const [key, value] of Object.entries(options.query ?? {})) {
 			if (value !== undefined) url.searchParams.set(key, String(value));
 		}
@@ -542,16 +532,9 @@ export class SpantailClient {
 		return this.request("GET", `/work-entries/${id}`);
 	}
 
-	/** Agent sessions a work entry was logged from, filtered to what the caller may read. */
-	listWorkEntryAgentEntries(id: string): Promise<AgentEntry[]> {
-		return this.request("GET", `/work-entries/${id}/agent-entries`);
-	}
-
 	/** V2 agent sessions a work entry is linked to, filtered to what the caller may read. */
 	listWorkEntryAgentSessions(id: string): Promise<AgentSession[]> {
-		return this.request("GET", `/work-entries/${id}/agent-sessions`, {
-			version: "v2",
-		});
+		return this.request("GET", `/work-entries/${id}/agent-sessions`, {});
 	}
 
 	/**
@@ -579,25 +562,6 @@ export class SpantailClient {
 
 	deleteWorkEntry(id: string): Promise<void> {
 		return this.request("DELETE", `/work-entries/${id}`);
-	}
-
-	// --- V1 agent sessions (read-only since the V2 migration) ---
-
-	listAgentEntries(query: ListAgentEntriesQueryData): Promise<AgentEntry[]> {
-		return this.request("GET", "/agent-entries", { query });
-	}
-
-	getAgentEntryStats(query: AgentEntryStatsQuery): Promise<AgentEntryStats> {
-		return this.request("GET", "/agent-entries/stats", { query });
-	}
-
-	/** The caller's V1 agents with sessions in a workspace (names them). */
-	listWorkspaceAgents(
-		workspaceId: string,
-	): Promise<Pick<Agent, "id" | "type" | "name">[]> {
-		return this.request("GET", "/agent-entries/agents", {
-			query: { workspaceId },
-		});
 	}
 
 	/**
@@ -918,7 +882,6 @@ export class SpantailClient {
 	startConnect(input: StartConnectInput): Promise<ConnectStart> {
 		return this.request("POST", "/connect", {
 			body: input,
-			version: "v2",
 			anonymous: true,
 		});
 	}
@@ -927,7 +890,6 @@ export class SpantailClient {
 	pollConnect(input: PollConnectInput): Promise<ConnectPollResult> {
 		return this.request("POST", "/connect/token", {
 			body: input,
-			version: "v2",
 			anonymous: true,
 		});
 	}
@@ -937,7 +899,6 @@ export class SpantailClient {
 		return this.request(
 			"GET",
 			`/connect/requests/${encodeURIComponent(userCode)}`,
-			{ version: "v2" },
 		);
 	}
 
@@ -945,7 +906,6 @@ export class SpantailClient {
 		return this.request(
 			"POST",
 			`/connect/requests/${encodeURIComponent(userCode)}/approve`,
-			{ version: "v2" },
 		);
 	}
 
@@ -953,18 +913,17 @@ export class SpantailClient {
 		return this.request(
 			"POST",
 			`/connect/requests/${encodeURIComponent(userCode)}/deny`,
-			{ version: "v2" },
 		);
 	}
 
 	/** Checks this client's user ingest token (401 when not connected). */
 	getIngestConnection(): Promise<IngestConnection> {
-		return this.request("GET", "/connection", { version: "v2" });
+		return this.request("GET", "/connection");
 	}
 
 	/** Signs this machine out by revoking the client's own user ingest token. */
 	revokeIngestConnection(): Promise<void> {
-		return this.request("DELETE", "/connection", { version: "v2" });
+		return this.request("DELETE", "/connection");
 	}
 
 	/**
@@ -974,7 +933,6 @@ export class SpantailClient {
 	ingestAgentSession(input: AgentSessionIngestInput): Promise<void> {
 		return this.request("POST", "/ingest/agent-sessions", {
 			body: input,
-			version: "v2",
 		});
 	}
 
@@ -987,7 +945,6 @@ export class SpantailClient {
 	): Promise<UserIngestToken[]> {
 		return this.request("GET", "/ingest-tokens", {
 			query: params,
-			version: "v2",
 		});
 	}
 
@@ -1000,13 +957,12 @@ export class SpantailClient {
 	): Promise<CreatedEnvironmentToken> {
 		return this.request("POST", "/ingest-tokens", {
 			body: input,
-			version: "v2",
 		});
 	}
 
 	/** Disconnects a machine by revoking its user ingest token. */
 	revokeIngestToken(id: string): Promise<void> {
-		return this.request("DELETE", `/ingest-tokens/${id}`, { version: "v2" });
+		return this.request("DELETE", `/ingest-tokens/${id}`);
 	}
 
 	/**
@@ -1016,7 +972,7 @@ export class SpantailClient {
 	listAgentSessions(
 		query: ListAgentSessionsQueryData,
 	): Promise<AgentSession[]> {
-		return this.request("GET", "/agent-sessions", { query, version: "v2" });
+		return this.request("GET", "/agent-sessions", { query });
 	}
 
 	/** Totals for the same filters as listAgentSessions; unknown stays null. */
@@ -1025,7 +981,6 @@ export class SpantailClient {
 	): Promise<AgentSessionSummary> {
 		return this.request("GET", "/agent-sessions/summary", {
 			query,
-			version: "v2",
 		});
 	}
 
@@ -1035,7 +990,6 @@ export class SpantailClient {
 	): Promise<AgentSessionLinks[]> {
 		return this.request("GET", "/agent-sessions/links", {
 			query: { workspaceId: query.workspaceId, ids: query.ids.join(",") },
-			version: "v2",
 		});
 	}
 
@@ -1046,7 +1000,6 @@ export class SpantailClient {
 	listWorkEntryLinks(query: LinkLookupQueryData): Promise<WorkEntryLinks[]> {
 		return this.request("GET", "/work-entries/links", {
 			query: { workspaceId: query.workspaceId, ids: query.ids.join(",") },
-			version: "v2",
 		});
 	}
 
@@ -1061,7 +1014,6 @@ export class SpantailClient {
 	): Promise<ProjectGithubItem[]> {
 		return this.request("GET", `/projects/${projectId}/github`, {
 			query,
-			version: "v2",
 		});
 	}
 
@@ -1072,7 +1024,6 @@ export class SpantailClient {
 	): Promise<ProjectGithubItemDetail> {
 		return this.request("GET", `/projects/${projectId}/github/item`, {
 			query: ref,
-			version: "v2",
 		});
 	}
 
@@ -1085,7 +1036,6 @@ export class SpantailClient {
 	): Promise<AgentTokenStats> {
 		return this.request("GET", "/agent-sessions/tokens", {
 			query,
-			version: "v2",
 		});
 	}
 
@@ -1098,7 +1048,6 @@ export class SpantailClient {
 	): Promise<{ count: number }> {
 		return this.request("POST", "/agent-sessions/delete", {
 			body: input,
-			version: "v2",
 		});
 	}
 
@@ -1107,7 +1056,7 @@ export class SpantailClient {
 	 * bot, and day, for the Agent activity page.
 	 */
 	getAgentActivity(query: AgentActivityQuery): Promise<AgentActivity> {
-		return this.request("GET", "/agent-activity", { query, version: "v2" });
+		return this.request("GET", "/agent-activity", { query });
 	}
 
 	/** The caller's own sessions behind a card of the Agent activity page. */
@@ -1116,7 +1065,6 @@ export class SpantailClient {
 	): Promise<AgentActivitySession[]> {
 		return this.request("GET", "/agent-activity/sessions", {
 			query,
-			version: "v2",
 		});
 	}
 
@@ -1128,7 +1076,7 @@ export class SpantailClient {
 		return this.request(
 			"POST",
 			`/agent-sessions/${encodeURIComponent(id)}/assign`,
-			{ body: input, version: "v2" },
+			{ body: input },
 		);
 	}
 
@@ -1143,28 +1091,25 @@ export class SpantailClient {
 		return this.request(
 			"POST",
 			`/agent-sessions/${encodeURIComponent(id)}/link-repository`,
-			{ body: input, version: "v2" },
+			{ body: input },
 		);
 	}
 
 	/** The caller's own agents, with their accounts' details. */
 	listAiAgents(): Promise<AiAgent[]> {
-		return this.request("GET", "/agents", { version: "v2" });
+		return this.request("GET", "/agents");
 	}
 
 	/** Renames one of the caller's agents; null restores its default name. */
 	updateAiAgent(id: string, input: UpdateAiAgentInput): Promise<void> {
 		return this.request("PATCH", `/agents/${encodeURIComponent(id)}`, {
 			body: input,
-			version: "v2",
 		});
 	}
 
 	/** One V2 agent session; 404 when the caller cannot read it. */
 	getAgentSession(id: string): Promise<AgentSession> {
-		return this.request("GET", `/agent-sessions/${encodeURIComponent(id)}`, {
-			version: "v2",
-		});
+		return this.request("GET", `/agent-sessions/${encodeURIComponent(id)}`, {});
 	}
 
 	/** Work entries linked to an agent session, filtered to what the caller may read. */
@@ -1172,7 +1117,6 @@ export class SpantailClient {
 		return this.request(
 			"GET",
 			`/agent-sessions/${encodeURIComponent(id)}/work-entries`,
-			{ version: "v2" },
 		);
 	}
 
@@ -1184,7 +1128,6 @@ export class SpantailClient {
 		return this.request(
 			"GET",
 			`/agent-sessions/${encodeURIComponent(id)}/github-items`,
-			{ version: "v2" },
 		);
 	}
 }

@@ -5,7 +5,7 @@ description: セッション cookie、Personal Access Token、取り込み用ト
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-`/api/v1` 配下のすべてのエンドポイントは（一部の公開エンドポイントを除き）認証が必要です。
+`/api/v2` 配下のすべてのエンドポイントは（一部の公開エンドポイントを除き）認証が必要です。
 認証方法は 3 つあり、呼び出し元に応じて使い分けます。
 
 | 方法 | 資格情報 | 利用者 | スコープ |
@@ -35,7 +35,7 @@ Personal Access Token（PAT）は、プログラムからのアクセスのた�
 から作成し、Bearer トークンとして送ります。
 
 ```bash
-curl "https://<your-instance>/api/v1/work-entries?workspaceId=wrk_demo" \
+curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo" \
   -H "Authorization: Bearer spantail_pat_yourtoken"
 ```
 
@@ -92,7 +92,7 @@ CI などサインインできない環境のために[自分で発行する](/j
 ## 認証エンドポイント
 
 サインイン・サインアップ・パスワード復旧は、[Better Auth](https://www.better-auth.com/) が
-`/api/v1` ではなく `/api/auth` 配下で処理します。これらはセッション cookie を設定または破棄します。
+`/api/v2` ではなく `/api/auth` 配下で処理します。これらはセッション cookie を設定または破棄します。
 以下のフィールドは代表的なものです。Better Auth はここに記載していない追加オプションも受け付けます。
 
 ### サインイン

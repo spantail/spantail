@@ -19,7 +19,7 @@ async function setup() {
 	const ws = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/workspaces",
+			"/api/v2/workspaces",
 			{ slug: "acme", name: "Acme" },
 			cookie,
 		)
@@ -27,7 +27,7 @@ async function setup() {
 	const project = (await (
 		await apiJson(
 			"POST",
-			`/api/v1/workspaces/${ws.id}/projects`,
+			`/api/v2/workspaces/${ws.id}/projects`,
 			{ slug: "spantail", name: "Spantail" },
 			cookie,
 		)
@@ -36,7 +36,7 @@ async function setup() {
 		(await (
 			await apiJson(
 				"POST",
-				"/api/v1/tokens",
+				"/api/v2/tokens",
 				{ name: "mcp", scopes: ["read", "write"] },
 				cookie,
 			)
@@ -100,7 +100,7 @@ it("rejects an mcp token whose owner has been disabled", async () => {
 		(await (
 			await apiJson(
 				"POST",
-				"/api/v1/tokens",
+				"/api/v2/tokens",
 				{ name: "mcp", scopes: ["read", "write"] },
 				mallory,
 			)
@@ -116,12 +116,12 @@ it("rejects an mcp token whose owner has been disabled", async () => {
 	// Works while the account is active.
 	expect((await rpc(token, initialize)).status).toBe(200);
 
-	const users = (await (await apiGet("/api/v1/users", admin)).json()) as {
+	const users = (await (await apiGet("/api/v2/users", admin)).json()) as {
 		id: string;
 		email: string;
 	}[];
 	const mid = users.find((u) => u.email === "mallory@example.com")?.id ?? "";
-	await apiJson("PATCH", `/api/v1/users/${mid}`, { disabled: true }, admin);
+	await apiJson("PATCH", `/api/v2/users/${mid}`, { disabled: true }, admin);
 
 	// The token can no longer even establish the MCP transport.
 	expect((await rpc(token, initialize)).status).toBe(401);
@@ -227,7 +227,7 @@ it("serves the full stateless json-rpc flow and writes through the api", async (
 	expect(entry.entryDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
 	const listed = (await (
-		await apiGet(`/api/v1/work-entries?workspaceId=${ws.id}`, cookie)
+		await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}`, cookie)
 	).json()) as Array<{ id: string; description: string }>;
 	expect(
 		listed.some((e) => e.id === entry.id && e.description === "Logged via MCP"),
@@ -238,7 +238,7 @@ it("reads a rendered report end to end over mcp", async () => {
 	const { cookie, ws, project, token } = await setup();
 	await apiJson(
 		"POST",
-		"/api/v1/work-entries",
+		"/api/v2/work-entries",
 		{
 			workspaceId: ws.id,
 			projectId: project.id,
@@ -251,7 +251,7 @@ it("reads a rendered report end to end over mcp", async () => {
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Daily via MCP",
 				templateId: await defaultTemplateId(cookie),
@@ -288,7 +288,7 @@ it("surfaces scope errors as tool errors", async () => {
 		(await (
 			await apiJson(
 				"POST",
-				"/api/v1/tokens",
+				"/api/v2/tokens",
 				{ name: "ro", scopes: ["read"] },
 				cookie,
 			)
@@ -323,13 +323,13 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 	const outsider = await signUpUser("Out", "out@example.com");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "bo@example.com" },
 		cookie,
 	);
 	const idOf = async (c: string) =>
 		(
-			(await (await apiGet("/api/v1/me", c)).json()) as {
+			(await (await apiGet("/api/v2/me", c)).json()) as {
 				user: { id: string };
 			}
 		).user.id;
@@ -337,7 +337,7 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Weekly via MCP",
 				templateId: await defaultTemplateId(cookie),
@@ -378,7 +378,7 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 		(await (
 			await apiJson(
 				"POST",
-				"/api/v1/tokens",
+				"/api/v2/tokens",
 				{ name: "ro", scopes: ["read"] },
 				cookie,
 			)
@@ -417,7 +417,7 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 	// Both Bo and the sender find it in their inbox.
 	for (const c of [bo, cookie]) {
 		const inbox = (await (
-			await apiGet("/api/v1/inbox?folder=inbox", c)
+			await apiGet("/api/v2/inbox?folder=inbox", c)
 		).json()) as Array<{ reportName: string }>;
 		expect(inbox.map((i) => i.reportName)).toContain("Weekly via MCP");
 	}
@@ -441,14 +441,14 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 	const outsider = await signUpUser("Out", "out@example.com");
 	await apiJson(
 		"POST",
-		`/api/v1/workspaces/${ws.id}/members`,
+		`/api/v2/workspaces/${ws.id}/members`,
 		{ email: "bo@example.com" },
 		cookie,
 	);
 	const tokenFor = async (c: string, scopes: string[]) =>
 		(
 			(await (
-				await apiJson("POST", "/api/v1/tokens", { name: "mcp", scopes }, c)
+				await apiJson("POST", "/api/v2/tokens", { name: "mcp", scopes }, c)
 			).json()) as { token: string }
 		).token;
 	const boToken = await tokenFor(bo, ["read", "write"]);
@@ -456,14 +456,14 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 	const boWriteToken = await tokenFor(bo, ["write"]);
 	const outsiderToken = await tokenFor(outsider, ["read", "write"]);
 	const boId = (
-		(await (await apiGet("/api/v1/me", bo)).json()) as {
+		(await (await apiGet("/api/v2/me", bo)).json()) as {
 			user: { id: string };
 		}
 	).user.id;
 	const report = (await (
 		await apiJson(
 			"POST",
-			"/api/v1/reports",
+			"/api/v2/reports",
 			{
 				name: "Admin daily",
 				templateId: await defaultTemplateId(cookie),
@@ -474,7 +474,7 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 	).json()) as { id: string };
 	await apiJson(
 		"POST",
-		`/api/v1/reports/${report.id}/send`,
+		`/api/v2/reports/${report.id}/send`,
 		{ recipientUserIds: [boId] },
 		cookie,
 	);

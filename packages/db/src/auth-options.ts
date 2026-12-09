@@ -36,7 +36,7 @@ export const authOptions = {
 			},
 			// The user's IANA timezone (null = UTC fallback). Exposed on the session
 			// user but never settable through Better Auth's own routes (input: false):
-			// updates go solely through PATCH /api/v1/me, which validates the IANA
+			// updates go solely through PATCH /api/v2/me, which validates the IANA
 			// name, so an unvalidated value can't be persisted via /api/auth/*.
 			timezone: {
 				type: "string",
@@ -44,7 +44,7 @@ export const authOptions = {
 				input: false,
 			},
 			// Whether ingest records the titles of the user's agent sessions. Like
-			// timezone, updated solely through PATCH /api/v1/me.
+			// timezone, updated solely through PATCH /api/v2/me.
 			recordAgentSessionTitles: {
 				type: "boolean",
 				defaultValue: true,

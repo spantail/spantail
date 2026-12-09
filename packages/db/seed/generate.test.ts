@@ -466,7 +466,7 @@ describe("generateDataset", () => {
 		}
 		for (const w of rows("workspaces")) {
 			expect(w.logoUrl).toMatch(
-				/^\/api\/v1\/workspaces\/[0-9a-f-]+\/logo\?v=[0-9a-f]{8}$/,
+				/^\/api\/v2\/workspaces\/[0-9a-f-]+\/logo\?v=[0-9a-f]{8}$/,
 			);
 		}
 	});

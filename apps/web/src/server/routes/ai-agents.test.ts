@@ -39,7 +39,7 @@ async function otlp(
 		"event.name": "user_prompt",
 		...account,
 	};
-	const res = await appFetch("/api/v2/otlp/v1/logs", {
+	const res = await appFetch("/api/otlp/v1/logs", {
 		method: "POST",
 		headers: {
 			"content-type": "application/json",

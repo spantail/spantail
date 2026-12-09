@@ -56,7 +56,7 @@ describe("resolveAvatarUrl", () => {
 
 	it("builds a Worker-served URL with the cache-busting token", () => {
 		expect(resolveAvatarUrl("u1", "abc123")).toBe(
-			"/api/v1/avatars/u1?v=abc123",
+			"/api/v2/avatars/u1?v=abc123",
 		);
 	});
 });

@@ -145,9 +145,9 @@ it("marks items read, unread, and all read", async () => {
 	expect(await runCli(["inbox", "unread", "mail-1"], ctx)).toBe(0);
 	expect(await runCli(["inbox", "read-all"], ctx)).toBe(0);
 	expect(api.calls.map((call) => call.url.pathname)).toEqual([
-		"/api/v1/inbox/mail-1/read",
-		"/api/v1/inbox/mail-1/unread",
-		"/api/v1/inbox/read-all",
+		"/api/v2/inbox/mail-1/read",
+		"/api/v2/inbox/mail-1/unread",
+		"/api/v2/inbox/read-all",
 	]);
 	expect(stdout.text()).toBe(
 		"Marked mail-1 read\nMarked mail-1 unread\nMarked all read\n",
