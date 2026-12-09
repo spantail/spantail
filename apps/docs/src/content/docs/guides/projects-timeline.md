@@ -57,6 +57,10 @@ Open a project from the workspace navigation to see what everyone did in it over
   bots'.
 - **Work entries** — one column per member, most work time first, with a band per day giving
   each member's time that day. Open an entry to see it in the panel; you can edit only your own.
+- **Agents** — the project's sessions, one column per member (their bots' sessions included),
+  most tokens first, with each member's tokens per day. Each session names its agent, its bot,
+  and its pull request, issue, or branch. Open one to read it in the session panel, which names
+  whose session it is.
 
 **Filter** narrows the page to one member, or to one member's bot (bots log no work entries).
 When something is empty, the page says why — nothing yet, nothing from that member, or

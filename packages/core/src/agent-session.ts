@@ -123,6 +123,9 @@ export const listAgentSessionsQuerySchema = z
 		botName: z.string().min(1).optional(),
 		from: localDateSchema.optional(),
 		to: localDateSchema.optional(),
+		// The order: most recently active first (default), or most recently
+		// started first — the order of the days sessions fall on.
+		sort: z.enum(["activity", "started"]).optional(),
 		limit: z.coerce.number().int().min(1).max(200).default(50),
 		offset: z.coerce.number().int().min(0).default(0),
 	})
@@ -237,6 +240,18 @@ export const agentTokenStatsSchema = z.object({
 	bots: z.array(z.object({ userId: z.string(), name: z.string() })),
 	// Every day with a session, its usage known or not (ascending).
 	dates: z.array(localDateSchema),
+	// Each user's sessions per day (ascending by date), any agent's: how many,
+	// how many of unknown usage, and the known ones' tokens. A member's figure,
+	// summed across their agents; never an agent's.
+	byUserDate: z.array(
+		z.object({
+			userId: z.string(),
+			date: localDateSchema,
+			sessions: z.number().int().min(0),
+			unknownSessions: z.number().int().min(0),
+			tokens: agentSessionTokenTotalsSchema,
+		}),
+	),
 });
 export type AgentTokenStats = z.infer<typeof agentTokenStatsSchema>;
 
@@ -306,7 +321,24 @@ export function buildAgentTokenStats(
 	const byAgent = new Map<string, Acc>();
 	const bots = new Map<string, { userId: string; name: string }>();
 	const dates = new Set<string>();
+	const byUserDate = new Map<string, AgentTokenStats["byUserDate"][number]>();
 	for (const session of sessions) {
+		if (session.userId) {
+			const date = todayInTimezone(timezone, session.startedAt);
+			const key = JSON.stringify([session.userId, date]);
+			const day = byUserDate.get(key) ?? {
+				userId: session.userId,
+				date,
+				sessions: 0,
+				unknownSessions: 0,
+				tokens: emptyTotals(),
+			};
+			byUserDate.set(key, day);
+			day.sessions += 1;
+			const totals = agentSessionTokenTotals(session.usage);
+			if (totals) addTotals(day.tokens, totals);
+			else day.unknownSessions += 1;
+		}
 		const agent = agents.get(session.agentId);
 		if (!agent) continue;
 		dates.add(todayInTimezone(timezone, session.startedAt));
@@ -360,6 +392,10 @@ export function buildAgentTokenStats(
 					.map(([projectId, tokens]) => ({ projectId, tokens })),
 			})),
 		dates: [...dates].sort(),
+		byUserDate: [...byUserDate.values()].sort(
+			(a, b) =>
+				a.date.localeCompare(b.date) || a.userId.localeCompare(b.userId),
+		),
 		bots: [...bots.values()].sort(
 			(a, b) =>
 				a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId),

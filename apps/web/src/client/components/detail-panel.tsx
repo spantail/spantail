@@ -5,13 +5,14 @@ import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AgentSessionDetail } from "@/components/agent-session-detail";
-import { AiAgentLabel } from "@/components/ai-agent-label";
+import { aiAgentName } from "@/components/ai-agent-label";
 import {
 	DockedPanel,
 	type DockedPanelLabels,
 	type DockedPanelProps,
 } from "@/components/docked-panel";
 import { EntryDetailPanel } from "@/components/entry-detail-panel";
+import { PersonAvatar } from "@/components/person-avatar";
 import { SortOther } from "@/components/sort-other";
 import { useProjectsById } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
@@ -35,6 +36,11 @@ interface DetailPanelProps {
 	onEditEntry?: (entry: WorkEntry) => void;
 	/** After the opened entry (`item`) is deleted, with its id. */
 	onEntryDeleted?: (id: string) => void;
+	/**
+	 * Names a session's user (the project page, where sessions are everyone's):
+	 * the person leads above the title and the agent goes under it.
+	 */
+	personOf?: (userId: string) => { name: string; imageUrl: string | null };
 }
 
 /**
@@ -46,6 +52,7 @@ export function DetailPanel({
 	item,
 	onEditEntry,
 	onEntryDeleted,
+	personOf,
 	...nav
 }: DetailPanelProps) {
 	const { t } = useTranslation();
@@ -109,6 +116,7 @@ export function DetailPanel({
 				labels={labels}
 				session={shown.session}
 				back={back}
+				personOf={personOf}
 				onOpenEntry={(entry) => open({ kind: "entry", entry })}
 			/>
 		);
@@ -134,6 +142,7 @@ export function DetailPanel({
 function AgentSessionPanel({
 	session,
 	back,
+	personOf,
 	onOpenEntry,
 	...nav
 }: Omit<DetailPanelProps, "item" | "onEditEntry" | "onEntryDeleted"> & {
@@ -147,6 +156,17 @@ function AgentSessionPanel({
 	const projectById = useProjectsById(
 		session.workspaceId ? [session.workspaceId] : [],
 	);
+	const agent = (
+		<span className="text-muted-foreground inline-flex max-w-full items-center gap-1.5 text-xs">
+			<AgentTypeIcon type={session.product} className="size-3.5 shrink-0" />
+			{session.agent ? (
+				<span className="truncate">{aiAgentName(t, session.agent)}</span>
+			) : (
+				t(`agentSessions.agents.${session.product}`)
+			)}
+		</span>
+	);
+	const person = personOf && session.userId ? personOf(session.userId) : null;
 	return (
 		<DockedPanel
 			{...nav}
@@ -159,15 +179,20 @@ function AgentSessionPanel({
 			}
 			back={back}
 			eyebrow={
-				<span className="text-muted-foreground inline-flex max-w-full items-center gap-1.5 text-xs">
-					<AgentTypeIcon type={session.product} className="size-3.5 shrink-0" />
-					{session.agent ? (
-						<AiAgentLabel agent={session.agent} />
-					) : (
-						t(`agentSessions.agents.${session.product}`)
-					)}
-				</span>
+				person ? (
+					<span className="text-foreground inline-flex min-w-0 items-center gap-1.5 text-xs font-medium">
+						<PersonAvatar
+							name={person.name}
+							imageUrl={person.imageUrl}
+							size={18}
+						/>
+						<span className="truncate">{person.name}</span>
+					</span>
+				) : (
+					agent
+				)
 			}
+			subtitle={person ? agent : undefined}
 		>
 			<div className="flex flex-col gap-7">
 				<AgentSessionDetail

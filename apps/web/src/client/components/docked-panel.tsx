@@ -37,6 +37,8 @@ export interface DockedPanelProps {
 	title: ReactNode;
 	/** Optional line above the title (e.g. who the item belongs to). */
 	eyebrow?: ReactNode;
+	/** Optional line right under the title. */
+	subtitle?: ReactNode;
 	/**
 	 * A way back to the item this one was opened from (a work entry opened from
 	 * a session, or the other way round), shown above everything else.
@@ -66,6 +68,7 @@ export interface DockedPanelProps {
 export function DockedPanel({
 	title,
 	eyebrow,
+	subtitle,
 	back,
 	index,
 	total,
@@ -228,10 +231,14 @@ export function DockedPanel({
 				{eyebrow && <div className="mb-1">{eyebrow}</div>}
 				<h2
 					id="docked-panel-title"
-					className="font-heading mb-4 text-base leading-snug font-semibold"
+					className={cn(
+						"font-heading text-base leading-snug font-semibold",
+						subtitle ? "mb-1.5" : "mb-4",
+					)}
 				>
 					{title}
 				</h2>
+				{subtitle && <div className="mb-4">{subtitle}</div>}
 				{children}
 			</div>
 

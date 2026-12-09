@@ -1134,7 +1134,8 @@
 		"botOption": "{{bot}} ({{owner}}'s bot)",
 		"workTimeCaption": "work time",
 		"tabs": {
-			"work": "Work entries"
+			"work": "Work entries",
+			"ai": "Agents"
 		},
 		"noEntriesThisDay": "No work entries this day",
 		"inPeriod": {
@@ -1171,7 +1172,14 @@
 				"total": "These sessions used no input or output tokens.",
 				"input": "These sessions used no input tokens.",
 				"output": "These sessions used no output tokens."
-			}
+			},
+			"aiNever": "No agent activity yet",
+			"aiNeverText": "Claude Code and Codex sessions on members' computers land here when they work in a repository linked to this project. If nothing shows up, check these:",
+			"connect": "Each member connects their computer to Spantail",
+			"reposLinked": "Repositories linked",
+			"linkRepo": "Link a repository to this project",
+			"linkRepoAction": "Link a repository",
+			"linkRepoAdmin": "A workspace admin sets this up."
 		},
 		"retry": "Try again",
 		"tokenKindLabel": "Tokens shown",
@@ -1184,6 +1192,10 @@
 			"total": "input + output",
 			"input": "input",
 			"output": "output"
-		}
+		},
+		"noSessionsThisDay": "No sessions this day",
+		"plusUnknown": "+ {{count}} unknown",
+		"unknownSessions_one": "{{count}} session has unknown tokens",
+		"unknownSessions_other": "{{count}} sessions have unknown tokens"
 	}
 }

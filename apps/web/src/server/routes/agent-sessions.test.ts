@@ -474,6 +474,47 @@ it("totals tokens per agent, never across agents, by day and project", async () 
 	expect(stats.bots).toEqual([]);
 	// The unknown-usage session counts as a day of activity all the same.
 	expect(stats.dates).toEqual(["2026-12-03", "2026-12-04"]);
+	// A member's day, across their agents: its sessions, the unknown ones
+	// counted rather than added as 0.
+	expect(stats.byUserDate).toEqual([
+		{
+			userId: u.member,
+			date: "2026-12-03",
+			sessions: 2,
+			unknownSessions: 1,
+			tokens: totals(5, 50),
+		},
+		{
+			userId: u.member,
+			date: "2026-12-04",
+			sessions: 1,
+			unknownSessions: 0,
+			tokens: totals(1, 2),
+		},
+	]);
+});
+
+it("lists sessions most recently started first on request", async () => {
+	const { member, ws, ids: u } = await seed();
+	// Started first but active last.
+	await insertSession({
+		id: "s-long",
+		userId: u.member,
+		workspaceId: ws.id,
+		startedAt: new Date("2026-12-01T10:00:00Z"),
+		endedAt: new Date("2026-12-05T10:00:00Z"),
+	});
+	const order = async (sort: string) =>
+		(
+			(await (
+				await apiGet(
+					`/api/v2/agent-sessions?workspaceId=${ws.id}&userId=${u.member}${sort}`,
+					member,
+				)
+			).json()) as AgentSession[]
+		).map((s) => s.id);
+	expect((await order(""))[0]).toBe("s-long");
+	expect((await order("&sort=started")).at(-1)).toBe("s-long");
 });
 
 it("requires exactly one of a workspace or the unclassified scope", async () => {

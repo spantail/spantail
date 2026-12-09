@@ -19,7 +19,6 @@ import { useTranslation } from "react-i18next";
 import {
 	distinctGithubRefs,
 	entryGithubRefs,
-	GithubRefChip,
 	GithubRefList,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
@@ -323,7 +322,10 @@ export function AgentSessionDetail({
 	);
 }
 
-/** A linked work entry: its title and duration, then when, project, refs, tags. */
+/**
+ * A linked work entry: its title and duration, then when, project, tags.
+ * Its issues and pull requests show in the panel's GitHub section below.
+ */
 function LinkedEntry({
 	entry,
 	project,
@@ -365,9 +367,6 @@ function LinkedEntry({
 					{project && <ProjectIcon project={project} size={14} />}
 					{project?.name ?? t("projects.unassigned")}
 				</span>
-				{entryGithubRefs(entry).map((ref) => (
-					<GithubRefChip key={`${ref.fullName}#${ref.number}`} issue={ref} />
-				))}
 				{entry.tags.map((tag) => (
 					<Badge key={tag} variant="secondary">
 						{tag}

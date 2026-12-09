@@ -614,13 +614,22 @@ const lastActivityAt = sql`coalesce(${agentSessions.endedAt}, ${agentSessions.st
 
 export async function listAgentSessions(
 	db: Database,
-	filter: AgentSessionFilter & { limit: number; offset: number },
+	filter: AgentSessionFilter & {
+		limit: number;
+		offset: number;
+		sort?: "activity" | "started";
+	},
 ): Promise<AgentSessionRow[]> {
 	return db
 		.select()
 		.from(agentSessions)
 		.where(and(...agentSessionConditions(filter)))
-		.orderBy(desc(lastActivityAt), desc(agentSessions.id))
+		.orderBy(
+			desc(
+				filter.sort === "started" ? agentSessions.startedAt : lastActivityAt,
+			),
+			desc(agentSessions.id),
+		)
 		.limit(filter.limit)
 		.offset(filter.offset);
 }

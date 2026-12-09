@@ -58,6 +58,8 @@ interface EntryDialogContextValue {
 	openEdit: (entry: WorkEntry) => void;
 	/** Shows `entry` in the docked detail panel (opens it, or swaps its content). */
 	openView: (entry: WorkEntry) => void;
+	/** Closes the docked entry panel (another panel takes the edge). */
+	closeView: () => void;
 	/** Id of the entry the panel is showing, so lists can highlight its row. */
 	viewEntryId: string | null;
 	/**
@@ -205,6 +207,7 @@ export function EntryDialogProvider({
 			openCreate,
 			openEdit,
 			openView,
+			closeView: closePanel,
 			viewEntryId,
 			registerEntries,
 			setCreatePrefillSource,
@@ -213,6 +216,7 @@ export function EntryDialogProvider({
 			openCreate,
 			openEdit,
 			openView,
+			closePanel,
 			viewEntryId,
 			registerEntries,
 			setCreatePrefillSource,

@@ -1130,7 +1130,8 @@
 		"botOption": "{{bot}}（{{owner}} のボット）",
 		"workTimeCaption": "作業時間",
 		"tabs": {
-			"work": "作業記録"
+			"work": "作業記録",
+			"ai": "エージェント"
 		},
 		"noEntriesThisDay": "この日の作業記録はありません",
 		"inPeriod": {
@@ -1167,7 +1168,14 @@
 				"total": "このセッションでは入力・出力のトークンを使っていません。",
 				"input": "このセッションでは入力のトークンを使っていません。",
 				"output": "このセッションでは出力のトークンを使っていません。"
-			}
+			},
+			"aiNever": "まだエージェント活動がありません",
+			"aiNeverText": "メンバーのパソコンで Claude Code や Codex を使うと、このプロジェクトに紐付いたリポジトリでの作業がここに入ります。出ないときは次を確かめてください。",
+			"connect": "メンバーそれぞれがパソコンを Spantail につなぐ",
+			"reposLinked": "リポジトリは紐付け済み",
+			"linkRepo": "このプロジェクトにリポジトリを紐付ける",
+			"linkRepoAction": "リポジトリを紐付ける",
+			"linkRepoAdmin": "紐付けはワークスペース管理者が行います。"
 		},
 		"retry": "再試行",
 		"tokenKindLabel": "表示するトークン",
@@ -1180,6 +1188,10 @@
 			"total": "入力＋出力",
 			"input": "入力",
 			"output": "出力"
-		}
+		},
+		"noSessionsThisDay": "この日のセッションはありません",
+		"plusUnknown": "＋不明 {{count}} 件",
+		"unknownSessions_one": "トークン数が不明なセッションが {{count}} 件あります",
+		"unknownSessions_other": "トークン数が不明なセッションが {{count}} 件あります"
 	}
 }

@@ -57,6 +57,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 `GET /api/v2/agent-sessions`
 
 `workspaceId`、`unclassified=true`、`ingestTokenId` の**どれか 1 つだけ**を渡します。最近活動したものから並びます。
+`sort=started` を渡すと、最近始まったものから並びます。
 
 | クエリ | 型 | 説明 |
 | --- | --- | --- |
@@ -69,6 +70,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `userId` | string、任意 | このユーザーのセッションだけ（たとえば自分の分）。 |
 | `botName` | string、任意 | ボットが名乗った名前で、そのボットが実行したセッションだけ。`userId` と合わせると、そのユーザーのボット。 |
 | `from`、`to` | `YYYY-MM-DD`、任意 | 自分のタイムゾーンでの日付（両端を含む）。`startedAt` と照らし合わせます。 |
+| `sort` | `activity` または `started`、任意 | `activity`（既定）は最近活動したものから、`started` は最近始まったものから並べます（セッションが入る日の順）。 |
 | `limit` | integer（1〜200）、任意 | 1 ページの件数。既定は 50。 |
 | `offset` | integer、任意 | 読み飛ばす件数。既定は 0。 |
 
@@ -159,7 +161,9 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 分かっている使用量だけが入ります。エージェントはトークン（入力 + 出力）の多い順です。各エージェントには
 `userId`（エージェントは 1 人のユーザーのもの）が付き、`bots` にはいずれかのセッションを実行したボットが、
 ユーザーと名乗った名前の組で並びます。`dates` には、使用量が分かっているかどうかにかかわらず、セッションの
-ある日がすべて並びます。
+ある日がすべて並びます。`byUserDate` は、ユーザーごと・日ごとのセッションです（日付の昇順。どのエージェントの
+ものも含みます）。件数（`sessions`）、使用量が不明な件数（`unknownSessions`）、分かっている分の `tokens` が
+入ります。メンバーの数字なので、そのメンバーのエージェントをまたいで合算しています。
 
 <Tabs>
 <TabItem label="Response (200)">
@@ -182,7 +186,8 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
     }
   ],
   "bots": [{ "userId": "u_…", "name": "review-bot" }],
-  "dates": ["2026-12-03"]
+  "dates": ["2026-12-03"],
+  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
 }
 ```
 </TabItem>

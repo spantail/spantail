@@ -54,7 +54,7 @@ A session the caller cannot read answers `404`, as if it did not exist.
 `GET /api/v2/agent-sessions`
 
 Pass **exactly one** of `workspaceId`, `unclassified=true`, or `ingestTokenId`. Sessions come most recently active
-first.
+first, or most recently started first with `sort=started`.
 
 | Query | Type | Description |
 | --- | --- | --- |
@@ -67,6 +67,7 @@ first.
 | `userId` | string, optional | Only this user's sessions (for example your own). |
 | `botName` | string, optional | Only the sessions a bot ran, by the name it claimed. With `userId`, one user's bot. |
 | `from`, `to` | `YYYY-MM-DD`, optional | Inclusive dates in your timezone, matched against `startedAt`. |
+| `sort` | `activity` or `started`, optional | `activity` (default): most recently active first. `started`: most recently started first, the order of the days sessions fall on. |
 | `limit` | integer (1–200), optional | Page size; default 50. |
 | `offset` | integer, optional | Rows to skip; default 0. |
 
@@ -157,7 +158,10 @@ agent, `tokens` sums the sessions whose usage is known and is `null` when none i
 `byProject` (`projectId` is `null` for sessions without a project) hold only known usage.
 Agents come most tokens (input + output) first. Each agent names its `userId` (an agent belongs
 to one user), `bots` lists the bots that ran any of the sessions, each its user and claimed
-name, and `dates` lists every day with a session, its usage known or not.
+name, and `dates` lists every day with a session, its usage known or not. `byUserDate` gives
+each user's sessions per day (ascending by date), any agent's: how many (`sessions`), how many
+of unknown usage (`unknownSessions`), and the known ones' `tokens` — a member's figure, summed
+across their agents.
 
 <Tabs>
 <TabItem label="Response (200)">
@@ -180,7 +184,8 @@ name, and `dates` lists every day with a session, its usage known or not.
     }
   ],
   "bots": [{ "userId": "u_…", "name": "review-bot" }],
-  "dates": ["2026-12-03"]
+  "dates": ["2026-12-03"],
+  "byUserDate": [{ "userId": "u_…", "date": "2026-12-03", "sessions": 1, "unknownSessions": 0, "tokens": { "inputTokens": 6, "outputTokens": 52, "cacheReadTokens": 200, "cacheCreationTokens": 20, "totalTokens": 278 } }]
 }
 ```
 </TabItem>
