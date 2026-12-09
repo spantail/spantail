@@ -16,7 +16,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
-import { AiAgentLabel, aiAgentName } from "@/components/ai-agent-label";
+import { aiAgentName } from "@/components/ai-agent-label";
 import { entryGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -656,7 +656,7 @@ function SessionRow({
 				<span className="inline-flex shrink-0 items-center gap-1">
 					<AgentTypeIcon type={session.product} className="size-3" />
 					{session.agent ? (
-						<AiAgentLabel agent={session.agent} />
+						<span className="truncate">{aiAgentName(t, session.agent)}</span>
 					) : (
 						t(`agentSessions.agents.${session.product}`)
 					)}
