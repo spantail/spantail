@@ -2,6 +2,7 @@
 - key: p-self-platform
   workspace: ws-self
   slug: platform
+  repo: azumino/platform
   name: プラットフォーム基盤
   hue: 240
   description: コアサービスと API。
@@ -14,6 +15,7 @@
 - key: p-self-tooling
   workspace: ws-self
   slug: tooling
+  repo: azumino/tooling
   name: 社内ツール
   hue: 160
   description: 社内開発者向けツール。
@@ -25,6 +27,7 @@
 - key: p-self-devops
   workspace: ws-self
   slug: devops
+  repo: azumino/devops
   name: DevOps
   hue: 20
   description: CI/CD とインフラ。
@@ -34,9 +37,19 @@
     - 本番のレイテンシ急増を調査
     - R2 バケットの認証情報をローテーション
 
+- key: p-self-research
+  workspace: ws-self
+  slug: research
+  name: 技術調査
+  hue: 280
+  description: 探索的な検証と評価。
+  activities:
+    - レポート描画のエッジキャッシュを評価
+
 - key: p-acme-warehouse
   workspace: ws-acme
   slug: warehouse
+  repo: sakura/warehouse
   name: 倉庫アプリ
   hue: 40
   description: 倉庫管理アプリケーション。
@@ -48,6 +61,7 @@
 - key: p-acme-mobile
   workspace: ws-acme
   slug: mobile
+  repo: sakura/mobile
   name: モバイルクライアント
   hue: 200
   description: 顧客向けモバイルクライアント。
@@ -58,6 +72,7 @@
 - key: p-acme-data
   workspace: ws-acme
   slug: data
+  repo: sakura/data
   name: データパイプライン
   hue: 264
   description: バッチ・ストリーミングのデータパイプライン。
@@ -69,6 +84,7 @@
 - key: p-globex-portal
   workspace: ws-globex
   slug: portal
+  repo: fuji/portal
   name: Web ポータル
   hue: 300
   description: 公開 Web ポータル。
@@ -79,6 +95,7 @@
 - key: p-globex-analytics
   workspace: ws-globex
   slug: analytics
+  repo: fuji/analytics
   name: アナリティクス
   hue: 120
   description: プロダクト分析とダッシュボード。
@@ -89,6 +106,7 @@
 - key: p-globex-cms
   workspace: ws-globex
   slug: cms
+  repo: fuji/cms
   name: CMS 移行
   hue: 340
   description: ヘッドレス CMS への移行。
@@ -100,6 +118,7 @@
 - key: p-meridian-inventory
   workspace: ws-meridian
   slug: inventory
+  repo: tsubaki/inventory
   name: 在庫管理システム
   hue: 80
   description: 倉庫の在庫を管理するシステム。
@@ -111,6 +130,7 @@
 - key: p-meridian-orders
   workspace: ws-meridian
   slug: orders
+  repo: tsubaki/orders
   name: 受発注 API
   hue: 200
   description: 受発注を処理する API。
@@ -121,6 +141,7 @@
 - key: p-meridian-dashboard
   workspace: ws-meridian
   slug: dashboard
+  repo: tsubaki/dashboard
   name: 管理ダッシュボード
   hue: 264
   description: 社内向けの管理ダッシュボード。

@@ -50,6 +50,12 @@ const projectConfigSchema = z.object({
 	hue: z.number().int().min(0).max(359),
 	// Concrete task phrases the generator draws from; authored in the workspace language.
 	activities: z.array(z.string().min(1).max(200)).min(1),
+	// The GitHub repository linked to the project ("owner/repo"); its issues and
+	// pull requests are generated. Omitted: the project has no repository.
+	repo: z
+		.string()
+		.regex(/^[a-z0-9-]+\/[a-z0-9-]+$/)
+		.optional(),
 });
 
 // How often a member works a project: `daily` every working day, the rest on a
@@ -65,10 +71,76 @@ const allocationLineSchema = z.object({
 	project: z.string().min(1),
 	minutes: z.number().int().positive(),
 	cadence: cadenceSchema,
+	// How many entries a worked day's minutes are split into: a count, or a
+	// [min, max] range picked per day.
+	entries: z
+		.union([
+			z.number().int().positive(),
+			z.tuple([z.number().int().positive(), z.number().int().positive()]),
+		])
+		.default(1),
 });
+
+// A member's signed-in device: a machine they signed in on, or an
+// environment token they placed in CI. `revokedAfterDays` revokes it that many
+// days into the window; what it sent stays.
+const deviceSchema = z.object({
+	name: z.string().min(1),
+	kind: z.enum(["machine", "environment"]).default("machine"),
+	revokedAfterDays: z.number().int().positive().optional(),
+});
+
+// An agent a member runs, from one AI provider account: `account` tells two
+// seats of a product apart, `provider` names an API key's cloud, and
+// `unknown` is the agent of activity whose account is not known. Its sessions
+// arrive from `devices` (an environment token's carry OTel facts only) and
+// work on `projects` (default: the member's allocated ones): `perDay` on
+// average each working day — only over the window's first `firstDays` days
+// when set — or exactly `sessions` over the last four weeks (so every period
+// preset from "Last 30 days" lists them all). `other` sends that share to
+// Other, as work in `otherRepo`. A line with neither count runs only bots.
+const agentLineSchema = z
+	.object({
+		agent: z.enum([
+			"claude-seat",
+			"claude-api-key",
+			"codex-seat",
+			"claude-unknown",
+		]),
+		account: z.string().min(1).default("main"),
+		provider: z.enum(["bedrock", "vertex"]).optional(),
+		name: z.string().min(1).optional(),
+		devices: z.array(z.string().min(1)).min(1),
+		projects: z.array(z.string().min(1)).optional(),
+		perDay: z.number().positive().optional(),
+		firstDays: z.number().int().positive().optional(),
+		sessions: z.number().int().positive().optional(),
+		other: z.number().gt(0).max(1).optional(),
+		otherRepo: z.string().min(1).optional(),
+	})
+	.refine(
+		(line) => line.perDay === undefined || line.sessions === undefined,
+		"an agent line sets at most one of perDay and sessions",
+	);
+export type AgentLine = z.infer<typeof agentLineSchema>;
+
+// A member's bot: the name it claims, the agent it runs on (by `account`),
+// the projects it names as its destination, and how often it runs. `refs`
+// picks what it works on: issues, pull requests, or either.
+const botLineSchema = z.object({
+	name: z.string().min(1),
+	account: z.string().min(1),
+	projects: z.array(z.string().min(1)).min(1),
+	perDay: z.number().positive(),
+	refs: z.enum(["issue", "pull_request", "any"]).default("any"),
+});
+export type BotLine = z.infer<typeof botLineSchema>;
 
 const workPatternsConfigSchema = z.object({
 	allocations: z.record(z.string(), z.array(allocationLineSchema).min(1)),
+	devices: z.record(z.string(), z.array(deviceSchema).min(1)).default({}),
+	agents: z.record(z.string(), z.array(agentLineSchema).min(1)).default({}),
+	bots: z.record(z.string(), z.array(botLineSchema).min(1)).default({}),
 	tags: z.object({
 		en: z.array(tagSchema).min(1),
 		ja: z.array(tagSchema).min(1),
@@ -172,6 +244,29 @@ function validateReferences(config: SeedConfig): void {
 		if (!wsKeys.has(m.workspace))
 			fail(`member references unknown workspace ${m.workspace}`);
 		if (!userKeys.has(m.user)) fail(`member references unknown user ${m.user}`);
+	}
+	const { devices, agents, bots } = config.workPatterns;
+	for (const [userKey, lines] of Object.entries(agents)) {
+		if (!config.workPatterns.allocations[userKey])
+			fail(`agents for ${userKey}, who has no allocation to work on`);
+		const names = new Set((devices[userKey] ?? []).map((d) => d.name));
+		for (const line of lines) {
+			for (const device of line.devices)
+				if (!names.has(device)) fail(`${userKey} has no device ${device}`);
+			for (const project of line.projects ?? [])
+				if (!projectKeys.has(project))
+					fail(`agent of ${userKey} references unknown project ${project}`);
+		}
+	}
+	for (const [userKey, lines] of Object.entries(bots)) {
+		const accounts = new Set((agents[userKey] ?? []).map((a) => a.account));
+		for (const line of lines) {
+			if (!accounts.has(line.account))
+				fail(`bot ${line.name} of ${userKey} runs on no agent ${line.account}`);
+			for (const project of line.projects)
+				if (!projectKeys.has(project))
+					fail(`bot ${line.name} references unknown project ${project}`);
+		}
 	}
 	for (const [userKey, lines] of Object.entries(
 		config.workPatterns.allocations,

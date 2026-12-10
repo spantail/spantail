@@ -54,7 +54,8 @@ describe("generateDataset", () => {
 		expect(rows("workspaces")).toHaveLength(5);
 		// 5 internal + Acme 3 + Globex 3 + Meridian 2 + Initech 1.
 		expect(rows("workspaceMembers")).toHaveLength(14);
-		expect(rows("projects")).toHaveLength(14);
+		// 14 with work, plus Northwind's Research with none (a blank project).
+		expect(rows("projects")).toHaveLength(15);
 		// Three starter templates (Daily/Weekly/Monthly), in the dataset's locale.
 		expect(rows("reportTemplates")).toHaveLength(3);
 		expect(rows("instanceSettings")).toHaveLength(1);
@@ -115,6 +116,135 @@ describe("generateDataset", () => {
 		const avg = totals.reduce((a, b) => a + b, 0) / totals.length;
 		expect(avg).toBeGreaterThan(420); // ~7h
 		expect(avg).toBeLessThan(540); // ~9h
+	});
+
+	it("splits a day's work into entries that fit each person's role", async () => {
+		const { rows } = await build();
+		const names = new Map(rows("user").map((u) => [u.id, u.name as string]));
+		const perDay = new Map<string, Map<string, number>>();
+		for (const e of rows("workEntries")) {
+			const name = names.get(e.userId) as string;
+			const days = perDay.get(name) ?? new Map<string, number>();
+			days.set(
+				e.entryDate as string,
+				(days.get(e.entryDate as string) ?? 0) + 1,
+			);
+			perDay.set(name, days);
+		}
+		const average = (name: string) => {
+			const counts = [...(perDay.get(name)?.values() ?? [])];
+			return counts.reduce((a, b) => a + b, 0) / counts.length;
+		};
+		expect(average("Alice Nakamura")).toBeGreaterThanOrEqual(4);
+		expect(average("Frank Olsen")).toBeLessThan(2);
+		// Research has no entries: a project screen's blank state.
+		const research = rows("projects").find((p) => p.slug === "research");
+		expect(rows("workEntries").some((e) => e.projectId === research?.id)).toBe(
+			false,
+		);
+	});
+
+	it("links each project's repository and its issues and pull requests", async () => {
+		const { rows } = await build();
+		const mappings = rows("githubRepoMappings");
+		const initech = rows("workspaces").find((w) => w.slug === "initech");
+		// Every project with work has a repository, except Initech's two.
+		expect(mappings).toHaveLength(12);
+		expect(mappings.some((m) => m.workspaceId === initech?.id)).toBe(false);
+		const items = rows("githubItems");
+		const kinds = new Set(items.map((i) => i.kind));
+		expect(kinds).toEqual(new Set(["issue", "pull_request"]));
+		const states = new Set(items.map((i) => i.state));
+		expect(states).toEqual(new Set(["open", "closed", "merged"]));
+		for (const repo of new Set(items.map((i) => i.repoFullName))) {
+			const count = items.filter((i) => i.repoFullName === repo).length;
+			expect(count).toBeGreaterThanOrEqual(15);
+			expect(count).toBeLessThanOrEqual(20);
+		}
+		// Work entries and sessions name only items that exist.
+		const itemKeys = new Set(
+			items.map((i) => `${i.repoFullName as string}#${i.number as number}`),
+		);
+		const links = rows("workEntryGithubLinks");
+		expect(links.length).toBeGreaterThan(0);
+		for (const link of links) {
+			expect(
+				itemKeys.has(`${link.repoFullName as string}#${link.number as number}`),
+			).toBe(true);
+		}
+		for (const session of rows("agentSessions")) {
+			for (const ref of (session.refs as string[] | null) ?? []) {
+				expect(itemKeys.has(ref.replace(/^github:/, ""))).toBe(true);
+			}
+		}
+	});
+
+	it("seeds devices, agents and bots as a team would run them", async () => {
+		const { rows } = await build();
+		const names = new Map(rows("user").map((u) => [u.id, u.name as string]));
+		const sessions = rows("agentSessions");
+		const sessionsOf = (agentId: unknown) =>
+			sessions.filter((s) => s.agentId === agentId);
+		const agentsOf = (name: string) =>
+			rows("aiAgents").filter((a) => names.get(a.userId) === name);
+		// Carol's seat and Daichi's Codex hold exactly 51 and 50 sessions: one
+		// page and one more.
+		const [carolSeat] = agentsOf("Carol Mendoza");
+		const [daichiCodex] = agentsOf("Daichi Sato");
+		expect(sessionsOf(carolSeat?.id)).toHaveLength(51);
+		expect(sessionsOf(daichiCodex?.id)).toHaveLength(50);
+		// Alice's second seat is renamed; Bilal's keeps its default name.
+		expect(agentsOf("Alice Nakamura").map((a) => a.name)).toContain(
+			"Claude Code (Meridian)",
+		);
+		expect(
+			agentsOf("Bilal Rahman").filter(
+				(a) =>
+					String(a.accountKey).startsWith("seat:") &&
+					a.product === "claude_code",
+			),
+		).toHaveLength(2);
+		// Erin and Frank run no agents and have no devices.
+		expect(agentsOf("Erin Walsh")).toHaveLength(0);
+		expect(agentsOf("Frank Olsen")).toHaveLength(0);
+		// Every session arrived from one of its user's devices, and an
+		// environment token's carry no title, branch or bot.
+		const tokens = new Map(rows("userIngestTokens").map((t) => [t.id, t]));
+		for (const session of sessions) {
+			const token = tokens.get(session.ingestTokenId);
+			expect(token?.userId).toBe(session.userId);
+			if (token?.kind === "environment") {
+				expect(session.title).toBeNull();
+				expect(session.claimedBotName).toBeNull();
+			}
+		}
+		// Bots name their destination: Alice's one per workspace, Bilal's by
+		// role across their workspaces.
+		const bots = sessions.filter((s) => s.claimedBotName !== null);
+		const botsOf = (name: string) =>
+			new Set(
+				bots
+					.filter((s) => names.get(s.userId) === name)
+					.map((s) => s.claimedBotName),
+			);
+		expect(botsOf("Alice Nakamura")).toEqual(
+			new Set(["northwind-bot", "meridian-bot"]),
+		);
+		expect(botsOf("Bilal Rahman")).toEqual(
+			new Set(["docs-bot", "triage-bot", "review-bot"]),
+		);
+		for (const s of bots) expect(s.destinationSource).toBe("explicit");
+		const workspaceOf = (bot: string) =>
+			new Set(
+				bots.filter((s) => s.claimedBotName === bot).map((s) => s.workspaceId),
+			);
+		for (const [bot, slug] of [
+			["northwind-bot", "northwind"],
+			["meridian-bot", "meridian"],
+		]) {
+			const ws = rows("workspaces").find((w) => w.slug === slug);
+			expect(workspaceOf(bot as string)).toEqual(new Set([ws?.id]));
+		}
 	});
 
 	it("computes monthly periods in each workspace timezone", async () => {

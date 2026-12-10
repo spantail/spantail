@@ -56,8 +56,12 @@ the typical minutes spent on it on a day it is worked, and how often it is worke
 - `weekly` — about once a week (light internal work)
 - `occasional` — a few days a month (cross-client help)
 
-The generator jitters the minutes per day and takes the occasional day off, so
-totals land around ~8h but rise and fall. `tags` lists the per-locale tag pool
+A line's `entries` splits a worked day's minutes into that many entries (or a
+`[min, max]` range picked per day), so Alice logs 4–5 short and long entries a
+day, Bilal and Carol 3–4, Daichi and Erin 2–3, and Frank 1–2 half- or full-day
+blocks. Entries cover the weekdays of the last 61 days, so last month is always
+there in full. The generator jitters the minutes per day and takes the
+occasional day off, so totals land around ~8h but rise and fall. `tags` lists the per-locale tag pool
 entries are drawn from.
 
 ## Reports
@@ -80,7 +84,33 @@ report spans (first is the anchor for timezone/language); recipients are derived
 from membership, never widened. Loading fails if a route's sender isn't a member
 of every listed workspace, or if no eligible recipient exists.
 
-## Designed for pagination
+## Agents, bots and devices
+
+`work-patterns.yaml` also lists each member's signed-in `devices`, the `agents`
+they run (one per AI provider account) and their `bots`:
+
+| Member | Agents | Bots | Devices |
+| --- | --- | --- | --- |
+| Alice | Claude Code; a second seat from Meridian, renamed "Claude Code (Meridian)"; Codex; Claude Code - API for Northwind's CI | `northwind-bot` and `meridian-bot`, one per workspace Alice manages | two machines and the `northwind-ci` environment token |
+| Bilal | Claude Code; Globex's seat, shown by its default name "Claude Code 2"; Claude Code - API on Acme's Bedrock key; Codex; Claude Code - Unknown (hooks only, Bilal's first two weeks) | `docs-bot`, `triage-bot` (issues) and `review-bot` (pull requests), by role across Bilal's workspaces | a laptop, and an old laptop revoked two weeks in |
+| Carol | Claude Code only | — | one machine |
+| Daichi | Codex only | — | one machine |
+| Erin, Frank | — | — | — |
+
+Sessions land on the member's projects through the repository links (a bot's
+by naming its project), and name that day's issues and pull requests. Some of
+Alice's (a dotfiles repository) and Bilal's (the unlinked `acme/firmware` repository)
+land in Other. The CI token's sessions carry no title, branch or bot, as
+OpenTelemetry-only activity does.
+
+## GitHub
+
+Every project except Initech's two and Northwind's Research has a linked
+repository (`repo` in `projects.yaml`) with 15–20 issues and pull requests —
+kind, title and state included, so the project's GitHub tab shows them without
+a GitHub App. About a third of the work entries name one or two of them.
+
+## Designed for pagination and blank states
 
 The dataset is sized so at least one instance of every busy screen overflows a
 page (the SPA paginates at 50 rows). Signing in as **Alice** is the quickest way
@@ -88,10 +118,16 @@ to see them all:
 
 | Screen | Driving data | Why it overflows |
 | --- | --- | --- |
-| Home | Alice's work entries in Northwind | two daily internal lines |
-| Project detail | a shared project (e.g. Globex's Web Portal) | two daily contributors |
+| Home | Alice's work entries in Northwind | 4–5 entries a day |
+| Project detail | Northwind's Platform Core | two daily contributors |
 | Reports | Alice's own reports | daily entries in two workspaces |
 | Messages | Alice's inbox | every teammate's daily internal report |
+
+Two agents' session lists sit on the page boundary over the last four weeks:
+Daichi's Codex holds exactly 50 sessions (one page) and Carol's Claude Code 51
+(one more). Blank states: Erin's and Frank's Agent activity (no agents),
+Initech's GitHub tab (no repository), Frank's Messages (nothing sent to him),
+and Northwind's Research project (no entries).
 
 ## Bulk-import verification data
 

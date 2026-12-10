@@ -79,7 +79,6 @@ import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatCompactNumber, formatDateRange, formatDay } from "@/lib/format";
-import { hueFromString } from "@/lib/hue";
 import { type TokenViews, tokenViews } from "@/lib/session-summary";
 import { tokensAcrossAgents } from "@/lib/tokens-across-agents";
 import { cn } from "@/lib/utils";
@@ -309,6 +308,14 @@ function ProjectView({
 	const filterLabel = userId === undefined ? "" : person(userId).name;
 	const changeFilter = (next: string | undefined) => setUserId(next);
 
+	// One hue per member, spread evenly around the wheel in name order, so no
+	// two members' slices share a colour and both cards colour a member alike.
+	const memberHue = new Map(
+		memberOptions.map((o, i) => [
+			o.value,
+			Math.round((i * 360) / memberOptions.length),
+		]),
+	);
 	// Per member: work time, and tokens (their agents', their bots' included).
 	const workByMember: DonutItem[] = (workData?.byUser ?? []).map((row) => {
 		const p = person(row.userId);
@@ -316,7 +323,7 @@ function ProjectView({
 			key: row.userId,
 			label: p.name,
 			value: row.minutes,
-			hue: hueFromString(p.name),
+			hue: memberHue.get(row.userId) ?? 0,
 			lead: <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={16} />,
 		};
 	});
@@ -357,7 +364,7 @@ function ProjectView({
 					key: id,
 					label: p.name,
 					value,
-					hue: hueFromString(p.name),
+					hue: memberHue.get(id) ?? 0,
 					lead: <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={16} />,
 					note: unknownByUser.has(id) ? (
 						<UnknownMark count={unknownByUser.get(id) ?? 0} />
