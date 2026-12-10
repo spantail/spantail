@@ -21,7 +21,7 @@ The whole flow is read the existing config (if any) → ask → write →
 
 Both live at the repository root (`git rev-parse --show-toplevel`). Write
 only `workspaceId` and — optionally — `projectId`; the hooks ignore every
-other key there (`apiUrl` and tokens never resolve from a repo file).
+other key there (a server address and tokens never resolve from a repo file).
 
 ## Steps
 

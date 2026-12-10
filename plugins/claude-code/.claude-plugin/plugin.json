@@ -1,24 +1,9 @@
 {
 	"name": "spantail",
 	"version": "1.0.0",
-	"description": "Spantail integration for Claude Code: hooks that complete each session the Spantail CLI captures, work-logging and reporting skills, and analysis agents.",
+	"description": "Spantail integration for Claude Code: hooks that complete each session the Spantail CLI captures, and work-logging and reporting skills and analysis agents that reach Spantail through the signed-in CLI.",
 	"author": {
 		"name": "Spantail"
 	},
-	"homepage": "https://spantail.com",
-	"userConfig": {
-		"apiUrl": {
-			"type": "string",
-			"title": "Spantail instance URL",
-			"description": "Base URL of your Spantail instance, e.g. https://spantail.example.com. Used by the bundled MCP server that the skills and agents call.",
-			"required": true
-		},
-		"apiToken": {
-			"type": "string",
-			"title": "Personal API token",
-			"description": "Personal API token (spantail_pat_...) for the bundled MCP server the skills and agents use; it acts as you. Capturing agent activity does not use it: sign the machine in with `spantail signin` instead.",
-			"sensitive": true,
-			"required": false
-		}
-	}
+	"homepage": "https://spantail.com"
 }

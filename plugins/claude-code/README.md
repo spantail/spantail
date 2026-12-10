@@ -12,10 +12,17 @@ npm install --global spantail
 spantail signin
 ```
 
-`spantail signin` shows a code to approve in the browser, then writes Claude Code's (and Codex's)
-OpenTelemetry settings into your **user** settings. Claude Code then sends its activity over
-OpenTelemetry, and gets the authorization header from the CLI each time
-(`otelHeadersHelper`), so the token is never written into a settings file. See
+`spantail signin` shows a code to approve in the browser. The approval signs the machine in as
+one **signed-in device** that holds two credentials, kept by the CLI:
+
+- a write-only **ingest token**: `spantail signin` writes Claude Code's (and Codex's)
+  OpenTelemetry settings into your **user** settings, and Claude Code sends its activity with this
+  token, getting the authorization header from the CLI each time (`otelHeadersHelper`), so the
+  token is never written into a settings file;
+- an **API token** the CLI uses for everything else, including `spantail mcp`, the MCP server the
+  plugin's skills and agents use. It never goes to the agents, their settings, or the hooks.
+
+Revoking the machine under **Settings → Signed-in devices** (or `spantail signout`) stops both. See
 [Capturing agent activity](https://docs.spantail.com/guides/capturing-agents/).
 
 ## What the plugin adds
@@ -28,8 +35,8 @@ OpenTelemetry, and gets the authorization header from the CLI each time
   both ways is counted once). Conversation text, tool input and output, and source code are never
   read into what is sent. The hooks return at once and never fail a turn: on a machine without
   the CLI, or that is not signed in, they do nothing.
-- **Skills** (through the bundled Spantail MCP server, which acts as you with a personal API
-  token):
+- **Skills** (through the bundled Spantail MCP server, `spantail mcp`, which acts as you with the
+  machine's sign-in):
   - `/spantail:log-work` — log a work entry, or capture the current session's work. The `#N` form
     (`/spantail:log-work #123 2h yesterday`) logs against a GitHub issue.
   - `/spantail:create-report` — compose a report; previews before saving, and can send it.
@@ -46,15 +53,8 @@ OpenTelemetry, and gets the authorization header from the CLI each time
 /plugin install spantail@spantail
 ```
 
-Enabling the plugin asks for:
-
-| Setting | Required | Meaning |
-|---|---|---|
-| `apiUrl` | yes | Your instance's base URL, e.g. `https://spantail.example.com`, for the bundled MCP server. |
-| `apiToken` | no | A **personal API token** (`spantail_pat_…`) for the MCP server the skills and agents use; it acts as you. Capturing agent activity does not use it. |
-
-The plugin's hooks need the Spantail CLI on your `PATH` and a signed-in machine; they use the
-CLI's sign-in, not these settings.
+The plugin has no settings. Its hooks and its MCP server both need the Spantail CLI on your `PATH`
+and a signed-in machine (`spantail signin`), and use that sign-in.
 
 ## Where sessions go
 
@@ -96,7 +96,7 @@ The hooks and the re-read check the same setting and send nothing for that repos
 
 | File | Purpose |
 |---|---|
-| `.mcp.json` | Registers the bundled HTTP MCP server (`<apiUrl>/mcp`, personal API token) for the skills and agents. |
+| `.mcp.json` | Registers the bundled MCP server (`spantail mcp`, stdio, the machine's sign-in) for the skills and agents. |
 | `hooks/hooks.json` | Runs `spantail hook claude-code` on `Stop` and `SessionEnd`. |
 | `skills/`, `agents/` | The skills and agents listed above. |
 
