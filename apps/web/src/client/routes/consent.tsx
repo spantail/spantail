@@ -1,12 +1,15 @@
 import { oauthClientHost } from "@spantail/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { PlugIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import {
+	ConsentForm,
+	type ConsentScope,
+	requestedConsentScopes,
+} from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
-import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -14,21 +17,16 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
 import { signedOAuthQuery } from "@/lib/oauth-request";
 
-/** The scopes the consent screen offers, in display order. */
-const SCOPES = ["read", "write", "admin"] as const;
-type Scope = (typeof SCOPES)[number];
-
 /**
- * The OAuth consent screen: a client (an MCP client, for example) asks to act
- * as the signed-in user. The authorization server sends the browser here with
- * the signed authorization request in the URL; approving or denying sends it
- * back to the client. `admin` is never ticked by default.
+ * The OAuth consent screen: a client (an MCP client, or an OAuth app an
+ * instance admin registered) asks to act as the signed-in user. The
+ * authorization server sends the browser here with the signed authorization
+ * request in the URL; approving or denying sends it back to the client.
+ * `admin` is never ticked by default.
  */
 export const Route = createFileRoute("/consent")({
 	beforeLoad: async ({ location }) => {
@@ -45,16 +43,13 @@ function ConsentPage() {
 	// The signed authorization request, as the authorization server wrote it.
 	const [request] = useState(() => {
 		const params = new URLSearchParams(signedOAuthQuery);
-		const requested = (params.get("scope") ?? "").split(" ");
+		const scope = params.get("scope") ?? "";
 		return {
 			clientId: params.get("client_id") ?? "",
-			scopes: SCOPES.filter((scope) => requested.includes(scope)),
-			offlineAccess: requested.includes("offline_access"),
+			scopes: requestedConsentScopes(scope),
+			offlineAccess: scope.split(" ").includes("offline_access"),
 		};
 	});
-	const [granted, setGranted] = useState<Set<Scope>>(
-		() => new Set(request.scopes.filter((scope) => scope !== "admin")),
-	);
 
 	const client = useQuery({
 		queryKey: ["oauth-client", request.clientId],
@@ -71,9 +66,15 @@ function ConsentPage() {
 	// On success the response redirects the browser back to the client (the
 	// auth client follows it); the page only reports failures.
 	const decide = useMutation({
-		mutationFn: async (accept: boolean) => {
+		mutationFn: async ({
+			accept,
+			granted,
+		}: {
+			accept: boolean;
+			granted: ConsentScope[];
+		}) => {
 			const scope = [
-				...SCOPES.filter((s) => granted.has(s)),
+				...granted,
 				...(request.offlineAccess ? ["offline_access"] : []),
 			].join(" ");
 			const { error } = await authClient.oauth2.consent({
@@ -106,76 +107,14 @@ function ConsentPage() {
 					) : client.isError || request.clientId === "" ? (
 						<p className="text-destructive text-sm">{t("consent.notFound")}</p>
 					) : (
-						<div className="flex flex-col gap-4">
-							<div className="bg-muted flex items-center gap-3 rounded-md p-3">
-								<PlugIcon className="text-muted-foreground size-5 shrink-0" />
-								<div className="min-w-0">
-									<p className="truncate text-sm font-medium">{name}</p>
-									{host && (
-										<p className="text-muted-foreground truncate text-xs">
-											{host}
-										</p>
-									)}
-								</div>
-							</div>
-							<div className="flex flex-col gap-3">
-								<p className="text-sm font-medium">
-									{t("consent.scopesLabel")}
-								</p>
-								{request.scopes.map((scope) => (
-									<div key={scope} className="flex items-start gap-2">
-										<Checkbox
-											id={`scope-${scope}`}
-											checked={granted.has(scope)}
-											onCheckedChange={(checked) =>
-												setGranted((current) => {
-													const next = new Set(current);
-													if (checked === true) next.add(scope);
-													else next.delete(scope);
-													return next;
-												})
-											}
-										/>
-										<Label
-											htmlFor={`scope-${scope}`}
-											className="flex flex-col items-start gap-0.5 font-normal"
-										>
-											<span className="font-medium">
-												{t(`consent.scopes.${scope}.title`)}
-											</span>
-											<span className="text-muted-foreground text-xs">
-												{t(`consent.scopes.${scope}.description`)}
-											</span>
-										</Label>
-									</div>
-								))}
-							</div>
-							<p className="text-muted-foreground text-sm">
-								{t("consent.hint")}
-							</p>
-							{decide.isError && (
-								<p className="text-destructive text-sm">
-									{t("consent.failed")}
-								</p>
-							)}
-							<div className="flex gap-2">
-								<Button
-									className="flex-1"
-									disabled={decide.isPending || granted.size === 0}
-									onClick={() => decide.mutate(true)}
-								>
-									{t("consent.approveAction")}
-								</Button>
-								<Button
-									variant="outline"
-									className="flex-1"
-									disabled={decide.isPending}
-									onClick={() => decide.mutate(false)}
-								>
-									{t("consent.denyAction")}
-								</Button>
-							</div>
-						</div>
+						<ConsentForm
+							name={name}
+							host={host}
+							scopes={request.scopes}
+							deciding={decide.isPending}
+							failed={decide.isError}
+							onDecide={(accept, granted) => decide.mutate({ accept, granted })}
+						/>
 					)}
 				</CardContent>
 			</Card>

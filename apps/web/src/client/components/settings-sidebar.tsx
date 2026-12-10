@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+	AppWindowIcon,
 	BotIcon,
 	FileTextIcon,
 	FingerprintIcon,
@@ -48,6 +49,7 @@ interface SettingsNavItem {
 		| "/settings/users"
 		| "/settings/features"
 		| "/settings/github"
+		| "/settings/oauth-apps"
 		| "/settings/system";
 	labelKey: string;
 	icon: React.ComponentType<{ className?: string }>;
@@ -154,6 +156,11 @@ const GROUPS: SettingsNavGroup[] = [
 				to: "/settings/github",
 				labelKey: "settings.nav.github",
 				icon: GitHubIcon,
+			},
+			{
+				to: "/settings/oauth-apps",
+				labelKey: "settings.nav.oauthApps",
+				icon: AppWindowIcon,
 			},
 			{
 				to: "/settings/system",

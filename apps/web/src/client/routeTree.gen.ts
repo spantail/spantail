@@ -13,6 +13,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ConsentRouteImport } from './routes/consent'
+import { Route as DeviceRouteImport } from './routes/device'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -41,6 +42,7 @@ import { Route as SettingsFeaturesRouteImport } from './routes/settings/features
 import { Route as SettingsGithubRouteImport } from './routes/settings/github'
 import { Route as SettingsMachinesRouteImport } from './routes/settings/machines'
 import { Route as SettingsOauthRouteImport } from './routes/settings/oauth'
+import { Route as SettingsOauthAppsRouteImport } from './routes/settings/oauth-apps'
 import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsSystemRouteImport } from './routes/settings/system'
@@ -81,6 +83,11 @@ const ConnectRoute = ConnectRouteImport.update({
 const ConsentRoute = ConsentRouteImport.update({
   id: '/consent',
   path: '/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -222,6 +229,11 @@ const SettingsOauthRoute = SettingsOauthRouteImport.update({
   path: '/oauth',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsOauthAppsRoute = SettingsOauthAppsRouteImport.update({
+  id: '/oauth-apps',
+  path: '/oauth-apps',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsPreferencesRoute = SettingsPreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
@@ -346,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof ActivityRouteWithChildren
   '/connect': typeof ConnectRoute
   '/consent': typeof ConsentRoute
+  '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -368,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/settings/github': typeof SettingsGithubRoute
   '/settings/machines': typeof SettingsMachinesRoute
   '/settings/oauth': typeof SettingsOauthRoute
+  '/settings/oauth-apps': typeof SettingsOauthAppsRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/system': typeof SettingsSystemRoute
@@ -398,6 +412,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
   '/consent': typeof ConsentRoute
+  '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
@@ -416,6 +431,7 @@ export interface FileRoutesByTo {
   '/settings/github': typeof SettingsGithubRoute
   '/settings/machines': typeof SettingsMachinesRoute
   '/settings/oauth': typeof SettingsOauthRoute
+  '/settings/oauth-apps': typeof SettingsOauthAppsRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/system': typeof SettingsSystemRoute
@@ -448,6 +464,7 @@ export interface FileRoutesById {
   '/activity': typeof ActivityRouteWithChildren
   '/connect': typeof ConnectRoute
   '/consent': typeof ConsentRoute
+  '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -471,6 +488,7 @@ export interface FileRoutesById {
   '/settings/github': typeof SettingsGithubRoute
   '/settings/machines': typeof SettingsMachinesRoute
   '/settings/oauth': typeof SettingsOauthRoute
+  '/settings/oauth-apps': typeof SettingsOauthAppsRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/system': typeof SettingsSystemRoute
@@ -506,6 +524,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/connect'
     | '/consent'
+    | '/device'
     | '/forgot-password'
     | '/login'
     | '/messages'
@@ -528,6 +547,7 @@ export interface FileRouteTypes {
     | '/settings/github'
     | '/settings/machines'
     | '/settings/oauth'
+    | '/settings/oauth-apps'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/system'
@@ -558,6 +578,7 @@ export interface FileRouteTypes {
   to:
     | '/connect'
     | '/consent'
+    | '/device'
     | '/forgot-password'
     | '/login'
     | '/setup'
@@ -576,6 +597,7 @@ export interface FileRouteTypes {
     | '/settings/github'
     | '/settings/machines'
     | '/settings/oauth'
+    | '/settings/oauth-apps'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/system'
@@ -607,6 +629,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/connect'
     | '/consent'
+    | '/device'
     | '/forgot-password'
     | '/login'
     | '/messages'
@@ -630,6 +653,7 @@ export interface FileRouteTypes {
     | '/settings/github'
     | '/settings/machines'
     | '/settings/oauth'
+    | '/settings/oauth-apps'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/system'
@@ -664,6 +688,7 @@ export interface RootRouteChildren {
   ActivityRoute: typeof ActivityRouteWithChildren
   ConnectRoute: typeof ConnectRoute
   ConsentRoute: typeof ConsentRoute
+  DeviceRoute: typeof DeviceRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
@@ -702,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/consent'
       fullPath: '/consent'
       preLoaderRoute: typeof ConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/device': {
+      id: '/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof DeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -898,6 +930,13 @@ declare module '@tanstack/react-router' {
       path: '/oauth'
       fullPath: '/settings/oauth'
       preLoaderRoute: typeof SettingsOauthRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/oauth-apps': {
+      id: '/settings/oauth-apps'
+      path: '/oauth-apps'
+      fullPath: '/settings/oauth-apps'
+      preLoaderRoute: typeof SettingsOauthAppsRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/preferences': {
@@ -1196,6 +1235,7 @@ interface SettingsRouteChildren {
   SettingsGithubRoute: typeof SettingsGithubRoute
   SettingsMachinesRoute: typeof SettingsMachinesRoute
   SettingsOauthRoute: typeof SettingsOauthRoute
+  SettingsOauthAppsRoute: typeof SettingsOauthAppsRoute
   SettingsPreferencesRoute: typeof SettingsPreferencesRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSystemRoute: typeof SettingsSystemRoute
@@ -1215,6 +1255,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsGithubRoute: SettingsGithubRoute,
   SettingsMachinesRoute: SettingsMachinesRoute,
   SettingsOauthRoute: SettingsOauthRoute,
+  SettingsOauthAppsRoute: SettingsOauthAppsRoute,
   SettingsPreferencesRoute: SettingsPreferencesRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSystemRoute: SettingsSystemRoute,
@@ -1233,6 +1274,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActivityRoute: ActivityRouteWithChildren,
   ConnectRoute: ConnectRoute,
   ConsentRoute: ConsentRoute,
+  DeviceRoute: DeviceRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,
