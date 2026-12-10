@@ -342,32 +342,6 @@ describe("generateDataset", () => {
 		expect(shares).toHaveLength(clientMonthlies);
 	});
 
-	it("seeds sessions carried over from V1 with their token totals", async () => {
-		const { rows } = await build();
-		const carried = rows("agentSessions").filter((s) =>
-			String(s.productSessionId).startsWith("seed-sess-"),
-		);
-		expect(carried.length).toBeGreaterThan(0);
-		// Each user has a long history (50+ sessions) so the activity view is
-		// pageable in the demo.
-		const byUser = new Map<string, number>();
-		for (const session of carried) {
-			const userId = session.userId as string;
-			byUser.set(userId, (byUser.get(userId) ?? 0) + 1);
-		}
-		for (const count of byUser.values()) {
-			expect(count).toBeGreaterThanOrEqual(50);
-		}
-		// As 0020 leaves them: tokens known, agent time not.
-		for (const session of carried) {
-			expect(session.usage).not.toBeNull();
-			expect(session.agentTimeMs).toBeNull();
-			expect((session.endedAt as Date) >= (session.startedAt as Date)).toBe(
-				true,
-			);
-		}
-	});
-
 	it("seeds the Japanese starter templates for a -ja dataset", async () => {
 		const demoJaDir = fileURLToPath(
 			new URL("../../../examples/demo-ja/db/seed/", import.meta.url),

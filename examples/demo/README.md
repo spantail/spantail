@@ -92,7 +92,6 @@ to see them all:
 | Project detail | a shared project (e.g. Globex's Web Portal) | two daily contributors |
 | Reports | Alice's own reports | daily entries in two workspaces |
 | Messages | Alice's inbox | every teammate's daily internal report |
-| Agent detail | Alice's agent | 3 sessions/weekday over the window |
 
 ## Bulk-import verification data
 
