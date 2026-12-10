@@ -18,9 +18,14 @@ import {
  * one, plus the OAuth server's tables, which the app reads on every sign-in
  * and which no other table references.
  */
+const OAUTH_SERVER_MIGRATIONS = [
+	"0037_add_oauth_server.sql",
+	"0038_add_oauth_device_code.sql",
+];
+
 export function migrationsBefore(dropMigration: string) {
 	return env.TEST_MIGRATIONS.filter(
-		(m) => m.name < dropMigration || m.name === "0037_add_oauth_server.sql",
+		(m) => m.name < dropMigration || OAUTH_SERVER_MIGRATIONS.includes(m.name),
 	);
 }
 

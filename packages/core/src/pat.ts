@@ -23,6 +23,11 @@ export const DAT_PREFIX = "spantail_dat_";
  */
 export const OAT_PREFIX = "spantail_oat_";
 export const ORT_PREFIX = "spantail_ort_";
+/**
+ * OAuth client secret: what a server app an instance admin registered signs
+ * in to the token endpoint with. Shown once, when it is issued.
+ */
+export const OCS_PREFIX = "spantail_ocs_";
 /** Device code: the secret a connecting client polls with (never a credential). */
 const DEVICE_CODE_PREFIX = "spantail_dc_";
 

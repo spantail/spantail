@@ -181,7 +181,7 @@ export function createAuth(
 		// authorization server needs its issuer up front, so it is given the
 		// origin resolved the same way (appBaseUrl).
 		baseURL: oauthBaseUrl ?? (env.BETTER_AUTH_URL?.trim() || undefined),
-		plugins: oauthBaseUrl ? oauthServerPlugins(oauthBaseUrl) : [],
+		plugins: oauthBaseUrl ? oauthServerPlugins(oauthBaseUrl, db) : [],
 		secret,
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
 		databaseHooks: {

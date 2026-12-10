@@ -25,8 +25,9 @@ const createdAt = () =>
 
 /**
  * An OAuth client: an MCP client discovered from its Client ID Metadata
- * Document (`clientDiscoveryId` set, `clientId` is the document's URL), or —
- * later — an app an instance admin registers.
+ * Document (`clientDiscoveryId` set, `clientId` is the document's URL), or an
+ * app an instance admin registered for the REST API (`referenceId` is
+ * `OAUTH_APP_REFERENCE`).
  */
 export const oauthClient = sqliteTable(
 	"oauth_client",
@@ -80,7 +81,8 @@ export const oauthClient = sqliteTable(
 
 /**
  * A protected resource the server issues tokens for (RFC 8707): the MCP
- * endpoint. A token is bound to the resource it was issued for.
+ * endpoint or the REST API. A token is bound to the resource it was issued
+ * for.
  */
 export const oauthResource = sqliteTable("oauth_resource", {
 	id: text("id").primaryKey(),
@@ -234,3 +236,36 @@ export const oauthClientAssertion = sqliteTable("oauth_client_assertion", {
 	id: text("id").primaryKey(),
 	expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/**
+ * A device authorization (RFC 8628), owned by Better Auth's device
+ * authorization plugin through the OAuth provider (`oauthDeviceAuthorization`):
+ * a script app an instance admin registered asks for one, the person enters
+ * its user code on the verification page and approves it, and the app
+ * exchanges the device code for tokens. Codes are short-lived.
+ */
+export const deviceCode = sqliteTable(
+	"device_code",
+	{
+		id: text("id").primaryKey(),
+		deviceCode: text("device_code").notNull().unique(),
+		userCode: text("user_code").notNull().unique(),
+		userId: text("user_id").references(() => user.id, {
+			onDelete: "cascade",
+		}),
+		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+		status: text("status").notNull(),
+		lastPolledAt: integer("last_polled_at", { mode: "timestamp_ms" }),
+		pollingInterval: integer("polling_interval"),
+		clientId: text("client_id"),
+		scope: text("scope"),
+		// The OAuth provider's fields: the requesting client and the resources
+		// the tokens will be bound to.
+		oauthClientId: text("oauth_client_id").references(
+			() => oauthClient.clientId,
+			{ onDelete: "cascade" },
+		),
+		resources: text("resources"),
+	},
+	(table) => [index("device_code_oauth_client_idx").on(table.oauthClientId)],
+);

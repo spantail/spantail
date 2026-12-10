@@ -121,3 +121,70 @@ export function oauthClientHost(clientId: string): string | null {
 		return null;
 	}
 }
+
+/**
+ * The kinds of OAuth app an instance admin registers: a server app keeps a
+ * secret and signs people in with the authorization code flow and PKCE; a
+ * script app has no secret and signs in with the device authorization grant.
+ */
+export const OAUTH_APP_KINDS = ["server", "script"] as const;
+export const oauthAppKindSchema = z.enum(OAUTH_APP_KINDS);
+export type OAuthAppKind = z.infer<typeof oauthAppKindSchema>;
+
+/**
+ * An OAuth app an instance admin registered for the REST API. `scopes` are
+ * the scopes it may request; `approvalCount` is how many people approved it.
+ * Its secret is never returned after it is issued.
+ */
+export const oauthAppSchema = z.object({
+	clientId: z.string(),
+	name: z.string(),
+	kind: oauthAppKindSchema,
+	redirectUris: z.array(z.string()),
+	scopes: z.array(tokenScopeSchema),
+	createdAt: z.string(),
+	approvalCount: z.number().int().min(0),
+});
+export type OAuthApp = z.infer<typeof oauthAppSchema>;
+
+/**
+ * Registers an OAuth app. A server app needs at least one redirect URL; a
+ * script app takes none.
+ */
+export const createOAuthAppInputSchema = z
+	.strictObject({
+		name: z.string().trim().min(1).max(100),
+		kind: oauthAppKindSchema,
+		redirectUris: z.array(z.url()).max(10).default([]),
+		scopes: z.array(tokenScopeSchema).min(1),
+	})
+	.superRefine((input, ctx) => {
+		if (input.kind === "server" && input.redirectUris.length === 0) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["redirectUris"],
+				message: "A server app needs at least one redirect URL",
+			});
+		}
+		if (input.kind === "script" && input.redirectUris.length > 0) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["redirectUris"],
+				message: "A script app takes no redirect URL",
+			});
+		}
+	});
+export type CreateOAuthAppInput = z.input<typeof createOAuthAppInputSchema>;
+
+/**
+ * A registered app, with a server app's secret: shown this once (and when
+ * the admin issues a new one), never again.
+ */
+export const createdOAuthAppSchema = oauthAppSchema.extend({
+	clientSecret: z.string().nullable(),
+});
+export type CreatedOAuthApp = z.infer<typeof createdOAuthAppSchema>;
+
+/** A server app's new secret, replacing the old one. */
+export const oauthAppSecretSchema = z.object({ clientSecret: z.string() });
+export type OAuthAppSecret = z.infer<typeof oauthAppSecretSchema>;
