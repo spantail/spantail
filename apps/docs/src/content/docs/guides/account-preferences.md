@@ -75,3 +75,8 @@ each was signed in and last used and how many sessions it sent. Each signed-in m
 once, though it holds two tokens: the ingest token its agents send with and the API token its CLI
 uses. **Revoke** stops both at once; **Delete sessions** deletes everything it sent, revoked or not. See
 [Signed-in devices](/guides/capturing-agents/#signed-in-devices) for when to use them.
+
+The same list holds your **connected apps**: the apps you allowed to use Spantail as you on the
+consent screen, such as an [MCP client](/guides/tools/mcp/#authenticate). Each shows its name, the
+host it identified itself from, when you allowed it, and when it was last used. **Revoke** stops
+the app at once; it has to ask for your approval again.

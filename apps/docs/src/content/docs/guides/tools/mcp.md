@@ -7,8 +7,8 @@ Spantail speaks the **Model Context Protocol (MCP)**, so AI clients can log and
 manage work entries, search, read agent activity, create, read, and send
 reports, and work through your messages and their discussions against your
 instance through their own tools. MCP is a client of the same REST API, so it
-respects the same permissions as your token: read tools need a token with the
-`read` scope, and tools that change anything need the `write` scope.
+respects the same permissions as you: read tools need the `read` scope, and
+tools that change anything need the `write` scope.
 
 The tool set is deliberately smaller than the [CLI](/guides/tools/cli/): share
 links stay human-initiated. An agent can deliver a report it created — to
@@ -19,7 +19,8 @@ it read or archive it.
 ## Two ways to connect
 
 - **Remote endpoint** — your instance exposes `<instance>/mcp` over HTTP. Use
-  this if your client supports remote MCP servers.
+  this if your client supports remote MCP servers; you add it by its URL alone
+  and approve it in the browser.
 - **Stdio server** — run `spantail mcp` locally (from the [CLI](/guides/tools/cli/))
   on a machine you have [signed in on](/guides/tools/cli/#sign-in-on-a-machine).
   It acts as you with the API token the machine received when it signed in
@@ -27,15 +28,57 @@ it read or archive it.
 
 ## Authenticate
 
-The remote endpoint authenticates with a **personal API token** (from
-[Settings → API tokens](/guides/account-preferences/)), passed as a Bearer
-token. The token acts as you, with your permissions.
+### Remote endpoint: approve the client in the browser
 
-The ingest token a machine receives when you sign in on it is **not** accepted here — it is ingest-only and can
-only send agent activity, not call MCP tools. See
-[Capturing agent activity](/guides/capturing-agents/).
+Add `<instance>/mcp` to your MCP client by its URL. The first time the client
+connects, Spantail answers with the MCP authorization challenge, and the client
+opens your browser:
 
-## Set up with Claude Code
+1. **Sign in** to Spantail, with whatever you normally sign in with.
+2. **Allow access** on the consent screen. It names the client (and the host it
+   identified itself from) and lists what it asks for — **Read**, **Write**,
+   and **Administer** (the `read`, `write`, and `admin` scopes). Untick what
+   you do not want to allow; **Administer** is never ticked unless you tick it.
+3. The browser returns to the client, which now works as you, within the scopes
+   you allowed and never beyond your own permissions.
+
+Nobody copies a token. The client is listed as a **connected app** under
+[Settings → Signed-in devices](/guides/account-preferences/#signed-in-devices),
+with when it was last used; **Revoke** stops it at once, and it has to ask for
+approval again.
+
+The client receives its own credential: an access token that lasts an hour and,
+when the client asks for it, a refresh token that keeps it signed in for up to
+30 days. The token works only on `/mcp`, not on the REST API, and only while
+your approval stands and your account is enabled.
+
+### Personal API token
+
+The remote endpoint still accepts a **personal API token** (from
+[Settings → API tokens](/guides/account-preferences/)) as a Bearer token, for a
+client that cannot sign in through the browser. The token acts as you, within
+its scopes.
+
+The ingest token a machine receives when you sign in on it is **not** accepted
+here — it is ingest-only and can only send agent activity, not call MCP tools.
+See [Capturing agent activity](/guides/capturing-agents/).
+
+## Set up
+
+### Claude
+
+In Claude, add a custom connector with your instance's `/mcp` URL (for example
+`https://spantail.example.com/mcp`) and connect it; Claude opens the browser
+for you to sign in and allow access.
+
+### Claude Code
+
+Add the remote endpoint as an HTTP MCP server, then connect it from `/mcp` in
+Claude Code to sign in and allow access in the browser:
+
+```bash
+claude mcp add --transport http spantail https://spantail.example.com/mcp
+```
 
 If you use the [Spantail plugin for Claude Code](/guides/tools/claude-plugin/),
 it bundles the stdio server (`spantail mcp`) — sign the machine in and skip the
@@ -46,9 +89,6 @@ On a signed-in machine, the stdio server registers in one line:
 ```bash
 claude mcp add spantail -- spantail mcp
 ```
-
-For a direct HTTP connection, point your client at `<instance>/mcp` with your
-token as a Bearer credential instead.
 
 ## Available tools
 

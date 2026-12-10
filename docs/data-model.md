@@ -67,7 +67,7 @@ flowchart TB
 | **Instance** | `user`, `verification`, `instance_settings`, `user_invitations`, `report_templates`, `github_app_config`, `github_installations` |
 | **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level AI agent sessions / events, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` / `work_entry_github_links` (all follow their parents) |
 | **Project** | `project_members`, project-assigned `work_entries` / AI agent sessions |
-| **User** | `session`, `account`, `api_tokens`, ingest tokens, agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
+| **User** | `session`, `account`, `api_tokens`, ingest tokens, connected apps (`oauth_consent` and its tokens), agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
 | **Report** | `report_shares`, `report_comments`, `report_reactions` |
 
 > Two resources are **hybrid-scoped** by a nullable `projectId`: a work entry or AI agent session is
@@ -117,7 +117,7 @@ The five domains below give the precise relationships within each area.
 
 Accounts, authentication substrate, personal API credentials, and instance configuration.
 
-Schema: [`packages/db/src/schema/auth.ts`](../packages/db/src/schema/auth.ts), [`tokens.ts`](../packages/db/src/schema/tokens.ts), [`instance.ts`](../packages/db/src/schema/instance.ts) ·
+Schema: [`packages/db/src/schema/auth.ts`](../packages/db/src/schema/auth.ts), [`tokens.ts`](../packages/db/src/schema/tokens.ts), [`oauth.ts`](../packages/db/src/schema/oauth.ts), [`instance.ts`](../packages/db/src/schema/instance.ts) ·
 Core types: [`packages/core/src/user.ts`](../packages/core/src/user.ts), [`token.ts`](../packages/core/src/token.ts), [`instance.ts`](../packages/core/src/instance.ts), [`invitation.ts`](../packages/core/src/invitation.ts)
 
 ```mermaid
@@ -126,6 +126,13 @@ erDiagram
     user ||--o{ account : "OAuth / password link"
     user ||--o{ api_tokens : "owns"
     user ||--o{ user_invitations : "invitedBy"
+    user ||--o{ oauth_consent : "approves"
+    oauth_client ||--o{ oauth_consent : "approved by"
+    oauth_client ||--o{ oauth_access_token : "issued"
+    oauth_client ||--o{ oauth_refresh_token : "issued"
+    oauth_refresh_token ||--o{ oauth_access_token : "refreshes"
+    oauth_client ||--o{ oauth_client_resource : "may request"
+    oauth_resource ||--o{ oauth_client_resource : "requested by"
 ```
 
 | Entity | Scope | Purpose | Key relationships |
@@ -135,6 +142,13 @@ erDiagram
 | `account` | User | OAuth provider link (google, github) or password credential. | belongs to `user` (cascade) |
 | `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
 | `api_tokens` | User | Personal access tokens for the REST API; scopes `read` / `write` / `admin`. Hashed; value shown once. | belongs to `user` (cascade) |
+| `oauth_client` | Instance | An OAuth client of Spantail's authorization server (Better Auth's OAuth provider, which owns these tables). An MCP client is created the first time it asks for authorization, from its Client ID Metadata Document: `client_id` is the document's HTTPS URL (`client_discovery_id` set), `name` its `client_name`. Nothing is registered in advance. | `user` (owner, for a client a user registers; null for a discovered one; set null on delete) |
+| `oauth_resource` | Instance | A protected resource tokens are issued for (RFC 8707): `/mcp`'s identifier (`<base URL>/mcp`), seeded from the server's configuration. | linked to clients through `oauth_client_resource` |
+| `oauth_client_resource` | Instance | Which resources a client may request a token for. | `oauth_client`, `oauth_resource` (cascade) |
+| `oauth_consent` | User | A user's grant to a client — a **connected app**: the scopes they allowed on the consent screen (`read` / `write` / `admin`, plus `offline_access`), and `last_used_at`, Spantail's own column, touched when a token issued under it is accepted. One per (user, client). A token is accepted only while its grant exists; revoking the app deletes the grant together with every token issued to that client for that user. Listed with the user's signed-in devices. | `user`, `oauth_client` (cascade) |
+| `oauth_access_token` | User | An opaque access token (`spantail_oat_…`, one hour), stored as its SHA-256 hash. `resources` is the resource it is bound to; `scopes` are those the user allowed when it was issued (narrowed at use by the grant's current scopes). | `user`, `oauth_client`, `oauth_refresh_token` (cascade); `session` (set null) |
+| `oauth_refresh_token` | User | A refresh token (`spantail_ort_…`, 30 days), issued when the client asked for `offline_access`; rotated on use. Hashed. | `user`, `oauth_client` (cascade); `session` (set null) |
+| `oauth_client_assertion` | Instance | Replay protection for `private_key_jwt` client assertions (unused by MCP clients, which are public clients). | none |
 | `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email and social login toggles; realtime updates are always on, and V1's realtime toggle (`realtime_enabled`) was dropped. There is no switch for agent activity — nothing is captured until a user signs in on a machine, so each user opts in for themselves; V1's agents toggle (`agents_enabled`) was dropped in `v2.0.0`. | none |
 | `user_invitations` | Instance | Pending email invitations; may grant admin or template-author on accept. | invited by `user` (cascade) |
 

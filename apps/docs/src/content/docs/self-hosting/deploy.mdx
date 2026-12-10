@@ -226,3 +226,22 @@ To undo the opt-out, remove the `WORKERS_DEV` build variable — for a manual de
 `workers_dev` and `preview_urls` lines from `apps/web/wrangler.jsonc` instead — and deploy again: the
 `*.workers.dev` URL comes back. Version and Preview URLs stay off until you turn them on again in
 **Settings → Domains & Routes**.
+
+#### Paths remote MCP clients reach without Access
+
+A remote MCP client — a Claude connector, or Claude Code's HTTP MCP server — calls the instance
+from outside your browser, so it cannot pass the Access login. Signing it in still happens in your
+browser, behind Access, but these paths must bypass Access (an Access policy with the **Bypass**
+action, or a separate Access application, scoped to them):
+
+| Path | What the client uses it for |
+| --- | --- |
+| `/mcp` | The MCP endpoint itself. It answers a client without a valid credential with the MCP authorization challenge. |
+| `/.well-known/oauth-protected-resource*` | The endpoint's protected-resource metadata, where the client finds the authorization server. |
+| `/.well-known/oauth-authorization-server*` | The authorization server's metadata. |
+| `/api/auth/oauth2/token` | The token endpoint, where the client exchanges the approval for its token and refreshes it. |
+
+Everything else, including the sign-in and consent pages and `/api/auth/oauth2/authorize`, stays
+behind Access. Spantail checks every credential itself, so a bypassed path accepts nothing without
+one. The authorization server's issuer is the instance's base URL — `BETTER_AUTH_URL`, set in step 2
+above — so clients are sent to the custom domain.

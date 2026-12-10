@@ -33,6 +33,7 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
 | Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions and with the `read` and `write` scopes only (never `admin`). Like a PAT, it cannot reach session-only endpoints: it cannot manage tokens or devices, or approve a sign-in. |
+| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client) | Acts **as that user**, like a PAT, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly — and only while the grant exists and the user is enabled. Like a PAT it cannot manage credentials (session-only routes reject it). |
 | Ingest token | a user's ingest token, issued when they sign in on a machine, or issued by them in Settings for an environment where nobody can sign in (an environment token, which may expire) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
@@ -138,6 +139,7 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Inbox / deliveries (user) | R | R* | – | – | – | RW (own) |
 | API tokens (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
 | Ingest tokens / signed-in devices (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
+| Connected apps (user's OAuth grants) | – | – | – | – | – | R + revoke (own; session only) |
 | Account / profile / avatar (user) | R | R | – | R | R | RW (own) |
 | Password (secret) | – | – | – | – | – | W (own, value never visible) |
 | Report shares (content version) | R | R* | – | – | – | RW (own report) |
@@ -158,6 +160,12 @@ Notes:
   access (`–`); only instance admins can read token metadata (`?ownerUserId`). Secret values are
   never returned. Listing your *own* tokens requires a **session**, not a PAT: token management is
   interactive, so this is the one route deliberately narrower over API/MCP than in the UI.
+- **A connected app is approved and revoked only by its user, in a browser session.** The
+  consent screen grants the scopes the user ticks (`admin` is never ticked by default), and the
+  scopes never widen what the user can do. Listing and revoking connected apps
+  (`/api/v2/connected-apps`) is session-only, like the other credentials; an instance admin has no
+  view of another user's connected apps (they hold no secret metadata an admin needs, and a
+  disabled user's apps already stop at once).
 - **A few instance facts are readable without any account.** `GET /instance` is unauthenticated
   because the login screen needs it before a session exists: the running version and the
   `emailEnabled`, `authProviders`, and `selfSignupAvailable` booleans. A signed-in caller also gets
