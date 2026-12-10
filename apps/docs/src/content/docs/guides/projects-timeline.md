@@ -67,7 +67,7 @@ Open a project from the workspace navigation to see what everyone did in it over
   agents together). Open one to see who worked on it, and its work entries and
   sessions. Titles and states come from the GitHub App; without it, items are named by number.
 
-**Filter** narrows the page to one member, or to one member's bot (bots log no work entries).
+**Filter** narrows the page to one member; their bots' sessions stay under them.
 When something is empty, the page says why — nothing yet, nothing from that member, or
 nothing in the period, with a link to the 30 days up to the nearest day that has some.
 Projects have a name, a color, and a status (active or archived); archived projects are hidden

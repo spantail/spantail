@@ -86,27 +86,6 @@ import { cn } from "@/lib/utils";
 import { type WorkViews, workViews } from "@/lib/work-summary";
 import { useWorkspace } from "@/lib/workspace";
 
-/** Who the page is narrowed to: a member, or one member's bot. */
-type MemberFilter =
-	| { kind: "user"; userId: string }
-	| { kind: "bot"; userId: string; name: string };
-
-const filterValue = (filter: MemberFilter | null) =>
-	filter === null
-		? "all"
-		: filter.kind === "user"
-			? `u:${filter.userId}`
-			: `b:${JSON.stringify([filter.userId, filter.name])}`;
-
-function parseFilterValue(value: string): MemberFilter | null {
-	if (value.startsWith("u:")) return { kind: "user", userId: value.slice(2) };
-	if (value.startsWith("b:")) {
-		const [userId, name] = JSON.parse(value.slice(2)) as [string, string];
-		return { kind: "bot", userId, name };
-	}
-	return null;
-}
-
 export const Route = createFileRoute(
 	"/_authed/w/$wsSlug/projects/$projectSlug",
 )({
@@ -169,7 +148,7 @@ const datesOfTokens = (stats: TokenViews | undefined) => stats?.dates ?? [];
 /**
  * A project's page: what everyone did in it over a period — work time and
  * tokens per day and per member, and each member's work entries. The page can
- * be narrowed to a member or to one member's bot.
+ * be narrowed to a member (their bots' sessions included).
  */
 type TokenKind = "total" | "input" | "output";
 
@@ -192,27 +171,24 @@ function ProjectView({
 
 	const [period, setPeriod] = useState<DashboardPeriod>("last_30_days");
 	const range = resolveDateRange(period, timezone);
-	const [filter, setFilter] = useState<MemberFilter | null>(null);
+	// The member the page is narrowed to, if any.
+	const [userId, setUserId] = useState<string | undefined>();
 	const [dailyMode, setDailyMode] = useState<"time" | "tokens">("time");
 	const [tab, setTab] = useState<"work" | "ai" | "gh">("work");
-	const userId = filter?.userId;
-	const botName = filter?.kind === "bot" ? filter.name : undefined;
-	const isBot = filter?.kind === "bot";
-	const narrowed = filter !== null;
+	const narrowed = userId !== undefined;
 	const scope: TabScope = {
 		workspaceId,
 		projectId: project.id,
 		from: range.from,
 		to: range.to,
 		userId,
-		botName,
 	};
 	// GitHub's facts on the period's issues and pull requests (the GitHub
 	// tab's list): the other tabs' "#12" chips show issue or PR by them.
 	const githubItems = useQuery(
 		projectGithubQuery(
 			project.id,
-			{ from: range.from, to: range.to, userId, botName },
+			{ from: range.from, to: range.to, userId },
 			timezone,
 		),
 	);
@@ -261,17 +237,14 @@ function ProjectView({
 			}),
 		select: workViews,
 	});
-	const workQueryResult = useQuery({
-		...workQuery({ userId, from: range.from, to: range.to }),
-		enabled: !isBot,
-	});
-	// Bots log no work: a disabled query would still hand back the member's
-	// cached work time under the same key.
-	const workData = isBot ? undefined : workQueryResult.data;
+	const workQueryResult = useQuery(
+		workQuery({ userId, from: range.from, to: range.to }),
+	);
+	const workData = workQueryResult.data;
 	const workEver = useQuery(workQuery({}));
 	const workMemberEver = useQuery({
 		...workQuery({ userId }),
-		enabled: narrowed && !isBot,
+		enabled: narrowed,
 	});
 	const workPeriodAll = useQuery({
 		...workQuery({ from: range.from, to: range.to }),
@@ -280,12 +253,7 @@ function ProjectView({
 
 	// Tokens likewise; here they may be added up across agents, since the
 	// charts show trends (input + output).
-	const tokenQuery = (q: {
-		userId?: string;
-		botName?: string;
-		from?: string;
-		to?: string;
-	}) => ({
+	const tokenQuery = (q: { userId?: string; from?: string; to?: string }) => ({
 		// Sessions fall on days in the viewer's timezone.
 		queryKey: [
 			"agent-session-summary",
@@ -306,7 +274,7 @@ function ProjectView({
 		select: tokenViews,
 	});
 	const tokens = useQuery(
-		tokenQuery({ userId, botName, from: range.from, to: range.to }),
+		tokenQuery({ userId, from: range.from, to: range.to }),
 	);
 	const tokensEver = useQuery(tokenQuery({}));
 	// The repositories mapped to this project, for the agent tab's checklist.
@@ -318,7 +286,7 @@ function ProjectView({
 		.filter((m) => m.projectId === project.id)
 		.map((m) => m.repoFullName);
 	const tokensMemberEver = useQuery({
-		...tokenQuery({ userId, botName }),
+		...tokenQuery({ userId }),
 		enabled: narrowed,
 	});
 	const tokensPeriodAll = useQuery({
@@ -326,8 +294,7 @@ function ProjectView({
 		enabled: narrowed,
 	});
 
-	// The filter: the project's members, then the bots that ran sessions here.
-	// Members are the project's members plus anyone with work or sessions in
+	// The filter: the project's members plus anyone with work or sessions in
 	// it (an admin who logs work without joining, someone since removed).
 	const memberIds = new Set([
 		...(projectMembers.data ?? []).map((m) => m.userId),
@@ -337,28 +304,10 @@ function ProjectView({
 		),
 	]);
 	const memberOptions = [...memberIds]
-		.map((id) => ({
-			value: filterValue({ kind: "user", userId: id }),
-			label: person(id).name,
-		}))
+		.map((id) => ({ value: id, label: person(id).name }))
 		.sort((a, b) => a.label.localeCompare(b.label, i18n.language));
-	const botOptions = (tokensEver.data?.bots ?? []).map((bot) => ({
-		value: filterValue({ kind: "bot", userId: bot.userId, name: bot.name }),
-		label: t("projectPage.botOption", {
-			bot: bot.name,
-			owner: person(bot.userId).name,
-		}),
-	}));
-	const filterLabel =
-		filter === null
-			? ""
-			: filter.kind === "bot"
-				? t("projectPage.botOption", {
-						bot: filter.name,
-						owner: person(filter.userId).name,
-					})
-				: person(filter.userId).name;
-	const changeFilter = (next: MemberFilter | null) => setFilter(next);
+	const filterLabel = userId === undefined ? "" : person(userId).name;
+	const changeFilter = (next: string | undefined) => setUserId(next);
 
 	// Per member: work time, and tokens (their agents', their bots' included).
 	const workByMember: DonutItem[] = (workData?.byUser ?? []).map((row) => {
@@ -486,7 +435,7 @@ function ProjectView({
 		setPeriod({ from: shiftDays(date, -29), to: date });
 	const clearFilter = {
 		label: t("projectPage.blank.clearFilter"),
-		onClick: () => changeFilter(null),
+		onClick: () => changeFilter(undefined),
 	};
 	const blankCopy = (kind: "work" | "ai", size: "tab" | "card"): BlankCopy => {
 		const b = blankState(kind);
@@ -557,11 +506,6 @@ function ProjectView({
 				],
 			};
 		}
-		if (isBot && kind === "work")
-			return {
-				title: t("projectPage.blank.botsNoWork"),
-				actions: card ? undefined : [clearFilter],
-			};
 		if (b.state === "member")
 			return {
 				title: t("projectPage.blank.member", {
@@ -607,17 +551,12 @@ function ProjectView({
 	// The cards and blank states speak only once every query they read has
 	// answered; a failed one says so rather than passing for an empty period.
 	const statQueries = [
-		...(isBot ? [] : [workQueryResult]),
+		workQueryResult,
 		tokens,
 		workEver,
 		tokensEver,
 		...(narrowed
-			? [
-					...(isBot ? [] : [workMemberEver]),
-					tokensMemberEver,
-					workPeriodAll,
-					tokensPeriodAll,
-				]
+			? [workMemberEver, tokensMemberEver, workPeriodAll, tokensPeriodAll]
 			: []),
 	];
 	const failed = statQueries.some((q) => q.isError);
@@ -640,7 +579,7 @@ function ProjectView({
 	const dailyKind = dailyTokens ? "ai" : "work";
 	const dailyEmpty = dailyTokens
 		? tokenDaily.every((d) => d.minutes === 0)
-		: isBot || workDaily.every((d) => d.minutes === 0);
+		: workDaily.every((d) => d.minutes === 0);
 	// Sessions whose usage is all unknown are activity all the same: their
 	// tokens are unknown, never "no activity" and never 0.
 	const agentRows = tokens.data?.agents ?? [];
@@ -748,8 +687,10 @@ function ProjectView({
 							<div className="flex flex-col gap-1.5">
 								<Label className="text-xs">{t("entries.filter.member")}</Label>
 								<Select
-									value={filterValue(filter)}
-									onValueChange={(v) => changeFilter(parseFilterValue(v))}
+									value={userId ?? "all"}
+									onValueChange={(v) =>
+										changeFilter(v === "all" ? undefined : v)
+									}
 								>
 									<SelectTrigger className="h-9 w-full">
 										<SelectValue />
@@ -758,7 +699,7 @@ function ProjectView({
 										<SelectItem value="all">
 											{t("entries.filter.allMembers")}
 										</SelectItem>
-										{[...memberOptions, ...botOptions].map((option) => (
+										{memberOptions.map((option) => (
 											<SelectItem key={option.value} value={option.value}>
 												{option.label}
 											</SelectItem>
@@ -772,7 +713,7 @@ function ProjectView({
 									size="sm"
 									className="text-muted-foreground h-8 px-2"
 									disabled={!narrowed}
-									onClick={() => changeFilter(null)}
+									onClick={() => changeFilter(undefined)}
 								>
 									{t("reports.filter.clear")}
 								</Button>
@@ -790,7 +731,7 @@ function ProjectView({
 					<FilterChip
 						label={filterLabel}
 						removeLabel={t("reports.filter.remove")}
-						onClear={() => changeFilter(null)}
+						onClear={() => changeFilter(undefined)}
 					/>
 				</div>
 			)}
@@ -949,13 +890,12 @@ function ProjectView({
 						from={range.from}
 						to={range.to}
 						userId={userId}
-						botName={botName}
 						instanceAdmin={Boolean(me.data?.user.isAdmin)}
 						archived={archived}
 						filterLabel={filterLabel}
 						inPeriod={inPeriod}
 						onJump={jumpTo}
-						onClearFilter={() => changeFilter(null)}
+						onClearFilter={() => changeFilter(undefined)}
 						personOf={person}
 						onEditEntry={openEdit}
 					/>
@@ -965,14 +905,13 @@ function ProjectView({
 	);
 }
 
-/** What a tab lists: the project's period, narrowed to a member or a bot. */
+/** What a tab lists: the project's period, narrowed to a member. */
 interface TabScope {
 	workspaceId: string;
 	projectId: string;
 	from: string;
 	to: string;
 	userId?: string;
-	botName?: string;
 }
 
 type Person = (userId: string) => { name: string; imageUrl: string | null };
@@ -1026,11 +965,10 @@ function WorkTab({
 }) {
 	const { t } = useTranslation();
 	const { openView } = useEntryDialog();
-	const isBot = scope.botName !== undefined;
 	const buckets = stats.data?.byUserDate ?? [];
 	const on = new Map(buckets.map((b) => [`${b.userId} ${b.date}`, b]));
 	const byUser = new Map((stats.data?.byUser ?? []).map((b) => [b.userId, b]));
-	const members = isBot ? [] : [...byUser.keys()];
+	const members = [...byUser.keys()];
 	const entries = useMemberPages({
 		queryKey: [
 			"work-entries",
@@ -1054,7 +992,6 @@ function WorkTab({
 				limit,
 				offset,
 			}),
-		enabled: !isBot,
 	});
 	const columns: MemberColumn<WorkEntry>[] = members.map((id) => ({
 		userId: id,
@@ -1066,9 +1003,8 @@ function WorkTab({
 	const listRef = useRef<HTMLDivElement>(null);
 	const { activeIndex } = useEntryRowNav(navEntries, listRef);
 	const selectedKey = navEntries[activeIndex]?.id ?? null;
-	const failed = !isBot && (stats.isError || entries.error);
+	const failed = stats.isError || entries.error;
 	const loading =
-		!isBot &&
 		!failed &&
 		(stats.isPending || (entries.shownDays.length === 0 && entries.more));
 
@@ -1195,7 +1131,6 @@ function AgentsTab({
 				from: scope.from,
 				to: scope.to,
 				userId: scope.userId,
-				botName: scope.botName,
 			},
 			// Sessions fall on days in the viewer's timezone.
 			timezone,
@@ -1210,7 +1145,6 @@ function AgentsTab({
 				workspaceId: scope.workspaceId,
 				projectId: scope.projectId,
 				userId: id,
-				botName: scope.botName,
 				from: scope.from,
 				to: scope.to,
 				sort: "started",

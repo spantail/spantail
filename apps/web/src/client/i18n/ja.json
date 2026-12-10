@@ -1093,7 +1093,6 @@
 	"projectPage": {
 		"settings": "設定",
 		"archivedNote": "アーカイブ済みのため、新しい作業記録は付けられず、エージェント活動もここには入りません。これまでの記録はそのまま見られます。",
-		"botOption": "{{bot}}（{{owner}} のボット）",
 		"workTimeCaption": "作業時間",
 		"tabs": {
 			"work": "作業記録",
@@ -1121,7 +1120,6 @@
 			"workNever": "まだ作業記録がありません",
 			"workNeverText": "メンバーがこのプロジェクトの作業を記録すると、ここにメンバーごとの列で並びます。",
 			"manageMembers": "メンバーを管理",
-			"botsNoWork": "ボットは作業記録を付けません。",
 			"member": "{{member}}の{{period}}の{{noun}}はありません。",
 			"memberNever": "{{member}}のこのプロジェクトでの{{noun}}はまだありません。",
 			"period": "{{period}}の{{noun}}はありません。",

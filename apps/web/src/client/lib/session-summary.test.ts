@@ -63,7 +63,6 @@ it("keeps tokens per agent, and an unknown agent's as null", () => {
 		{ date: "2026-12-01", tokens: totals(10, 5) },
 		{ date: "2026-12-02", tokens: totals(1, 1) },
 	]);
-	expect(views.bots).toEqual([{ userId: "u1", name: "nightly" }]);
 	expect(views.dates).toEqual(["2026-12-01", "2026-12-02"]);
 	// A user's day merges bot groups, counts unknown sessions, and keeps the
 	// known tokens per agent.

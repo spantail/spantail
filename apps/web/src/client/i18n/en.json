@@ -1095,7 +1095,6 @@
 	"projectPage": {
 		"settings": "Settings",
 		"archivedNote": "Archived: no new work entries, and agent activity no longer lands here. Its records stay readable.",
-		"botOption": "{{bot}} ({{owner}}'s bot)",
 		"workTimeCaption": "work time",
 		"tabs": {
 			"work": "Work entries",
@@ -1123,7 +1122,6 @@
 			"workNever": "No work entries yet",
 			"workNeverText": "When members log their work on this project, it lines up here, one column per member.",
 			"manageMembers": "Manage members",
-			"botsNoWork": "Bots don't log work.",
 			"member": "No {{noun}} from {{member}} {{period}}.",
 			"memberNever": "No {{noun}} from {{member}} in this project yet.",
 			"period": "No {{noun}} {{period}}.",
