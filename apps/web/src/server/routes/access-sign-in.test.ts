@@ -83,8 +83,14 @@ it("ends the session with the Access token", async () => {
 
 it("never redirects to another site", async () => {
 	await signUpUser("Admin", "admin@example.com");
-	const res = await signInThroughAccess("admin@example.com", "//evil.example");
-	expect(res.headers.get("location")).toBe("/");
+	for (const redirect of [
+		"//evil.example",
+		"/\\evil.example",
+		"/\t/evil.example",
+	]) {
+		const res = await signInThroughAccess("admin@example.com", redirect);
+		expect(res.headers.get("location")).toBe("/");
+	}
 });
 
 it("sends an unverified token to the login screen", async () => {

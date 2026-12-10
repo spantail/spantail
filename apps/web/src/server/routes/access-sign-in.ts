@@ -10,6 +10,24 @@ import { AppError } from "../lib/errors";
 import type { AppEnv } from "../types";
 
 /**
+ * `value` as a path on the request's own origin, or "/" — checked after URL
+ * parsing (which turns `\` into `/` and strips tabs and newlines, as browsers
+ * do), so the parameter cannot send the user to another site.
+ */
+function sameOriginPath(value: string | undefined, requestUrl: string): string {
+	if (!value?.startsWith("/")) return "/";
+	const origin = new URL(requestUrl).origin;
+	try {
+		const url = new URL(value, origin);
+		return url.origin === origin
+			? `${url.pathname}${url.search}${url.hash}`
+			: "/";
+	} catch {
+		return "/";
+	}
+}
+
+/**
  * Where a browser signs in through Cloudflare Access (#397). The SPA
  * navigates here — a navigation, so Access can show its own sign-in first —
  * and comes back to `redirect` signed in, or to the login screen with the
@@ -19,9 +37,7 @@ import type { AppEnv } from "../types";
 export const accessSignInRoutes = new Hono<AppEnv>().get("/", async (c) => {
 	const config = accessConfig(c.env);
 	if (!config) throw new AppError("not_found", "Not found");
-	const back = c.req.query("redirect");
-	// A same-origin path only, never another site.
-	const target = back?.startsWith("/") && !back.startsWith("//") ? back : "/";
+	const target = sameOriginPath(c.req.query("redirect"), c.req.url);
 	const toLogin = (reason: string) =>
 		c.redirect(`/login?accessError=${reason}`);
 
