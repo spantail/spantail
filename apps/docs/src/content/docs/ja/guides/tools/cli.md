@@ -27,7 +27,8 @@ CLI は Spantail サーバとは独立にバージョニング・リリースさ
 
 ## マシンでサインインする
 
-マシンのエージェントを取り込むには、そのマシンで一度サインインします。
+マシンごとに一度サインインします。一度のサインインで、エージェントが取り込まれるようになり、
+ほかのすべてのコマンドもあなたとして動くようになります。
 
 ```bash
 spantail signin
@@ -35,39 +36,36 @@ spantail signin
 # To sign in, open this page in a browser and approve the code BCDF-GHJK: …
 ```
 
-ページを開き、同じコードが表示されていることを確かめて承認します。CLI はマシンの書き込み専用の
-**取り込み用トークン**を受け取り、Claude Code と Codex のユーザー設定に OpenTelemetry の設定を
-書き込みます。エージェントは認証ヘッダーを CLI（`spantail otel-headers`）に問い合わせるので、
-トークンがそこに書かれることはありません。Codex にはフックも `hooks.json` に追加します。Codex で
+ページを開き、同じコードが表示されていることを確かめて承認します。マシンは**サインイン中の端末**の
+1 つになり、CLI はその 2 つの資格情報を受け取ります。
+
+- 書き込み専用の**取り込み用トークン**。エージェントはこれで活動を送ります。CLI は Claude Code と
+  Codex のユーザー設定に OpenTelemetry の設定を書き込みます。エージェントは認証ヘッダーを CLI
+  （`spantail otel-headers`）に問い合わせるので、トークンがそこに書かれることはありません。
+- **API トークン**。ほかのコマンドと `spantail mcp` は、これであなたとして読み書きします。CLI の
+  手元にとどまり、エージェントの設定に書かれることも、ヘッダーヘルパーが返すことも、フックが送る
+  こともありません。ワークスペース・プロジェクト・メンバー・インスタンスの管理（Web アプリで
+  行います）や、サインイン中の端末の管理はできません。
+
+複数のワークスペースに所属している場合、`signin` はコマンドが既定で使うワークスペースも尋ねます
+（`--workspace` で指定できます）。
+
+Codex にはフックも `hooks.json` に追加します。Codex で
 一度 `/hooks` を実行して信頼してください。その後、実行中のエージェントのセッションを再起動します。
 何が書き込まれるか、OpenTelemetry がすでに設定されているときにどうなるかは
 [エージェント活動を記録する](/ja/guides/capturing-agents/#マシンでサインインする)を参照してください。
 
 | コマンド | 説明 |
 |---|---|
-| `spantail signin` | マシンでサインインし、エージェントを設定（`--server`、端末一覧での名前の `--name`、`--replace-otel`、`--no-claude-code`、`--no-codex`）。もう一度サインインすると、マシンの以前のサインインを置き換えます。 |
-| `spantail status` | マシンのサインインと、各エージェントが Spantail に送るかどうかを表示。 |
-| `spantail signout` | マシンのサインインを失効させ、`signin` が書き込んだものを削除。 |
+| `spantail signin` | マシンでサインインし、エージェントを設定（`--server`、端末一覧での名前の `--name`、既定のワークスペースの `--workspace`、`--replace-otel`、`--no-claude-code`、`--no-codex`）。もう一度サインインすると、2 つの資格情報も含めてマシンの以前のサインインを置き換えます。 |
+| `spantail status` | マシンのサインイン、所属するワークスペースと既定のワークスペース、各エージェントが Spantail に送るかどうかを表示。 |
+| `spantail signout` | マシンのサインイン（2 つの資格情報）を失効させ、`signin` が書き込んだものを削除。 |
 | `spantail hook <claude-code\|codex>` | エージェントのフックが実行するもので、セッションの事実を送ります。自分で実行することはありません。 |
 
-サインインは `~/.config/spantail/signin.json`（モード `0600`）に、下の API トークンとは別に保存
-されます。こちらはエージェント活動を送ることしかできません。
-
-## API トークンでログインする
-
-ほかのコマンドは API トークンを使い、あなたとして動きます。
-
-1. Web アプリの**設定 → API トークン**で API トークンを作成します（read と write スコープで
-   十分）。[アカウントと設定](/ja/guides/account-preferences/)を参照してください。
-2. ログインして既定のワークスペースを選びます。
-
-```bash
-spantail auth login
-# Server URL: https://spantail.example.com
-# API token: （貼り付け — 入力は非表示）
-```
-
-トークンは `~/.config/spantail/config.json`（モード `0600`）に保存されます。
+2 つの資格情報と既定のワークスペースは、自分だけが読める 1 つのファイル
+`~/.config/spantail/signin.json`（モード `0600`）に保存されます。マシンは**設定 → サインイン中の
+端末**に 1 つだけ表示され、そこで失効させるか `spantail signout` を実行すると、2 つの資格情報が
+同時に止まります。
 
 ## 主なコマンド
 
@@ -80,13 +78,10 @@ spantail report view <report-id> > weekly.md
 spantail report send <report-id> --to teammate@example.com --message "FYI"
 ```
 
-### 接続と検索
+### 検索
 
 | コマンド | 説明 |
 |---|---|
-| `spantail auth login` | 資格情報を検証して保存（非対話用に `--server`、`--token`）。 |
-| `spantail auth status` | 現在の接続とサインイン中のユーザーを表示。 |
-| `spantail auth logout` | 保存した資格情報を削除（トークン自体は有効なまま）。 |
 | `spantail workspaces list` | 所属するワークスペースを一覧。 |
 | `spantail projects list` | ワークスペース内のプロジェクトを一覧。 |
 | `spantail search <query>` | 作業記録とレポートを横断検索。 |
@@ -187,18 +182,18 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 
 ## 設定
 
-ワークスペースが必要なコマンドは `--workspace <slug>` を使い、指定がなければログイン時に
-選んだ既定にフォールバックします。環境変数は設定ファイルを上書きします。
+ワークスペースが必要なコマンドは `--workspace <slug>` を使い、指定がなければサインイン時に
+選んだ既定にフォールバックします。
 
 | 変数 | 意味 |
 |---|---|
-| `SPANTAIL_API_URL` | インスタンスのベース URL。 |
-| `SPANTAIL_API_TOKEN` | API トークン。 |
-| `SPANTAIL_CONFIG_DIR` | 別の設定ディレクトリ（`config.json` と `signin.json`）。 |
+| `SPANTAIL_API_URL`、`SPANTAIL_API_TOKEN` | 両方を設定すると、コマンドはマシンのサインインの代わりにこのインスタンスと API トークンを使います。片方だけなら無視されます。`SPANTAIL_API_URL` は、サーバーの指定がないときに `signin` が使うサーバーでもあります。 |
+| `SPANTAIL_CONFIG_DIR` | `signin.json` を置く別のディレクトリ。 |
 | `SPANTAIL_WORKSPACE_ID`、`SPANTAIL_PROJECT_ID` | フックが読みます。セッションを送るワークスペースとプロジェクトで、リポジトリのリンクファイルより優先されます。 |
 | `SPANTAIL_BOT_NAME` | フックが読みます。エージェントを動かすボットの名前で、セッションを報告するたびに送ります。自分で動かすセッションでは未設定か空にします。 |
 
 ## AI クライアントで使う
 
-`spantail mcp` は、リモート MCP サーバーに対応しない AI クライアント向けに、Spantail の
-ツールを stdio で提供します。[MCP](/ja/guides/tools/mcp/) を参照してください。
+`spantail mcp` は、マシンがサインインしているユーザーとして、Spantail のツールを stdio で提供
+します。[Claude Code プラグイン](/ja/guides/tools/claude-plugin/)のスキルとエージェントもこれを
+使います。[MCP](/ja/guides/tools/mcp/) を参照してください。

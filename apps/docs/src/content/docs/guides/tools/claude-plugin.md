@@ -28,10 +28,8 @@ Then install the plugin in Claude Code:
 /plugin install spantail@spantail
 ```
 
-Enabling the plugin asks for your instance URL and an optional **personal API token** for the
-skills' MCP server (see [Skills and agents](#skills-and-agents)). Pick **user scope** when the
-installer asks: one install covers every repository. The hooks do not use these settings — they
-use the machine's sign-in.
+The plugin has no settings: its hooks and its skills and agents all use the machine's sign-in.
+Pick **user scope** when the installer asks: one install covers every repository.
 
 ## What the hooks add
 
@@ -91,10 +89,10 @@ the setting that turns a repository's exporters off also stops the hooks.
 | `spantail-work-analyst` (agent) | Retrospectives over your work entries. |
 | `spantail-agent-activity-analyst` (agent) | Analysis of your agent activity. |
 
-The skills and analysis agents act **as you**, so they use the
-[Spantail MCP connection](/guides/tools/mcp/) with a personal API token. The plugin bundles this
-MCP server: set the optional `apiToken` and it connects to your instance's `/mcp` over HTTP.
-`/spantail:link` and `/spantail:doctor` work without it.
+The skills and analysis agents act **as you** through the [Spantail MCP](/guides/tools/mcp/)
+tools. The plugin bundles this MCP server as `spantail mcp` (stdio), which uses the API token the
+machine received when it signed in — so after `spantail signin` there is nothing else to set up.
+Restart Claude Code after signing in. `/spantail:link` and `/spantail:doctor` work without it.
 
 To use the MCP from another client, or without the plugin, register it manually — see
 [MCP](/guides/tools/mcp/).

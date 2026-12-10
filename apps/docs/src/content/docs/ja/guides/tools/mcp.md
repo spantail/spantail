@@ -19,11 +19,13 @@ Spantail は **Model Context Protocol (MCP)** に対応しているため、AI �
 - **リモートエンドポイント** — インスタンスは `<instance>/mcp` を HTTP で公開します。
   リモート MCP サーバーに対応したクライアントで使います。
 - **stdio サーバー** — stdio サーバーしか対応しないクライアント向けに、[CLI](/ja/guides/tools/cli/)
-  から `spantail mcp` をローカルで実行します。保存済みの CLI 資格情報を使います。
+  から `spantail mcp` を、[サインインしたマシン](/ja/guides/tools/cli/#マシンでサインインする)で
+  ローカルに実行します。マシンがサインインしたときに受け取った API トークン（読み書きのみで、
+  `admin` は持ちません）であなたとして動くので、貼り付けるトークンはありません。
 
 ## 認証
 
-MCP は**個人用 API トークン**（[設定 → API トークン](/ja/guides/account-preferences/)）で認証
+リモートエンドポイントは**個人用 API トークン**（[設定 → API トークン](/ja/guides/account-preferences/)）で認証
 し、Bearer トークンとして渡します。トークンはあなたとして、あなたの権限で動作します。
 
 マシンでサインインして受け取る取り込み用トークンはここでは**使えません**。取り込み専用で、エージェント活動の送信
@@ -33,10 +35,10 @@ MCP は**個人用 API トークン**（[設定 → API トークン](/ja/guides
 ## Claude Code で設定する
 
 [Claude Code 向け Spantail プラグイン](/ja/guides/tools/claude-plugin/)を使う場合は、
-この MCP サーバーが同梱されています。プラグインの `apiToken` を設定すれば、以下の手動
+stdio サーバー（`spantail mcp`）が同梱されています。マシンでサインインすれば、以下の手動
 設定は不要です。
 
-stdio サーバーは1行で登録できます。
+サインインしたマシンでは、stdio サーバーは1行で登録できます。
 
 ```bash
 claude mcp add spantail -- spantail mcp

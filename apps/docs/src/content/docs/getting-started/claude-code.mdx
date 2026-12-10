@@ -58,10 +58,8 @@ build a report without leaving your editor.
    ```
 
    When the install asks for a scope, pick **user**: one install covers every
-   repository you work in. Enabling the plugin asks for your **instance URL**
-   and a **personal API token** (`spantail_pat_…`) — issue one under
-   **Settings → API tokens**. The token is for the plugin's skills (step 4);
-   capturing does not use it.
+   repository you work in. The plugin has no settings: it uses the sign-in
+   from step 1.
 
    The plugin's hooks complete each session from Claude Code's local
    transcript: its title, branch, pull requests, and end, and any activity
@@ -84,8 +82,8 @@ build a report without leaving your editor.
 4. **Log work and build a report from Claude Code.**
 
    A session records what your agent did; a work entry records what *you*
-   did. The plugin's skills act **as you** over Spantail's MCP connection,
-   with the personal API token from step 2.
+   did. The plugin's skills act **as you** through `spantail mcp`, with the
+   API token the machine received when it signed in in step 1.
 
    `/spantail:log-work` with no arguments proposes an entry from the session
    you are in — it summarizes the work, estimates the time, and asks you to

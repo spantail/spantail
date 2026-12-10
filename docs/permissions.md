@@ -32,6 +32,7 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
+| Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions and with the `read` and `write` scopes only (never `admin`). Like a PAT, it cannot reach session-only endpoints: it cannot manage tokens or devices, or approve a sign-in. |
 | Ingest token | a user's ingest token, issued when they sign in on a machine, or issued by them in Settings for an environment where nobody can sign in (an environment token, which may expire) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
@@ -261,9 +262,11 @@ Notes:
   request, or by issuing an environment token in Settings (`POST /api/v2/ingest-tokens`, whose
   plaintext is returned once). The client signing in holds no credential; the user approves its
   code at `/connect` while signed in, and the token goes to the approving user. Approving,
-  denying, issuing, listing, and revoking signed-in devices are session-only — a PAT or an ingest
-  token cannot do them — as for API tokens, with one exception: signing out, an ingest token
-  revokes itself (`DELETE /api/v2/connection`), and no other token. An expired environment token
+  denying, issuing, listing, and revoking signed-in devices are session-only — a PAT, a device API
+  token, or an ingest token cannot do them — as for API tokens, with one exception: signing out,
+  an ingest token revokes its own device, both tokens (`DELETE /api/v2/connection`), and no other
+  device. A signed-in machine's device API token is created in the same approval as its ingest
+  token and stops with it, as does every credential of a disabled user. An expired environment token
   is rejected like a revoked one. An instance admin may read another user's signed-in-device metadata
   (`?ownerUserId`); nobody else can see or revoke them. A client signing in again can only
   replace a token of the user who approves the new one.
