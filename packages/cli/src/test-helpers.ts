@@ -132,7 +132,6 @@ export function projectFixture(
 		name: slug.toUpperCase(),
 		description: null,
 		hue: 264,
-		symbol: "circle",
 		iconUrl: null,
 		status,
 		createdAt: "2026-06-01T00:00:00Z",

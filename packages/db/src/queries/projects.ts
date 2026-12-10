@@ -1,4 +1,3 @@
-import type { ProjectSymbol } from "@spantail/core";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
@@ -14,7 +13,6 @@ export async function createProject(
 		name: string;
 		description?: string;
 		hue?: number;
-		symbol?: ProjectSymbol;
 	},
 ): Promise<ProjectRow> {
 	const rows = await db
@@ -76,7 +74,6 @@ export async function updateProject(
 			| "slug"
 			| "description"
 			| "hue"
-			| "symbol"
 			| "iconUrl"
 			| "status"
 			| "archivedAt"

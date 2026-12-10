@@ -9,23 +9,6 @@ export type ProjectStatus = z.infer<typeof projectStatusSchema>;
  * create form picks one and the column defaults when omitted. */
 export const projectHueSchema = z.number().int().min(0).max(359);
 
-/** Legacy shape markers. The field stays in the v1 API (it grows by addition),
- * but the app no longer shows it: a project is told apart by its icon — an
- * uploaded image, or else its initial on its colour. */
-export const PROJECT_SYMBOLS = [
-	"circle",
-	"square",
-	"triangle",
-	"diamond",
-	"star",
-	"heart",
-	"spade",
-	"club",
-	"ring",
-] as const;
-export const projectSymbolSchema = z.enum(PROJECT_SYMBOLS);
-export type ProjectSymbol = z.infer<typeof projectSymbolSchema>;
-
 export const projectSchema = z.object({
 	id: z.string(),
 	workspaceId: z.string(),
@@ -33,7 +16,6 @@ export const projectSchema = z.object({
 	name: z.string().min(1).max(100),
 	description: z.string().max(1000).nullable(),
 	hue: projectHueSchema,
-	symbol: projectSymbolSchema,
 	// Ready-to-use URL of the uploaded icon image (with a cache-busting "?v="),
 	// or null when the project shows its initial on its colour instead.
 	iconUrl: z.string().nullable(),
@@ -48,7 +30,6 @@ export const createProjectInputSchema = z.strictObject({
 	name: z.string().min(1).max(100),
 	description: z.string().max(1000).optional(),
 	hue: projectHueSchema.optional(),
-	symbol: projectSymbolSchema.optional(),
 	// Initial project members (workspace member ids), added with the project.
 	memberUserIds: z.array(z.string()).optional(),
 });
@@ -95,7 +76,6 @@ export const updateProjectInputSchema = z
 		slug: slugSchema,
 		description: z.string().max(1000).nullable(),
 		hue: projectHueSchema,
-		symbol: projectSymbolSchema,
 		status: projectStatusSchema,
 	})
 	.partial();

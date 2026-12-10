@@ -2,14 +2,8 @@ import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 
-import {
-	apiGet,
-	apiJson,
-	defaultTemplateId,
-	insertAgentSession,
-	resetTestState,
-	signUpUser,
-} from "../../test/helpers";
+import { resetTestState } from "../../test/helpers";
+import { tableCounts, world } from "../../test/migration-world";
 
 // Migration 0034 drops V1's agent tables (#346). Work entries, reports, and
 // everything hanging off them must come through untouched: on D1 a dropped
@@ -27,119 +21,6 @@ beforeEach(async () => {
 		env.TEST_MIGRATIONS.filter((m) => m.name < DROP_MIGRATION),
 	);
 });
-
-async function tableCounts(): Promise<Record<string, number>> {
-	const tables = await env.DB.prepare(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations' ORDER BY name",
-	).all<{ name: string }>();
-	const counts: Record<string, number> = {};
-	for (const { name } of tables.results) {
-		const row = await env.DB.prepare(
-			`SELECT count(*) AS n FROM "${name}"`,
-		).first<{ n: number }>();
-		counts[name] = row?.n ?? 0;
-	}
-	return counts;
-}
-
-/** A workspace with work, sessions linked to it, and a shared, discussed report. */
-async function world() {
-	const owner = await signUpUser("Owner", "owner@example.com");
-	const member = await signUpUser("Member", "member@example.com");
-	const ws = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/workspaces",
-			{ slug: "acme", name: "Acme" },
-			owner,
-		)
-	).json()) as { id: string };
-	await apiJson(
-		"POST",
-		`/api/v2/workspaces/${ws.id}/members`,
-		{ email: "member@example.com" },
-		owner,
-	);
-	const memberId = (
-		(await (await apiGet("/api/v2/me", member)).json()) as {
-			user: { id: string };
-		}
-	).user.id;
-	// The member reads the project, so the report can be sent to them.
-	const project = (await (
-		await apiJson(
-			"POST",
-			`/api/v2/workspaces/${ws.id}/projects`,
-			{ slug: "app", name: "App", memberUserIds: [memberId] },
-			owner,
-		)
-	).json()) as { id: string };
-	const sessions = [
-		await insertAgentSession(owner, {
-			workspaceId: ws.id,
-			sessionId: "s1",
-			projectId: project.id,
-		}),
-		await insertAgentSession(owner, { workspaceId: ws.id, sessionId: "s2" }),
-	];
-	for (const [day, agentSessionIds] of [
-		["2026-06-01", sessions],
-		["2026-06-02", []],
-	] as const) {
-		const res = await apiJson(
-			"POST",
-			"/api/v2/work-entries",
-			{
-				workspaceId: ws.id,
-				projectId: project.id,
-				entryDate: day,
-				durationMinutes: 30,
-				description: "Work",
-				agentSessionIds,
-			},
-			owner,
-		);
-		expect(res.status).toBe(201);
-	}
-	const report = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/reports",
-			{
-				name: "Daily",
-				templateId: await defaultTemplateId(owner),
-				filters: { workspaceIds: [ws.id], dateRange: "today" },
-			},
-			owner,
-		)
-	).json()) as { id: string; reportContentId: string };
-	const sent = await apiJson(
-		"POST",
-		`/api/v2/reports/${report.id}/sends`,
-		{ recipientUserIds: [memberId] },
-		owner,
-	);
-	expect(sent.status, await sent.clone().text()).toBeLessThan(300);
-	await apiJson("POST", `/api/v2/reports/${report.id}/share-links`, {}, owner);
-	await apiJson(
-		"POST",
-		`/api/v2/report-contents/${report.reportContentId}/comments`,
-		{ body: "Looks good" },
-		member,
-	);
-	await apiJson(
-		"PUT",
-		`/api/v2/report-contents/${report.reportContentId}/reactions/heart`,
-		undefined,
-		owner,
-	);
-	const ownerId = (
-		(await (await apiGet("/api/v2/me", owner)).json()) as {
-			user: { id: string };
-		}
-	).user.id;
-	return { ws, project, ownerId };
-}
 
 /** V1's frozen rows: a registered agent, one session, and one model call. */
 async function v1Rows(ownerId: string, workspaceId: string, projectId: string) {
