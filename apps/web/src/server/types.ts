@@ -22,9 +22,14 @@ export type UserAuthContext = Exclude<AuthContext, { via: "ingest" }>;
 export type IngestAuthContext = Extract<AuthContext, { via: "ingest" }>;
 
 export type AppEnv = {
-	// AGENT_INGEST_ENABLED is an optional operator setting with no default in
-	// wrangler.jsonc, so `wrangler types` does not generate it.
-	Bindings: Env & { AGENT_INGEST_ENABLED?: string };
+	// AGENT_INGEST_ENABLED and the Cloudflare Access settings are optional
+	// operator settings with no default in wrangler.jsonc, so `wrangler types`
+	// does not generate them.
+	Bindings: Env & {
+		AGENT_INGEST_ENABLED?: string;
+		CF_ACCESS_TEAM_DOMAIN?: string;
+		CF_ACCESS_AUD?: string;
+	};
 	Variables: {
 		db: Database;
 		auth: AuthContext | null;

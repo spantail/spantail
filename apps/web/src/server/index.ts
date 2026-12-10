@@ -1,7 +1,9 @@
+import { ACCESS_SIGN_IN_PATH, SIGN_IN_HEADER } from "@spantail/core";
 import { countUsers } from "@spantail/db";
 import { Hono } from "hono";
 
 import { createAuth } from "./auth";
+import { accessConfig } from "./lib/cloudflare-access";
 import { errorResponse } from "./lib/errors";
 import { resolveSocialConfig } from "./lib/oauth";
 import { retiredV1Api } from "./lib/retired";
@@ -10,6 +12,7 @@ import { registerMcpRoute } from "./mcp";
 import { requireAgentIngestEnabled } from "./middleware/agent-ingest";
 import { loadAuth } from "./middleware/auth";
 import { requestContext } from "./middleware/context";
+import { accessSignInRoutes } from "./routes/access-sign-in";
 import { agentSessionIngestRoutes } from "./routes/agent-session-ingest";
 import { agentSessionRoutes } from "./routes/agent-sessions";
 import { aiAgentRoutes } from "./routes/ai-agents";
@@ -70,6 +73,14 @@ app.use("/api/*", async (c, next) => {
 });
 
 app.use("/api/*", requestContext);
+
+// Behind Cloudflare Access, a signed-out API call tells the SPA where to sign
+// in again: through Access, by navigating (#397).
+app.use("/api/v2/*", async (c, next) => {
+	await next();
+	if (c.res.status === 401 && accessConfig(c.env))
+		c.res.headers.set(SIGN_IN_HEADER, ACCESS_SIGN_IN_PATH);
+});
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 	// Onboarding is admin-driven (invitations / direct create), so public
@@ -173,6 +184,10 @@ github.route("/webhook", githubWebhookRoutes);
 github.route("/", githubConnectRoutes);
 app.route("/api/github", github);
 
+// Signing in through Cloudflare Access (#397): a browser navigation guarded
+// by the Access application, outside the /api paths operators let bypass it.
+app.use("/auth/access", requestContext);
+app.route("/auth/access", accessSignInRoutes);
 // Public share views: unauthenticated HTML, outside /api.
 app.use("/share/*", requestContext);
 app.route("/share", shareRoutes);

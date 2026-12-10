@@ -28,6 +28,8 @@ Start from `apps/web/.dev.vars.example` for local development.
 | `GITHUB_OAUTH_CLIENT_ID` | Optional | Enables GitHub as an available login provider. |
 | `GITHUB_OAUTH_CLIENT_SECRET` | Optional | Paired with the GitHub client ID. |
 | `AGENT_INGEST_ENABLED` | Optional | Set to `false` to turn agent capture off for the whole deployment: signing in on a machine and sending agent activity are refused (`403`), and nothing is stored. Meant for an instance where anyone can sign up, such as a public demo. Unset, or any other value, keeps capture on. Set it like the secrets above (`wrangler secret put AGENT_INGEST_ENABLED`), so it survives redeploys. |
+| `CF_ACCESS_TEAM_DOMAIN` | Optional | Your Cloudflare Access team domain (for example `acme.cloudflareaccess.com`). With `CF_ACCESS_AUD`, turns on [signing in through Cloudflare Access](#sign-in-through-cloudflare-access). |
+| `CF_ACCESS_AUD` | Optional | The Application Audience (AUD) tag of the Access application in front of the instance. Paired with `CF_ACCESS_TEAM_DOMAIN`. |
 | `APP_ENV` | — | `development` / `production`, set in `wrangler.jsonc`. In any non-production value the mailer routes to an in-memory dev outbox instead of the real email service. |
 
 Leaving a provider's credentials blank keeps it unavailable — there is no half-configured login
@@ -70,6 +72,38 @@ For local development, set the same names in `apps/web/.dev.vars` instead.
 [setup wizard](/self-hosting/setup-wizard/) or later from
 [System settings](/admin/system-settings/#social-login) in the Admin guide. A provider's toggle
 unlocks only once its credentials are present.
+
+## Sign in through Cloudflare Access
+
+When the instance sits behind a [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/)
+application ([Custom domain behind Cloudflare Access](/self-hosting/deploy/#custom-domain-behind-cloudflare-access)),
+Spantail can trust Access for browser sign-in, so a user signs in once — to Access — and
+Spantail's session ends no later than Access's.
+
+Turn it on after the instance is set up, once the first admin (and Google or GitHub sign-in, if
+you use them) exists:
+
+1. In Cloudflare One, open the Access application and copy its **Application Audience (AUD)
+   tag**. Your team domain (`<team>.cloudflareaccess.com`) is shown in the Zero Trust settings.
+2. Set both on the Worker, like the secrets above:
+
+   ```bash
+   wrangler secret put CF_ACCESS_TEAM_DOMAIN --name spantail
+   wrangler secret put CF_ACCESS_AUD --name spantail
+   ```
+
+3. Keep the browser paths behind Access, and let the non-browser ones bypass it — the CLI, MCP,
+   agent ingest, the GitHub webhook and share links authenticate on their own: add **Bypass**
+   policies for `/api/*`, `/mcp` and `/share/*`. Do not bypass `/auth/access`: it is where the
+   browser signs in through Access.
+
+Then the login screen signs a user in through Access on its own. Each user is matched by email:
+a Spantail user with the same email as the Access identity signs in as themselves. An email with
+no Spantail user yet is admitted like a Google sign-in — with an invitation for it (whose grants
+apply), or in one of the [self-join domains](/admin/system-settings/#social-login). The other
+sign-in methods stay available as an admin's way in; a user whose Spantail email differs from
+their Access email signs in with one of them until an admin fixes the email. Signing out of
+Spantail also signs out of Access.
 
 ## Bindings
 

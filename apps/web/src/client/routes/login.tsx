@@ -1,6 +1,7 @@
+import { ACCESS_SIGN_IN_PATH } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { GitHubIcon, GoogleIcon } from "@/components/provider-icons";
@@ -31,10 +32,25 @@ function safeRedirect(value: unknown): string | undefined {
 		: undefined;
 }
 
+// Why signing in through Cloudflare Access did not work (#397).
+const ACCESS_ERRORS = [
+	"invalid",
+	"not_allowed",
+	"disabled",
+	"not_set_up",
+] as const;
+type AccessError = (typeof ACCESS_ERRORS)[number];
+
 export const Route = createFileRoute("/login")({
-	validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { redirect?: string; accessError?: AccessError } => {
 		const redirect = safeRedirect(search.redirect);
-		return redirect ? { redirect } : {};
+		const accessError = ACCESS_ERRORS.find((e) => e === search.accessError);
+		return {
+			...(redirect ? { redirect } : {}),
+			...(accessError ? { accessError } : {}),
+		};
 	},
 	component: LoginPage,
 });
@@ -42,7 +58,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
-	const { redirect } = Route.useSearch();
+	const { redirect, accessError } = Route.useSearch();
 	const [mode, setMode] = useState<"login" | "signup">("login");
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -55,6 +71,16 @@ function LoginPage() {
 		queryKey: ["instance", "public"],
 		queryFn: () => api.getInstance(),
 	});
+
+	// Behind Cloudflare Access, sign in through it; the form stays for when it
+	// did not work (an admin's way in).
+	const accessSignIn = providers.data?.authProviders.cloudflareAccess === true;
+	useEffect(() => {
+		if (!accessSignIn || accessError) return;
+		window.location.assign(
+			`${ACCESS_SIGN_IN_PATH}?redirect=${encodeURIComponent(redirect ?? "/")}`,
+		);
+	}, [accessSignIn, accessError, redirect]);
 
 	useDocumentTitle(
 		`${mode === "login" ? t("auth.login") : t("auth.signup")} | ${t("app.name")}`,
@@ -227,6 +253,11 @@ function LoginPage() {
 								required
 							/>
 						</div>
+						{accessError && !error && (
+							<p className="text-destructive text-sm">
+								{t(`auth.accessError.${accessError}`)}
+							</p>
+						)}
 						{error && <p className="text-destructive text-sm">{error}</p>}
 						<Button type="submit" className="mt-1 h-12 w-full" disabled={busy}>
 							{mode === "login"

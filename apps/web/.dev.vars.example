@@ -20,6 +20,13 @@ GOOGLE_OAUTH_CLIENT_SECRET=
 GITHUB_OAUTH_CLIENT_ID=
 GITHUB_OAUTH_CLIENT_SECRET=
 
+# Optional. Sign in through Cloudflare Access when the instance sits behind an
+# Access application: its team domain (e.g. acme.cloudflareaccess.com) and the
+# application's AUD tag. Both or neither. See the self-hosting configuration
+# docs for the Access policies to pair with it.
+CF_ACCESS_TEAM_DOMAIN=
+CF_ACCESS_AUD=
+
 # Optional. Set to false to turn agent capture off on this deployment:
 # connecting a machine, the connection check, and all V2 agent ingest answer
 # 403. Meant for a public demo where anyone can sign up. Unset (or any other

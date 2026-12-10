@@ -41,7 +41,13 @@
 		"resetInvalid": "This reset link is invalid or has expired.",
 		"orContinueWith": "or continue with",
 		"continueWithGoogle": "Continue with Google",
-		"continueWithGithub": "Continue with GitHub"
+		"continueWithGithub": "Continue with GitHub",
+		"accessError": {
+			"invalid": "Cloudflare Access did not confirm who you are. Sign in another way, or reload to try again.",
+			"not_allowed": "Your Cloudflare Access account has no account here yet. Ask an instance admin for an invitation.",
+			"disabled": "This account is disabled; contact an instance admin.",
+			"not_set_up": "This instance is not set up yet. Create the administrator account first."
+		}
 	},
 	"errors": {
 		"generic": "Something went wrong. Please try again."

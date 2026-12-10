@@ -74,6 +74,14 @@ export type UpdateOauthSettingsInput = z.infer<
  * `GET /instance`: what a client needs to know about the instance. Public, so
  * the login, invitation, and forgot-password screens can read it signed out.
  */
+/** Where a browser signs in through Cloudflare Access (#397). */
+export const ACCESS_SIGN_IN_PATH = "/auth/access";
+/**
+ * Set on a signed-out API answer (401) to the path where the browser signs in
+ * again, when that is not the login screen (Cloudflare Access).
+ */
+export const SIGN_IN_HEADER = "x-spantail-sign-in";
+
 export const instanceSchema = z.object({
 	/** The running build's version. */
 	version: z.string(),
@@ -83,7 +91,13 @@ export const instanceSchema = z.object({
 	 * Social login buttons to offer: a provider is on only when an admin enabled
 	 * it and the runtime has its credentials.
 	 */
-	authProviders: z.object({ google: z.boolean(), github: z.boolean() }),
+	authProviders: z.object({
+		google: z.boolean(),
+		github: z.boolean(),
+		// Signing in through Cloudflare Access: on when the operator set the
+		// Access application the instance sits behind (#397).
+		cloudflareAccess: z.boolean(),
+	}),
 	// True only before the instance is claimed (no users yet). The login screen
 	// shows the one-time sign-up form to bootstrap the first super-admin; once a
 	// user exists, public sign-up is closed and the form is hidden.

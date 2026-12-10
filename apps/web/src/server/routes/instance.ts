@@ -16,6 +16,7 @@ import {
 } from "@spantail/db";
 import { Hono } from "hono";
 
+import { accessConfig } from "../lib/cloudflare-access";
 import { AppError } from "../lib/errors";
 import { oauthProviderConfigured, resolveSocialConfig } from "../lib/oauth";
 import { requireInstanceAdmin } from "../lib/permissions";
@@ -61,6 +62,7 @@ export const instanceRoutes = new Hono<AppEnv>()
 			authProviders: {
 				google: social.google !== undefined,
 				github: social.github !== undefined,
+				cloudflareAccess: accessConfig(c.env) !== null,
 			},
 			selfSignupAvailable: (await countUsers(c.var.db)) === 0,
 		};

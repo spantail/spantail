@@ -25,7 +25,7 @@ triggers the update check, which reaches out to GitHub, so this endpoint is no o
 | --- | --- | --- |
 | `version` | string | The version this instance runs. A release build reports its tag (e.g. `v0.5.1`); any other build reports a non-release value — the tag plus a suffix (`v0.5.1-7-gfe9cc5b`), a bare commit SHA when no tag is reachable, or `unknown` when the build had no git history. |
 | `emailEnabled` | boolean | Whether the instance can deliver email. Only the boolean, never the from address: the forgot-password screen uses it to choose between self-service recovery and telling the user to contact an admin. |
-| `authProviders` | object | `google` and `github`: which social sign-in buttons to show. A provider is `true` only when an admin enabled it **and** the runtime has its credentials. |
+| `authProviders` | object | `google` and `github`: which social sign-in buttons to show. A provider is `true` only when an admin enabled it **and** the runtime has its credentials. `cloudflareAccess`: whether the login screen signs in through [Cloudflare Access](/self-hosting/configuration/#sign-in-through-cloudflare-access). |
 | `selfSignupAvailable` | boolean | `true` only before the instance is claimed (no users yet), when the login screen offers a one-time sign-up form to bootstrap the first super-admin. |
 | `githubAppEnabled` | boolean | Signed-in callers only. Whether a GitHub App is configured; gates the "Connect GitHub" card. |
 | `latestVersion` | string \| null | Signed-in callers only. The newest published Spantail release tag. `null` when the check could not run (outbound traffic blocked, GitHub unreachable, or an unexpected reply). Best-effort and cached. |
@@ -43,7 +43,7 @@ curl "https://<your-instance>/api/v2/instance" \
 {
   "version": "v0.5.1",
   "emailEnabled": true,
-  "authProviders": { "google": true, "github": false },
+  "authProviders": { "google": true, "github": false, "cloudflareAccess": false },
   "selfSignupAvailable": false,
   "githubAppEnabled": true,
   "latestVersion": "v0.6.0",

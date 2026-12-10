@@ -28,6 +28,8 @@ description: 環境変数・シークレット・バインディング。
 | `GITHUB_OAUTH_CLIENT_ID` | 任意 | GitHub をログインプロバイダとして利用可能にします。 |
 | `GITHUB_OAUTH_CLIENT_SECRET` | 任意 | GitHub クライアント ID と対で使用。 |
 | `AGENT_INGEST_ENABLED` | 任意 | `false` にすると、デプロイ全体でエージェント活動の取り込みを止めます。マシンでのサインインとエージェント活動の送信は拒否され(`403`)、何も保存されません。公開デモのように誰でもサインアップできるインスタンス向けです。未設定、またはそれ以外の値なら取り込みます。再デプロイしても消えないよう、上のシークレットと同じ方法(`wrangler secret put AGENT_INGEST_ENABLED`)で設定します。 |
+| `CF_ACCESS_TEAM_DOMAIN` | 任意 | Cloudflare Access のチームドメイン(例 `acme.cloudflareaccess.com`)。`CF_ACCESS_AUD` と合わせて設定すると、[Cloudflare Access でのサインイン](#cloudflare-access-でのサインイン)が有効になります。 |
+| `CF_ACCESS_AUD` | 任意 | インスタンスの前に置いた Access アプリケーションの Application Audience (AUD) タグ。`CF_ACCESS_TEAM_DOMAIN` と対で使います。 |
 | `APP_ENV` | — | `development` / `production`(`wrangler.jsonc` で設定)。production 以外の値では、メーラーは実際のメールサービスではなくインメモリの開発用 outbox に送ります。 |
 
 プロバイダの資格情報を空のままにすると、そのプロバイダは利用不可のままになります。中途半端に設定
@@ -70,6 +72,38 @@ wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --name spantail
 [セットアップウィザード](/ja/self-hosting/setup-wizard/)の途中、または後から管理者ガイドの
 [システム設定](/ja/admin/system-settings/#ソーシャルログイン)で行います。プロバイダのトグルは、
 資格情報が設定されて初めて有効化できるようになります。
+
+## Cloudflare Access でのサインイン
+
+インスタンスを [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/)
+のアプリケーションの後ろに置いている場合([Cloudflare Access で保護したカスタムドメイン](/ja/self-hosting/deploy/#cloudflare-access-で保護したカスタムドメイン))、
+ブラウザのサインインを Access に任せられます。ユーザーは Access に 1 回サインインするだけで済み、
+Spantail のセッションは Access のセッションより長く続きません。
+
+インスタンスのセットアップ後、最初の管理者(使う場合は Google や GitHub のサインインも)を用意してから
+有効にします。
+
+1. Cloudflare One で Access アプリケーションを開き、**Application Audience (AUD) タグ** を
+   控えます。チームドメイン(`<team>.cloudflareaccess.com`)は Zero Trust の設定に表示されています。
+2. 上のシークレットと同じ方法で、両方を Worker に設定します。
+
+   ```bash
+   wrangler secret put CF_ACCESS_TEAM_DOMAIN --name spantail
+   wrangler secret put CF_ACCESS_AUD --name spantail
+   ```
+
+3. ブラウザのパスは Access の後ろに置いたまま、ブラウザ以外のパスは Access を通さないようにします。
+   CLI・MCP・エージェント活動の取り込み・GitHub の Webhook・共有リンクは、それぞれ自前で認証します。
+   `/api/*`、`/mcp`、`/share/*` に **Bypass** ポリシーを追加してください。`/auth/access` は Bypass
+   しないでください。ブラウザが Access 経由でサインインする場所です。
+
+これでログイン画面は、自動で Access 経由のサインインに進みます。ユーザーはメールアドレスで照合され、
+Access の本人と同じメールアドレスの Spantail ユーザーとしてサインインします。まだ Spantail
+ユーザーがいないメールアドレスは、Google でのサインインと同じ条件で参加できます。そのメールアドレス宛ての
+招待がある場合(招待に付けた権限も付与されます)か、[自己参加ドメイン](/ja/admin/system-settings/#ソーシャルログイン)
+に含まれる場合です。ほかのサインイン方法は管理者の入口として引き続き使えます。Spantail と Access で
+メールアドレスが異なるユーザーは、管理者がメールアドレスを直すまで、ほかの方法でサインインします。
+Spantail からサインアウトすると、Access からもサインアウトします。
 
 ## バインディング
 

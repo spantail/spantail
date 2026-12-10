@@ -11,11 +11,14 @@ import {
 	updateUser,
 } from "@spantail/db";
 import type { CatalogLocale } from "@spantail/templates";
-import { betterAuth } from "better-auth";
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
+import { z } from "zod";
 import { renderPasswordResetEmail } from "./emails/password-reset-email";
 import { appBaseUrl } from "./lib/app-base-url";
+import { type AccessEnv, accessConfig } from "./lib/cloudflare-access";
 import { getMailer } from "./lib/mail/mailer";
 import { seedStarterTemplates } from "./lib/starter-templates";
 
@@ -74,7 +77,7 @@ export interface SocialConfig {
  * first user (session validation, admin/invite account creation) may omit it.
  */
 export function createAuth(
-	env: Env,
+	env: Env & AccessEnv,
 	db: Database,
 	// Structurally typed so both the Workers and Hono ExecutionContext fit.
 	ctx?: { waitUntil(promise: Promise<unknown>): void },
@@ -127,9 +130,16 @@ export function createAuth(
 	}
 	const googleAllowedDomains = social?.google?.allowedDomains ?? [];
 
+	const access = accessConfig(env);
+
 	return betterAuth({
 		socialProviders,
 		...authOptions,
+		// Behind Cloudflare Access, a session must not outlive the Access token it
+		// was signed in with, so sessions keep the expiry they were created with
+		// instead of sliding forward as they are used (#397).
+		...(access ? { session: { disableSessionRefresh: true } } : {}),
+		plugins: access ? [cloudflareAccessSignIn(db)] : [],
 		emailAndPassword: {
 			...authOptions.emailAndPassword,
 			// Recovery resets a credential that may be lost or compromised, so drop
@@ -229,21 +239,7 @@ export function createAuth(
 						// carries (mirrors the before-hook admission check).
 						if (!socialProviderOf(hookCtx)) return;
 						if (!user.emailVerified) return;
-						const invitation = await getPendingInvitationByEmail(
-							db,
-							user.email,
-						);
-						if (!invitation) return;
-						await markInvitationAccepted(db, invitation.id);
-						const grants = {
-							...(invitation.grantAdmin ? { isAdmin: true } : {}),
-							...(invitation.grantCanManageTemplates
-								? { canManageTemplates: true }
-								: {}),
-						};
-						if (Object.keys(grants).length > 0) {
-							await updateUser(db, user.id, grants);
-						}
+						await consumeInvitation(db, user.id, user.email);
 					},
 				},
 			},
@@ -276,6 +272,95 @@ export function createAuth(
 			},
 		},
 	});
+}
+
+/**
+ * Consumes a standing invitation for a newly created user's email, applying
+ * the grants it carries (instance admin, template author).
+ */
+async function consumeInvitation(
+	db: Database,
+	userId: string,
+	email: string,
+): Promise<void> {
+	const invitation = await getPendingInvitationByEmail(db, email);
+	if (!invitation) return;
+	await markInvitationAccepted(db, invitation.id);
+	const grants = {
+		...(invitation.grantAdmin ? { isAdmin: true } : {}),
+		...(invitation.grantCanManageTemplates ? { canManageTemplates: true } : {}),
+	};
+	if (Object.keys(grants).length > 0) {
+		await updateUser(db, userId, grants);
+	}
+}
+
+/** Why a verified Access identity was not signed in. */
+export type AccessSignInRefusal = "not_set_up" | "not_allowed" | "disabled";
+
+/**
+ * Signs in the user Access verified (#397): server-only, called by the
+ * `/auth/access` route after it verified the Access token, never reachable
+ * over HTTP. The user is matched by email; an email with no user yet is
+ * admitted like a Google sign-in — an invitation for it, or a self-join
+ * domain — and an invitation's grants apply. The session expires with the
+ * Access token.
+ */
+function cloudflareAccessSignIn(db: Database) {
+	return {
+		id: "cloudflare-access",
+		endpoints: {
+			signInWithCloudflareAccess: createAuthEndpoint.serverOnly(
+				{
+					method: "POST",
+					body: z.object({ email: z.string(), expiresAt: z.date() }),
+				},
+				async (ctx) => {
+					const { email, expiresAt } = ctx.body;
+					const refuse = (reason: AccessSignInRefusal) =>
+						ctx.json({ refused: reason });
+					const internal = ctx.context.internalAdapter;
+					let user = (await internal.findUserByEmail(email))?.user;
+					if (!user) {
+						// The first user (the instance admin) signs up through the setup
+						// screen, never through Access.
+						if ((await countUsers(db)) === 0) return refuse("not_set_up");
+						const settings = await getInstanceSettings(db);
+						const selfJoin = isSelfJoinDomain(
+							email,
+							settings?.googleAllowedDomains ?? [],
+						);
+						if (!selfJoin && !(await getPendingInvitationByEmail(db, email)))
+							return refuse("not_allowed");
+						user = await internal.createUser(
+							{
+								email,
+								name: email.split("@")[0] ?? email,
+								emailVerified: true,
+							},
+							{ method: "cloudflare-access" },
+						);
+						await consumeInvitation(db, user.id, email);
+					}
+					if ((user as { disabled?: boolean }).disabled)
+						return refuse("disabled");
+					const session = await internal.createSession(
+						user.id,
+						false,
+						{ expiresAt },
+						true,
+					);
+					await setSessionCookie(ctx, { session, user }, false, {
+						maxAge: Math.max(
+							0,
+							Math.floor((expiresAt.getTime() - Date.now()) / 1000),
+						),
+					});
+					return ctx.json({ refused: null });
+				},
+			),
+		},
+	} satisfies BetterAuthPlugin;
 }
 
 /**

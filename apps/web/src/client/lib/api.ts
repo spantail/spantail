@@ -1,3 +1,4 @@
+import { SIGN_IN_HEADER } from "@spantail/core";
 import { SpantailClient } from "@spantail/sdk";
 
 import i18n from "@/i18n";
@@ -20,6 +21,15 @@ export const api = new SpantailClient({
 		const res = await fetch(input, { ...init, headers, redirect: "manual" });
 		// Reloading: hold the call so no error flashes before the page goes.
 		if (isForeignResponse(res) && reloadForSignIn())
+			return new Promise<Response>(() => {});
+		// Signed out behind Cloudflare Access: sign in again there, then come back
+		// (#397).
+		const signIn = res.status === 401 ? res.headers.get(SIGN_IN_HEADER) : null;
+		const here = `${window.location.pathname}${window.location.search}`;
+		if (
+			signIn &&
+			reloadForSignIn(`${signIn}?redirect=${encodeURIComponent(here)}`)
+		)
 			return new Promise<Response>(() => {});
 		const version = res.headers.get("x-spantail-version");
 		if (version) recordServerVersion(version);

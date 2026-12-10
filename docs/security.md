@@ -245,6 +245,14 @@ invariants:
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
   token is minted when the approved request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
+- **Signing in through Cloudflare Access** (opt-in, `CF_ACCESS_TEAM_DOMAIN` + `CF_ACCESS_AUD`)
+  trusts the Access application token only after verifying it at `/auth/access`: an RS256
+  signature by one of the team's published keys, the team as issuer, the application in the
+  audience, and a current validity window. The header alone proves nothing — a path operators
+  let bypass Access, or any other way in, can carry a forged one. The session it creates expires
+  with the token and never slides, so Spantail's session cannot outlive Access's. Admission is
+  the same as Google's (an invitation, or a self-join domain), and an instance with no users
+  yet refuses it, so Access cannot claim the bootstrap admin.
 - A **disabled account is locked out at every auth path** — session, PAT, ingest token,
   and MCP —
   not just on next login.

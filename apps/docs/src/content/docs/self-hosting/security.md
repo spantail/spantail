@@ -43,7 +43,10 @@ when it is the sole way in. By default every deploy keeps the Worker reachable a
 requires sign-in, but SSO, device posture, and IP rules do not apply there. Deploy with the
 `WORKERS_DEV=false` build variable to turn those URLs off and keep them off across Sync fork
 upgrades; see [Custom domain behind Cloudflare Access](/self-hosting/deploy/#custom-domain-behind-cloudflare-access)
-for the steps.
+for the steps. With [sign-in through Cloudflare Access](/self-hosting/configuration/#sign-in-through-cloudflare-access)
+on, Spantail verifies the Access token on every sign-in — its signature, team and application —
+and never trusts the header alone, since a bypassed path or any other way in could carry a
+forged one.
 
 ## Harden the repository (if you fork)
 

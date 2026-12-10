@@ -44,7 +44,10 @@ URL 自体がベアラーシークレットです。共有は失効・期限設�
 適用されません。`WORKERS_DEV=false` ビルド変数を指定してデプロイすると、これらの URL を無効にし、
 Sync fork によるアップグレード後も無効のまま保てます。手順は
 [Cloudflare Access で保護したカスタムドメイン](/ja/self-hosting/deploy/#cloudflare-access-で保護したカスタムドメイン)
-を参照してください。
+を参照してください。[Cloudflare Access でのサインイン](/ja/self-hosting/configuration/#cloudflare-access-でのサインイン)
+を有効にしている場合、Spantail はサインインのたびに Access のトークン(署名・チーム・アプリケーション)を
+検証し、ヘッダーだけを信用することはありません。Bypass したパスやほかの入口から、偽のヘッダーが届きうる
+ためです。
 
 ## リポジトリをハードニングする(フォークする場合)
 

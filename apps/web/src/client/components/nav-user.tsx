@@ -1,4 +1,5 @@
 import type { AuthUser } from "@spantail/core";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpenIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { queryClient } from "@/lib/query";
 
@@ -22,6 +24,10 @@ import { queryClient } from "@/lib/query";
 export function NavUser({ user }: { user: AuthUser }) {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
+	const instance = useQuery({
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
+	});
 
 	const guideUrl = i18n.language.startsWith("ja")
 		? "https://docs.spantail.com/ja/guides/"
@@ -76,6 +82,12 @@ export function NavUser({ user }: { user: AuthUser }) {
 						// browser never sees the previous account's data (queries are keyed
 						// by workspace, not user).
 						queryClient.clear();
+						// Behind Cloudflare Access, end its session too: otherwise the login
+						// screen signs straight back in through it (#397).
+						if (instance.data?.authProviders.cloudflareAccess) {
+							window.location.assign("/cdn-cgi/access/logout");
+							return;
+						}
 						await navigate({ to: "/login" });
 					}}
 				>

@@ -25,7 +25,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- |
 | `version` | string | このインスタンスが稼働しているバージョン。リリースビルドではそのタグ（例: `v0.5.1`）。それ以外のビルドでは非リリースの値で、タグに接尾辞が付いたもの（`v0.5.1-7-gfe9cc5b`）、到達できるタグがないときはコミット SHA、ビルド時に git 履歴がなかったときは `unknown`。 |
 | `emailEnabled` | boolean | インスタンスがメールを配信できるかどうか。from アドレスは返さず、ブール値だけです。パスワード再設定の画面が、セルフサービスの復旧を提供するか、管理者に連絡するよう伝えるかを選ぶのに使います。 |
-| `authProviders` | object | `google` と `github`。表示するソーシャルサインインのボタンです。プロバイダが `true` になるのは、管理者が有効化し **かつ** ランタイムが資格情報を持つときだけです。 |
+| `authProviders` | object | `google` と `github`。表示するソーシャルサインインのボタンです。プロバイダが `true` になるのは、管理者が有効化し **かつ** ランタイムが資格情報を持つときだけです。`cloudflareAccess` は、ログイン画面が [Cloudflare Access](/ja/self-hosting/configuration/#cloudflare-access-でのサインイン) 経由でサインインするかどうかです。 |
 | `selfSignupAvailable` | boolean | インスタンスがまだクレームされていない（ユーザーが 0 人）ときだけ `true`。このときログイン画面は、最初のスーパー管理者をブートストラップする一度きりのサインアップフォームを出します。 |
 | `githubAppEnabled` | boolean | サインイン済みの呼び出し元のみ。GitHub App が設定済みかどうか。「GitHub を接続」カードのゲートです。 |
 | `latestVersion` | string \| null | サインイン済みの呼び出し元のみ。公開済みの最新の Spantail リリースタグ。チェックを実行できなかった場合（外部通信の遮断、GitHub に到達できない、想定外の応答）は `null`。ベストエフォートでキャッシュされます。 |
@@ -43,7 +43,7 @@ curl "https://<your-instance>/api/v2/instance" \
 {
   "version": "v0.5.1",
   "emailEnabled": true,
-  "authProviders": { "google": true, "github": false },
+  "authProviders": { "google": true, "github": false, "cloudflareAccess": false },
   "selfSignupAvailable": false,
   "githubAppEnabled": true,
   "latestVersion": "v0.6.0",

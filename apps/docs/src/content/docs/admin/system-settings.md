@@ -65,7 +65,8 @@ Lets users sign in with **Google** or **GitHub** in addition to email and passwo
   Worker is covered in [Configuration → Social login](/self-hosting/configuration/#social-login).
 - **Google self-join domains** — one domain per line. Google users in these domains can join
   **without an invitation**. Leave it empty to require an invitation for everyone; out-of-domain
-  users can still be invited.
+  users can still be invited. The same domains admit users who sign in through
+  [Cloudflare Access](/self-hosting/configuration/#sign-in-through-cloudflare-access).
 
 Social login stays unavailable until the instance has its first admin — a deliberate safeguard so
 nobody can claim the instance through social sign-in before it is set up. See

@@ -10,11 +10,11 @@ const RELOADED_AT_KEY = "spantail:reloaded-for-sign-in-at";
 const RELOAD_WINDOW_MS = 10_000;
 
 /**
- * Reloads the page so a proxy in front of the instance can show its sign-in;
- * false (and no reload) when one was already done within the last few
- * seconds.
+ * Reloads the page, or navigates to `to`, so a proxy in front of the instance
+ * can show its sign-in; false (and nothing done) when one was already done
+ * within the last few seconds.
  */
-export function reloadForSignIn(now = Date.now()): boolean {
+export function reloadForSignIn(to?: string, now = Date.now()): boolean {
 	let last = 0;
 	try {
 		last = Number(sessionStorage.getItem(RELOADED_AT_KEY) ?? 0);
@@ -27,7 +27,8 @@ export function reloadForSignIn(now = Date.now()): boolean {
 	} catch {
 		// See above.
 	}
-	window.location.reload();
+	if (to) window.location.assign(to);
+	else window.location.reload();
 	return true;
 }
 
