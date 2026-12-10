@@ -156,6 +156,21 @@ it("defaults a project's symbol to circle when omitted", async () => {
 	expect(project.symbol).toBe("circle");
 });
 
+it("lists projects by name, ignoring letter case", async () => {
+	const { admin, ws } = await setup();
+	for (const name of ["beta", "Charlie", "Alpha"]) {
+		await apiJson(
+			"POST",
+			`/api/v2/workspaces/${ws.id}/projects`,
+			{ slug: name.toLowerCase(), name },
+			admin,
+		);
+	}
+	const res = await apiGet(`/api/v2/workspaces/${ws.id}/projects`, admin);
+	const names = ((await res.json()) as { name: string }[]).map((p) => p.name);
+	expect(names).toEqual(["Alpha", "beta", "Charlie"]);
+});
+
 it("rejects updating a slug to one already used in the workspace", async () => {
 	const { admin, ws } = await setup();
 	await apiJson(

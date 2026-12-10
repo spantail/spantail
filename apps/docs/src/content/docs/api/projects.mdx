@@ -34,7 +34,7 @@ endpoints are flat (`/api/v2/projects/:id`).
 
 `GET /api/v2/workspaces/:id/projects` <Badge text="scope: read" variant="note" />
 
-Returns every project in the workspace. Requires membership.
+Returns every project in the workspace, ordered by name (ASCII letters case-insensitively). Requires membership.
 
 <Tabs>
 <TabItem label="curl">
