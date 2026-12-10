@@ -1,6 +1,7 @@
 import { SpantailClient } from "@spantail/sdk";
 
 import i18n from "@/i18n";
+import { isForeignResponse, reloadForSignIn } from "./foreign-response";
 import { recordServerVersion } from "./server-version";
 
 /** API client for the same-origin Worker; session cookies ride along. */
@@ -15,7 +16,11 @@ export const api = new SpantailClient({
 		// Accept-Language header.
 		const headers = new Headers(init?.headers);
 		headers.set("Accept-Language", i18n.resolvedLanguage ?? i18n.language);
-		const res = await fetch(input, { ...init, headers });
+		// Manual: a redirect is never the API's answer (see foreign-response.ts).
+		const res = await fetch(input, { ...init, headers, redirect: "manual" });
+		// Reloading: hold the call so no error flashes before the page goes.
+		if (isForeignResponse(res) && reloadForSignIn())
+			return new Promise<Response>(() => {});
 		const version = res.headers.get("x-spantail-version");
 		if (version) recordServerVersion(version);
 		return res;
