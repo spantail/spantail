@@ -58,7 +58,9 @@ function isExpired(expiresAt: string | null, now = Date.now()): boolean {
  * The user's signed-in devices (user ingest tokens) — signed-in machines and
  * the environment tokens the user issued — each revocable, with the sessions
  * each one sent. Revoked ones stay listed while they still carry sessions, so
- * what a lost machine sent can be deleted after revoking it.
+ * what a lost machine sent can be deleted after revoking it. The apps the user
+ * approved through OAuth (connected apps) are listed and revoked in the same
+ * list, so everything signed in to Spantail as the user is in one place.
  */
 export function MachinesCard() {
 	const { t, i18n } = useTranslation();
@@ -74,6 +76,15 @@ export function MachinesCard() {
 		mutationFn: (id: string) => api.revokeIngestToken(id),
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: ["ingest-tokens"] }),
+	});
+	const apps = useQuery({
+		queryKey: ["connected-apps"],
+		queryFn: () => api.listConnectedApps(),
+	});
+	const revokeApp = useMutation({
+		mutationFn: (id: string) => api.revokeConnectedApp(id),
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: ["connected-apps"] }),
 	});
 	// The machine whose sessions the open confirmation is about (null: closed).
 	const [pendingDelete, setPendingDelete] = useState<{
@@ -112,7 +123,7 @@ export function MachinesCard() {
 				</CardAction>
 			</CardHeader>
 			<CardContent>
-				{machines.data?.length === 0 ? (
+				{machines.data?.length === 0 && apps.data?.length === 0 ? (
 					<p className="text-muted-foreground text-sm">
 						{t("settings.machines.empty")}
 					</p>
@@ -207,6 +218,54 @@ export function MachinesCard() {
 												{t("settings.machines.revokeAction")}
 											</Button>
 										)}
+									</TableCell>
+								</TableRow>
+							))}
+							{(apps.data ?? []).map((app) => (
+								<TableRow key={app.id}>
+									<TableCell>
+										<span className="flex items-center gap-2">
+											<span className="flex min-w-0 flex-col">
+												<span>{app.name ?? app.clientHost}</span>
+												{app.name && app.clientHost && (
+													<span className="text-muted-foreground text-xs">
+														{app.clientHost}
+													</span>
+												)}
+											</span>
+											<Badge variant="outline">
+												{t("settings.machines.appBadge")}
+											</Badge>
+										</span>
+									</TableCell>
+									<TableCell className="text-muted-foreground">
+										{formatInstantDate(app.createdAt, i18n.language, timezone, {
+											now: today,
+										})}
+									</TableCell>
+									<TableCell className="text-muted-foreground">
+										{app.lastUsedAt
+											? formatTimestamp(
+													app.lastUsedAt,
+													i18n.language,
+													timezone,
+													{
+														now: today,
+													},
+												)
+											: t("settings.machines.never")}
+									</TableCell>
+									<TableCell />
+									<TableCell />
+									<TableCell className="text-right whitespace-nowrap">
+										<Button
+											variant="ghost"
+											size="sm"
+											disabled={revokeApp.isPending}
+											onClick={() => revokeApp.mutate(app.id)}
+										>
+											{t("settings.machines.revokeAction")}
+										</Button>
 									</TableCell>
 								</TableRow>
 							))}
