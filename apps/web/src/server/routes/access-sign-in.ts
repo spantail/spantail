@@ -39,8 +39,12 @@ export const accessSignInRoutes = new Hono<AppEnv>().get("/", async (c) => {
 	const config = accessConfig(c.env);
 	if (!config) throw new AppError("not_found", "Not found");
 	const target = sameOriginPath(c.req.query("redirect"), c.req.url);
+	// Back to the login screen with the reason, keeping where the user was
+	// going for the sign-in method they fall back to.
 	const toLogin = (reason: string) =>
-		c.redirect(`/login?accessError=${reason}`);
+		c.redirect(
+			`/login?accessError=${reason}${target === "/" ? "" : `&redirect=${encodeURIComponent(target)}`}`,
+		);
 
 	const identity = await verifyAccessToken(
 		c.req.header(ACCESS_TOKEN_HEADER) ?? "",

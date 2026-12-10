@@ -100,4 +100,16 @@ describe("verifyAccessToken", () => {
 		const { email: _, ...claims } = accessClaims(team, "a@example.com");
 		expect(await verify(await team.sign(claims))).toBeNull();
 	});
+
+	it("fails the token, not the request, when the keys cannot be fetched", async () => {
+		const team = await createAccessTeam();
+		const config = { issuer: team.issuer, aud: team.aud };
+		const token = await team.sign(accessClaims(team, "a@example.com"));
+		const failing = async () => {
+			throw new Error("certs unavailable");
+		};
+		expect(
+			await verifyAccessToken(token, config, Date.now(), failing),
+		).toBeNull();
+	});
 });

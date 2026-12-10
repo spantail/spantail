@@ -114,8 +114,9 @@ it("sends an unverified token to the login screen", async () => {
 it("admits a new email only by invitation, applying its grants", async () => {
 	await signUpUser("Admin", "admin@example.com");
 	const refused = await signInThroughAccess("new@example.com");
+	// Keeps the destination for the sign-in method the user falls back to.
 	expect(refused.headers.get("location")).toBe(
-		"/login?accessError=not_allowed",
+		"/login?accessError=not_allowed&redirect=%2Fprojects",
 	);
 
 	const db = createDb(env.DB);
@@ -149,7 +150,9 @@ it("admits a new email in a self-join domain", async () => {
 
 it("refuses a disabled user and an instance not set up yet", async () => {
 	expect(
-		(await signInThroughAccess("first@example.com")).headers.get("location"),
+		(await signInThroughAccess("first@example.com", "/")).headers.get(
+			"location",
+		),
 	).toBe("/login?accessError=not_set_up");
 
 	await signUpUser("Admin", "admin@example.com");
@@ -158,7 +161,9 @@ it("refuses a disabled user and an instance not set up yet", async () => {
 	const member = await findUserByEmail(db, "member@example.com");
 	await updateUser(db, member?.id as string, { disabled: true });
 	expect(
-		(await signInThroughAccess("member@example.com")).headers.get("location"),
+		(await signInThroughAccess("member@example.com", "/")).headers.get(
+			"location",
+		),
 	).toBe("/login?accessError=disabled");
 });
 

@@ -93,7 +93,8 @@ function decodeJson(segment: string): Record<string, unknown> | null {
  * Verifies an Access application token: an RS256 signature by one of the
  * team's keys, this team as the issuer, this application in the audience, and
  * a current validity window. Returns the signed-in email, or null for any
- * token that fails a check (a valid signature alone is not enough).
+ * token that fails a check (a valid signature alone is not enough) or whose
+ * team's keys cannot be fetched.
  */
 export async function verifyAccessToken(
 	token: string,
@@ -113,7 +114,11 @@ export async function verifyAccessToken(
 	if (!header || !payload) return null;
 	if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
 
-	const jwk = await signingKey(config.issuer, header.kid, now, fetchKeys);
+	// Keys that cannot be fetched fail the token, never the request: the login
+	// screen's other sign-in methods stay reachable.
+	const jwk = await signingKey(config.issuer, header.kid, now, fetchKeys).catch(
+		() => undefined,
+	);
 	if (!jwk) return null;
 	let valid = false;
 	try {
