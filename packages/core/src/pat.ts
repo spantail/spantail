@@ -15,6 +15,14 @@ export const UIT_PREFIX = "spantail_uit_";
  * ingest token, held by the same signed-in device, and revoked with it.
  */
 export const DAT_PREFIX = "spantail_dat_";
+/**
+ * OAuth access and refresh tokens, issued by Spantail's authorization server to
+ * a client the user approved on the consent screen (an MCP client, for
+ * example). The prefixes mark them for secret scanners and route a Bearer
+ * value to the OAuth check.
+ */
+export const OAT_PREFIX = "spantail_oat_";
+export const ORT_PREFIX = "spantail_ort_";
 /** Device code: the secret a connecting client polls with (never a credential). */
 const DEVICE_CODE_PREFIX = "spantail_dc_";
 

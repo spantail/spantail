@@ -17,6 +17,7 @@ import { APIError } from "better-auth/api";
 import { renderPasswordResetEmail } from "./emails/password-reset-email";
 import { appBaseUrl } from "./lib/app-base-url";
 import { getMailer } from "./lib/mail/mailer";
+import { oauthServerPlugins } from "./lib/oauth-server";
 import { seedStarterTemplates } from "./lib/starter-templates";
 
 /**
@@ -72,6 +73,12 @@ export interface SocialConfig {
  * template seeding when the first user (the instance admin) signs up. Only the
  * public sign-up handler passes a real value; callers that can never create the
  * first user (session validation, admin/invite account creation) may omit it.
+ *
+ * `oauthBaseUrl` turns on the OAuth authorization server (lib/oauth-server.ts)
+ * with that origin as its base: the instance's configured base URL, or the
+ * request's origin when none is configured. Only the handler that serves
+ * `/api/auth/*` and the discovery documents passes it; session validation and
+ * account creation need no authorization server.
  */
 export function createAuth(
 	env: Env,
@@ -80,6 +87,7 @@ export function createAuth(
 	ctx?: { waitUntil(promise: Promise<unknown>): void },
 	social?: SocialConfig,
 	locale: CatalogLocale = "en",
+	oauthBaseUrl?: string,
 ) {
 	// Fail closed before constructing the auth instance: a missing or weak
 	// session secret must stop the request, not silently sign forgeable sessions.
@@ -169,8 +177,11 @@ export function createAuth(
 		},
 		// Optional: pin a canonical origin for links and OAuth callbacks. When
 		// unset, Better Auth infers the origin from each incoming request, which
-		// is the zero-config path for a fresh *.workers.dev deploy.
-		baseURL: env.BETTER_AUTH_URL?.trim() || undefined,
+		// is the zero-config path for a fresh *.workers.dev deploy. The
+		// authorization server needs its issuer up front, so it is given the
+		// origin resolved the same way (appBaseUrl).
+		baseURL: oauthBaseUrl ?? (env.BETTER_AUTH_URL?.trim() || undefined),
+		plugins: oauthBaseUrl ? oauthServerPlugins(oauthBaseUrl) : [],
 		secret,
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
 		databaseHooks: {

@@ -13,6 +13,17 @@ import {
 // rebuilt table cascades deletes to its children, so they fill a database
 // through the API and compare every table's row count before and after.
 
+/**
+ * The migrations to fill a database with before `dropMigration`: every earlier
+ * one, plus the OAuth server's tables, which the app reads on every sign-in
+ * and which no other table references.
+ */
+export function migrationsBefore(dropMigration: string) {
+	return env.TEST_MIGRATIONS.filter(
+		(m) => m.name < dropMigration || m.name === "0037_add_oauth_server.sql",
+	);
+}
+
 /** Every table's row count, by name. */
 export async function tableCounts(): Promise<Record<string, number>> {
 	const tables = await env.DB.prepare(

@@ -1,7 +1,8 @@
 import { countUsers } from "@spantail/db";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 
 import { createAuth } from "./auth";
+import { appBaseUrl } from "./lib/app-base-url";
 import { errorResponse } from "./lib/errors";
 import { resolveSocialConfig } from "./lib/oauth";
 import { retiredV1Api } from "./lib/retired";
@@ -15,6 +16,7 @@ import { agentSessionRoutes } from "./routes/agent-sessions";
 import { aiAgentRoutes } from "./routes/ai-agents";
 import { avatarRoutes } from "./routes/avatars";
 import { connectRoutes } from "./routes/connect";
+import { connectedAppRoutes } from "./routes/connected-apps";
 import { connectionRoutes } from "./routes/connection";
 import { devMailRoutes } from "./routes/dev-mail";
 import { githubRoutes } from "./routes/github";
@@ -71,7 +73,8 @@ app.use("/api/*", async (c, next) => {
 
 app.use("/api/*", requestContext);
 
-app.on(["GET", "POST"], "/api/auth/*", async (c) => {
+// Better Auth: sign-in, sessions, and the OAuth authorization server.
+const authHandler = async (c: Context<AppEnv>) => {
 	// Onboarding is admin-driven (invitations / direct create), so public
 	// sign-up is closed once the bootstrap admin (the first user) exists.
 	const url = new URL(c.req.url);
@@ -100,8 +103,22 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 		c.executionCtx,
 		social,
 		pickRequestLocale(c),
+		appBaseUrl(c.env, c.req.raw),
 	).handler(c.req.raw);
-});
+};
+app.on(["GET", "POST"], "/api/auth/*", authHandler);
+
+// OAuth discovery (RFC 9728, RFC 8414): an MCP client finds the authorization
+// server from /mcp through these, so they sit at the origin's well-known paths.
+// Better Auth's OAuth provider answers them.
+for (const path of [
+	"/.well-known/oauth-protected-resource",
+	"/.well-known/oauth-authorization-server",
+]) {
+	app.use(path, requestContext);
+	app.use(`${path}/*`, requestContext);
+	app.on(["GET", "HEAD"], [path, `${path}/*`], authHandler);
+}
 
 // Spantail's own API, one versioned path (docs/conventions.md, "One API, one
 // path"). Endpoints whose shape an outside spec decides (auth, GitHub, OTLP,
@@ -145,6 +162,7 @@ api.route("/agents", aiAgentRoutes);
 api.route("/connect", connectRoutes);
 api.route("/connection", connectionRoutes);
 api.route("/ingest-tokens", ingestTokenRoutes);
+api.route("/connected-apps", connectedAppRoutes);
 api.route("/ingest/agent-sessions", agentSessionIngestRoutes);
 app.route("/api/v2", api);
 

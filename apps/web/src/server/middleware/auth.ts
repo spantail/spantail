@@ -7,24 +7,32 @@ import {
 	isDeviceApiTokenFormat,
 	isPatFormat,
 	isUserIngestTokenFormat,
+	OAT_PREFIX,
 	PAT_PREFIX,
 	type TokenScope,
+	tokenScopeSchema,
 	UIT_PREFIX,
 } from "@spantail/core";
 import {
 	findApiTokenByHash,
+	findOAuthAccessTokenGrant,
 	findUserIngestTokenByApiTokenHash,
 	findUserIngestTokenByHash,
 	getUserById,
 	touchApiToken,
+	touchOAuthGrant,
 	touchUserIngestToken,
+	type UserRow,
 } from "@spantail/db";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { createAuth } from "../auth";
+import { appBaseUrl } from "../lib/app-base-url";
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";
+import { isMcpLoopback } from "../lib/mcp-loopback";
+import { apiResource, mcpResource } from "../lib/oauth-server";
 import { retiredV1Agents } from "../lib/retired";
 import type {
 	AppEnv,
@@ -36,23 +44,24 @@ import type {
 const LAST_USED_THROTTLE_MS = 5 * 60 * 1000;
 
 /**
- * Resolves the caller into c.var.auth: a Bearer PAT when the Authorization
+ * Resolves the caller into c.var.auth: a Bearer token when the Authorization
  * header is present (invalid tokens fail with 401), otherwise the Better Auth
  * session cookie, otherwise anonymous.
+ *
+ * An OAuth access token must be bound to the resource it arrives at: `/mcp`'s
+ * on the requests `/mcp` makes in-process for its tool calls, the API's own
+ * otherwise.
  */
 export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 	const header = c.req.header("authorization");
 	if (header?.startsWith("Bearer ")) {
-		const token = header.slice("Bearer ".length);
-		// The V1 plugin's agent access token: tell it why, not just 401.
-		if (token.startsWith(AAT_PREFIX)) retiredV1Agents();
+		const baseUrl = appBaseUrl(c.env, c.req.raw);
+		const resource = isMcpLoopback(c.req.raw)
+			? mcpResource(baseUrl)
+			: apiResource(baseUrl);
 		c.set(
 			"auth",
-			token.startsWith(UIT_PREFIX)
-				? await resolveUserIngestToken(c, token)
-				: token.startsWith(DAT_PREFIX)
-					? await resolveDeviceApiToken(c, token)
-					: await resolvePat(c, token),
+			await resolveBearerToken(c, header.slice("Bearer ".length), resource),
 		);
 		await next();
 		return;
@@ -90,6 +99,26 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 	await next();
 });
 
+/**
+ * The one credential check for a Bearer token, shared by the API and `/mcp`:
+ * an ingest token, a signed-in device's API token, an OAuth access token
+ * (accepted only for `resource`), or a personal API token. An invalid token throws a 401 AppError.
+ */
+export async function resolveBearerToken(
+	c: Context<AppEnv>,
+	token: string,
+	resource: string,
+): Promise<AuthContext> {
+	// The V1 plugin's agent access token: tell it why, not just 401.
+	if (token.startsWith(AAT_PREFIX)) retiredV1Agents();
+	if (token.startsWith(UIT_PREFIX)) return resolveUserIngestToken(c, token);
+	if (token.startsWith(DAT_PREFIX)) return resolveDeviceApiToken(c, token);
+	if (token.startsWith(OAT_PREFIX)) {
+		return resolveOAuthAccessToken(c, token, resource);
+	}
+	return resolvePat(c, token);
+}
+
 async function resolvePat(
 	c: Context<AppEnv>,
 	token: string,
@@ -114,19 +143,78 @@ async function resolvePat(
 	}
 
 	return {
-		user: {
-			id: user.id,
-			name: user.name,
-			email: user.email,
-			isAdmin: user.isAdmin ?? false,
-			canManageTemplates: user.canManageTemplates ?? false,
-			imageUrl: resolveAvatarUrl(user.id, user.image),
-			timezone: user.timezone ?? null,
-			recordAgentSessionTitles: user.recordAgentSessionTitles,
-		},
+		user: toAuthUser(user),
 		via: "pat",
 		scopes: row.scopes,
 		tokenId: row.id,
+	};
+}
+
+function toAuthUser(user: UserRow): UserAuthContext["user"] {
+	return {
+		id: user.id,
+		name: user.name,
+		email: user.email,
+		isAdmin: user.isAdmin ?? false,
+		canManageTemplates: user.canManageTemplates ?? false,
+		imageUrl: resolveAvatarUrl(user.id, user.image),
+		timezone: user.timezone ?? null,
+		recordAgentSessionTitles: user.recordAgentSessionTitles,
+	};
+}
+
+/**
+ * Resolves an OAuth access token. It is accepted only while it is unexpired,
+ * bound to `resource`, its client is enabled, the user's grant to that client
+ * still exists, and the user is enabled — so revoking the grant or disabling
+ * the user stops the client at once, not when the token expires. Its scopes
+ * are those the token and the grant both carry: re-approving with fewer
+ * scopes narrows tokens already issued.
+ */
+async function resolveOAuthAccessToken(
+	c: Context<AppEnv>,
+	token: string,
+	resource: string,
+): Promise<AuthContext> {
+	const invalid = () => new AppError("unauthorized", "Invalid access token");
+	const row = await findOAuthAccessTokenGrant(
+		c.var.db,
+		await hashToken(token.slice(OAT_PREFIX.length)),
+	);
+	if (!row || row.revoked || !row.userId || !row.grant || row.clientDisabled) {
+		throw invalid();
+	}
+	if (!row.expiresAt || row.expiresAt.getTime() <= Date.now()) {
+		throw new AppError("unauthorized", "Access token has expired");
+	}
+	if (!row.resources.includes(resource)) {
+		throw new AppError(
+			"unauthorized",
+			"This access token was not issued for this resource",
+		);
+	}
+	const user = await getUserById(c.var.db, row.userId);
+	if (!user) throw invalid();
+	if (user.disabled) {
+		throw new AppError("unauthorized", "This account is disabled");
+	}
+
+	const grant = row.grant;
+	const lastUsed = grant.lastUsedAt?.getTime() ?? 0;
+	if (Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
+		c.executionCtx.waitUntil(touchOAuthGrant(c.var.db, grant.id));
+	}
+
+	const scopes = row.scopes.filter(
+		(scope): scope is TokenScope =>
+			tokenScopeSchema.safeParse(scope).success && grant.scopes.includes(scope),
+	);
+	return {
+		user: toAuthUser(user),
+		via: "oauth",
+		scopes,
+		tokenId: row.tokenId,
+		clientId: row.clientId,
 	};
 }
 
@@ -201,16 +289,7 @@ async function resolveDeviceApiToken(
 	}
 
 	return {
-		user: {
-			id: user.id,
-			name: user.name,
-			email: user.email,
-			isAdmin: user.isAdmin ?? false,
-			canManageTemplates: user.canManageTemplates ?? false,
-			imageUrl: resolveAvatarUrl(user.id, user.image),
-			timezone: user.timezone ?? null,
-			recordAgentSessionTitles: user.recordAgentSessionTitles,
-		},
+		user: toAuthUser(user),
 		via: "device",
 		scopes: [...DEVICE_API_SCOPES],
 		tokenId: row.id,
@@ -231,8 +310,9 @@ export function requireAuth(c: Context<AppEnv>): UserAuthContext {
 }
 
 /**
- * Like requireAuth, but token callers (PAT or device) must also hold the given
- * scope. Sessions are not scope-restricted.
+ * Like requireAuth, but token callers (a PAT, a device's API token, or an
+ * OAuth access token) must also hold the given scope. Sessions are not
+ * scope-restricted.
  */
 export function requireScope(
 	c: Context<AppEnv>,

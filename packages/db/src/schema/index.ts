@@ -9,6 +9,7 @@ export * from "./discussions";
 export * from "./domain";
 export * from "./github";
 export * from "./instance";
+export * from "./oauth";
 export * from "./reports";
 export * from "./shares";
 export * from "./tokens";

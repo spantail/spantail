@@ -3,7 +3,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 
 import { resetTestState } from "../../test/helpers";
-import { tableCounts, world } from "../../test/migration-world";
+import {
+	migrationsBefore,
+	tableCounts,
+	world,
+} from "../../test/migration-world";
 
 // Migration 0034 drops V1's agent tables (#346). Work entries, reports, and
 // everything hanging off them must come through untouched: on D1 a dropped
@@ -16,10 +20,7 @@ const V1_TABLES = ["agents", "agent_entries", "agent_events"];
 beforeEach(async () => {
 	await reset();
 	resetTestState();
-	await applyD1Migrations(
-		env.DB,
-		env.TEST_MIGRATIONS.filter((m) => m.name < DROP_MIGRATION),
-	);
+	await applyD1Migrations(env.DB, migrationsBefore(DROP_MIGRATION));
 });
 
 /** V1's frozen rows: a registered agent, one session, and one model call. */

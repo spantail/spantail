@@ -12,6 +12,7 @@ import type {
 	AssignAgentSessionInput,
 	AuthUser,
 	Comment,
+	ConnectedApp,
 	ConnectPollResult,
 	ConnectRequest,
 	ConnectStart,
@@ -935,6 +936,16 @@ export class SpantailClient {
 	/** Disconnects a machine by revoking its user ingest token. */
 	revokeIngestToken(id: string): Promise<void> {
 		return this.request("DELETE", `/ingest-tokens/${id}`);
+	}
+
+	/** The apps the user approved through OAuth (browser session). */
+	listConnectedApps(): Promise<ConnectedApp[]> {
+		return this.request("GET", "/connected-apps");
+	}
+
+	/** Revokes a connected app's grant; it stops at once. */
+	revokeConnectedApp(id: string): Promise<void> {
+		return this.request("DELETE", `/connected-apps/${id}`);
 	}
 
 	/**

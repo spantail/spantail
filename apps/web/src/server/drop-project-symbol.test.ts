@@ -3,7 +3,11 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 
 import { resetTestState } from "../../test/helpers";
-import { tableCounts, world } from "../../test/migration-world";
+import {
+	migrationsBefore,
+	tableCounts,
+	world,
+} from "../../test/migration-world";
 
 // Migration 0035 drops `projects.symbol` (#312). Projects and everything that
 // references them — work entries, sessions, project members, reports — must
@@ -14,10 +18,7 @@ const DROP_MIGRATION = "0035_drop_project_symbol.sql";
 beforeEach(async () => {
 	await reset();
 	resetTestState();
-	await applyD1Migrations(
-		env.DB,
-		env.TEST_MIGRATIONS.filter((m) => m.name < DROP_MIGRATION),
-	);
+	await applyD1Migrations(env.DB, migrationsBefore(DROP_MIGRATION));
 });
 
 const projectColumns = async () =>

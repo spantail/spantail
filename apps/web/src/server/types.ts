@@ -9,6 +9,15 @@ export type AuthContext =
 	// A signed-in device's API token (the CLI's credential). `tokenId` is the
 	// device's id; its scopes never include `admin`.
 	| { user: AuthUser; via: "device"; scopes: TokenScope[]; tokenId: string }
+	// OAuth access token issued to a client the user approved (an MCP client).
+	// `scopes` are those both the token and the user's grant carry.
+	| {
+			user: AuthUser;
+			via: "oauth";
+			scopes: TokenScope[];
+			tokenId: string;
+			clientId: string;
+	  }
 	// User ingest token: a machine's write-only credential. Carries only the
 	// token's user id — never an AuthUser, so it cannot act as the user on read
 	// or management routes. Consumed solely by requireIngestAuth.
