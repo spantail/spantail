@@ -158,6 +158,7 @@ export default defineConfig({
 									{ slug: "admin/users" },
 									{ slug: "admin/system-settings" },
 									{ slug: "admin/github-integration" },
+									{ slug: "admin/oauth-apps" },
 								],
 							},
 						],

@@ -1,6 +1,6 @@
 ---
 title: 認証
-description: セッション cookie、Personal Access Token、端末 API トークン、取り込み用トークン、および /api/auth エンドポイント。
+description: セッション cookie、Personal Access Token、端末 API トークン、OAuth アクセストークンと OAuth アプリ、取り込み用トークン、および /api/auth エンドポイント。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -13,7 +13,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
 | Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、リモートの [MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
 | 端末 API トークン | `spantail_dat_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンの [CLI](/ja/guides/tools/cli/) とその stdio MCP サーバー | `read` / `write`（`admin` は持たない） |
-| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した[連携アプリ](/ja/guides/tools/mcp/#認証)。発行先のリソース（`/mcp`）でだけ使える | ユーザーが許可したスコープ |
+| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した連携アプリ — `/mcp` の [MCP クライアント](/ja/guides/tools/mcp/#認証)か、`/api/v2` の [OAuth アプリ](#oauth-アプリ)。発行先のリソースでだけ使える | ユーザーが許可したスコープ |
 | 取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンや、[環境用トークン](/ja/api/connect/#環境用トークンを発行する)を置いた環境のエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
 
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
@@ -95,6 +95,136 @@ Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライ�
   有効な間だけ受け付けます。**設定 → サインイン中の端末**でアプリを失効させると
   （[連携アプリ](/ja/api/connect/#連携アプリ)を参照）、承認とその下で発行したすべてのトークンが
   すぐに消えます。
+
+## OAuth アプリ
+
+**OAuth アプリ**を使うと、連携やスクリプトが、承認した人として OAuth で `/api/v2` を呼び出せます。
+アプリを登録できるのはインスタンス管理者だけです（管理者ガイドの [OAuth アプリ](/ja/admin/oauth-apps/)
+を参照）。自分でアプリを登録することはできません。種類は 2 つあります。
+
+- **サーバーアプリ** — シークレットを保持し、認可コードフローと PKCE でサインインさせます。
+- **スクリプトアプリ** — シークレットを持たず、デバイス認可グラント（RFC 8628）でサインインさせます。
+  ブラウザのない環境向けです。
+
+アプリを使う人は、それぞれ同意画面でアプリを承認します。トークンは上記の OAuth アクセストークンで、
+REST API に紐付きます。認可リクエストとトークンリクエストのすべてで
+`resource=https://<your-instance>/api/v2` を送ってください。これなしで発行したトークンや `/mcp` 向けの
+トークンは `/api/v2` で拒否され（`401`）、アプリのトークンは `/mcp` で拒否されます。
+
+### アプリを登録する
+
+<Badge text="session only" variant="default" /> <Badge text="instance admin" variant="danger" />
+
+登録は管理者の対話的な作業です。**Settings → システム → OAuth アプリ**で行うか、サインインした管理者の
+セッションから次のエンドポイントを使います（トークンでは、`admin` があっても登録できません）。
+
+| エンドポイント | 内容 |
+| --- | --- |
+| `GET /api/v2/oauth-apps` | アプリの一覧: `clientId`、`name`、`kind`（`server` / `script`）、`redirectUris`、`scopes`（アプリが求めてよいスコープ）、`createdAt`、`approvalCount`（承認した人の数）。シークレットは含みません。 |
+| `POST /api/v2/oauth-apps` | アプリを登録します: `name`、`kind`、`redirectUris`（HTTPS。サーバーアプリは 1 つ以上、スクリプトアプリはなし）、`scopes`（`read`・`write`・`admin` の 1 つ以上）。`201` でアプリと `clientSecret` を返します。サーバーアプリのシークレット（`spantail_ocs_…`）はこのとき一度だけ返り、スクリプトアプリは `null` です。 |
+| `POST /api/v2/oauth-apps/:clientId/secret` | サーバーアプリに新しいシークレットを発行し、`{ "clientSecret": "…" }` として一度だけ返します。古いシークレットは直ちに使えなくなります。 |
+| `DELETE /api/v2/oauth-apps/:clientId` | アプリを、その承認とアプリに発行したすべてのトークンとともに直ちに削除します（`204`）。 |
+
+### サーバーアプリ: 認可コードと PKCE
+
+1. 利用者のブラウザを認可エンドポイントへ送ります。
+
+   ```text
+   https://<your-instance>/api/auth/oauth2/authorize
+     ?response_type=code
+     &client_id=<client ID>
+     &redirect_uri=<アプリのリダイレクト URL のいずれか>
+     &scope=read%20write%20offline_access
+     &state=<ランダム値>
+     &code_challenge=<S256 チャレンジ>
+     &code_challenge_method=S256
+     &resource=https://<your-instance>/api/v2
+   ```
+
+   利用者はサインイン（インスタンスが提供する任意の方法）し、同意画面でアプリを承認します。
+   Spantail はブラウザを `code` と `state` 付きで `redirect_uri` へ戻します。
+2. コードを交換します。サーバーアプリは HTTP Basic（`client_secret_basic`）で認証します。クライアント
+   ID とシークレットをユーザー名とパスワードとして送ります。
+
+   ```bash
+   curl -X POST "https://<your-instance>/api/auth/oauth2/token" \
+     -u "<client ID>:<client secret>" \
+     -d grant_type=authorization_code \
+     -d code=<code> \
+     -d redirect_uri=<同じリダイレクト URL> \
+     -d code_verifier=<PKCE verifier> \
+     -d resource=https://<your-instance>/api/v2
+   ```
+
+### スクリプトアプリ: デバイス認可グラント
+
+1. コードを求めます。
+
+   ```bash
+   curl -X POST "https://<your-instance>/api/auth/device/code" \
+     -d client_id=<client ID> \
+     -d "scope=read write offline_access" \
+     -d resource=https://<your-instance>/api/v2
+   ```
+
+   ```json
+   {
+     "device_code": "…",
+     "user_code": "ABCD1234",
+     "verification_uri": "https://<your-instance>/device",
+     "verification_uri_complete": "https://<your-instance>/device?user_code=ABCD1234",
+     "expires_in": 600,
+     "interval": 5
+   }
+   ```
+
+2. 利用者に `user_code` と `verification_uri`（または `verification_uri_complete`）を示します。利用者は
+   任意のブラウザでそれを開き、サインインし、コードを確かめてアプリを承認します。
+3. 利用者が承認するまで、`interval` 秒ごとにトークンエンドポイントをポーリングします（それまでは
+   `authorization_pending`、速すぎると `slow_down`、終わったときは `access_denied` か `expired_token`
+   が返ります）。コードは 10 分で期限切れになります。
+
+   ```bash
+   curl -X POST "https://<your-instance>/api/auth/oauth2/token" \
+     -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+     -d device_code=<device_code> \
+     -d client_id=<client ID>
+   ```
+
+デバイス認可を始められるのは、登録されたスクリプトアプリだけです。これは、マシンに取り込み用トークンを
+渡す[マシンでのサインイン](/ja/api/connect/)（`/connect`）とは別のものです。
+
+### スコープ・トークン・リフレッシュ
+
+- **スコープ** — アプリが求められるのは、管理者が許可したスコープ（と `offline_access`）だけで、
+  利用者はより少なく承認できます。`admin` が既定でチェックされることはありません。`scope` は必ず
+  送ってください。`scope` のないデバイス認可は、スコープなしで承認されます。トークンレスポンスの
+  `scope` が承認された内容です。
+- **トークン** — MCP クライアントと同じく、アクセストークン（`spantail_oat_…`、1 時間）と、
+  `offline_access` があればリフレッシュトークン（`spantail_ort_…`、30 日）。スクリプトアプリも
+  リフレッシュトークンを受け取ります。
+- **リフレッシュ** — リフレッシュトークンを新しい組と交換します（古いリフレッシュトークンは
+  ローテーションで無効になります）。サーバーアプリは上と同じく認証し、スクリプトアプリは
+  `client_id` を送ります。
+
+  ```bash
+  curl -X POST "https://<your-instance>/api/auth/oauth2/token" \
+    -d grant_type=refresh_token \
+    -d refresh_token=<refresh token> \
+    -d client_id=<client ID> \
+    -d resource=https://<your-instance>/api/v2
+  ```
+
+### 失効
+
+次のとき、アプリのトークンは期限を待たず直ちに止まります。
+
+- 利用者が**設定 → サインイン中の端末**でアプリを失効させたとき（[連携アプリ](/ja/api/connect/#連携アプリ)
+  を参照）。その人の承認と、その下で発行したすべてのトークンが消えます。
+- インスタンス管理者がアプリを削除したとき。アプリのすべての承認とトークンが消えます。
+- 利用者のアカウントが無効化されたとき。
+
+アプリはその後、もう一度承認を求める必要があります（削除の後は、まず管理者が登録し直します）。
 
 ## 取り込み用トークン
 

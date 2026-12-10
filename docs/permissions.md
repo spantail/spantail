@@ -33,7 +33,7 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
 | Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions and with the `read` and `write` scopes only (never `admin`). Like a PAT, it cannot reach session-only endpoints: it cannot manage tokens or devices, or approve a sign-in. The remote MCP endpoint (`/mcp`) does not accept it. |
-| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client) | Acts **as that user**, like a PAT, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly — and only while the grant exists and the user is enabled. Like a PAT it cannot manage credentials (session-only routes reject it). |
+| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, like a PAT, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like a PAT it cannot manage credentials (session-only routes reject it). |
 | Ingest token | a user's ingest token, issued when they sign in on a machine, or issued by them in Settings for an environment where nobody can sign in (an environment token, which may expire) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
@@ -122,6 +122,7 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Users / Invitations (instance) | RW | – | – | – | – | – |
 | Instance settings: email/oauth (instance) | RW | – | – | – | – | – |
 | GitHub App config (instance, secrets hidden) | RW | – | – | – | – | – |
+| OAuth apps (instance; secret shown once) | RW (session only) | – | – | – | – | – |
 | GitHub repo mappings (workspace) | RW | RW | – | R | R | – |
 | GitHub identity link (user) | – | – | – | – | – | RW (own, via verified OAuth) |
 | Report templates (instance) | RW | R | RW | R | R | R |
@@ -166,6 +167,14 @@ Notes:
   (`/api/v2/connected-apps`) is session-only, like the other credentials; an instance admin has no
   view of another user's connected apps (they hold no secret metadata an admin needs, and a
   disabled user's apps already stop at once).
+- **Only an instance admin registers OAuth apps**, in a browser session
+  (`/api/v2/oauth-apps`; a token, even with `admin`, is refused): listing them, registering one,
+  issuing a server app a new secret, and deleting one. Nobody registers an app for themselves —
+  the provider's own client endpoints (`/api/auth/oauth2/create-client` and the rest) are not
+  served. A registered app gets nothing by itself: each person approves it, within the scopes the
+  admin allowed it (`admin` only if allowed, and never ticked by default), and it then acts as
+  that person, never beyond their permissions. Deleting an app revokes every approval and token
+  of it at once.
 - **A few instance facts are readable without any account.** `GET /instance` is unauthenticated
   because the login screen needs it before a session exists: the running version and the
   `emailEnabled`, `authProviders`, and `selfSignupAvailable` booleans. A signed-in caller also gets

@@ -272,6 +272,20 @@ invariants:
   (RFC 8707), and checked on **every request against the user's grant**: revoking a connected app
   deletes the grant and every token under it, so it stops at once rather than when a token
   expires. Refresh tokens rotate and are hashed too.
+- **OAuth apps for the REST API are registered only by an instance admin**, through Spantail's own
+  session-only admin API; the provider's client-management endpoints are not served, so nobody
+  registers a client for themselves, and dynamic registration stays off. An app's tokens are bound
+  to `/api/v2` alone (its resource link to `/mcp` is replaced at registration) and pass the same
+  per-request grant check, so revoking an approval, deleting the app (which deletes every grant,
+  token, and pending device authorization of it in one batch), or disabling the user stops them at
+  once. A server app's secret is shown once and stored encrypted with the instance secret (the
+  provider refuses hashed secrets when it issues opaque tokens); issuing a new one replaces it at
+  once. A script app uses the device authorization grant, which carries the same phishing risk as
+  machine sign-in: only a registered script app can start one (a hook refuses any other client,
+  so an MCP client's metadata document cannot claim the grant), a code lives 10 minutes, the
+  verification page (`/device`) shows the app's name and scopes and asks the person to approve
+  only an app they started, and the person can approve fewer scopes than the app asked for — the
+  approval narrows the authorization and records the grant before it turns approved.
 - A **disabled account is locked out at every auth path** — session, PAT, OAuth access token,
   ingest token, device API token, and MCP —
   not just on next login.

@@ -80,3 +80,21 @@ The same list holds your **connected apps**: the apps you allowed to use Spantai
 consent screen, such as an [MCP client](/guides/tools/mcp/#authenticate). Each shows its name, the
 host it identified itself from, when you allowed it, and when it was last used. **Revoke** stops
 the app at once; it has to ask for your approval again.
+
+## OAuth apps
+
+An instance admin can register **OAuth apps**: integrations and scripts that call Spantail as the
+person who approves them (see [OAuth apps](/admin/oauth-apps/) in the Admin Guide). You approve
+one on the consent screen, which names the app and the scopes it asks for — **Read**, **Write**,
+**Administer**. Untick any you do not want to give; **Administer** is never ticked for you. The
+app can then do only what you allowed, never more than you can do yourself.
+
+- A **server app** (a web integration) sends you to Spantail to sign in and approve, then back to
+  the app.
+- A **script app** (a script or a tool in a terminal) shows a code and a URL. Open the URL in any
+  browser (it is `/device` on your Spantail instance), enter the code, sign in, and approve. Enter
+  a code only when you started the app yourself and the code matches the one it shows.
+
+An approved app is listed in **Settings → Signed-in devices** with your other connected apps, with
+when you approved it and when it was last used. **Revoke** stops it at once; it has to ask for
+your approval again. If an admin deletes the app, it stops for everyone and leaves the list.
