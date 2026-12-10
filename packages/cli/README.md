@@ -94,7 +94,7 @@ credentials in plaintext — the same trust level as `~/.npmrc`.
 
 | Variable | Meaning |
 |---|---|
-| `SPANTAIL_API_URL`, `SPANTAIL_API_TOKEN` | Set both to use this instance and API token instead of the sign-in; one alone is ignored |
+| `SPANTAIL_API_URL` | The server `signin` uses when none is given; the commands always use the machine's sign-in |
 | `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json` |
 | `SPANTAIL_BOT_NAME` | Read by the hooks: the bot running the agent, sent with each report of its session |
 

@@ -12,15 +12,11 @@ export interface Connection {
 }
 
 /**
- * Resolves the API connection: the machine's sign-in (its device's API
- * token), unless SPANTAIL_API_URL and SPANTAIL_API_TOKEN are both set, which
- * take over together. A lone variable is ignored, so the device's token is
- * never sent to a server other than the one it was issued by.
+ * Resolves the API connection: the machine's sign-in, with its device's API
+ * token. There is no other credential: a script that needs the API calls it
+ * with an OAuth app's token instead of through the CLI.
  */
 export function resolveConnection(ctx: CliContext): Connection | null {
-	const envUrl = ctx.env.SPANTAIL_API_URL;
-	const envToken = ctx.env.SPANTAIL_API_TOKEN;
-	if (envUrl && envToken) return { baseUrl: envUrl, token: envToken };
 	const signin = loadSignin(ctx.configDir);
 	if (!signin) return null;
 	return { baseUrl: signin.baseUrl, token: signin.apiToken };
