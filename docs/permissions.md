@@ -84,13 +84,15 @@ full. Every resource belongs to exactly one scope:
 7. **Secrets** (API token values, password) are never readable by anyone — not even the owner,
    except a token's value shown once at creation. The resource that *holds* a secret (e.g. the
    token list) is readable as metadata; the secret value itself is never returned.
-8. **An archived workspace is read-only.** Every write into it — work entries, agent ingest,
-   projects, members, settings, logo — is rejected with `409 conflict`
+8. **An archived workspace is read-only.** Every write into it — work entries, projects,
+   members, settings, logo, deleting agent sessions — is rejected with `409 conflict`
    until it is unarchived, for every role including admins. Exactly two operations stay allowed:
    unarchiving (`PATCH` with `archived: false`, the only field the route accepts while archived)
    and deleting the workspace. Reads are unaffected. Enforced centrally in
-   `requireWorkspaceAccess` / `requireAgentIngestWorkspace`
-   (`apps/web/src/server/lib/permissions.ts`). Archiving itself is a workspace-settings write
+   `requireWorkspaceAccess` (`apps/web/src/server/lib/permissions.ts`). Agent ingest is not
+   rejected, so an exporter does not retry: a new session is not placed in an archived workspace
+   (it goes to Other), and what arrives for a session already in one is dropped
+   (`ingestAgentSessionBatch` in `packages/db/src/queries/agent-sessions.ts`). Archiving itself is a workspace-settings write
    (workspace admin), but **deletion is owner-only** (plus instance admins via the bypass).
    A **project** must likewise be archived before it can be deleted (`409 conflict` otherwise),
    though an active project is not read-only the way an archived workspace is.
