@@ -1,6 +1,5 @@
 import { SpantailApiError } from "@spantail/sdk";
 
-import { authLogin, authLogout, authStatus } from "./commands/auth";
 import {
 	entriesDelete,
 	entriesEdit,
@@ -70,7 +69,6 @@ const commands: Record<
 	status: statusCommand,
 	hook: hookCommand,
 	"otel-headers": otelHeadersCommand,
-	auth: { login: authLogin, status: authStatus, logout: authLogout },
 	workspaces: { list: workspacesList },
 	projects: { list: projectsList },
 	sessions: { list: sessionsList, summary: sessionsSummary },
@@ -121,15 +119,12 @@ const USAGE = `spantail ${VERSION} — work logging and agent capture for the co
 Usage: spantail <command> [options]
 
 Commands:
-  signin            Sign this machine in, so its Claude Code and Codex
-                    activity is captured as yours
+  signin            Sign this machine in: its Claude Code and Codex activity
+                    is captured as yours, and the commands below act as you
   signout           Sign this machine out and remove its agent settings
-  status            Show this machine's sign-in and agent settings
+  status            Show this machine's sign-in, account, and agent settings
   hook              Run by agent hooks: send a session's facts (internal)
   otel-headers      Run by agents: print the OpenTelemetry auth header (internal)
-  auth login        Save an API token for the commands below
-  auth status       Show the active connection and signed-in user
-  auth logout       Remove saved credentials
   workspaces list   List the workspaces you belong to
   projects list     List the projects in a workspace
   log               Log a work entry

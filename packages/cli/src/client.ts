@@ -1,54 +1,35 @@
 import { isNewerVersion } from "@spantail/core";
 import { SpantailClient } from "@spantail/sdk";
 
-import { loadConfig } from "./config";
 import type { CliContext } from "./context";
 import { CliError } from "./errors";
+import { loadSignin } from "./signin-credentials";
 import { MIN_SERVER_VERSION } from "./version";
-
-export type ConnectionSource = "env" | "config";
 
 export interface Connection {
 	baseUrl: string;
 	token: string;
-	baseUrlSource: ConnectionSource;
-	tokenSource: ConnectionSource;
 }
 
 /**
- * Resolves the API connection per field: env vars win, the config file fills
- * the gaps. The file is only read when the env leaves a gap, so a broken
- * config cannot affect fully env-driven setups.
+ * Resolves the API connection: the machine's sign-in (its device's API
+ * token), unless SPANTAIL_API_URL and SPANTAIL_API_TOKEN are both set, which
+ * take over together. A lone variable is ignored, so the device's token is
+ * never sent to a server other than the one it was issued by.
  */
 export function resolveConnection(ctx: CliContext): Connection | null {
 	const envUrl = ctx.env.SPANTAIL_API_URL;
 	const envToken = ctx.env.SPANTAIL_API_TOKEN;
-	if (envUrl && envToken) {
-		return {
-			baseUrl: envUrl,
-			token: envToken,
-			baseUrlSource: "env",
-			tokenSource: "env",
-		};
-	}
-	const config = loadConfig(ctx.configDir);
-	const baseUrl = envUrl ?? config?.baseUrl;
-	const token = envToken ?? config?.token;
-	if (!baseUrl || !token) return null;
-	return {
-		baseUrl,
-		token,
-		baseUrlSource: envUrl ? "env" : "config",
-		tokenSource: envToken ? "env" : "config",
-	};
+	if (envUrl && envToken) return { baseUrl: envUrl, token: envToken };
+	const signin = loadSignin(ctx.configDir);
+	if (!signin) return null;
+	return { baseUrl: signin.baseUrl, token: signin.apiToken };
 }
 
 export function requireConnection(ctx: CliContext): Connection {
 	const connection = resolveConnection(ctx);
 	if (!connection) {
-		throw new CliError(
-			"not logged in; run `spantail auth login`, or set SPANTAIL_API_URL and SPANTAIL_API_TOKEN",
-		);
+		throw new CliError("this machine is not signed in; run `spantail signin`");
 	}
 	return connection;
 }

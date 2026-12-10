@@ -3,8 +3,8 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import { parseArgs } from "node:util";
 
-import { isNewerVersion } from "@spantail/core";
-import { SpantailApiError } from "@spantail/sdk";
+import { isNewerVersion, type WorkspaceWithRole } from "@spantail/core";
+import { type Me, SpantailApiError } from "@spantail/sdk";
 
 import {
 	AGENT_LABELS,
@@ -27,7 +27,6 @@ import {
 	writeCodexHooks,
 } from "../agent-settings";
 import { createClient } from "../client";
-import { loadConfig } from "../config";
 import type { CliContext } from "../context";
 import { CliError, UsageError } from "../errors";
 import {
@@ -37,7 +36,6 @@ import {
 	saveSignin,
 	signinPath,
 } from "../signin-credentials";
-import { normalizeServerUrl } from "./auth";
 
 /** The first Codex release that runs a header helper from user settings. */
 const MIN_CODEX_VERSION = "0.174.0";
@@ -47,16 +45,24 @@ const FAN_OUT_HINT =
 
 const SIGNIN_USAGE = `Usage: spantail signin [options]
 
-Signs this machine in to Spantail, so the Claude Code and Codex sessions you
-run on it are recorded as yours. Shows a code to approve in the browser, then
-writes the OpenTelemetry settings into each agent's user settings — the
-agents get the authorization header from this CLI, so the token is never
-written there. Signing in again replaces the machine's earlier sign-in.
+Signs this machine in to Spantail. Shows a code to approve in the browser;
+the approval gives the machine two credentials, kept in one file readable
+only by you:
+  - an ingest token, which the Claude Code and Codex sessions you run here
+    send their activity with. Signing in writes the OpenTelemetry settings
+    into each agent's user settings; the agents get the authorization header
+    from this CLI, so the token is never written there.
+  - an API token, which this CLI's other commands and \`spantail mcp\` use
+    to read and write as you. It never goes to the agents.
+Both are listed as one device under Settings → Signed-in devices and revoked
+together. Signing in again replaces the machine's earlier sign-in.
 
 Options:
   --server <url>     Instance URL, e.g. https://spantail.example.com
   --name <name>      The machine's name on the signed-in devices list
                      (default: its host name)
+  --workspace <slug> Default workspace for commands that need one (asked
+                     interactively when you belong to several)
   --replace-otel     Replace OpenTelemetry settings you added to your own
                      agent settings (asked interactively otherwise)
   --no-claude-code   Leave Claude Code's settings untouched
@@ -66,14 +72,16 @@ Options:
 
 const SIGNOUT_USAGE = `Usage: spantail signout
 
-Signs this machine out: revokes its token and removes what \`spantail signin\`
-wrote into the agents' settings. Sessions already sent are kept.
+Signs this machine out: revokes its device (both its ingest token and its API
+token) and removes what \`spantail signin\` wrote, the agents' settings
+included. Sessions already sent are kept.
 `;
 
 const STATUS_USAGE = `Usage: spantail status
 
-Shows whether this machine is signed in, as whom, and whether each agent's
-settings send to Spantail. Exits non-zero when the machine is not signed in.
+Shows whether this machine is signed in, as whom, its workspaces and default
+workspace, and whether each agent's settings send to Spantail. Exits non-zero
+when the machine is not signed in.
 `;
 
 const sleepFor = (ms: number) =>
@@ -86,13 +94,62 @@ function resolveServer(
 ): string | undefined {
 	if (flag) return flag;
 	if (previous) return previous.baseUrl;
-	try {
-		const config = loadConfig(ctx.configDir);
-		if (config) return config.baseUrl;
-	} catch {
-		// A broken API-token config does not block signing in.
-	}
 	return ctx.env.SPANTAIL_API_URL;
+}
+
+export function normalizeServerUrl(input: string): string {
+	const trimmed = input.trim().replace(/\/+$/, "");
+	let url: URL;
+	try {
+		url = new URL(trimmed);
+	} catch {
+		throw new CliError(`invalid server URL "${input}"`);
+	}
+	if (url.protocol !== "http:" && url.protocol !== "https:") {
+		throw new CliError(`invalid server URL "${input}"; must be http(s)`);
+	}
+	return trimmed;
+}
+
+/**
+ * The default workspace: the flag (checked against the memberships), the
+ * only membership, or the user's pick when interactive.
+ */
+async function pickDefaultWorkspace(
+	ctx: CliContext,
+	flag: string | undefined,
+	memberships: WorkspaceWithRole[],
+): Promise<string | undefined> {
+	if (flag) {
+		if (!memberships.some((ws) => ws.slug === flag)) {
+			const available = memberships.map((ws) => ws.slug).join(", ") || "none";
+			throw new CliError(
+				`you are not a member of workspace "${flag}" (available: ${available})`,
+			);
+		}
+		return flag;
+	}
+	if (memberships.length === 0) {
+		ctx.stderr.write("warning: you are not a member of any workspace yet\n");
+		return undefined;
+	}
+	if (memberships.length === 1) return memberships[0]?.slug;
+	if (!ctx.prompter.interactive) return undefined;
+
+	ctx.stderr.write("Workspaces:\n");
+	memberships.forEach((ws, index) => {
+		ctx.stderr.write(`  ${index + 1}. ${ws.slug} — ${ws.name}\n`);
+	});
+	const answer = await ctx.prompter.ask(
+		`Default workspace [1-${memberships.length}, empty to skip]: `,
+	);
+	if (!answer) return undefined;
+	const index = Number(answer);
+	const picked = Number.isInteger(index)
+		? memberships[index - 1]
+		: memberships.find((ws) => ws.slug === answer);
+	if (!picked) throw new CliError(`invalid workspace selection "${answer}"`);
+	return picked.slug;
 }
 
 /** The agents installed on this machine, minus those the user left out. */
@@ -180,7 +237,7 @@ async function waitForApproval(
 	baseUrl: string,
 	machineName: string,
 	currentToken: string | undefined,
-): Promise<{ token: string; userName: string }> {
+): Promise<{ ingestToken: string; apiToken: string; userName: string }> {
 	const client = createClient(ctx, { baseUrl, token: "" });
 	const start = await client.startConnect({
 		machineName,
@@ -196,7 +253,11 @@ async function waitForApproval(
 		try {
 			const result = await client.pollConnect({ deviceCode: start.deviceCode });
 			if (result.status === "connected") {
-				return { token: result.token, userName: result.user.name };
+				return {
+					ingestToken: result.ingestToken,
+					apiToken: result.apiToken,
+					userName: result.user.name,
+				};
 			}
 		} catch (error) {
 			if (error instanceof SpantailApiError && error.status === 403) {
@@ -222,6 +283,7 @@ export async function signinCommand(
 		options: {
 			server: { type: "string" },
 			name: { type: "string" },
+			workspace: { type: "string" },
 			"replace-otel": { type: "boolean" },
 			"no-claude-code": { type: "boolean" },
 			"no-codex": { type: "boolean" },
@@ -258,16 +320,34 @@ export async function signinCommand(
 		values["replace-otel"] === true,
 	);
 
-	const { token, userName } = await waitForApproval(
+	const { ingestToken, apiToken, userName } = await waitForApproval(
 		ctx,
 		baseUrl,
 		machineName,
-		previous?.baseUrl === baseUrl ? previous.token : undefined,
+		previous?.baseUrl === baseUrl ? previous.ingestToken : undefined,
 	);
-	saveSignin(ctx.configDir, { baseUrl, token, machineName });
+	// Saved before anything else can fail: the device exists on the server
+	// now, so its credentials must not be lost.
+	const signin: Signin = { baseUrl, machineName, ingestToken, apiToken };
+	saveSignin(ctx.configDir, signin);
 	ctx.stdout.write(
 		`\nSigned in to ${baseUrl} as ${userName} (machine: ${machineName}).\n`,
 	);
+
+	const me = await createClient(ctx, { baseUrl, token: apiToken }).me();
+	const defaultWorkspace = await pickDefaultWorkspace(
+		ctx,
+		values.workspace,
+		me.memberships,
+	);
+	if (defaultWorkspace) {
+		saveSignin(ctx.configDir, { ...signin, defaultWorkspace });
+		ctx.stdout.write(`Default workspace: ${defaultWorkspace}\n`);
+	} else {
+		ctx.stdout.write(
+			"No default workspace set; pass --workspace to commands that need one.\n",
+		);
+	}
 
 	for (const agent of agents) {
 		if (agent === "claude-code") {
@@ -315,8 +395,12 @@ export async function signoutCommand(
 
 	const signin = loadSignin(ctx.configDir);
 	if (signin) {
-		const client = createClient(ctx, signin);
+		const client = createClient(ctx, {
+			baseUrl: signin.baseUrl,
+			token: signin.ingestToken,
+		});
 		try {
+			// Revokes the device: its ingest token and its API token at once.
 			await client.revokeIngestConnection();
 			ctx.stdout.write(
 				`Revoked this machine's sign-in on ${signin.baseUrl}.\n`,
@@ -366,6 +450,28 @@ function describeAgent(ctx: CliContext, agent: AgentProduct): string {
 	}
 }
 
+/** What the device's API token acts as: the user, workspaces, default. */
+function describeAccount(ctx: CliContext, signin: Signin, me: Me): void {
+	ctx.stdout.write(
+		`User: ${me.user.name} <${me.user.email}>${me.user.isAdmin ? " (instance admin)" : ""}\n`,
+	);
+	ctx.stdout.write(
+		`Workspaces: ${
+			me.memberships.length
+				? me.memberships.map((ws) => `${ws.slug} (${ws.role})`).join(", ")
+				: "none"
+		}\n`,
+	);
+	if (signin.defaultWorkspace) {
+		const known = me.memberships.some(
+			(ws) => ws.slug === signin.defaultWorkspace,
+		);
+		ctx.stdout.write(
+			`Default workspace: ${signin.defaultWorkspace}${known ? "" : " (warning: not in your memberships)"}\n`,
+		);
+	}
+}
+
 export async function statusCommand(
 	args: string[],
 	ctx: CliContext,
@@ -387,10 +493,21 @@ export async function statusCommand(
 		);
 	} else {
 		try {
-			const connection = await createClient(ctx, signin).getIngestConnection();
+			const connection = await createClient(ctx, {
+				baseUrl: signin.baseUrl,
+				token: signin.ingestToken,
+			}).getIngestConnection();
 			signedIn = true;
 			ctx.stdout.write(
 				`Sign-in: ${signin.baseUrl} as ${connection.user.name} (machine: ${connection.machineName})\n`,
+			);
+			describeAccount(
+				ctx,
+				signin,
+				await createClient(ctx, {
+					baseUrl: signin.baseUrl,
+					token: signin.apiToken,
+				}).me(),
 			);
 		} catch (error) {
 			if (!(error instanceof SpantailApiError && error.status === 401)) {

@@ -756,7 +756,7 @@
 		},
 		"machines": {
 			"title": "Signed-in devices",
-			"description": "Devices you have signed in on, and the environment tokens you have placed where nobody can sign in, such as CI. Their agents send their activity as yours, each with its own write-only ingest token; revoke one to stop it at once.",
+			"description": "Devices you have signed in on, and the environment tokens you have placed where nobody can sign in, such as CI. Their agents send their activity as yours, each with its own write-only ingest token, and on a signed-in device the Spantail CLI also acts as you. Revoke one to stop all of it at once.",
 			"empty": "You have not signed in on any device. Sign in from a machine's terminal with the Spantail CLI or the Claude plugin, or add an environment token for an environment such as CI.",
 			"machine": "Device",
 			"connected": "Added",
@@ -1081,7 +1081,10 @@
 	},
 	"connect": {
 		"title": "Connect a machine",
-		"description": "Approve this machine to send the activity of its agents to Spantail as yours.",
+		"description": "Approve this machine to sign it in to Spantail as you.",
+		"grantsTitle": "Once signed in, this machine can:",
+		"grantActivity": "Send its agents' activity to Spantail as yours.",
+		"grantCli": "Read and write as you from the Spantail CLI and its local MCP server. It cannot administer workspaces or the instance, or manage your signed-in devices.",
 		"codeLabel": "Code shown in the terminal",
 		"continueAction": "Continue",
 		"invalidCode": "That code is not valid. Check the code shown in the terminal.",

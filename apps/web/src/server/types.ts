@@ -6,6 +6,9 @@ export type AuthContext =
 	// `tokenId` is the token row id, used to rate-limit per credential rather
 	// than per principal (one leaked token must not throttle a user's others).
 	| { user: AuthUser; via: "pat"; scopes: TokenScope[]; tokenId: string }
+	// A signed-in device's API token (the CLI's credential). `tokenId` is the
+	// device's id; its scopes never include `admin`.
+	| { user: AuthUser; via: "device"; scopes: TokenScope[]; tokenId: string }
 	// User ingest token: a machine's write-only credential. Carries only the
 	// token's user id — never an AuthUser, so it cannot act as the user on read
 	// or management routes. Consumed solely by requireIngestAuth.
@@ -17,7 +20,7 @@ export type AuthContext =
 			recordAgentSessionTitles: boolean;
 	  };
 
-/** Interactive/PAT auth that carries a user; excludes ingest credentials. */
+/** Session, PAT, or device auth that carries a user; excludes ingest credentials. */
 export type UserAuthContext = Exclude<AuthContext, { via: "ingest" }>;
 export type IngestAuthContext = Extract<AuthContext, { via: "ingest" }>;
 

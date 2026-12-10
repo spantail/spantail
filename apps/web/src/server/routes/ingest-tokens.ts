@@ -16,9 +16,10 @@ import { validate } from "../lib/validate";
 import { requireSession } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
-// Strips the secret hash and owner id — only metadata leaves the server.
+// Strips the secret hashes and owner id — only metadata leaves the server.
 function toMeta({
 	tokenHash: _hash,
+	apiTokenHash: _apiHash,
 	userId: _user,
 	...rest
 }: Awaited<ReturnType<typeof listUserIngestTokensForUser>>[number]) {

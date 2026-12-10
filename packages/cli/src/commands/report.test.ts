@@ -2,7 +2,7 @@ import type { Report } from "@spantail/core";
 import { expect, it } from "vitest";
 
 import { runCli } from "../cli";
-import { saveConfig } from "../config";
+import { saveSignin } from "../signin-credentials";
 import {
 	createTestContext,
 	fakeApi,
@@ -32,9 +32,11 @@ function reportFixture(overrides: Partial<Report> = {}): Report {
 }
 
 function loggedIn(configDir: string): void {
-	saveConfig(configDir, {
+	saveSignin(configDir, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat_test",
+		machineName: "test-machine",
+		ingestToken: "spantail_uit_test",
+		apiToken: "spantail_dat_test",
 	});
 }
 
@@ -117,9 +119,11 @@ it("requires a single report id", async () => {
 const acme = workspaceFixture("acme");
 
 function loggedInWithDefault(configDir: string): void {
-	saveConfig(configDir, {
+	saveSignin(configDir, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat_test",
+		machineName: "test-machine",
+		ingestToken: "spantail_uit_test",
+		apiToken: "spantail_dat_test",
 		defaultWorkspace: "acme",
 	});
 }

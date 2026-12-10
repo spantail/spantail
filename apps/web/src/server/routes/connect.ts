@@ -6,6 +6,7 @@ import {
 	type ConnectStart,
 	generateConnectDeviceCode,
 	generateConnectUserCode,
+	generateDeviceApiToken,
 	generateUserIngestToken,
 	hashToken,
 	isUserIngestTokenFormat,
@@ -59,7 +60,8 @@ function requireUserCode(param: string): string {
 /**
  * Connecting a machine (device authorization). The client starts a request
  * and shows its user code; the user approves it in the browser at /connect;
- * the client polls and receives the user ingest token exactly once.
+ * the client polls and receives the signed-in device's ingest token and API
+ * token exactly once.
  */
 export const connectRoutes = new Hono<AppEnv>()
 	.post("/", connectRateLimit, async (c) => {
@@ -67,7 +69,8 @@ export const connectRoutes = new Hono<AppEnv>()
 		const now = new Date();
 		await deleteExpiredConnectRequests(c.var.db, now);
 
-		// A reconnecting machine presents its current token so it is replaced.
+		// A reconnecting machine presents its current ingest token so its
+		// device (both credentials) is replaced.
 		// An unknown or revoked one is ignored: the machine simply connects anew.
 		let replacesTokenId: string | null = null;
 		if (input.currentToken && isUserIngestTokenFormat(input.currentToken)) {
@@ -132,11 +135,15 @@ export const connectRoutes = new Hono<AppEnv>()
 			throw new AppError("forbidden", "The connection was denied");
 		}
 
-		const token = generateUserIngestToken();
+		// The signed-in device holds both credentials; only their hashes are
+		// stored, and revoking the device stops both.
+		const ingestToken = generateUserIngestToken();
+		const apiToken = generateDeviceApiToken();
 		await createUserIngestToken(c.var.db, {
 			userId: user.id,
 			machineName: consumed.machineName,
-			tokenHash: await hashToken(token),
+			tokenHash: await hashToken(ingestToken),
+			apiTokenHash: await hashToken(apiToken),
 		});
 		// Scoped to the approving user: a client cannot revoke someone else's
 		// token by presenting it.
@@ -145,7 +152,8 @@ export const connectRoutes = new Hono<AppEnv>()
 		}
 		const body: ConnectPollResult = {
 			status: "connected",
-			token,
+			ingestToken,
+			apiToken,
 			machineName: consumed.machineName,
 			user: { id: user.id, name: user.name },
 		};

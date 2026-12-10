@@ -1,13 +1,15 @@
 import { expect, it } from "vitest";
 
 import { runCli } from "../cli";
-import { saveConfig } from "../config";
+import { saveSignin } from "../signin-credentials";
 import { createTestContext, entryFixture, fakeApi } from "../test-helpers";
 
 function loggedIn(configDir: string): void {
-	saveConfig(configDir, {
+	saveSignin(configDir, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat_test",
+		machineName: "test-machine",
+		ingestToken: "spantail_uit_test",
+		apiToken: "spantail_dat_test",
 	});
 }
 

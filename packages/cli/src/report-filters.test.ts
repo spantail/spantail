@@ -2,8 +2,8 @@ import type { ReportFilters } from "@spantail/core";
 import { expect, it } from "vitest";
 
 import { createClient } from "./client";
-import { saveConfig } from "./config";
 import { buildReportFilters } from "./report-filters";
+import { saveSignin } from "./signin-credentials";
 import {
 	createTestContext,
 	fakeApi,
@@ -25,9 +25,11 @@ function setup() {
 		{ path: `/workspaces/${acme.id}/members`, body: [alice] },
 	]);
 	const { ctx, stderr, configDir } = createTestContext({ fetch: stub.fetch });
-	saveConfig(configDir, {
+	saveSignin(configDir, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat_test",
+		machineName: "test-machine",
+		ingestToken: "spantail_uit_test",
+		apiToken: "spantail_dat_test",
 		defaultWorkspace: "acme",
 	});
 	const client = createClient(ctx, {
