@@ -2,14 +2,14 @@
 allocations:
   u-admin:
     - { project: p-self-platform, minutes: 210, cadence: daily }
-    - { project: p-self-tooling, minutes: 120, cadence: daily }
+    - { project: p-self-tooling, minutes: 120, cadence: daily, entries: [2, 3] }
     - { project: p-meridian-inventory, minutes: 150, cadence: daily }
   u-author:
-    - { project: p-acme-warehouse, minutes: 180, cadence: daily }
+    - { project: p-acme-warehouse, minutes: 180, cadence: daily, entries: [1, 2] }
     - { project: p-globex-portal, minutes: 150, cadence: daily }
     - { project: p-self-tooling, minutes: 120, cadence: daily }
   u-carol:
-    - { project: p-globex-analytics, minutes: 210, cadence: daily }
+    - { project: p-globex-analytics, minutes: 210, cadence: daily, entries: 2 }
     - { project: p-self-platform, minutes: 120, cadence: daily }
     - { project: p-globex-cms, minutes: 150, cadence: often }
     - { project: p-acme-mobile, minutes: 90, cadence: occasional }
@@ -23,8 +23,62 @@ allocations:
     - { project: p-globex-portal, minutes: 195, cadence: daily }
     - { project: p-self-devops, minutes: 120, cadence: often }
   u-frank:
-    - { project: p-initech-crm, minutes: 270, cadence: daily }
-    - { project: p-initech-billing, minutes: 180, cadence: daily }
+    - { project: p-initech-crm, minutes: 360, cadence: daily }
+    - { project: p-initech-billing, minutes: 240, cadence: often }
+
+# Signed-in devices: machines a member signed in on, and environment tokens
+# they placed in CI. Members without a line have none.
+devices:
+  u-admin:
+    - { name: hanako-macbook }
+    - { name: hanako-studio }
+    - { name: azumino-ci, kind: environment }
+  u-author:
+    - { name: ichiro-laptop }
+    # Retired two weeks in; what it sent stays findable.
+    - { name: ichiro-old-laptop, revokedAfterDays: 15 }
+  u-carol:
+    - { name: misaki-macbook }
+  u-dan:
+    - { name: ken-desktop }
+
+# The agents a member runs, one per AI provider account; members without a
+# line have none.
+agents:
+  u-admin:
+    - { agent: claude-seat, devices: [hanako-macbook, hanako-studio], perDay: 1.2, other: 0.1, otherRepo: hanako/dotfiles }
+    # Tsubaki's own Team seat, renamed by Hanako.
+    - { agent: claude-seat, account: meridian, name: Claude Code (椿), devices: [hanako-macbook], projects: [p-meridian-inventory], perDay: 0.7 }
+    - { agent: codex-seat, account: main-codex, devices: [hanako-studio], perDay: 0.7 }
+    # Azumino's CI, through an environment token on a Bedrock key.
+    - { agent: claude-api-key, account: ci, provider: bedrock, devices: [azumino-ci], projects: [p-self-platform], perDay: 1 }
+  u-author:
+    - { agent: claude-seat, devices: [ichiro-laptop], perDay: 1 }
+    # Fuji's Team seat for Fuji work: shown by its default name, "Claude Code 2".
+    - { agent: claude-seat, account: globex, devices: [ichiro-laptop], projects: [p-globex-portal], perDay: 0.5 }
+    # Sakura's Bedrock key, for Sakura work only.
+    - { agent: claude-api-key, account: acme, provider: bedrock, devices: [ichiro-laptop], projects: [p-acme-warehouse], perDay: 0.8 }
+    - { agent: codex-seat, account: main-codex, devices: [ichiro-laptop], perDay: 0.5, other: 0.3, otherRepo: sakura/firmware }
+    # Hooks only on the old laptop, before OpenTelemetry was set up.
+    - { agent: claude-unknown, account: unknown, devices: [ichiro-old-laptop], perDay: 1, firstDays: 14 }
+  # Exactly one page (50) and one more (51) on their agents' session lists.
+  u-carol:
+    - { agent: claude-seat, devices: [misaki-macbook], sessions: 51 }
+  u-dan:
+    - { agent: codex-seat, devices: [ken-desktop], sessions: 50 }
+
+# A member's own bots, by the name each claims: the agent it runs on, the
+# projects it names as its destination, and what it works on. Hanako, as the
+# manager, keeps one bot per workspace; Ichiro, as the development lead, runs
+# bots by role across their workspaces.
+bots:
+  u-admin:
+    - { name: azumino-bot, account: main, projects: [p-self-platform, p-self-tooling, p-self-devops], perDay: 0.4 }
+    - { name: tsubaki-bot, account: meridian, projects: [p-meridian-inventory, p-meridian-orders, p-meridian-dashboard], perDay: 0.4 }
+  u-author:
+    - { name: docs-bot, account: main, projects: [p-self-tooling, p-acme-warehouse, p-globex-portal], perDay: 0.4 }
+    - { name: triage-bot, account: main-codex, projects: [p-acme-warehouse, p-acme-mobile, p-globex-analytics], perDay: 0.3, refs: issue }
+    - { name: review-bot, account: main-codex, projects: [p-acme-warehouse, p-globex-portal], perDay: 0.9, refs: pull_request }
 
 tags:
   en: [feature, review, bugfix, test, refactor, docs]

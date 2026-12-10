@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -22,13 +22,17 @@ import { hashPassword } from "better-auth/crypto";
 import { seedR2Dir } from "./exec";
 import { deterministicId } from "./ids";
 import {
+	type AgentLine,
+	type BotLine,
 	type Cadence,
 	type Language,
 	loadConfig,
 	type SeedConfig,
 } from "./schema";
 
-const WINDOW_DAYS = 45;
+const WINDOW_DAYS = 61;
+
+type GithubRefKind = BotLine["refs"];
 
 type Row = Record<string, unknown>;
 
@@ -431,7 +435,7 @@ export async function generateDataset(
 		return template;
 	};
 
-	// --- Work entries (last 45 days, weekdays, 8h/day) ---------------------
+	// --- Work entries (last 61 days, weekdays, ~8h/day) --------------------
 	// entry_date is the workspace-local date, so a member's work in a client
 	// workspace is dated in that workspace's timezone (not the member's home).
 	const weekdaysByTz = new Map<string, string[]>();
@@ -469,45 +473,64 @@ export async function generateDataset(
 				// Non-daily lines (internal / help work) only land on some days.
 				if (!cadenceActive(line.cadence, user.key, date, project.key)) return;
 				const seed = `${user.key}:${date}:${project.key}`;
-				const minutes = roundMinutes(
-					line.minutes * pick(MINUTE_FACTORS, hashString(`min:${seed}`)),
+				const total =
+					line.minutes * pick(MINUTE_FACTORS, hashString(`min:${seed}`));
+				const [fewest, most] =
+					typeof line.entries === "number"
+						? [line.entries, line.entries]
+						: line.entries;
+				const count =
+					fewest + (hashString(`count:${seed}`) % (most - fewest + 1));
+				// Uneven pieces (weights 2..4), so a split day mixes short and long
+				// entries.
+				const weights = Array.from(
+					{ length: count },
+					(_, i) => 2 + (hashString(`w:${seed}:${i}`) % 3),
 				);
-				const description = pick(project.activities, hashString(`act:${seed}`));
-				const tagIndex = hashString(`tag:${seed}`);
-				const tags = [pick(tagPool, tagIndex)];
-				// ~1 entry in 3 carries a second, distinct tag.
-				if (hashString(`tag2:${seed}`) % 3 === 0) {
-					const second = pick(tagPool, tagIndex + 1);
-					if (second !== tags[0]) tags.push(second);
-				}
-				const record: EntryRecord = {
-					id: randomUUID(),
-					user,
-					workspace: project.workspace,
-					project,
-					date,
-					minutes,
-					description,
-					tags,
-				};
-				const createdAt = new Date(zonedDateTimeToUtc(date, "18:00", timezone));
-				entryRows.push({
-					id: record.id,
-					workspaceId: project.workspace.id,
-					projectId: project.id,
-					userId: user.id,
-					entryDate: date,
-					durationMinutes: minutes,
-					startedAt: null,
-					endedAt: null,
-					description,
-					note: null,
-					tags,
-					source: pick(SOURCE_POOL, hashString(`src:${seed}`)),
-					createdAt,
-					updatedAt: createdAt,
+				const weightSum = weights.reduce((a, b) => a + b, 0);
+				const activityIndex = hashString(`act:${seed}`);
+				weights.forEach((weight, i) => {
+					const pieceSeed = i === 0 ? seed : `${seed}:${i}`;
+					const minutes = roundMinutes((total * weight) / weightSum);
+					const description = pick(project.activities, activityIndex + i);
+					const tagIndex = hashString(`tag:${pieceSeed}`);
+					const tags = [pick(tagPool, tagIndex)];
+					// ~1 entry in 3 carries a second, distinct tag.
+					if (hashString(`tag2:${pieceSeed}`) % 3 === 0) {
+						const second = pick(tagPool, tagIndex + 1);
+						if (second !== tags[0]) tags.push(second);
+					}
+					const record: EntryRecord = {
+						id: randomUUID(),
+						user,
+						workspace: project.workspace,
+						project,
+						date,
+						minutes,
+						description,
+						tags,
+					};
+					const createdAt = new Date(
+						zonedDateTimeToUtc(date, "18:00", timezone),
+					);
+					entryRows.push({
+						id: record.id,
+						workspaceId: project.workspace.id,
+						projectId: project.id,
+						userId: user.id,
+						entryDate: date,
+						durationMinutes: minutes,
+						startedAt: null,
+						endedAt: null,
+						description,
+						note: null,
+						tags,
+						source: pick(SOURCE_POOL, hashString(`src:${pieceSeed}`)),
+						createdAt,
+						updatedAt: createdAt,
+					});
+					pushTo(byWs, project.workspace.key, record);
 				});
-				pushTo(byWs, project.workspace.key, record);
 			});
 		});
 	}
@@ -947,185 +970,416 @@ export async function generateDataset(
 		},
 	];
 
-	// --- Agent activity ----------------------------------------------------
-	// Sessions as V2 ingest writes them, so the Agent activity page has several
-	// agents to tell apart: each owner's Claude Code seat, Codex seat, and
-	// Claude Code API-key agent — registered from the provider account facts a
-	// session reports, keyed like ingest (`aiAgentAccountKey`). Some run as a
-	// bot, some land in Other (no workspace), and a few have unknown tokens.
-	// Account ids are opaque demo values.
+	// --- GitHub issues and pull requests -------------------------------------
+	// Each project with a `repo` gets the repository linked and 15–20 items,
+	// numbered in the order they were opened across the window: about two pull
+	// requests per issue, the older three quarters closed or merged. A work
+	// entry or a session on a day names the items open around that day.
+	const repoMappingRows: Row[] = [];
+	const githubItemRows: Row[] = [];
+	const workEntryGithubLinkRows: Row[] = [];
+	const itemsByProject = new Map<
+		string,
+		Array<{ number: number; kind: "issue" | "pull_request" }>
+	>();
+	for (const p of config.projects) {
+		const project = projByKey.get(p.key) as ResolvedProject;
+		if (!p.repo) continue;
+		repoMappingRows.push({
+			id: randomUUID(),
+			repoFullName: p.repo,
+			repoId: null,
+			projectId: project.id,
+			workspaceId: project.workspace.id,
+			source: "manual",
+			installationId: null,
+			createdAt: baseCreatedAt,
+		});
+		const count = 15 + (hashString(`items:${p.repo}`) % 6);
+		const firstNumber = 20 + (hashString(`first:${p.repo}`) % 180);
+		const items: Array<{ number: number; kind: "issue" | "pull_request" }> = [];
+		for (let k = 0; k < count; k++) {
+			const kind = k % 3 === 0 ? "issue" : "pull_request";
+			const activity = pick(project.activities, k);
+			const part = Math.floor(k / project.activities.length) + 1;
+			const title =
+				part === 1
+					? activity
+					: project.workspace.language === "ja"
+						? `${activity}（その${part}）`
+						: `${activity} (part ${part})`;
+			const done = k < Math.floor(count * 0.75);
+			const state = !done
+				? "open"
+				: kind === "issue"
+					? "closed"
+					: k % 5 === 0
+						? "closed"
+						: "merged";
+			items.push({ number: firstNumber + k, kind });
+			githubItemRows.push({
+				repoFullName: p.repo,
+				number: firstNumber + k,
+				kind,
+				title,
+				state,
+				updatedAt: now,
+			});
+		}
+		itemsByProject.set(project.key, items);
+	}
+	/**
+	 * The repository and the one or two items a project's work names on a day,
+	 * of one kind when `kind` says so.
+	 */
+	const githubItemsOn = (
+		project: ResolvedProject,
+		date: string,
+		seed: string,
+		kind: GithubRefKind = "any",
+	): { repo: string; numbers: number[] } | null => {
+		const repo = config.projects.find((p) => p.key === project.key)?.repo;
+		const numbers = (itemsByProject.get(project.key) ?? [])
+			.filter((item) => kind === "any" || item.kind === kind)
+			.map((item) => item.number);
+		if (!repo || numbers.length === 0) return null;
+		const days = weekdaysFor(project.workspace.timezone);
+		const position = Math.max(0, days.indexOf(date)) / days.length;
+		const at = Math.floor(position * numbers.length);
+		const picked = [numbers[at] as number];
+		const next = numbers[at + 1];
+		if (next !== undefined && hashString(`second:${seed}`) % 3 === 0)
+			picked.push(next);
+		return { repo, numbers: picked };
+	};
+	// About a third of the work entries name one or two items.
+	for (const byWs of entriesByUserWs.values()) {
+		for (const entries of byWs.values()) {
+			for (const entry of entries) {
+				const seed = `${entry.user.key}:${entry.date}:${entry.project.key}:${entry.description}`;
+				if (hashString(`ghlink:${seed}`) % 3 !== 0) continue;
+				const items = githubItemsOn(entry.project, entry.date, seed);
+				if (!items) continue;
+				for (const number of items.numbers) {
+					workEntryGithubLinkRows.push({
+						workEntryId: entry.id,
+						repoFullName: items.repo,
+						number,
+						createdAt: new Date(
+							zonedDateTimeToUtc(entry.date, "18:00", entry.workspace.timezone),
+						),
+					});
+				}
+			}
+		}
+	}
+
+	// --- Signed-in devices, agents, bots, and their sessions ------------------
+	// Sessions as V2 ingest writes them, from each member's `devices`, `agents`
+	// and `bots` lines. Agents are registered from the provider account facts a
+	// session reports, keyed like ingest (`aiAgentAccountKey`), in line order —
+	// so a member's second seat of a product shows as its "2". A session works on
+	// one of the line's projects and names that day's GitHub items; a share lands
+	// in Other, sessions from an environment token carry OTel facts only (no
+	// title, branch, bot or explicit destination), the unknown agent's carry no
+	// tokens, and a few Codex ones lost theirs. Account ids are opaque demo
+	// values.
+	const ingestTokenRows: Row[] = [];
 	const aiAgentRows: Row[] = [];
 	const agentSessionRows: Row[] = [];
 	// Provenance links from work entries to the agent sessions they were logged
 	// from.
 	const workEntryAgentEntryRows: Row[] = [];
 
-	const projectsByWs = new Map<string, ResolvedProject[]>();
-	for (const p of projByKey.values()) pushTo(projectsByWs, p.workspace.key, p);
-
 	const AGENT_MODEL = "claude-opus-4-8";
-	const agentOwners = [...usersByKey.values()]
-		.map((u) => ({
-			user: u,
-			workspaces: (workspacesByUser.get(u.key) ?? []).filter((w) => !w.client),
-		}))
-		.filter((o) => o.workspaces.length > 0)
-		.slice(0, 2);
-
-	for (const { user } of agentOwners) {
-		const userWorkspaces = workspacesByUser.get(user.key) ?? [];
-		const home = userWorkspaces[0] as ResolvedWorkspace;
-		const windowStart = new Date(
-			zonedDateTimeToUtc(
-				weekdaysFor(home.timezone)[0] as string,
-				"00:00",
-				home.timezone,
-			),
+	const SESSION_SLOTS = ["09:40", "11:15", "13:50", "15:30", "17:05"];
+	const { devices, agents, bots } = config.workPatterns;
+	for (const [userKey, lines] of Object.entries(agents)) {
+		const user = usersByKey.get(userKey) as ResolvedUser;
+		const allocated = (config.workPatterns.allocations[userKey] ?? []).map(
+			(line) => line.project,
 		);
-		const registerAgent = (
-			product: AgentSessionProduct,
-			facts: AgentProviderAccountFacts,
-		) => {
+		const home = (workspacesByUser.get(userKey) ?? [])[0] as ResolvedWorkspace;
+		const today = todayInTimezone(home.timezone, now);
+		const days = weekdaysFor(home.timezone);
+		const windowStart = new Date(
+			zonedDateTimeToUtc(days[0] as string, "00:00", home.timezone),
+		);
+		const accountId = (label: string) =>
+			deterministicId(`seed-account:${userKey}:${label}`);
+		const projectsOf = (keys: string[]) =>
+			keys.map((key) => projByKey.get(key) as ResolvedProject);
+
+		const tokens = new Map<
+			string,
+			{ row: Row; revokedAt: Date | null; environment: boolean }
+		>();
+		for (const device of devices[userKey] ?? []) {
+			const revokedAt = device.revokedAfterDays
+				? new Date(windowStart.getTime() + device.revokedAfterDays * 86_400_000)
+				: null;
+			const row: Row = {
+				id: randomUUID(),
+				userId: user.id,
+				kind: device.kind,
+				machineName: device.name,
+				tokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
+				lastUsedAt: null,
+				revokedAt,
+				// An environment token gets the default 90-day expiry.
+				expiresAt:
+					device.kind === "environment"
+						? new Date(windowStart.getTime() + 90 * 86_400_000)
+						: null,
+				createdAt: windowStart,
+			};
+			ingestTokenRows.push(row);
+			tokens.set(device.name, {
+				row,
+				revokedAt,
+				environment: device.kind === "environment",
+			});
+		}
+
+		const registered = new Map<
+			string,
+			{
+				id: string;
+				line: AgentLine;
+				product: AgentSessionProduct;
+				facts: AgentProviderAccountFacts | null;
+			}
+		>();
+		lines.forEach((line, lineIndex) => {
+			const product: AgentSessionProduct =
+				line.agent === "codex-seat" ? "codex" : "claude_code";
+			const facts: AgentProviderAccountFacts | null =
+				line.agent === "claude-seat"
+					? {
+							accountUuid: accountId(`claude:${line.account}`),
+							organizationId: accountId(`claude-org:${line.account}`),
+							plan: line.account === "main" ? "max" : "team",
+						}
+					: line.agent === "codex-seat"
+						? { accountId: accountId(`codex:${line.account}`), plan: "plus" }
+						: line.agent === "claude-api-key"
+							? { provider: line.provider ?? "bedrock" }
+							: null;
 			const id = randomUUID();
 			aiAgentRows.push({
 				id,
 				userId: user.id,
 				product,
 				accountKey: aiAgentAccountKey(product, facts),
-				createdAt: windowStart,
+				name: line.name ?? null,
+				// Registered in line order, a minute apart.
+				createdAt: new Date(windowStart.getTime() + lineIndex * 60_000),
 			});
-			return { id, product, facts };
-		};
-		const accountId = (label: string) =>
-			deterministicId(`seed-account:${user.key}:${label}`);
-		const seat = registerAgent("claude_code", {
-			accountUuid: accountId("claude"),
-			organizationId: accountId("claude-org"),
-			plan: "max",
+			registered.set(line.account, { id, line, product, facts });
 		});
-		const codex = registerAgent("codex", {
-			accountId: accountId("codex"),
-			plan: "plus",
-		});
-		const apiKey = registerAgent("claude_code", { provider: "bedrock" });
 
-		for (const date of weekdaysFor(home.timezone)) {
-			const runs: Array<{
-				agent: typeof seat;
-				slot: string;
-				bot: string | null;
-				other: boolean;
-			}> = [];
+		const addSession = (
+			agent: {
+				id: string;
+				line: AgentLine;
+				product: AgentSessionProduct;
+				facts: AgentProviderAccountFacts | null;
+			},
+			date: string,
+			slot: string,
+			project: ResolvedProject | null,
+			bot: { name: string; refs: GithubRefKind } | null,
+		) => {
+			const { line, product } = agent;
 			const roll = (label: string) =>
-				hashString(`v2:${user.key}:${date}:${label}`);
-			runs.push({
-				agent: seat,
-				slot: "10:15",
-				bot: roll("seat-bot") % 4 === 0 ? "docs-bot" : null,
-				other: false,
-			});
-			if (roll("codex") % 2 === 0) {
-				runs.push({
-					agent: codex,
-					slot: "14:40",
-					bot: roll("codex-bot") % 3 === 0 ? "review-bot" : null,
-					other: false,
-				});
-			}
-			if (roll("api") % 3 === 0) {
-				runs.push({
-					agent: apiKey,
-					slot: "02:20",
-					bot: "ci-bot",
-					other: false,
-				});
-			}
-			if (roll("other") % 4 === 0) {
-				runs.push({ agent: seat, slot: "21:05", bot: null, other: true });
-			}
-			for (const run of runs) {
-				const productSessionId = `seed-v2-${user.key}-${date}-${run.slot}`;
-				const ws = run.other
+				hashString(
+					`v2:${userKey}:${line.account}:${bot?.name}:${date}:${slot}:${label}`,
+				);
+			const startMs = new Date(
+				zonedDateTimeToUtc(date, slot, home.timezone),
+			).getTime();
+			if (startMs > now.getTime()) return;
+			// The device it arrived from: one still signed in at the time.
+			const live = line.devices
+				.map((name) => tokens.get(name))
+				.filter((t) => t && !(t.revokedAt && t.revokedAt.getTime() <= startMs));
+			const token = live.length ? pick(live, roll("device")) : undefined;
+			if (!token) return;
+			const otel = token.environment;
+			const unknownAccount = line.agent === "claude-unknown";
+			const ws = project?.workspace ?? null;
+			const titleProject =
+				project ?? pick(projectsOf(allocated), roll("title"));
+			const items = project
+				? githubItemsOn(project, date, `${userKey}:${date}:${slot}`, bot?.refs)
+				: null;
+			const repo = project
+				? (config.projects.find((p) => p.key === project.key)?.repo ?? null)
+				: (line.otherRepo ?? null);
+			const minutes = 12 + (roll("len") % 70);
+			const scale =
+				line.agent === "codex-seat"
+					? 3
+					: line.agent === "claude-api-key"
+						? 1
+						: 2;
+			// The unknown agent's sessions arrive through hooks only: no tokens.
+			// A few Codex sessions lost their usage with an OTel export: unknown,
+			// never 0.
+			const unknownUsage =
+				unknownAccount || (product === "codex" && roll("lost") % 5 === 1);
+			const model = product === "codex" ? "gpt-5.5-codex" : AGENT_MODEL;
+			const sessionRowId = randomUUID();
+			const endMs = startMs + minutes * 60_000;
+			agentSessionRows.push({
+				id: sessionRowId,
+				userId: user.id,
+				product,
+				agentId: agent.id,
+				ingestTokenId: token.row.id,
+				productSessionId: `seed-v2-${userKey}-${line.account}-${bot?.name ?? product}-${date}-${slot}`,
+				workspaceId: ws?.id ?? null,
+				projectId: project?.id ?? null,
+				destinationSource: !ws ? null : bot ? "explicit" : "mapping",
+				claimedBotName: bot?.name ?? null,
+				repositoryUrl: repo ? `https://github.com/${repo}` : null,
+				title: otel ? null : pick(titleProject.activities, roll("act")),
+				branches: otel ? null : [`agent/${userKey}-${roll("br") % 100}`],
+				refs:
+					!otel && items && (bot || roll("pr") % 2 === 0)
+						? items.numbers.map((n) => `github:${items.repo}#${n}`)
+						: null,
+				providerAccount: agent.facts,
+				usage: unknownUsage
 					? null
-					: pick(userWorkspaces, roll(`ws:${run.slot}`));
-				const projects = ws ? (projectsByWs.get(ws.key) ?? []) : [];
-				const project = projects.length
-					? pick(projects, roll(`proj:${run.slot}`))
-					: null;
-				const titleProject =
-					project ?? pick([...projByKey.values()], roll(`title:${run.slot}`));
-				const repo = project
-					? `spantail-demo/${project.key}`
-					: `${user.key}/dotfiles`;
-				const startMs = new Date(
-					zonedDateTimeToUtc(date, run.slot, home.timezone),
-				).getTime();
-				const minutes = 12 + (roll(`len:${run.slot}`) % 70);
-				const scale = run.agent === codex ? 3 : run.agent === apiKey ? 1 : 2;
-				// A few Codex sessions lost their usage with an OTel export: unknown,
-				// never 0.
-				const unknownUsage = run.agent === codex && roll("lost") % 5 === 1;
-				const model =
-					run.agent.product === "codex" ? "gpt-5.5-codex" : AGENT_MODEL;
-				const sessionRowId = randomUUID();
-				agentSessionRows.push({
-					id: sessionRowId,
-					userId: user.id,
-					product: run.agent.product,
-					agentId: run.agent.id,
-					productSessionId,
-					workspaceId: ws?.id ?? null,
-					projectId: project?.id ?? null,
-					destinationSource: ws ? "mapping" : null,
-					claimedBotName: run.bot,
-					repositoryUrl: `https://github.com/${repo}`,
-					title: pick(titleProject.activities, roll(`act:${run.slot}`)),
-					branches: [`agent/${user.key}-${roll(`br:${run.slot}`) % 100}`],
-					refs:
-						project && roll(`pr:${run.slot}`) % 2 === 0
-							? [`github:${repo}#${100 + (roll(`prn:${run.slot}`) % 400)}`]
-							: null,
-					providerAccount: run.agent.facts,
-					usage: unknownUsage
-						? null
-						: splitSubagentModel(
-								{
-									model,
-									inputTokens:
-										scale * (8_000 + (roll(`in:${run.slot}`) % 40_000)),
-									outputTokens:
-										scale * (1_500 + (roll(`out:${run.slot}`) % 9_000)),
-									cacheReadTokens:
-										scale * (50_000 + (roll(`cr:${run.slot}`) % 400_000)),
-									cacheCreationTokens:
-										scale * (roll(`cc:${run.slot}`) % 20_000),
-								},
-								// A third of the Claude Code sessions ran a subagent on a
-								// smaller model, so the panel's per-model table has a total.
-								run.agent.product === "claude_code" &&
-									roll(`sub:${run.slot}`) % 3 === 0,
-							),
-					agentTimeMs: unknownUsage ? null : minutes * 45_000,
-					startedAt: new Date(startMs),
-					endedAt: new Date(startMs + minutes * 60_000),
-					createdAt: new Date(startMs),
-					updatedAt: new Date(startMs + minutes * 60_000),
+					: splitSubagentModel(
+							{
+								model,
+								inputTokens: scale * (8_000 + (roll("in") % 40_000)),
+								outputTokens: scale * (1_500 + (roll("out") % 9_000)),
+								cacheReadTokens: scale * (50_000 + (roll("cr") % 400_000)),
+								cacheCreationTokens: scale * (roll("cc") % 20_000),
+							},
+							// A third of the Claude Code sessions ran a subagent on a
+							// smaller model, so the panel's per-model table has a total.
+							product === "claude_code" && roll("sub") % 3 === 0,
+						),
+				agentTimeMs: unknownUsage ? null : minutes * 45_000,
+				startedAt: new Date(startMs),
+				endedAt: new Date(endMs),
+				createdAt: new Date(startMs),
+				updatedAt: new Date(endMs),
+			});
+			const lastUsed = token.row.lastUsedAt as Date | null;
+			if (!lastUsed || lastUsed.getTime() < endMs)
+				token.row.lastUsedAt = new Date(endMs);
+			// About half of a member's own sessions on a project were logged as one
+			// of that day's work entries on it, so the detail panel lists linked
+			// entries. Bots and CI log no work.
+			if (!project || bot || otel || roll("link") % 2 !== 0) return;
+			const dayEntry = entriesByUserWs
+				.get(userKey)
+				?.get(project.workspace.key)
+				?.find((e) => e.date === date && e.project.key === project.key);
+			if (dayEntry) {
+				workEntryAgentEntryRows.push({
+					workEntryId: dayEntry.id,
+					agentSessionId: sessionRowId,
+					createdAt: new Date(endMs),
 				});
-				// About half the sessions in a workspace were logged as a work entry
-				// that day, so the detail panel lists linked work entries.
-				const dayEntry = ws
-					? entriesByUserWs
-							.get(user.key)
-							?.get(ws.key)
-							?.find((e) => e.date === date)
-					: undefined;
-				if (dayEntry && roll(`v2link:${run.slot}`) % 2 === 0) {
-					workEntryAgentEntryRows.push({
-						workEntryId: dayEntry.id,
-						agentSessionId: sessionRowId,
-						createdAt: new Date(startMs + minutes * 60_000),
+			}
+		};
+
+		/** The days and times a line's sessions start, `perDay` on average. */
+		const startsPerDay = (seed: string, perDay: number, within: string[]) => {
+			const starts: Array<{ date: string; slot: string }> = [];
+			for (const date of within) {
+				const extra =
+					(hashString(`extra:${seed}:${date}`) % 100) / 100 <
+					perDay - Math.floor(perDay);
+				const count = Math.floor(perDay) + (extra ? 1 : 0);
+				for (let j = 0; j < count; j++) {
+					starts.push({
+						date,
+						slot: pick(
+							SESSION_SLOTS,
+							hashString(`slot:${seed}:${date}`) + j * 2,
+						),
 					});
 				}
+			}
+			return starts;
+		};
+
+		lines.forEach((line, lineIndex) => {
+			const agent = registered.get(line.account);
+			if (!agent) return;
+			const projects = projectsOf(line.projects ?? allocated);
+			if (line.sessions !== undefined) {
+				// Exactly `sessions`, spread over the last four weeks before today,
+				// none of it in Other so the count stays exact.
+				const recent = days.filter(
+					(d) => d >= shiftDays(today, -27) && d < today,
+				);
+				const perDate = new Map<string, number>();
+				for (let i = 0; i < line.sessions; i++) {
+					const date = recent[
+						Math.floor((i * recent.length) / line.sessions)
+					] as string;
+					const nth = perDate.get(date) ?? 0;
+					perDate.set(date, nth + 1);
+					addSession(
+						agent,
+						date,
+						pick(SESSION_SLOTS, lineIndex + nth * 2),
+						pick(projects, hashString(`proj:${userKey}:${date}:${nth}`)),
+						null,
+					);
+				}
+			} else if (line.perDay !== undefined) {
+				const within = line.firstDays
+					? days.filter(
+							(d) =>
+								d <= shiftDays(days[0] as string, line.firstDays as number),
+						)
+					: days;
+				for (const { date, slot } of startsPerDay(
+					`${userKey}:${line.account}`,
+					line.perDay,
+					within,
+				)) {
+					const roll = hashString(
+						`where:${userKey}:${line.account}:${date}:${slot}`,
+					);
+					const other =
+						line.other !== undefined && (roll % 100) / 100 < line.other;
+					addSession(
+						agent,
+						date,
+						slot,
+						other ? null : pick(projects, roll),
+						null,
+					);
+				}
+			}
+		});
+
+		for (const bot of bots[userKey] ?? []) {
+			const agent = registered.get(bot.account);
+			if (!agent) continue;
+			const projects = projectsOf(bot.projects);
+			for (const { date, slot } of startsPerDay(
+				`${userKey}:${bot.name}`,
+				bot.perDay,
+				days,
+			)) {
+				addSession(
+					agent,
+					date,
+					slot,
+					pick(projects, hashString(`botproj:${userKey}:${bot.name}:${date}`)),
+					{ name: bot.name, refs: bot.refs },
+				);
 			}
 		}
 	}
@@ -1144,6 +1398,10 @@ export async function generateDataset(
 		{ table: "reportContent", rows: contentRows },
 		{ table: "reportShares", rows: shareRows },
 		{ table: "reportDeliveries", rows: deliveryRows },
+		{ table: "githubRepoMappings", rows: repoMappingRows },
+		{ table: "githubItems", rows: githubItemRows },
+		{ table: "workEntryGithubLinks", rows: workEntryGithubLinkRows },
+		{ table: "userIngestTokens", rows: ingestTokenRows },
 		{ table: "aiAgents", rows: aiAgentRows },
 		{ table: "agentSessions", rows: agentSessionRows },
 		// After both parents (workEntries, agentSessions): the join's FKs are
