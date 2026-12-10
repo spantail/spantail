@@ -92,8 +92,8 @@ device.
 
 ## Approve a request
 
-These are called by the approval page and are **session-only**: no token — a personal, device
-API, or ingest token — can approve a machine. The user code is accepted as typed (case and the dash do not matter).
+These are called by the approval page and are **session-only**: no token — an OAuth access token, a device
+API token, or an ingest token — can approve a machine. The user code is accepted as typed (case and the dash do not matter).
 
 - `GET /api/v2/connect/requests/:userCode` — the pending request: `{ "userCode", "machineName", "expiresAt" }`.
 - `POST /api/v2/connect/requests/:userCode/approve` — approve it for the signed-in user (`204`).
@@ -103,8 +103,7 @@ Each answers `404` when the request is unknown, expired, or already decided.
 
 ## Signed-in devices
 
-Session-only, like [Personal Access Token management](/api/account/): a device API token
-cannot list, issue, or revoke devices.
+Session-only: no token, a device API token included, can list, issue, or revoke devices.
 
 - `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `kind` (`machine` for a signed-in
   machine, `environment` for an [environment token](#issue-an-environment-token)), `machineName`

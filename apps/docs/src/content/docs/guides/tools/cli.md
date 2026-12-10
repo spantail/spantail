@@ -189,10 +189,13 @@ default chosen at sign-in.
 
 | Variable | Meaning |
 |---|---|
-| `SPANTAIL_API_URL`, `SPANTAIL_API_TOKEN` | Set both to make the commands use this instance and API token instead of the machine's sign-in. One alone is ignored. `SPANTAIL_API_URL` is also the server `signin` offers when none is given. |
+| `SPANTAIL_API_URL` | The server `signin` offers when none is given. The commands always use the machine's sign-in; there is no token variable. |
 | `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json`. |
 | `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Read by the hooks: the workspace and project to send a session to, ahead of the repository's link file. |
 | `SPANTAIL_BOT_NAME` | Read by the hooks: the name of the bot running the agent, sent with each report of the session. Unset or empty for a session you run yourself. |
+
+A script that runs where nobody signs in calls the REST API with an
+[OAuth app](/api/authentication/#oauth-apps) instead of the CLI.
 
 ## Use with AI clients
 

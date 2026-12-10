@@ -56,8 +56,9 @@ https://<your-instance>/api/v2
 ## 認証
 
 ヘルス、共有ビュー、サインイン、招待の受諾といった一部の公開エンドポイントを除き、すべての
-エンドポイントは認証が必要です。セッション cookie か Personal Access Token で
-認証できます。サインインしたマシンは、取り込み用トークンでエージェント活動を送信します。モデル全体、トークン形式、スコープは [認証](/ja/api/authentication/) を
+エンドポイントは認証が必要です。Web アプリはセッション cookie を、連携やスクリプトは
+[OAuth アプリ](/ja/api/authentication/#oauth-アプリ)の OAuth アクセストークンを使います。サインインした
+マシンの CLI は端末 API トークンを使い、マシンは取り込み用トークンでエージェント活動を送信します。モデル全体、トークン形式、スコープは [認証](/ja/api/authentication/) を
 参照してください。
 
 各エンドポイントのバッジは、呼び出せる人を表します。
@@ -65,9 +66,9 @@ https://<your-instance>/api/v2
 | バッジ | 呼び出せる人 |
 | --- | --- |
 | <Badge text="public" variant="tip" /> | サインインの有無を問わず誰でも。 |
-| <Badge text="scope: read" variant="note" />、<Badge text="scope: write" variant="caution" />、<Badge text="scope: admin" variant="danger" /> | サインイン済みのユーザー。Personal Access Token はそのスコープも必要です。操作に要る役割（ワークスペース管理者など）は各ページに書いています。 |
-| <Badge text="instance admin" variant="danger" /> | インスタンス管理者。Personal Access Token は `admin` スコープが必要です。 |
-| <Badge text="session only" variant="default" /> | ブラウザのセッションだけ。Personal Access Token は拒否します。 |
+| <Badge text="scope: read" variant="note" />、<Badge text="scope: write" variant="caution" />、<Badge text="scope: admin" variant="danger" /> | サインイン済みのユーザー。トークン（OAuth アクセストークンか端末 API トークン）はそのスコープも必要です。操作に要る役割（ワークスペース管理者など）は各ページに書いています。 |
+| <Badge text="instance admin" variant="danger" /> | インスタンス管理者。トークンは `admin` スコープが必要です。 |
+| <Badge text="session only" variant="default" /> | ブラウザのセッションだけ。どのトークンも拒否します。 |
 | <Badge text="ingest token" variant="note" /> | サインインしたマシンの取り込み用トークンだけ。 |
 
 ## 日付と時刻
@@ -88,7 +89,7 @@ https://<your-instance>/api/v2
 
 ```bash
 curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&offset=50" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## フィルタ
@@ -134,7 +135,7 @@ curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&
 | `bad_request` | 400 | 不正なリクエスト（検証失敗、不正な状態遷移）。 |
 | `unauthorized` | 401 | 資格情報が欠落・無効・期限切れ。 |
 | `forbidden` | 403 | 認証済みだが操作が許可されていない。 |
-| `insufficient_scope` | 403 | Personal Access Token に必要なスコープがない。 |
+| `insufficient_scope` | 403 | トークンに必要なスコープがない。 |
 | `not_found` | 404 | リソースが存在しない、または呼び出し元から隠されている。 |
 | `conflict` | 409 | 現在の状態と競合（例: slug の重複）、またはアーカイブ済みのワークスペースへの書き込み。 |
 | `gone` | 410 | エンドポイントは廃止済み（例: すべての `/api/v1` のパス）。 |

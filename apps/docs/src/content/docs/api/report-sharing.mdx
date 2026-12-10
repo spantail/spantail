@@ -80,7 +80,7 @@ no-expiry link.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/share-links" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "passcode": "sunflower", "expiresInDays": 30 }'
 ```
@@ -127,7 +127,7 @@ share lists with its `revokedAt`. Returns `204 No Content`.
 
 ```bash
 curl -X DELETE "https://<your-instance>/api/v2/share-links/shr_ab12cd" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## The public viewer
@@ -200,7 +200,7 @@ Returns the version's body-level reactions and its comments (each with their own
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/report-contents/rct_q2v3/discussion" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -243,7 +243,7 @@ Participant only; the version must have been shared. Returns the created comment
 
 ```bash
 curl -X POST "https://<your-instance>/api/v2/report-contents/rct_q2v3/comments" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "body": "Looks great — shipping it." }'
 ```
@@ -278,5 +278,5 @@ To flip a reaction, read `reactedByMe` from the discussion first.
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/report-contents/rct_q2v3/reactions/%2B1" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```

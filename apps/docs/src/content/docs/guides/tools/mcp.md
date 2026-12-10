@@ -52,18 +52,12 @@ when the client asks for it, a refresh token that keeps it signed in for up to
 30 days. The token works only on `/mcp`, not on the REST API, and only while
 your approval stands and your account is enabled.
 
-### Personal API token
-
-The remote endpoint still accepts a **personal API token** (from
-[Settings → API tokens](/guides/account-preferences/)) as a Bearer token, for a
-client that cannot sign in through the browser. The token acts as you, within
-its scopes.
-
-The ingest token a machine receives when you sign in on it is **not** accepted
-here — it is ingest-only and can only send agent activity, not call MCP tools.
-See [Capturing agent activity](/guides/capturing-agents/). Neither is the
-machine's API token: it is for that machine's CLI and its stdio server, which
-call the REST API.
+The remote endpoint accepts nothing else. The tokens a machine receives when
+you sign in on it are **not** accepted here: its ingest token can only send
+agent activity (see [Capturing agent activity](/guides/capturing-agents/)), and
+its device API token is for the machine's own stdio server. A client that
+cannot sign in through the browser runs the stdio server on a signed-in machine
+instead.
 
 ## Set up
 

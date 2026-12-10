@@ -57,7 +57,7 @@ Sync fork によるアップグレード後も無効のまま保てます。手�
 登録します。
 
 ```
-spantail_(pat|aat)_[A-Za-z0-9_-]{43}
+spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}
 ```
 
 ## 詳細

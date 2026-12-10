@@ -56,8 +56,10 @@ client can tell which server it is talking to without an extra request.
 ## Authentication
 
 Every endpoint except a handful of public ones (health, share views, sign-in, accepting an
-invitation) requires authentication. You can authenticate with a session cookie or a Personal
-Access Token; a signed-in machine sends agent activity with an ingest token. See [Authentication](/api/authentication/) for the
+invitation) requires authentication. The web app uses a session cookie; an integration or a
+script uses an OAuth access token from an [OAuth app](/api/authentication/#oauth-apps); the CLI
+on a signed-in machine uses its device API token, and the machine sends agent activity with an
+ingest token. See [Authentication](/api/authentication/) for the
 full model, token formats, and scopes.
 
 Each endpoint's badge says who may call it:
@@ -65,9 +67,9 @@ Each endpoint's badge says who may call it:
 | Badge | Who |
 | --- | --- |
 | <Badge text="public" variant="tip" /> | Anyone, signed in or not. |
-| <Badge text="scope: read" variant="note" />, <Badge text="scope: write" variant="caution" />, <Badge text="scope: admin" variant="danger" /> | A signed-in user; a Personal Access Token must also carry the scope. The page says which role the action needs (for example a workspace admin). |
-| <Badge text="instance admin" variant="danger" /> | An instance admin; a Personal Access Token must carry the `admin` scope. |
-| <Badge text="session only" variant="default" /> | A browser session; Personal Access Tokens are refused. |
+| <Badge text="scope: read" variant="note" />, <Badge text="scope: write" variant="caution" />, <Badge text="scope: admin" variant="danger" /> | A signed-in user; a token (OAuth access token or device API token) must also carry the scope. The page says which role the action needs (for example a workspace admin). |
+| <Badge text="instance admin" variant="danger" /> | An instance admin; a token must carry the `admin` scope. |
+| <Badge text="session only" variant="default" /> | A browser session; every token is refused. |
 | <Badge text="ingest token" variant="note" /> | A signed-in machine's ingest token, and nothing else. |
 
 ## Dates and time
@@ -89,7 +91,7 @@ JSON array; page by incrementing `offset`.
 
 ```bash
 curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&limit=50&offset=50" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## Filtering
@@ -137,7 +139,7 @@ traces are never exposed.
 | `bad_request` | 400 | Malformed or invalid request (failed validation, illegal state change). |
 | `unauthorized` | 401 | Missing, invalid, or expired credential. |
 | `forbidden` | 403 | Authenticated but not allowed to perform the action. |
-| `insufficient_scope` | 403 | The Personal Access Token lacks the required scope. |
+| `insufficient_scope` | 403 | The token lacks the required scope. |
 | `not_found` | 404 | The resource does not exist, or is hidden from the caller. |
 | `conflict` | 409 | The request conflicts with current state (e.g. duplicate slug), or writes to an archived workspace. |
 | `gone` | 410 | The endpoint was retired (for example any `/api/v1` path). |

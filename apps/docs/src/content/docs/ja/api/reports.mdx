@@ -77,7 +77,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -141,7 +141,7 @@ curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports/preview" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Website — this week",
@@ -194,7 +194,7 @@ curl -X POST "https://<your-instance>/api/v2/reports/preview" \
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Website — week of Jun 22",
@@ -256,7 +256,7 @@ curl -X POST "https://<your-instance>/api/v2/reports" \
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Website — week of Jun 22 (final)",
@@ -321,7 +321,7 @@ curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/sends" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "recipientUserIds": ["usr_bo"],
@@ -351,7 +351,7 @@ curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/sends" \
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/reports/rep_q2/sends" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">

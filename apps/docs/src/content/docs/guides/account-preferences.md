@@ -1,9 +1,9 @@
 ---
 title: Account & preferences
-description: API tokens, agents, signed-in devices, language, theme, and timezone.
+description: Agents, signed-in devices and connected apps, OAuth apps, language, theme, and timezone.
 ---
 
-Your personal settings — profile, preferences, sign-in methods, API tokens, agents, and
+Your personal settings — profile, preferences, sign-in methods, agents, and
 signed-in devices —
 live in the **Settings hub**. Open it with the **Settings** cog at the bottom of
 the sidebar. The hub has a left sub-nav grouping every section; this page covers
@@ -34,21 +34,6 @@ controls.](../../../assets/account/02-preferences.png)
 Manage your **password** and your connected **Google / GitHub** accounts. The
 available options depend on what your instance enabled.
 
-## API tokens
-
-To use the remote [MCP](/guides/tools/mcp/) endpoint or the REST API from a script, create a
-**personal API token** under **Settings → API tokens**. The [CLI](/guides/tools/cli/) and its
-local MCP server do not need one: signing the machine in gives them their own.
-
-- Choose a **scope**: read, write, or admin. Read and write are enough for
-  logging work and running reports.
-- The token value is shown **once**, at creation — copy it then. If you lose it,
-  revoke it and create a new one.
-- Tokens can be **revoked** at any time.
-
-![The API tokens page: a newly created token shown once, above the list of
-existing tokens.](../../../assets/account/03-tokens.png)
-
 ## Agents
 
 Your **agents** are listed under **Settings → Agents**. There is nothing to add: an agent is
@@ -72,12 +57,13 @@ change; a seat that changes plan stays the same agent.
 
 The machines you have signed in on are listed under **Settings → Signed-in devices**, with when
 each was signed in and last used and how many sessions it sent. Each signed-in machine is listed
-once, though it holds two tokens: the ingest token its agents send with and the API token its CLI
-uses. **Revoke** stops both at once; **Delete sessions** deletes everything it sent, revoked or not. See
+once, though it holds two tokens: the ingest token its agents send with and the device API token
+its CLI uses. **Revoke** stops both at once; **Delete sessions** deletes everything it sent, revoked or not. See
 [Signed-in devices](/guides/capturing-agents/#signed-in-devices) for when to use them.
 
 The same list holds your **connected apps**: the apps you allowed to use Spantail as you on the
-consent screen, such as an [MCP client](/guides/tools/mcp/#authenticate). Each shows its name, the
+consent screen, such as an [MCP client](/guides/tools/mcp/#authenticate) or an
+[OAuth app](#oauth-apps). Each shows its name, the
 host it identified itself from, when you allowed it, and when it was last used. **Revoke** stops
 the app at once; it has to ask for your approval again.
 

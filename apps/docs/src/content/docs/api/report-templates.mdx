@@ -52,7 +52,7 @@ Listing does not seed.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/report-templates" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -94,7 +94,7 @@ Requires instance admin or the template-author capability. Created templates are
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/report-templates" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Weekly summary",
@@ -147,7 +147,7 @@ what changes. Use [Set template state](#set-template-state) to enable or disable
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "description": "Weekly totals, per project and per person." }'
 ```
@@ -170,7 +170,7 @@ first.
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/report-templates/tpl_weekly/enabled" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "enabled": false }'
 ```
@@ -192,7 +192,7 @@ updated template.
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/instance/default-report-template" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "templateId": "tpl_weekly" }'
 ```

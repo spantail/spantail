@@ -98,7 +98,7 @@ header helper (`spantail otel-headers`), never sent to the OTLP or ingest endpoi
 used by the hooks, which run inside cloned, untrusted repositories. It stays in the CLI's own
 sign-in file (mode `0600`), and its reach is bounded: the `read` and `write` scopes only, never
 `admin`, no session-only endpoint (it cannot manage devices or tokens, or approve a sign-in), and
-not the remote MCP endpoint (`/mcp`), which only OAuth clients and Personal Access Tokens reach.
+not the remote MCP endpoint (`/mcp`), which only OAuth clients reach.
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
@@ -239,9 +239,11 @@ invariants:
 
 ## 7. Tokens and accounts
 
-- Personal Access Tokens, ingest tokens, and device API tokens are **hashed at rest**, scoped
-  (ingest tokens are write-only; device API tokens never hold `admin`), and revocable. Personal
-  Access Tokens can expire; a signed-in machine's tokens do not — they live on a machine where
+- There are **no personal API tokens** (#403): no credential is created on the web to be pasted
+  elsewhere, so none sits in a script, a chat, or a settings file by copy-paste. Ingest tokens,
+  device API tokens, and OAuth tokens are **hashed at rest**, scoped (ingest tokens are write-only;
+  device API tokens never hold `admin`), and revocable. An environment token can expire, and an
+  OAuth access token lasts an hour; a signed-in machine's tokens do not — they live on a machine where
   agents and the CLI use them unattended, so their user revokes the device instead (one revoke
   stops both), and the signed-in devices list shows when each was last used to spot one that
   should not be. A **share token is stored in plaintext** on
@@ -286,7 +288,7 @@ invariants:
   verification page (`/device`) shows the app's name and scopes and asks the person to approve
   only an app they started, and the person can approve fewer scopes than the app asked for — the
   approval narrows the authorization and records the grant before it turns approved.
-- A **disabled account is locked out at every auth path** — session, PAT, OAuth access token,
+- A **disabled account is locked out at every auth path** — session, OAuth access token,
   ingest token, device API token, and MCP —
   not just on next login.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
@@ -317,7 +319,7 @@ default is an insecure deployment. The rule is **fail closed**:
   repositories): enable **GitHub secret scanning** (detects credentials already present in
   the repo and its history) and **push protection** (blocks a recognized secret from being
   pushed in the first place), and register a custom pattern for Spantail's own token formats
-  — `spantail_(pat|uit)_[A-Za-z0-9_-]{43}` (prefixes in `packages/core/src/pat.ts`) — so a
+  — `spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}` (prefixes in `packages/core/src/pat.ts`) — so a
   leaked instance token is caught. This guards the *repository*, a distinct surface from the
   *captured runtime content* in §2.
 

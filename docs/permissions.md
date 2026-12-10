@@ -32,8 +32,8 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
-| Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions and with the `read` and `write` scopes only (never `admin`). Like a PAT, it cannot reach session-only endpoints: it cannot manage tokens or devices, or approve a sign-in. The remote MCP endpoint (`/mcp`) does not accept it. |
-| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, like a PAT, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like a PAT it cannot manage credentials (session-only routes reject it). |
+| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like every token it cannot manage credentials (session-only routes reject it). |
+| Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions and with the `read` and `write` scopes only (never `admin`). Like every token, it cannot reach session-only endpoints: it cannot manage devices or approve a sign-in. It is not accepted on the remote `/mcp` endpoint. |
 | Ingest token | a user's ingest token, issued when they sign in on a machine, or issued by them in Settings for an environment where nobody can sign in (an environment token, which may expire) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
@@ -57,8 +57,8 @@ full. Every resource belongs to exactly one scope:
 - **Instance** — one per deployment (users, invitations, instance settings, report templates).
 - **Workspace** — owned by a workspace (settings, members, projects, unassigned work entries).
 - **Project** — owned by a project within a workspace (project-assigned work/agent entries).
-- **User** — owned by a single user, managed self-service (reports, inbox, API tokens, ingest
-  tokens, agents and AI provider accounts, bots, AI agent sessions (shown in the app as agent activity) in Other, account).
+- **User** — owned by a single user, managed self-service (reports, inbox, signed-in devices and
+  their tokens, connected apps, agents and AI provider accounts, bots, AI agent sessions (shown in the app as agent activity) in Other, account).
 - **Report** — attached to a report's immutable content versions (shares, comments, reactions);
   each resource references the exact version it was created against.
 
@@ -75,7 +75,7 @@ full. Every resource belongs to exactly one scope:
 2. **Workspace admin** can read and write workspace resources and settings. For user-scoped
    resources belonging to that workspace's members, workspace admin is **read-only, limited to
    that workspace's data** (`R*`). Secrets are never exposed. (Resources with no workspace
-   dimension — e.g. API tokens — are out of a workspace admin's reach; see notes on the matrix.)
+   dimension — e.g. signed-in devices — are out of a workspace admin's reach; see notes on the matrix.)
 3. **Template author** can read and write report templates.
 4. **A user** can read and write their **own** user-scoped resources. User-scoped resources are
    **self-service**: only the owner may write them (see [Self-service](#self-service)).
@@ -83,9 +83,9 @@ full. Every resource belongs to exactly one scope:
    (workspace settings, member list, project list/metadata, unassigned work entries).
 6. **A project member** can read that **project's resources**. A user who is not a member of a
    project cannot read that project's resources.
-7. **Secrets** (API token values, password) are never readable by anyone — not even the owner,
-   except a token's value shown once at creation. The resource that *holds* a secret (e.g. the
-   token list) is readable as metadata; the secret value itself is never returned.
+7. **Secrets** (token values, password) are never readable by anyone — not even the owner,
+   except a token's value shown once at issue. The resource that *holds* a secret (e.g. the
+   signed-in devices list) is readable as metadata; the secret value itself is never returned.
 8. **An archived workspace is read-only.** Every write into it — work entries, projects,
    members, settings, logo, deleting agent sessions — is rejected with `409 conflict`
    until it is unarchived, for every role including admins. Exactly two operations stay allowed:
@@ -138,7 +138,6 @@ of the project in question (always also a workspace member) · **Self** = the re
 | AI provider account details — provider id, plan (user) | – | – | – | – | – | R (own) |
 | Reports (user) | R | R* | – | – | – | RW (own) |
 | Inbox / deliveries (user) | R | R* | – | – | – | RW (own) |
-| API tokens (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
 | Ingest tokens / signed-in devices (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
 | Connected apps (user's OAuth grants) | – | – | – | – | – | R + revoke (own; session only) |
 | Account / profile / avatar (user) | R | R | – | R | R | RW (own) |
@@ -156,11 +155,12 @@ Notes:
   can edit or delete another user's entry (the one exception is bulk import setting an entry's
   author on *creation*; see the work-entries note). Only the project *container* (name, color,
   archive) is admin-writable, via the "Projects: list / metadata" row.
-- **API tokens have no workspace dimension** — a token grants access across all of the owner's
-  workspaces. There is no workspace-scoped view of a token, so workspace admins get no token
-  access (`–`); only instance admins can read token metadata (`?ownerUserId`). Secret values are
-  never returned. Listing your *own* tokens requires a **session**, not a PAT: token management is
-  interactive, so this is the one route deliberately narrower over API/MCP than in the UI.
+- **There are no personal API tokens** (#403). Every credential a person uses is received by
+  approving it in the browser: a signed-in device's ingest token and device API token, or an OAuth
+  grant (a connected app). None has a workspace dimension — a token acts across all of its user's
+  workspaces — so workspace admins get no access to them (`–`); only instance admins can read
+  signed-in-device metadata (`?ownerUserId`). Secret values are never returned. Managing them is
+  interactive (session-only), the one surface deliberately narrower over API/MCP than in the UI.
 - **A connected app is approved and revoked only by its user, in a browser session.** The
   consent screen grants the scopes the user ticks (`admin` is never ticked by default), and the
   scopes never widen what the user can do. Listing and revoking connected apps
@@ -210,7 +210,7 @@ Notes:
   multi-workspace report is not a per-workspace partial view, so it stays instance-admin-only
   (`R`). The admin read is addressed by query param: `?ownerUserId` (instance admin, `R`) or
   `?workspaceId` (workspace admin, `R*`) on the collection endpoints; both run through the
-  scope-based guards, so they are reachable over PAT/MCP.
+  scope-based guards, so they are reachable over OAuth/MCP.
 - **AI agent sessions** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
   a workspace/instance admin reads all agent activity in the workspace (`R`/`R*`), a member reads
   only their projects' activity plus their own; a session without a project is visible to its
@@ -273,14 +273,14 @@ Notes:
   shares is deliberately not provided (v1); admins can read the delivery body itself via the
   inbox rows above.
 - **AI agent sessions/events are written only through an ingest token** — not by a user's normal
-  session or PAT. Ingest tokens are **write-only**: a leaked one cannot read anything. The
+  session or any other token. Ingest tokens are **write-only**: a leaked one cannot read anything. The
   human-role write is the user's own: **deleting** their own sessions.
 - **An ingest token is created only by its user in a browser session**: by approving a sign-in
   request, or by issuing an environment token in Settings (`POST /api/v2/ingest-tokens`, whose
   plaintext is returned once). The client signing in holds no credential; the user approves its
   code at `/connect` while signed in, and the token goes to the approving user. Approving,
-  denying, issuing, listing, and revoking signed-in devices are session-only — a PAT, a device API
-  token, or an ingest token cannot do them — as for API tokens, with one exception: signing out,
+  denying, issuing, listing, and revoking signed-in devices are session-only — an OAuth access token, a
+  device API token, or an ingest token cannot do them — with one exception: signing out,
   an ingest token revokes its own device, both tokens (`DELETE /api/v2/connection`), and no other
   device. A signed-in machine's device API token is created in the same approval as its ingest
   token and stops with it, as does every credential of a disabled user. An expired environment token
@@ -293,7 +293,7 @@ Notes:
   workspace — the normal author-only write, just triggered from GitHub. GitHub org
   membership or repo `author_association` grants nothing by itself; it only gates whether
   the bot replies at all (insiders get onboarding/error replies, outsiders get silence).
-  The `#N` log-work API path runs under the caller's own PAT/session with the same
+  The `#N` log-work API path runs under the caller's own token or session with the same
   workspace/project checks as a direct work-entry create. Whether an App is configured
   (`githubAppEnabled` in `GET /instance`) is readable by any signed-in user to gate the
   Connect card.
@@ -307,7 +307,7 @@ Notes:
   the exact same authorization as the REST API.
 - Therefore the API/MCP surface is *broader* than the UI by design. It is never *intentionally*
   broader than this spec — the API never loosens a rule merely because the UI hides it. The lone
-  exception runs the other way: listing your own API tokens and signed-in devices is
+  exception runs the other way: listing your own signed-in devices and connected apps is
   session-only.
 
 ## Open points (V2)

@@ -58,7 +58,7 @@ project is visible to workspace admins, the author, and members of that project.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo&from=2026-06-01&to=2026-06-30" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -113,7 +113,7 @@ have access to the target project. Rate-limited per credential.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/work-entries" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "workspaceId": "wrk_demo",
@@ -202,7 +202,7 @@ timezone conversion.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/work-entries/batch" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "workspaceId": "wrk_demo",
@@ -253,7 +253,7 @@ any other repository, or until GitHub has said. Same read access as the entry it
 
 ```bash
 curl "https://<your-instance>/api/v2/work-entries/we_01/github-items" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## Update a work entry
@@ -275,7 +275,7 @@ membership of that project.
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/work-entries/we_01J8" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "durationMinutes": 120, "note": "Extended to cover edge cases" }'
 ```
@@ -308,7 +308,7 @@ entries appear (clients zero-fill missing dates). An empty set has no groups.
 
 ```bash
 curl "https://<your-instance>/api/v2/work-entries/summary?workspaceId=wrk_demo&groupBy=date,project" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ```json

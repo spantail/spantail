@@ -90,7 +90,7 @@ Passing a non-default `folder` together with `workspaceId` returns `400`.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/messages?folder=inbox&limit=50" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -130,7 +130,7 @@ Returns per-folder counts for the mailbox sidebar. `unread` is the Inbox badge c
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/messages/counts" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -165,7 +165,7 @@ Marks every message in the caller's Inbox as read. Returns `204 No Content`.
 
 ```bash
 curl -X POST "https://<your-instance>/api/v2/messages/read-all" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## Update a message
@@ -189,7 +189,7 @@ as they are, and repeating a call changes nothing. An item the caller does not o
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/messages/msg_01" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "read": true, "starred": true }'
 ```
@@ -210,7 +210,7 @@ reports only). A message hidden from the caller returns `404`.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/messages/msg_01" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -248,8 +248,8 @@ cache-invalidation signals for the authenticated user. The web app opens it with
 `WebSocket`, which sends the session cookie automatically.
 
 <Aside type="note">
-Session only. The browser's `WebSocket` cannot set an `Authorization` header, so Personal
-Access Token and ingest token callers are not supported here. A non-session credential
+Session only. The browser's `WebSocket` cannot set an `Authorization` header, so token callers
+(OAuth, device API, and ingest tokens) are not supported here. A non-session credential
 returns `401`.
 </Aside>
 

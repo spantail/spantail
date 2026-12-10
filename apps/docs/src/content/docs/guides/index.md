@@ -75,8 +75,8 @@ happens.
 
 **Your account** — settings that are yours alone:
 
-- [Account & preferences](/guides/account-preferences/) — API tokens, language,
-  theme, and timezone.
+- [Account & preferences](/guides/account-preferences/) — signed-in devices,
+  language, theme, and timezone.
 - [Keyboard shortcuts](/guides/keyboard-shortcuts/).
 
 **Clients** — the same API from outside the web app:

@@ -92,8 +92,8 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 
 ## リクエストを承認する
 
-承認ページが呼び出すもので、**セッション専用**です。個人用・端末の API トークンや取り込み用トークンでは
-マシンを承認できません。ユーザーコードは入力されたままで受け付けます（大文字・小文字とダッシュは
+承認ページが呼び出すもので、**セッション専用**です。OAuth アクセストークン・端末 API トークン・取り込み用トークンの
+どれでもマシンを承認できません。ユーザーコードは入力されたままで受け付けます（大文字・小文字とダッシュは
 問いません）。
 
 - `GET /api/v2/connect/requests/:userCode` — 承認待ちのリクエスト: `{ "userCode", "machineName", "expiresAt" }`。
@@ -104,8 +104,7 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 
 ## サインイン中の端末
 
-[Personal Access Token の管理](/ja/api/account/)と同じく、セッション専用です。端末 API トークンでは
-端末を一覧・発行・失効できません。
+セッション専用です。端末 API トークンを含め、どのトークンでも端末を一覧・発行・失効できません。
 
 - `GET /api/v2/ingest-tokens` — 自分のサインイン中の端末: `id`、`kind`（サインインしたマシンは
   `machine`、[環境用トークン](#環境用トークンを発行する)は `environment`）、`machineName`（マシンの
