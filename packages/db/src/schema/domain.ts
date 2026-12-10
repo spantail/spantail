@@ -1,4 +1,4 @@
-import { PROJECT_SYMBOLS, workEntrySources } from "@spantail/core";
+import { workEntrySources } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
 	index,
@@ -63,11 +63,6 @@ export const projects = sqliteTable(
 		// Color marker (OKLCH hue 0–359). Always set; the create form picks one
 		// and this default covers rows created without an explicit color.
 		hue: integer("hue").notNull().default(264),
-		// Legacy shape marker, kept so the v1 API keeps the field. The app shows
-		// the project icon (iconUrl, else the name's initial on the hue) instead.
-		symbol: text("symbol", { enum: PROJECT_SYMBOLS })
-			.notNull()
-			.default("circle"),
 		// App-relative URL of the project icon served from R2, with a
 		// cache-busting "?v=" version. Null when no icon is uploaded.
 		iconUrl: text("icon_url"),

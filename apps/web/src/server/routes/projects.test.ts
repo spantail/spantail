@@ -126,34 +126,18 @@ it("updates a project's name, slug, color and description", async () => {
 	expect(body.hue).toBe(200);
 });
 
-it("creates a project with an explicit colour hue and symbol", async () => {
+it("creates a project with an explicit colour hue", async () => {
 	const { admin, ws } = await setup();
 	const created = await apiJson(
 		"POST",
 		`/api/v2/workspaces/${ws.id}/projects`,
-		{ slug: "spantail", name: "Spantail", hue: 160, symbol: "star" },
+		{ slug: "spantail", name: "Spantail", hue: 160 },
 		admin,
 	);
 	expect(created.status).toBe(201);
-	const project = (await created.json()) as {
-		hue: number | null;
-		symbol: string;
-	};
+	const project = (await created.json()) as Record<string, unknown>;
 	expect(project.hue).toBe(160);
-	expect(project.symbol).toBe("star");
-});
-
-it("defaults a project's symbol to circle when omitted", async () => {
-	const { admin, ws } = await setup();
-	const created = await apiJson(
-		"POST",
-		`/api/v2/workspaces/${ws.id}/projects`,
-		{ slug: "spantail", name: "Spantail" },
-		admin,
-	);
-	expect(created.status).toBe(201);
-	const project = (await created.json()) as { symbol: string };
-	expect(project.symbol).toBe("circle");
+	expect(project).not.toHaveProperty("symbol");
 });
 
 it("lists projects by name, ignoring letter case", async () => {
