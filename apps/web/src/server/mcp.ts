@@ -37,12 +37,10 @@ export function registerMcpRoute(app: Hono<AppEnv>): void {
 		c.set("db", createDb(c.env.DB));
 		try {
 			const auth = await resolveBearerToken(c, token, mcpResource(baseUrl));
-			// An ingest token may only send activity, and a device's API token is
-			// for the machine's own CLI and its stdio server, which call the REST
-			// API: neither signs a client in to /mcp.
-			if (auth.via === "ingest" || auth.via === "device") {
-				return challenge(c, baseUrl, true);
-			}
+			// Only an OAuth access token issued for /mcp signs in here: an ingest
+			// token may only send activity, and a device's API token is for the
+			// device's local `spantail mcp`, not the remote endpoint.
+			if (auth.via !== "oauth") return challenge(c, baseUrl, true);
 		} catch (error) {
 			if (error instanceof AppError && error.status === 401) {
 				return challenge(c, baseUrl, true);

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
-import { generatePat, hashPat, isShareTokenFormat } from "@spantail/core";
-import { createApiToken, createDb, getReportShareByToken } from "@spantail/db";
+import { isShareTokenFormat } from "@spantail/core";
+import { createDb, getReportShareByToken } from "@spantail/db";
 import { expect, it } from "vitest";
 
 import {
@@ -8,6 +8,7 @@ import {
 	apiJson,
 	appFetch,
 	defaultTemplateId,
+	issueAccessToken,
 	signUpUser,
 } from "../../../test/helpers";
 
@@ -65,22 +66,11 @@ async function setup() {
 	return { owner, alice, aliceId, ws, report, deliveryId };
 }
 
-async function mintToken(
+function mintToken(
 	cookie: string,
 	scopes: Array<"read" | "write">,
 ): Promise<string> {
-	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
-		user: { id: string };
-	};
-	const token = generatePat();
-	await createApiToken(createDb(env.DB), {
-		userId: me.user.id,
-		name: "test",
-		tokenHash: await hashPat(token),
-		scopes,
-		expiresAt: null,
-	});
-	return token;
+	return issueAccessToken(cookie, scopes);
 }
 
 it("lets the recipient mint and list shares over the delivered version", async () => {
@@ -283,7 +273,7 @@ it("keeps serving the sent version after the report is edited", async () => {
 	expect(body).not.toContain("Edited");
 });
 
-it("enforces PAT scopes on inbox share management", async () => {
+it("enforces token scopes on inbox share management", async () => {
 	const { alice, deliveryId } = await setup();
 	const readToken = await mintToken(alice, ["read"]);
 	const writeToken = await mintToken(alice, ["read", "write"]);

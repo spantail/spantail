@@ -1,4 +1,4 @@
-import { hashPat } from "@spantail/core";
+import { hashToken } from "@spantail/core";
 
 /**
  * Generates an invitation token: 32 random bytes, base64url. The raw token
@@ -14,5 +14,5 @@ export function generateInviteToken(): string {
 		.replace(/=+$/, "");
 }
 
-/** SHA-256 hex digest of an invitation token (shared with the PAT hasher). */
-export const hashInviteToken = hashPat;
+/** SHA-256 hex digest of an invitation token (the shared token hasher). */
+export const hashInviteToken = hashToken;

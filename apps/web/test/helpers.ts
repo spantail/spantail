@@ -1,5 +1,10 @@
 import { env, exports } from "cloudflare:workers";
-import { generateUserIngestToken, hashToken } from "@spantail/core";
+import {
+	generateUserIngestToken,
+	hashToken,
+	OAT_PREFIX,
+	type TokenScope,
+} from "@spantail/core";
 import { createDb, createUserIngestToken, schema } from "@spantail/db";
 
 export const BASE = "https://example.com";
@@ -171,6 +176,51 @@ export async function issueIngestToken(cookie: string, machineName = "laptop") {
 		tokenHash: await hashToken(token),
 	});
 	return { token, tokenId: row.id, user: me.user };
+}
+
+/**
+ * Issues an OAuth access token for the cookie's user, as approving a client on
+ * the consent screen does: a client, the user's grant of `scopes`, and a token
+ * bound to `resource` (`/api/v2` by default, or `/mcp`). Returns the bearer
+ * value. The flow itself is covered by oauth.test.ts and oauth-apps.test.ts.
+ */
+export async function issueAccessToken(
+	cookie: string,
+	scopes: TokenScope[],
+	resource: "api" | "mcp" = "api",
+): Promise<string> {
+	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
+		user: { id: string };
+	};
+	const db = createDb(env.DB);
+	const clientId = `test-client-${crypto.randomUUID()}`;
+	const scopeJson = JSON.stringify(scopes);
+	await db.insert(schema.oauthClient).values({
+		id: crypto.randomUUID(),
+		clientId,
+		name: "Test client",
+		redirectUris: "[]",
+		scopes: scopeJson,
+	});
+	await db.insert(schema.oauthConsent).values({
+		id: crypto.randomUUID(),
+		clientId,
+		userId: me.user.id,
+		scopes: scopeJson,
+	});
+	const secret = generateUserIngestToken().slice("spantail_uit_".length);
+	await db.insert(schema.oauthAccessToken).values({
+		id: crypto.randomUUID(),
+		token: await hashToken(secret),
+		clientId,
+		userId: me.user.id,
+		resources: JSON.stringify([
+			resource === "api" ? `${BASE}/api/v2` : `${BASE}/mcp`,
+		]),
+		scopes: scopeJson,
+		expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+	});
+	return `${OAT_PREFIX}${secret}`;
 }
 
 /**

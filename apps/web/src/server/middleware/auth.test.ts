@@ -1,34 +1,19 @@
-import { env } from "cloudflare:workers";
-import { generatePat, hashPat, type TokenScope } from "@spantail/core";
-import { createApiToken, createDb } from "@spantail/db";
+import type { TokenScope } from "@spantail/core";
 import { expect, it } from "vitest";
 
 import {
-	apiGet,
 	apiJson,
 	appFetch,
 	defaultTemplateId,
+	issueAccessToken,
 	signUpUser,
 } from "../../../test/helpers";
 
 async function mintToken(
 	userEmail: string,
 	scopes: TokenScope[],
-	expiresAt: Date | null = null,
 ): Promise<string> {
-	const db = createDb(env.DB);
-	const me = await (
-		await apiGet("/api/v2/me", await signInCookie(userEmail))
-	).json();
-	const token = generatePat();
-	await createApiToken(db, {
-		userId: (me as { user: { id: string } }).user.id,
-		name: "test",
-		tokenHash: await hashPat(token),
-		scopes,
-		expiresAt,
-	});
-	return token;
+	return issueAccessToken(await signInCookie(userEmail), scopes);
 }
 
 const cookies = new Map<string, string>();
@@ -60,7 +45,7 @@ async function bearerJson(
 	});
 }
 
-it("authenticates valid tokens and rejects invalid or expired ones", async () => {
+it("authenticates valid tokens and rejects unknown ones", async () => {
 	cookies.clear();
 	const token = await mintToken("alice@example.com", ["read"]);
 
@@ -69,22 +54,35 @@ it("authenticates valid tokens and rejects invalid or expired ones", async () =>
 	const me = (await ok.json()) as { user: { email: string } };
 	expect(me.user.email).toBe("alice@example.com");
 
+	const unknown = await bearerGet("/api/v2/me", "garbage");
+	expect(unknown.status).toBe(401);
+	const unknownError = await unknown.json();
+
+	// A retired personal API token is just another unknown credential.
+	const pat = await bearerGet(
+		"/api/v2/me",
+		"spantail_pat_invalidinvalidinvalidinvalidinvalidinv",
+	);
+	expect(pat.status).toBe(401);
+	expect(await pat.json()).toEqual(unknownError);
+});
+
+it("serves no personal API token routes", async () => {
+	cookies.clear();
+	const cookie = await signInCookie("alice@example.com");
+	expect(
+		(await appFetch("/api/v2/tokens", { headers: { cookie } })).status,
+	).toBe(404);
 	expect(
 		(
-			await bearerGet(
-				"/api/v2/me",
-				"spantail_pat_invalidinvalidinvalidinvalidinvalidinv",
+			await apiJson(
+				"POST",
+				"/api/v2/tokens",
+				{ name: "x", scopes: ["read"] },
+				cookie,
 			)
 		).status,
-	).toBe(401);
-	expect((await bearerGet("/api/v2/me", "garbage")).status).toBe(401);
-
-	const expired = await mintToken(
-		"alice@example.com",
-		["read"],
-		new Date(Date.now() - 1000),
-	);
-	expect((await bearerGet("/api/v2/me", expired)).status).toBe(401);
+	).toBe(404);
 });
 
 it("enforces the scope matrix", async () => {
@@ -139,7 +137,7 @@ it("enforces the scope matrix", async () => {
 			workspaceId: ws.id,
 			projectId: project.id,
 			durationMinutes: 30,
-			description: "via pat",
+			description: "via token",
 		},
 		writeToken,
 	);

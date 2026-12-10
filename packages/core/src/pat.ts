@@ -1,4 +1,3 @@
-export const PAT_PREFIX = "spantail_pat_";
 /**
  * V1 agent access token, retired in v2: recognized only so the server can
  * answer it with 410 instead of a generic 401.
@@ -31,7 +30,6 @@ export const OCS_PREFIX = "spantail_ocs_";
 /** Device code: the secret a connecting client polls with (never a credential). */
 const DEVICE_CODE_PREFIX = "spantail_dc_";
 
-const PAT_PATTERN = tokenPattern(PAT_PREFIX);
 const UIT_PATTERN = tokenPattern(UIT_PREFIX);
 const DAT_PATTERN = tokenPattern(DAT_PREFIX);
 
@@ -62,17 +60,6 @@ export async function hashToken(token: string): Promise<string> {
 	return Array.from(new Uint8Array(digest), (b) =>
 		b.toString(16).padStart(2, "0"),
 	).join("");
-}
-
-/** Back-compat alias; hashing is identical for every token kind. */
-export const hashPat = hashToken;
-
-export function generatePat(): string {
-	return generateToken(PAT_PREFIX);
-}
-
-export function isPatFormat(value: string): boolean {
-	return PAT_PATTERN.test(value);
 }
 
 export function generateUserIngestToken(): string {

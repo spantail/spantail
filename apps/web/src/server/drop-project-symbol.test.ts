@@ -5,6 +5,7 @@ import { beforeEach, expect, it } from "vitest";
 import { resetTestState } from "../../test/helpers";
 import {
 	migrationsBefore,
+	migrationsThrough,
 	tableCounts,
 	world,
 } from "../../test/migration-world";
@@ -42,7 +43,7 @@ it("drops the project symbol column and keeps every row", async () => {
 	}
 	expect(await projectColumns()).toContain("symbol");
 
-	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+	await applyD1Migrations(env.DB, migrationsThrough(DROP_MIGRATION));
 
 	expect(await tableCounts()).toEqual(before);
 	expect(await projectColumns()).not.toContain("symbol");

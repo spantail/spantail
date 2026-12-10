@@ -29,6 +29,16 @@ export function migrationsBefore(dropMigration: string) {
 	);
 }
 
+/**
+ * The same, plus `dropMigration` itself, so a later migration that drops
+ * another table does not change the before/after comparison.
+ */
+export function migrationsThrough(dropMigration: string) {
+	return env.TEST_MIGRATIONS.filter(
+		(m) => m.name <= dropMigration || OAUTH_SERVER_MIGRATIONS.includes(m.name),
+	);
+}
+
 /** Every table's row count, by name. */
 export async function tableCounts(): Promise<Record<string, number>> {
 	const tables = await env.DB.prepare(

@@ -1,3 +1,4 @@
+import type { TokenScope } from "@spantail/core";
 import { expect, it } from "vitest";
 
 import {
@@ -5,6 +6,7 @@ import {
 	apiJson,
 	appFetch,
 	defaultTemplateId,
+	issueAccessToken,
 	signUpUser,
 } from "../../test/helpers";
 
@@ -32,16 +34,7 @@ async function setup() {
 			cookie,
 		)
 	).json()) as { id: string };
-	const token = (
-		(await (
-			await apiJson(
-				"POST",
-				"/api/v2/tokens",
-				{ name: "mcp", scopes: ["read", "write"] },
-				cookie,
-			)
-		).json()) as { token: string }
-	).token;
+	const token = await issueAccessToken(cookie, ["read", "write"], "mcp");
 	return { cookie, ws, project, token };
 }
 
@@ -94,18 +87,9 @@ it("rejects unauthenticated mcp requests with a 401 challenge", async () => {
 
 it("rejects an mcp token whose owner has been disabled", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
-	// A second user with their own PAT, who is then disabled instance-wide.
+	// A second user with their own token, who is then disabled instance-wide.
 	const mallory = await signUpUser("Mallory", "mallory@example.com");
-	const token = (
-		(await (
-			await apiJson(
-				"POST",
-				"/api/v2/tokens",
-				{ name: "mcp", scopes: ["read", "write"] },
-				mallory,
-			)
-		).json()) as { token: string }
-	).token;
+	const token = await issueAccessToken(mallory, ["read", "write"], "mcp");
 
 	const initialize = {
 		jsonrpc: "2.0",
@@ -284,16 +268,7 @@ it("reads a rendered report end to end over mcp", async () => {
 
 it("surfaces scope errors as tool errors", async () => {
 	const { ws, project, cookie } = await setup();
-	const readToken = (
-		(await (
-			await apiJson(
-				"POST",
-				"/api/v2/tokens",
-				{ name: "ro", scopes: ["read"] },
-				cookie,
-			)
-		).json()) as { token: string }
-	).token;
+	const readToken = await issueAccessToken(cookie, ["read"], "mcp");
 
 	const callRes = await rpc(readToken, {
 		jsonrpc: "2.0",
@@ -374,16 +349,7 @@ it("sends a report over mcp, honoring token scope and recipient rules", async ()
 	expect(boId).toBeDefined();
 
 	// A read-only token cannot send.
-	const readToken = (
-		(await (
-			await apiJson(
-				"POST",
-				"/api/v2/tokens",
-				{ name: "ro", scopes: ["read"] },
-				cookie,
-			)
-		).json()) as { token: string }
-	).token;
+	const readToken = await issueAccessToken(cookie, ["read"], "mcp");
 	const denied = await callTool(readToken, "send_report", {
 		id: report.id,
 		recipientUserIds: [boId],
@@ -445,12 +411,8 @@ it("triages received reports over mcp: react, comment, and archive", async () =>
 		{ email: "bo@example.com" },
 		cookie,
 	);
-	const tokenFor = async (c: string, scopes: string[]) =>
-		(
-			(await (
-				await apiJson("POST", "/api/v2/tokens", { name: "mcp", scopes }, c)
-			).json()) as { token: string }
-		).token;
+	const tokenFor = (c: string, scopes: TokenScope[]) =>
+		issueAccessToken(c, scopes, "mcp");
 	const boToken = await tokenFor(bo, ["read", "write"]);
 	const boReadToken = await tokenFor(bo, ["read"]);
 	const boWriteToken = await tokenFor(bo, ["write"]);
