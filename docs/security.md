@@ -251,8 +251,8 @@ invariants:
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
-- **Signing in on a machine is a device-authorization flow.** The client never sees a password or
-  a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
+- **Signing in on a machine is Spantail's own code-approval flow, not OAuth.** The client never
+  sees a password or a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
   session, and the client then receives the device's ingest token and device API token once.
   The approval page says what the machine gets — sending agent activity, and reading and writing
   as the user from the CLI and its local MCP server — since approving grants both. The risk of this flow is consent
@@ -261,8 +261,10 @@ invariants:
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
   tokens are minted when the approved request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
-- **Remote MCP clients sign in through Spantail's OAuth authorization server.** The client
-  identifies itself with a Client ID Metadata Document, and the user approves it on a consent
+- **Remote MCP clients sign in through Spantail's OAuth authorization server**, which follows the
+  specifications listed once, in the API reference's
+  [Standards](https://docs.spantail.com/api/authentication/#standards). The client identifies
+  itself with a Client ID Metadata Document, and the user approves it on a consent
   screen that names the client, the host it identified itself from, and the scopes it asks for —
   the same consent-phishing risk as machine sign-in, so the screen asks the user to allow only apps
   they trust, and `admin` is never ticked by default. Fetching a client's metadata document is a
@@ -270,8 +272,8 @@ invariants:
   size and time, and refuses redirects, and Spantail's Workers transport is HTTPS-only and never
   follows a redirect; Workers' outbound fetch cannot reach private networks, which covers the DNS
   pinning Workers cannot do. Dynamic client registration is off, so nobody can register clients.
-  Access tokens are **opaque and hashed at rest**, bound to the resource they were issued for
-  (RFC 8707), and checked on **every request against the user's grant**: revoking a connected app
+  Access tokens are **opaque and hashed at rest**, bound to the resource they were issued for,
+  and checked on **every request against the user's grant**: revoking a connected app
   deletes the grant and every token under it, so it stops at once rather than when a token
   expires. Refresh tokens rotate and are hashed too.
 - **OAuth apps for the REST API are registered only by an instance admin**, through Spantail's own

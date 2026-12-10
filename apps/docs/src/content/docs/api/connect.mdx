@@ -1,6 +1,6 @@
 ---
 title: Signing in on a machine
-description: Sign in on a machine with device authorization, receive its ingest token and device API token, issue environment tokens, and list or revoke signed-in devices.
+description: Sign in on a machine by approving a code in the browser, receive its ingest token and device API token, issue environment tokens, and list or revoke signed-in devices.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -8,9 +8,10 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 Signing in on a machine once makes it a **signed-in device** holding two credentials: a
 write-only **ingest token**, which every agent on it uses to send activity as the user who
 approved the sign-in, and a **device API token**, which the CLI on it uses for every other API
-call. Revoking the device stops both. Signing in is a
-device-authorization flow, so it works on a headless or remote machine. The endpoints keep the
-`connect` name:
+call. Revoking the device stops both. The machine shows a code that you approve in a browser, so signing
+in works on a headless or remote machine. This flow and its tokens are Spantail's own, not OAuth
+(an OAuth app uses the [device authorization grant](/api/authentication/#script-apps-device-authorization-grant)
+instead). The endpoints keep the `connect` name:
 
 1. The client [starts a sign-in request](#start-signing-in) with the machine's name and shows
    the returned user code and approval page.

@@ -20,6 +20,12 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 を通して `/api/v2` を呼び出します。それ以外の Bearer 値は、Spantail v2 にはもうない個人用 API トークン
 （`spantail_pat_…`）も含めて、`401` で拒否されます。
 
+OAuth で発行するのは OAuth アクセストークンだけで、これについては公開されている OAuth の仕様に
+従います（[準拠する仕様](#準拠する仕様)を参照）。端末 API トークンと取り込み用トークンは Spantail
+独自の資格情報で、[マシンでのサインイン](/ja/api/connect/)で受け取るか、環境用トークンとして発行します。
+どのトークンも中身を持たない文字列で、JWT ではありません。受け取ったとおりに送り、中身を解釈したり、
+中身に頼ったりしないでください。
+
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
 下の [認証エンドポイント](#認証エンドポイント) を参照してください。
 
@@ -60,12 +66,12 @@ V1 のエージェントごとの取り込み用資格情報だった Agent Acce
 
 ## OAuth アクセストークン
 
-Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライアントは、MCP 標準の認可フローで `/mcp` に
-サインインします。`/mcp` は有効な資格情報のないリクエストに `401` と、保護リソースメタデータ
-（`/.well-known/oauth-protected-resource/mcp`）を示す `WWW-Authenticate` チャレンジを返します。
+リモート MCP クライアントと [OAuth アプリ](#oauth-アプリ)は、Spantail の OAuth 認可サーバーを通して
+サインインします（従う仕様は[準拠する仕様](#準拠する仕様)を参照）。リモート MCP クライアントは、MCP の
+認可フローで `/mcp` にサインインします。`/mcp` は有効な資格情報のないリクエストに `401` と、保護リソース
+メタデータ（`/.well-known/oauth-protected-resource/mcp`）を示す `WWW-Authenticate` チャレンジを返します。
 そのメタデータが認可サーバーを示し、認可サーバーのメタデータは
-`/.well-known/oauth-authorization-server/api/auth` にあります。クライアントは
-[Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/)
+`/.well-known/oauth-authorization-server/api/auth` にあります。クライアントは Client ID Metadata Document
 で名乗る（`client_id` がそのドキュメントの HTTPS URL）ので、事前の登録は不要です。動的クライアント
 登録はオフです。ユーザーがサインインして同意画面でクライアントを承認すると、クライアントは
 `POST /api/auth/oauth2/token` でコードを（PKCE 付きで）交換します。
@@ -73,11 +79,11 @@ Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライ�
 - **スコープ** — [`read` / `write` / `admin`](#スコープ) と、リフレッシュトークン用の
   `offline_access`。どれを許可するかはユーザーが選びます。`admin` はユーザーがチェックしない限り
   付与されません。
-- **トークン** — 不透明なアクセストークン（`spantail_oat_…`、1 時間有効）と、`offline_access` が
-  あればリフレッシュトークン（`spantail_ort_…`、30 日）。保存するのはハッシュだけです。
-- **リソースへの紐付け** — トークンは発行先のリソース（`resource` パラメータ、RFC 8707）でだけ
-  受け付けます。`/mcp` 向けに発行したトークンは `/mcp`（`/mcp` がツールのために行う API 呼び出しを
-  含む）で使え、`/api/v2` に直接送ると拒否されます（`401`）。`/mcp` はそれ以外の資格情報を受け付けず、
+- **トークン** — アクセストークン（`spantail_oat_…`、1 時間有効）と、`offline_access` があれば
+  リフレッシュトークン（`spantail_ort_…`、30 日）。
+- **リソースへの紐付け** — トークンは発行先のリソース（`resource` パラメータ）でだけ受け付けます。
+  `/mcp` 向けに発行したトークンは `/mcp`（`/mcp` がツールのために行う API 呼び出しを含む）で使え、
+  `/api/v2` に直接送ると拒否されます（`401`）。`/mcp` はそれ以外の資格情報を受け付けず、
   チャレンジを返します。
 - **Bearer トークンとして送る** — たとえば OAuth アプリのトークンを `/api/v2` に送る場合:
 
@@ -97,7 +103,7 @@ Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライ�
 を参照）。自分でアプリを登録することはできません。種類は 2 つあります。
 
 - **サーバーアプリ** — シークレットを保持し、認可コードフローと PKCE でサインインさせます。
-- **スクリプトアプリ** — シークレットを持たず、デバイス認可グラント（RFC 8628）でサインインさせます。
+- **スクリプトアプリ** — シークレットを持たず、デバイス認可グラントでサインインさせます。
   ブラウザのない環境向けです。
 
 アプリを使う人は、それぞれ同意画面でアプリを承認します。トークンは上記の OAuth アクセストークンで、
@@ -220,12 +226,30 @@ REST API に紐付きます。認可リクエストとトークンリクエス�
 
 アプリはその後、もう一度承認を求める必要があります（削除の後は、まず管理者が登録し直します）。
 
+## 準拠する仕様
+
+Spantail の OAuth 認可サーバーと、それが守るリソースである `/mcp` と `/api/v2` は、次の仕様に従います。
+対象は OAuth アクセストークンだけです。端末 API トークンと取り込み用トークンは Spantail 独自のもので、
+これらの仕様には従いません。
+
+| 仕様 | Spantail での使い方 |
+| --- | --- |
+| [OAuth 2.0（RFC 6749）](https://www.rfc-editor.org/rfc/rfc6749)と [OAuth 2.1 のドラフト](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) | 認可コードグラントとリフレッシュトークン。OAuth 2.1 に沿って、PKCE は必須、インプリシットグラントとパスワードグラントはなく、リフレッシュトークンは使うたびに新しいものに替わります。 |
+| [PKCE（RFC 7636）](https://www.rfc-editor.org/rfc/rfc7636) | すべての認可リクエストで必須。`S256` だけを受け付けます。 |
+| [デバイス認可グラント（RFC 8628）](https://www.rfc-editor.org/rfc/rfc8628) | [スクリプトアプリ](#スクリプトアプリ-デバイス認可グラント)だけ。[マシンでのサインイン](/ja/api/connect/)はこれとは別の、Spantail 独自の仕組みです。 |
+| [Bearer トークンの使い方（RFC 6750）](https://www.rfc-editor.org/rfc/rfc6750) | アクセストークンは `Authorization: Bearer` ヘッダーで送ります。トークンがない・無効なとき、`/mcp` は `WWW-Authenticate: Bearer` チャレンジを返し、`/api/v2` はチャレンジなしで Spantail の [JSON エラー](/ja/api/#エラー)を返します。 |
+| [リソースインジケーター（RFC 8707）](https://www.rfc-editor.org/rfc/rfc8707) | `resource` パラメータ。トークンは発行先のリソースでだけ使えます。 |
+| [認可サーバーのメタデータ（RFC 8414）](https://www.rfc-editor.org/rfc/rfc8414) | `/.well-known/oauth-authorization-server/api/auth` で公開します。 |
+| [保護リソースのメタデータ（RFC 9728）](https://www.rfc-editor.org/rfc/rfc9728) | `/mcp` について `/.well-known/oauth-protected-resource/mcp` で公開します。 |
+| [Client ID Metadata Documents](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/)（Internet-Draft） | MCP クライアントが名乗る方法。動的クライアント登録（[RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)）はオフです。 |
+| [MCP の認可（2025-11-25）](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) | リモート MCP クライアントが `/mcp` にサインインする流れ。上の仕様を組み合わせたものです。 |
+
 ## 取り込み用トークン
 
 取り込み用トークンは、マシンで[サインイン](/ja/api/connect/)したときにそのマシンが受け取るか、
 CI などサインインできない環境のために[自分で発行する](/ja/api/connect/#環境用トークンを発行する)、
-書き込み専用の資格情報です。リテラルのプレフィックス `spantail_uit_` に URL-safe base64 の 43 文字が
-続きます。サインインを承認した、または発行したユーザーに属し、スコープはありません。ペイロードが何を
+書き込み専用の資格情報です。OAuth のトークンではなく、Spantail 独自の資格情報です。サインインを
+承認した、または発行したユーザーに属し、スコープはありません。ペイロードが何を
 名乗っても、送ったものはそのユーザーのものになります。マシンのトークンに有効期限はありません。
 環境用トークンはユーザーが選んだ時点で期限が切れ、以後は失効したものと同じく `401` で拒否されます。
 何かを読む・管理するエンドポイントではすべて拒否されます（`403 forbidden`）。
@@ -235,8 +259,8 @@ CI などサインインできない環境のために[自分で発行する](/j
 端末 API トークンは、[サインイン](/ja/api/connect/)したマシンの CLI が、取り込み以外のすべて —
 コマンドと stdio MCP サーバー — に使う資格情報です。マシンの取り込み用トークンと同じ承認で一緒に
 発行され、同じサインイン中の端末に属するので、端末を失効させる（または `spantail signout`）と
-両方が同時に止まります。リテラルのプレフィックス `spantail_dat_` に URL セーフな base64 の 43 文字
-が続く形式で、リクエストのたびにデータベースと照合されます。サインインを承認したユーザーとして、
+両方が同時に止まります。OAuth のトークンではなく、Spantail 独自の資格情報です。サインインを
+承認したユーザーとして、
 そのユーザーの権限の範囲で、`read` と `write` のスコープだけで動作します。`admin` が必要な
 エンドポイントは `403 insufficient_scope` を返します。ほかのトークンと同じくセッション専用の
 エンドポイントには届かないため、端末の管理も、サインインの承認もできません。リモートの `/mcp`
@@ -361,7 +385,7 @@ curl -X POST "https://<your-instance>/api/auth/request-password-reset" \
 
 `POST /api/auth/sign-in/social` <Badge text="public" variant="tip" />
 
-OAuth サインインを開始し、リダイレクト先となるプロバイダの認可 URL を返します。利用可能な
+Google か GitHub でのサインインを開始し、リダイレクト先となるプロバイダの認可 URL を返します。利用可能な
 プロバイダはインスタンス管理者が設定します。**Google** と **GitHub** がサポートされており、有効化
 されていないプロバイダはルートを持たず、サインインに使えません。
 

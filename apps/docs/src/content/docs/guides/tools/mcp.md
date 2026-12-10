@@ -31,7 +31,7 @@ it read or archive it.
 ### Remote endpoint: approve the client in the browser
 
 Add `<instance>/mcp` to your MCP client by its URL. The first time the client
-connects, Spantail answers with the MCP authorization challenge, and the client
+connects, Spantail answers with the [MCP authorization](/api/authentication/#standards) challenge, and the client
 opens your browser:
 
 1. **Sign in** to Spantail, with whatever you normally sign in with.
