@@ -11,7 +11,6 @@ export type Database = ReturnType<typeof createDb>;
 export { authOptions } from "./auth-options";
 export * from "./queries/activity-links";
 export * from "./queries/agent-sessions";
-export * from "./queries/agents";
 export * from "./queries/ai-agents";
 export * from "./queries/connect";
 export * from "./queries/discussions";

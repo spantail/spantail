@@ -13,8 +13,7 @@ import {
 	apiGet,
 	apiJson,
 	appFetch,
-	insertV1Agent,
-	insertV1AgentEntry,
+	insertAgentSession,
 	signUpAdmin,
 	signUpUser,
 } from "../../../test/helpers";
@@ -1227,15 +1226,12 @@ async function setupWithAgentIngest() {
 	const base = await setup();
 	return {
 		...base,
-		// Registers a V1 agent for `cookie`'s user and returns a closure writing
-		// its sessions.
+		// Returns a closure writing `cookie`'s user's sessions.
 		agentFor: async (cookie: string) => {
-			const agentId = await insertV1Agent(cookie);
 			return (sessionId: string, body?: object): Promise<string> =>
-				insertV1AgentEntry(agentId, {
+				insertAgentSession(cookie, {
 					workspaceId: base.ws.id,
 					sessionId,
-					durationMinutes: 10,
 					...body,
 				});
 		},

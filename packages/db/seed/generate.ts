@@ -6,7 +6,6 @@ import {
 	type AgentSessionProduct,
 	aiAgentAccountKey,
 	buildReportFrontMatter,
-	computeActiveDurationMinutes,
 	generateShareToken,
 	lastDayOfMonth,
 	type ReportContextInput,
@@ -949,15 +948,10 @@ export async function generateDataset(
 		},
 	];
 
-	// --- Agents + per-turn telemetry ---------------------------------------
-	// A couple of demo Claude Code agents, each with a few recent sessions. Each
-	// session is a set of immutable per-turn `agent_events` plus the materialized
-	// `agent_entries` rollup the ingest route would compute from them — derived
-	// here in JS so the two stay coherent (entry.totalTokens == Σ event tokens,
-	// duration == max−min). Tokens are placeholder hashes (no usable secret).
-	const agentRows: Row[] = [];
-	const agentEntryRows: Row[] = [];
-	const agentEventRows: Row[] = [];
+	// --- Sessions carried over from V1 ---------------------------------------
+	// A couple of demo users' Claude Code sessions as migration 0020 left them:
+	// per-session token totals from a few per-turn calls, no agent time, and
+	// each user's unknown Claude Code agent.
 	// Provenance links from work entries to the agent sessions they were logged
 	// from — the read surface the entry dialog's session summary consumes.
 	const workEntryAgentEntryRows: Row[] = [];
@@ -999,18 +993,6 @@ export async function generateDataset(
 	for (const { user, workspaces } of agentOwners) {
 		const ws = workspaces[0] as ResolvedWorkspace;
 		const projects = projectsByWs.get(ws.key) ?? [];
-		const agentId = randomUUID();
-		agentRows.push({
-			id: agentId,
-			userId: user.id,
-			type: "claude_code",
-			// Agents are only ever shown to their owner, so the owner's name in the
-			// label would be redundant.
-			name: "My Claude Code",
-			createdAt: baseCreatedAt,
-			disabledAt: null,
-			archivedAt: null,
-		});
 
 		// Three sessions on every weekday in the window (workspace-local dates), so
 		// each agent accrues a long history that overflows the agent-detail list
@@ -1033,7 +1015,6 @@ export async function generateDataset(
 
 				let minTs = Number.POSITIVE_INFINITY;
 				let maxTs = Number.NEGATIVE_INFINITY;
-				const eventTimestamps: number[] = [];
 				let input = 0;
 				let output = 0;
 				let cacheCreation = 0;
@@ -1053,35 +1034,9 @@ export async function generateDataset(
 					cacheRead += crTok;
 					minTs = Math.min(minTs, tsMs);
 					maxTs = Math.max(maxTs, tsMs);
-					eventTimestamps.push(tsMs);
-					agentEventRows.push({
-						id: randomUUID(),
-						agentId,
-						workspaceId: ws.id,
-						sessionId,
-						sourceId: `seed-msg-${sessionId}-${t}`,
-						timestamp: new Date(tsMs),
-						model: AGENT_MODEL,
-						usage: {
-							input_tokens: inTok,
-							output_tokens: outTok,
-							cache_creation_input_tokens: ccTok,
-							cache_read_input_tokens: crTok,
-							service_tier: "standard",
-						},
-						createdAt: new Date(maxTs),
-					});
 				}
 
-				const totalTokens = input + output + cacheCreation + cacheRead;
-				// Session summaries reuse the project's activity pool so they match
-				// the demo's domain (and the dataset's language). Roughly a quarter
-				// stay untitled so the no-description rendering stays visible.
-				const description =
-					project && hashString(`agdesc:${sessionId}`) % 4 !== 0
-						? pick(project.activities, hashString(`agact:${sessionId}`))
-						: null;
-				const agentEntryId = randomUUID();
+				const sessionRowId = randomUUID();
 				// A demo GitHub identity per project so the session carries a repo, a
 				// branch, and a PR ref (`github:owner/repo#N`) — the context facets the
 				// agent dialog and the work-entry session summary surface. Opaque demo
@@ -1099,47 +1054,8 @@ export async function generateDataset(
 							models: [AGENT_MODEL],
 						}
 					: { models: [AGENT_MODEL] };
-				// Half the sessions report a dollar cost (as a cost-reporting source
-				// like Cursor would), so the agent session detail dialog shows both the
-				// cost and no-cost cases. (The work-entry summary intentionally omits
-				// cost — see the entry dialog.)
-				const costUsd =
-					hashString(`cost:${sessionId}`) % 2 === 0
-						? Number(((totalTokens / 1_000_000) * 3).toFixed(4))
-						: undefined;
-				agentEntryRows.push({
-					id: agentEntryId,
-					workspaceId: ws.id,
-					ownerUserId: user.id,
-					projectId: project?.id ?? null,
-					agentId,
-					sessionId,
-					durationMinutes: Math.max(0, Math.round((maxTs - minTs) / 60_000)),
-					// Derived with the runtime's own spec so the seed and the rollup
-					// stay coherent (seed turns are ~90s apart, so active ≈ wall-clock).
-					activeDurationMinutes: computeActiveDurationMinutes(eventTimestamps),
-					usage: {
-						inputTokens: input,
-						outputTokens: output,
-						cacheCreationTokens: cacheCreation,
-						cacheReadTokens: cacheRead,
-						totalTokens,
-						model: AGENT_MODEL,
-						...(costUsd !== undefined ? { costUsd } : {}),
-					},
-					context,
-					// The rollup's event count = the session's turns, matching what the
-					// events-fed ingest route would materialize (surfaced as
-					// `eventCount` on the read model).
-					rollupEventCount: turns,
-					description,
-					startedAt: new Date(minTs),
-					endedAt: new Date(maxTs),
-					createdAt: new Date(maxTs),
-					updatedAt: new Date(maxTs),
-				});
 				agentSessionRows.push({
-					id: agentEntryId,
+					id: sessionRowId,
 					userId: user.id,
 					product: "claude_code",
 					agentId: unknownAgentId(user.id, new Date(minTs)),
@@ -1187,7 +1103,7 @@ export async function generateDataset(
 					const target = pick(dayEntries, hashString(`linksel:${sessionId}`));
 					workEntryAgentEntryRows.push({
 						workEntryId: target.id,
-						agentSessionId: agentEntryId,
+						agentSessionId: sessionRowId,
 						createdAt: new Date(maxTs),
 					});
 				}
@@ -1375,9 +1291,6 @@ export async function generateDataset(
 		{ table: "reportContent", rows: contentRows },
 		{ table: "reportShares", rows: shareRows },
 		{ table: "reportDeliveries", rows: deliveryRows },
-		{ table: "agents", rows: agentRows },
-		{ table: "agentEntries", rows: agentEntryRows },
-		{ table: "agentEvents", rows: agentEventRows },
 		{ table: "aiAgents", rows: aiAgentRows },
 		{ table: "agentSessions", rows: agentSessionRows },
 		// After both parents (workEntries, agentSessions): the join's FKs are

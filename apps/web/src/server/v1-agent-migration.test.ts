@@ -8,8 +8,10 @@ import { beforeEach, expect, it } from "vitest";
 // agent_sessions and agent_session_events (docs/data-model.md, Migration from
 // V1), and 0025 repoints work-entry links to agent_sessions. Each test starts
 // from a database migrated up to just before the V1 carry-over, writes V1
-// rows, then applies the rest.
+// rows, then applies the rest up to 0034, which drops the V1 tables
+// (drop-v1-agent-tables.test.ts).
 const FIRST_V2_MIGRATION = "0020_migrate_v1_agent_sessions.sql";
+const DROP_V1_MIGRATION = "0034_drop_v1_agent_tables.sql";
 const LINKS_TO_V2_MIGRATION = "0025_link_work_entries_to_agent_sessions.sql";
 
 beforeEach(async () => {
@@ -118,7 +120,10 @@ async function event(
 }
 
 async function migrate() {
-	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+	await applyD1Migrations(
+		env.DB,
+		env.TEST_MIGRATIONS.filter((m) => m.name < DROP_V1_MIGRATION),
+	);
 }
 
 async function session(id: string): Promise<Record<string, unknown>> {
@@ -417,7 +422,7 @@ it("keeps the V1 rows, work-entry links, and retires agent tokens and the switch
 	).toBe(0);
 });
 
-it("deletes a carried-over session's V1 row and calls with it", async () => {
+it("deletes a carried-over session as the user's own", async () => {
 	await v1World();
 	await entry({ id: "e1", session: "s1" });
 	await entry({ id: "e2", session: "s2" });
@@ -432,8 +437,6 @@ it("deletes a carried-over session's V1 row and calls with it", async () => {
 
 	const ids = async (sql: string) =>
 		(await env.DB.prepare(sql).all<{ id: string }>()).results.map((r) => r.id);
-	expect(await ids("SELECT id FROM agent_entries")).toEqual(["e2"]);
-	expect(await ids("SELECT id FROM agent_events")).toEqual(["2"]);
 	expect(await ids("SELECT id FROM agent_sessions")).toEqual(["e2"]);
 });
 
