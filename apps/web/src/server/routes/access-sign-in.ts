@@ -19,9 +19,10 @@ function sameOriginPath(value: string | undefined, requestUrl: string): string {
 	const origin = new URL(requestUrl).origin;
 	try {
 		const url = new URL(value, origin);
-		return url.origin === origin
-			? `${url.pathname}${url.search}${url.hash}`
-			: "/";
+		const path = `${url.pathname}${url.search}${url.hash}`;
+		// Dot segments can still resolve to "//host", which a Location header
+		// reads as another site.
+		return url.origin === origin && !path.startsWith("//") ? path : "/";
 	} catch {
 		return "/";
 	}

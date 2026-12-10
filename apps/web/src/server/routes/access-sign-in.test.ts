@@ -87,6 +87,7 @@ it("never redirects to another site", async () => {
 		"//evil.example",
 		"/\\evil.example",
 		"/\t/evil.example",
+		"/a/..//evil.example",
 	]) {
 		const res = await signInThroughAccess("admin@example.com", redirect);
 		expect(res.headers.get("location")).toBe("/");
