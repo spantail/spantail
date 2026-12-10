@@ -34,10 +34,11 @@ export function reloadForSignIn(now = Date.now()): boolean {
 /**
  * Whether an API response came from something other than the API: a
  * redirect (fetched with `redirect: "manual"`), or a body that is not the
- * API's JSON. The API answers every call with JSON or an empty 204.
+ * API's JSON. The API answers every call with JSON or an empty body (a 204,
+ * or a 201 such as accepting an invitation), which carries no content type.
  */
 export function isForeignResponse(res: Response): boolean {
 	if (res.type === "opaqueredirect") return true;
-	if (res.status === 204) return false;
-	return !(res.headers.get("content-type") ?? "").includes("application/json");
+	const type = res.headers.get("content-type");
+	return type !== null && !type.includes("application/json");
 }

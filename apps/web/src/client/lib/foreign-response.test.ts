@@ -15,7 +15,7 @@ describe("isForeignResponse", () => {
 		expect(isForeignResponse(res)).toBe(true);
 	});
 
-	it("accepts the API's JSON, errors included, and an empty 204", () => {
+	it("accepts the API's JSON, errors included, and an empty body", () => {
 		const json = { "content-type": "application/json; charset=UTF-8" };
 		expect(isForeignResponse(new Response("{}", { headers: json }))).toBe(
 			false,
@@ -24,6 +24,8 @@ describe("isForeignResponse", () => {
 			isForeignResponse(new Response("{}", { status: 401, headers: json })),
 		).toBe(false);
 		expect(isForeignResponse(new Response(null, { status: 204 }))).toBe(false);
+		// Accepting an invitation answers an empty 201.
+		expect(isForeignResponse(new Response(null, { status: 201 }))).toBe(false);
 	});
 });
 
