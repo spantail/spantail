@@ -947,35 +947,18 @@ export async function generateDataset(
 		},
 	];
 
-	// --- Sessions carried over from V1 ---------------------------------------
-	// A couple of demo users' Claude Code sessions as migration 0020 left them:
-	// per-session token totals from a few per-turn calls, no agent time, and
-	// each user's unknown Claude Code agent.
-	// Provenance links from work entries to the agent sessions they were logged
-	// from — the read surface the entry dialog's session summary consumes.
-	const workEntryAgentEntryRows: Row[] = [];
-	// The same sessions on the V2 shape, with the same ids, as migration 0020
-	// carries V1 sessions over: work-entry links point at agent_sessions.
-	const agentSessionRows: Row[] = [];
-	// Each owner's Claude Code unknown agent (V2), which migration 0026 gives
-	// the sessions carried over from V1: they report no account.
+	// --- Agent activity ----------------------------------------------------
+	// Sessions as V2 ingest writes them, so the Agent activity page has several
+	// agents to tell apart: each owner's Claude Code seat, Codex seat, and
+	// Claude Code API-key agent — registered from the provider account facts a
+	// session reports, keyed like ingest (`aiAgentAccountKey`). Some run as a
+	// bot, some land in Other (no workspace), and a few have unknown tokens.
+	// Account ids are opaque demo values.
 	const aiAgentRows: Row[] = [];
-	const unknownAgentIds = new Map<string, string>();
-	const unknownAgentId = (userId: string, createdAt: Date) => {
-		let id = unknownAgentIds.get(userId);
-		if (!id) {
-			id = randomUUID();
-			unknownAgentIds.set(userId, id);
-			aiAgentRows.push({
-				id,
-				userId,
-				product: "claude_code",
-				accountKey: "unknown",
-				createdAt,
-			});
-		}
-		return id;
-	};
+	const agentSessionRows: Row[] = [];
+	// Provenance links from work entries to the agent sessions they were logged
+	// from.
+	const workEntryAgentEntryRows: Row[] = [];
 
 	const projectsByWs = new Map<string, ResolvedProject[]>();
 	for (const p of projByKey.values()) pushTo(projectsByWs, p.workspace.key, p);
@@ -989,135 +972,6 @@ export async function generateDataset(
 		.filter((o) => o.workspaces.length > 0)
 		.slice(0, 2);
 
-	for (const { user, workspaces } of agentOwners) {
-		const ws = workspaces[0] as ResolvedWorkspace;
-		const projects = projectsByWs.get(ws.key) ?? [];
-
-		// Three sessions on every weekday in the window (workspace-local dates), so
-		// each agent accrues a long history that overflows the agent-detail list
-		// (PAGE_SIZE 50) even within a single-month period preset (~22 weekdays ×
-		// 3 ≈ 66 > 50).
-		const slots = ["09:30", "13:00", "16:30"];
-		for (const date of weekdaysFor(ws.timezone)) {
-			for (const startHour of slots) {
-				const project = projects.length
-					? pick(
-							projects,
-							hashString(`agproj:${user.key}:${date}:${startHour}`),
-						)
-					: null;
-				const sessionId = `seed-sess-${user.key}-${date}-${startHour}`;
-				const startMs = new Date(
-					zonedDateTimeToUtc(date, startHour, ws.timezone),
-				).getTime();
-				const turns = 3 + (hashString(`turns:${sessionId}`) % 5); // 3..7
-
-				let minTs = Number.POSITIVE_INFINITY;
-				let maxTs = Number.NEGATIVE_INFINITY;
-				let input = 0;
-				let output = 0;
-				let cacheCreation = 0;
-				let cacheRead = 0;
-				for (let t = 0; t < turns; t++) {
-					const tsMs =
-						startMs +
-						t * 90_000 +
-						(hashString(`gap:${sessionId}:${t}`) % 30_000);
-					const inTok = 80 + (hashString(`in:${sessionId}:${t}`) % 400);
-					const outTok = 120 + (hashString(`out:${sessionId}:${t}`) % 600);
-					const ccTok = hashString(`cc:${sessionId}:${t}`) % 1200;
-					const crTok = 1000 + (hashString(`cr:${sessionId}:${t}`) % 160_000);
-					input += inTok;
-					output += outTok;
-					cacheCreation += ccTok;
-					cacheRead += crTok;
-					minTs = Math.min(minTs, tsMs);
-					maxTs = Math.max(maxTs, tsMs);
-				}
-
-				const sessionRowId = randomUUID();
-				// A demo GitHub identity per project so the session carries a repo, a
-				// branch, and a PR ref (`github:owner/repo#N`) — the context facets the
-				// agent dialog and the work-entry session summary surface. Opaque demo
-				// values; the repo need not exist.
-				const repoFullName = project ? `spantail-demo/${project.key}` : null;
-				const context = repoFullName
-					? {
-							repositories: [`https://github.com/${repoFullName}`],
-							branches: [
-								`agent/${user.key}-${hashString(`br:${sessionId}`) % 100}`,
-							],
-							refs: [
-								`github:${repoFullName}#${100 + (hashString(`pr:${sessionId}`) % 400)}`,
-							],
-							models: [AGENT_MODEL],
-						}
-					: { models: [AGENT_MODEL] };
-				agentSessionRows.push({
-					id: sessionRowId,
-					userId: user.id,
-					product: "claude_code",
-					agentId: unknownAgentId(user.id, new Date(minTs)),
-					productSessionId: sessionId,
-					workspaceId: ws.id,
-					projectId: project?.id ?? null,
-					destinationSource: "explicit",
-					// Every column the V2 rows below set too: the seed SQL takes its
-					// columns from a table's first row.
-					claimedBotName: null,
-					title: null,
-					providerAccount: null,
-					agentTimeMs: null,
-					repositoryUrl: repoFullName
-						? `https://github.com/${repoFullName}`
-						: null,
-					branches: "branches" in context ? context.branches : null,
-					refs: "refs" in context ? context.refs : null,
-					usage: [
-						{
-							model: AGENT_MODEL,
-							inputTokens: input,
-							outputTokens: output,
-							cacheReadTokens: cacheRead,
-							cacheCreationTokens: cacheCreation,
-						},
-					],
-					startedAt: new Date(minTs),
-					endedAt: new Date(maxTs),
-					createdAt: new Date(maxTs),
-					updatedAt: new Date(maxTs),
-				});
-				// Link ~2/3 of sessions to one of the owner's work entries that day, so
-				// some entries show a multi-session summary and others none — the
-				// provenance a "log work from sessions" flow records.
-				const dayEntries =
-					entriesByUserWs
-						.get(user.key)
-						?.get(ws.key)
-						?.filter((e) => e.date === date) ?? [];
-				if (
-					dayEntries.length > 0 &&
-					hashString(`link:${sessionId}`) % 3 !== 0
-				) {
-					const target = pick(dayEntries, hashString(`linksel:${sessionId}`));
-					workEntryAgentEntryRows.push({
-						workEntryId: target.id,
-						agentSessionId: sessionRowId,
-						createdAt: new Date(maxTs),
-					});
-				}
-			}
-		}
-	}
-
-	// --- V2 agent activity --------------------------------------------------
-	// Sessions as V2 ingest writes them, so the Agent activity page has several
-	// agents to tell apart: each owner's Claude Code seat, Codex seat, and
-	// Claude Code API-key agent — registered from the provider account facts a
-	// session reports, keyed like ingest (`aiAgentAccountKey`) — besides the
-	// unknown agent above. Some run as a bot, some land in Other (no
-	// workspace), and a few have unknown tokens. Account ids are opaque demo
-	// values.
 	for (const { user } of agentOwners) {
 		const userWorkspaces = workspacesByUser.get(user.key) ?? [];
 		const home = userWorkspaces[0] as ResolvedWorkspace;
