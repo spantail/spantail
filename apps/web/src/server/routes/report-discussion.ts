@@ -29,7 +29,7 @@ import { validate } from "../lib/validate";
 import { requireScope } from "../middleware/auth";
 import { publishToReportParticipants } from "../realtime/publish";
 import type { AppEnv } from "../types";
-import { requireReportReadAccess } from "./reports";
+import { requireContentCovered, requireReportReadAccess } from "./reports";
 
 /**
  * Resolves the caller as a discussion participant (report owner or a Send-to
@@ -51,6 +51,7 @@ async function requireParticipant(
 		user.id,
 	);
 	if (!access) throw new AppError("not_found", "Report not found");
+	await requireContentCovered(c, reportContentId, "Report not found");
 	if (scope === "write" && !access.shared) {
 		throw new AppError(
 			"bad_request",
@@ -133,6 +134,7 @@ export const reportDiscussionRoutes = new Hono<AppEnv>()
 		);
 		let shared: boolean;
 		if (access) {
+			await requireContentCovered(c, reportContentId, "Report not found");
 			shared = access.shared;
 		} else {
 			const reportId = await getReportIdForContent(c.var.db, reportContentId);

@@ -14,6 +14,7 @@ import {
 	readBodyWithLimit,
 	resolveAvatarUrl,
 } from "../lib/avatar";
+import { listAccessOptions } from "../lib/credential-access";
 import { AppError } from "../lib/errors";
 import { listVisibleWorkspaces } from "../lib/permissions";
 import { validate } from "../lib/validate";
@@ -22,29 +23,47 @@ import type { AppEnv } from "../types";
 
 export const meRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
-		const { user } = requireScope(c, "read");
-		const memberships = await listVisibleWorkspaces(c.var.db, user);
+		const auth = requireScope(c, "read");
+		const memberships = await listVisibleWorkspaces(c.var.db, auth);
+		const { user } = auth;
 		return c.json({ user, memberships });
+	})
+	// What a credential being approved or configured can be limited to: the
+	// workspaces and projects the caller can reach, every workspace for an
+	// instance admin when the credential holds `admin` (`?admin=true`).
+	// Credentials are managed in the browser only.
+	.get("/access-options", async (c) => {
+		const { user } = requireSession(c);
+		const admin = c.req.query("admin") === "true";
+		return c.json(
+			await listAccessOptions(
+				c.var.db,
+				user,
+				admin ? ["read", "write", "admin"] : ["read", "write"],
+			),
+		);
 	})
 	// Update the caller's own account preferences (timezone, agent session
 	// titles); omitted fields are unchanged. Interactive sessions only —
 	// preferences are a profile concern, not an API-token operation.
 	// `timezone: null` clears it back to the UTC fallback.
 	.patch("/", async (c) => {
-		const { user } = requireSession(c);
+		const auth = requireSession(c);
+		const { user } = auth;
 		const input = validate(
 			updateAccountPreferencesInputSchema,
 			await c.req.json(),
 		);
 		await updateUser(c.var.db, user.id, input);
 		const updated = { ...user, ...input };
-		const memberships = await listVisibleWorkspaces(c.var.db, updated);
+		const memberships = await listVisibleWorkspaces(c.var.db, auth);
 		return c.json({ user: updated, memberships });
 	})
 	// Upload (replace) the caller's avatar. Interactive sessions only — avatars
 	// are a profile concern, not an API-token operation.
 	.put("/avatar", async (c) => {
-		const { user } = requireSession(c);
+		const auth = requireSession(c);
+		const { user } = auth;
 		const contentType = c.req.header("content-type")?.split(";")[0]?.trim();
 		if (!contentType || !ALLOWED_AVATAR_TYPES.has(contentType)) {
 			throw new AppError(
@@ -66,7 +85,7 @@ export const meRoutes = new Hono<AppEnv>()
 		});
 		const token = newAvatarToken();
 		await updateUser(c.var.db, user.id, { image: token });
-		const memberships = await listVisibleWorkspaces(c.var.db, user);
+		const memberships = await listVisibleWorkspaces(c.var.db, auth);
 		return c.json({
 			user: { ...user, imageUrl: resolveAvatarUrl(user.id, token) },
 			memberships,

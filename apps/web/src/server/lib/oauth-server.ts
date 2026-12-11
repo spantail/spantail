@@ -6,14 +6,19 @@ import {
 	oauthDeviceAuthorization,
 } from "@better-auth/oauth-provider";
 import {
+	type CredentialAccessInput,
+	credentialAccessInputSchema,
 	hashToken,
 	OAT_PREFIX,
 	OCS_PREFIX,
 	ORT_PREFIX,
+	type TokenScope,
 	tokenScopeSchema,
 } from "@spantail/core";
 import {
+	consentAccessWrites,
 	type Database,
+	findConsentAccess,
 	findDeviceAuthorizationByUserCode,
 	isOAuthApp,
 	OAUTH_APP_REFERENCE,
@@ -25,6 +30,12 @@ import {
 	createAuthMiddleware,
 	getSessionFromCtx,
 } from "better-auth/api";
+
+import {
+	listAccessOptions,
+	requireAccessWithinReach,
+} from "./credential-access";
+import { AppError } from "./errors";
 
 /**
  * Spantail's OAuth authorization server: Better Auth's OAuth provider,
@@ -166,7 +177,123 @@ export function oauthServerPlugins(baseUrl: string, db: Database) {
 			expiresIn: "10m",
 		}),
 		oauthAppDeviceGrant(db),
+		consentAccess(db),
 	];
+}
+
+/**
+ * Reads the access a person chose on the approval form (`access` in the
+ * request body, beside the scopes) and requires it to stay within what they
+ * can reach with the scopes they approve. Throws the OAuth error the
+ * provider's endpoints answer with.
+ */
+async function approvedAccess(
+	db: Database,
+	user: { id: string; isAdmin?: boolean | null },
+	body: { access?: unknown },
+	scopes: string[],
+): Promise<CredentialAccessInput> {
+	const parsed = credentialAccessInputSchema.safeParse(body.access);
+	if (!parsed.success) {
+		throw new APIError("BAD_REQUEST", {
+			error: "invalid_request",
+			error_description: "Choose what the app may access",
+		});
+	}
+	try {
+		requireAccessWithinReach(
+			await listAccessOptions(
+				db,
+				{ id: user.id, isAdmin: user.isAdmin === true },
+				scopes.filter(
+					(s): s is TokenScope => tokenScopeSchema.safeParse(s).success,
+				),
+			),
+			parsed.data,
+		);
+	} catch (error) {
+		if (!(error instanceof AppError)) throw error;
+		throw new APIError("BAD_REQUEST", {
+			error: "invalid_request",
+			error_description: error.message,
+		});
+	}
+	return parsed.data;
+}
+
+/** The consent endpoint's body, as the consent page sends it. */
+type ConsentBody = {
+	accept?: unknown;
+	scope?: unknown;
+	oauth_query?: unknown;
+	access?: unknown;
+};
+
+/** The scopes a consent approves: those sent, or all the client asked for. */
+function consentScopes(body: ConsentBody): string[] {
+	if (typeof body.scope === "string") return body.scope.split(" ");
+	const query =
+		typeof body.oauth_query === "string"
+			? new URLSearchParams(body.oauth_query)
+			: null;
+	return query?.get("scope")?.split(" ") ?? [];
+}
+
+/**
+ * Records the access a person chose on the consent screen with their grant
+ * (docs/permissions.md, Credentials). It is checked before the provider
+ * stores the grant, and written onto the grant right after, before the
+ * browser is sent back to the client with its code: until then the grant
+ * reaches nothing (`oauth_consent.access` defaults to an empty selection).
+ */
+function consentAccess(db: Database) {
+	const isConsent = (ctx: { path?: string }) => ctx.path === "/oauth2/consent";
+	return {
+		id: "spantail-consent-access",
+		hooks: {
+			before: [
+				{
+					matcher: isConsent,
+					handler: createAuthMiddleware(async (ctx) => {
+						const body = (ctx.body ?? {}) as ConsentBody;
+						if (body.accept !== true) return;
+						const session = await getSessionFromCtx(ctx);
+						if (!session) return;
+						await approvedAccess(db, session.user, body, consentScopes(body));
+					}),
+				},
+			],
+			after: [
+				{
+					matcher: isConsent,
+					handler: createAuthMiddleware(async (ctx) => {
+						const body = (ctx.body ?? {}) as ConsentBody;
+						if (body.accept !== true) return;
+						if (ctx.context.returned instanceof Error) return;
+						const session = await getSessionFromCtx(ctx);
+						const parsed = credentialAccessInputSchema.safeParse(body.access);
+						const clientId =
+							typeof body.oauth_query === "string"
+								? new URLSearchParams(body.oauth_query).get("client_id")
+								: null;
+						if (!session || !parsed.success || !clientId) return;
+						const grant = await findConsentAccess(
+							db,
+							clientId,
+							session.user.id,
+						);
+						if (!grant) return;
+						const [first, ...rest] = consentAccessWrites(
+							db,
+							grant.id,
+							parsed.data,
+						);
+						await db.batch([first, ...rest]);
+					}),
+				},
+			],
+		},
+	} satisfies BetterAuthPlugin;
 }
 
 /**
@@ -174,8 +301,8 @@ export function oauthServerPlugins(baseUrl: string, db: Database) {
  * - only a script app an instance admin registered may start one (an MCP
  *   client's metadata document could otherwise claim the grant);
  * - approving it is a consent: the person may approve fewer scopes than the
- *   app asked for, and their grant to the app is recorded before the
- *   authorization turns approved, so the app's tokens are accepted (and
+ *   app asked for and chooses its access, and their grant to the app is
+ *   recorded before the authorization turns approved, so the app's tokens are accepted (and
  *   listed in Signed-in devices) like those of any approved client.
  */
 function oauthAppDeviceGrant(db: Database) {
@@ -204,7 +331,7 @@ function oauthAppDeviceGrant(db: Database) {
 					matcher: (ctx) => ctx.path === "/device/approve",
 					handler: createAuthMiddleware(async (ctx) => {
 						const body = ctx.body as
-							| { userCode?: unknown; scope?: unknown }
+							| { userCode?: unknown; scope?: unknown; access?: unknown }
 							| undefined;
 						const session = await getSessionFromCtx(ctx);
 						if (!session || typeof body?.userCode !== "string") return;
@@ -242,6 +369,12 @@ function oauthAppDeviceGrant(db: Database) {
 							clientId: authorization.oauthClientId,
 							userId: session.user.id,
 							scopes: approved,
+							access: await approvedAccess(
+								db,
+								session.user,
+								body ?? {},
+								approved,
+							),
 						});
 					}),
 				},

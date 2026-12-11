@@ -2,6 +2,10 @@ import { and, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { projectMembers } from "../schema/domain";
+import {
+	type CredentialSelectionRef,
+	selectionCondition,
+} from "./credential-access";
 
 /**
  * What a caller may read among project-scoped entries (work or agent). Resolved
@@ -13,6 +17,12 @@ export interface EntryAccessScope {
 	adminWorkspaceIds: string[];
 	/** The caller: reads their own entries and the projects they belong to. */
 	userId: string;
+	/**
+	 * A credential limited to selected workspaces and projects: narrows
+	 * everything above to its selection (see `selectionCondition`). Absent for
+	 * a browser session or a credential with access to everything.
+	 */
+	selection?: CredentialSelectionRef;
 }
 
 /**
@@ -31,6 +41,8 @@ export interface EntryAccessScope {
  * e.g. one orphaned by a project deletion — is workspace-scoped), while agent
  * entries do not (unassigned agent activity stays private to its owner). The
  * `self` branch is always present, so the result is never an empty `or`.
+ *
+ * A credential's selection narrows the whole predicate, own entries included.
  */
 export function entryAccessCondition(
 	columns: {
@@ -45,7 +57,7 @@ export function entryAccessCondition(
 		eq(projectMembers.projectId, columns.projectId),
 		eq(projectMembers.userId, access.userId),
 	)})`;
-	return or(
+	const readable = or(
 		access.adminWorkspaceIds.length
 			? inArray(columns.workspaceId, access.adminWorkspaceIds)
 			: undefined,
@@ -53,4 +65,7 @@ export function entryAccessCondition(
 		memberOfEntryProject,
 		eq(columns.self, access.userId),
 	);
+	return access.selection
+		? and(readable, selectionCondition(columns, access.selection))
+		: readable;
 }

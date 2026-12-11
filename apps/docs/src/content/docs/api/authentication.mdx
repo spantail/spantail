@@ -12,7 +12,7 @@ There are four ways to authenticate, and the right one depends on who is calling
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | OAuth access token | `spantail_oat_…` as a Bearer token | A connected app the user approved in the browser — an [MCP client](/guides/tools/mcp/#authenticate) on `/mcp`, or an [OAuth app](#oauth-apps) (an integration or a script) on `/api/v2` — on the resource it was issued for | The scopes the user approved |
-| Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in machine](/api/connect/) | `read` / `write` (never `admin`) |
+| Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in machine](/api/connect/) The scopes the user approved |
 | Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
 
 Every credential a person uses is received by approving it in the browser; nobody creates a
@@ -57,8 +57,33 @@ token lacks fails with `403 insufficient_scope`. Scopes are cumulative — `writ
 Each endpoint page marks the scope it requires with one of these badges. A scope only widens
 what a token may attempt; it never grants a permission the underlying user does not already
 have. Session callers ignore scopes entirely. `admin` is never granted by default: a device API
-token never has it, and a connected app has it only when the person ticks it on the consent
-screen.
+token or a connected app has it only when the person ticks it when approving it.
+
+## Access
+
+A device API token and an OAuth access token also carry the **access** of the signed-in device
+or connected app they belong to, which the person chooses when approving it and can change
+later in **Settings → Signed-in devices**:
+
+- **All** (the default) — everything the person can reach.
+- **Only selected** — only the workspaces and projects the person chose. A whole workspace
+  includes projects added later and work without a project; a workspace limited to some projects
+  reaches only data in those projects.
+
+Access only narrows what the person can reach; it never widens it. Outside it:
+
+- a workspace answers `404` and is not listed, and neither are its work entries and agent
+  activity in projects outside the selection (writing there answers `404`);
+- a report answers `404` unless every workspace and project it covers is selected, and creating
+  or previewing one that covers more answers `403`;
+- creating a workspace, Other (agent activity without a workspace), and assigning agent activity
+  or linking its repository need **All** (`403`);
+- an instance admin reaches every workspace only with the `admin` scope; otherwise only the
+  workspaces they are a member of.
+
+Inside a selected workspace, its members and its whole project list stay visible. Losing a
+membership stops access at once; deleting a workspace or project removes it from the selection.
+A change in Settings applies to the next request.
 
 ## OAuth access tokens
 
@@ -75,7 +100,8 @@ client on the consent screen; the client exchanges the code (with PKCE) at
 
 - **Scopes** — [`read` / `write` / `admin`](#scopes), plus `offline_access` for a refresh
   token. The user picks which to allow; `admin` is never granted
-  unless the user ticks it.
+  unless the user ticks it. The user also chooses the app's [access](#access). Approving a client
+  again that asks for nothing new is skipped, and its access stays as chosen.
 - **Tokens** — an access token (`spantail_oat_…`, valid for an hour) and, with
   `offline_access`, a refresh token (`spantail_ort_…`, 30 days).
 - **Bound to a resource** — a token is accepted only on the resource it was issued for (the
@@ -177,7 +203,8 @@ endpoints from a signed-in admin session (a token, even with `admin`, cannot reg
    ```
 
 2. Show the person `user_code` and `verification_uri` (or `verification_uri_complete`). They open it
-   in any browser, sign in, check the code, and approve the app.
+   in any browser, sign in, check the code, choose the scopes and [access](#access), and approve
+   the app.
 3. Poll the token endpoint every `interval` seconds until the person approves (the answer is
    `authorization_pending` until then, `slow_down` if you poll too fast, and `access_denied` or
    `expired_token` when it is over). The code expires after 10 minutes.
@@ -264,8 +291,9 @@ A device API token is the credential the CLI on a [signed-in machine](/api/conne
 everything but ingest — its commands and its stdio MCP server. It is issued together with the
 machine's ingest token in the same approval and held by the same signed-in device, so revoking
 the device (or `spantail signout`) stops both at once. It is a Spantail credential, not an OAuth
-token, and acts as the user who approved the sign-in, within that user's permissions and with the `read`
-and `write` scopes only: an endpoint that needs `admin` answers `403 insufficient_scope`. Like
+token, and acts as the user who approved the sign-in, within that user's permissions, with the
+scopes ticked when approving it (an endpoint that needs a scope it lacks answers
+`403 insufficient_scope`), and within the device's [access](#access). Like
 every token, it cannot reach the session-only endpoints, so it can neither manage devices nor
 approve a sign-in. It is not accepted on the remote `/mcp` endpoint. It does not expire.
 

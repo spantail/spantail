@@ -1,3 +1,4 @@
+import type { CredentialAccessInput } from "@spantail/core";
 import { type Database, schema } from "@spantail/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -79,7 +80,11 @@ interface Tokens {
  */
 async function authorize(
 	cookie: string,
-	options: { scope?: string; accept?: string } = {},
+	options: {
+		scope?: string;
+		accept?: string;
+		access?: CredentialAccessInput;
+	} = {},
 ): Promise<Tokens> {
 	const { verifier, challenge } = await pkce();
 	const query = new URLSearchParams({
@@ -106,6 +111,7 @@ async function authorize(
 		body: JSON.stringify({
 			accept: true,
 			...(options.accept ? { scope: options.accept } : {}),
+			access: options.access ?? { mode: "all" },
 			oauth_query: consentUrl.search.slice(1),
 		}),
 	});
@@ -303,6 +309,47 @@ it("keeps a token within the scopes the person approved", async () => {
 	);
 	expect(write.isError).toBe(true);
 	expect(write.content[0]?.text).toContain("scope");
+});
+
+it("records the access the person chose with their grant", async () => {
+	const cookie = await signUpUser("Admin", "admin@example.com");
+	const workspace = (await (
+		await apiJson(
+			"POST",
+			"/api/v2/workspaces",
+			{ slug: "acme", name: "Acme" },
+			cookie,
+		)
+	).json()) as { id: string };
+	await authorize(cookie, {
+		access: {
+			mode: "selected",
+			workspaces: [{ workspaceId: workspace.id, projectIds: null }],
+		},
+	});
+	const [app] = (await (
+		await apiGet("/api/v2/connected-apps", cookie)
+	).json()) as Array<{ access: unknown }>;
+	expect(app?.access).toEqual({
+		mode: "selected",
+		workspaces: [{ workspaceId: workspace.id, name: "Acme", projects: null }],
+		reachesNothing: false,
+	});
+});
+
+it("refuses a consent whose access reaches beyond the person", async () => {
+	const cookie = await signUpUser("Admin", "admin@example.com");
+	await expect(
+		authorize(cookie, {
+			access: {
+				mode: "selected",
+				workspaces: [{ workspaceId: "no-such-workspace", projectIds: null }],
+			},
+		}),
+	).rejects.toThrow();
+	expect(await (await apiGet("/api/v2/connected-apps", cookie)).json()).toEqual(
+		[],
+	);
 });
 
 it("stops a client at once when its grant is revoked", async () => {

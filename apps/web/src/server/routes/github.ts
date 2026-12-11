@@ -24,6 +24,7 @@ import { GithubApiError, getIssue } from "../lib/github/api";
 import { installationTokenForRepo } from "../lib/github/items";
 import { resolveLinkableAgentEntries } from "../lib/github/link-agent-entries";
 import {
+	credentialReaches,
 	requireOwnAgentSessions,
 	requireProjectAccess,
 	requireWorkspaceAccess,
@@ -51,7 +52,8 @@ export const githubRoutes = new Hono<AppEnv>().post(
 	"/from-github",
 	ingestRateLimit,
 	async (c) => {
-		const { user } = requireScope(c, "write");
+		const auth = requireScope(c, "write");
+		const { user } = auth;
 		const input = validate(logWorkFromGithubInputSchema, await c.req.json());
 		const origin = new URL(c.req.url).origin;
 
@@ -85,7 +87,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 		}
 
 		const { membership } = await requireWorkspaceAccess(c, mapping.workspaceId);
-		await requireProjectAccess(c, mapping.projectId, membership, user.id);
+		await requireProjectAccess(c, mapping.projectId, membership);
 		// Sessions named by id: the caller's own, in the repository's workspace.
 		const namedSessionIds = [...new Set(input.agentSessionIds ?? [])];
 		await requireOwnAgentSessions(
@@ -145,6 +147,8 @@ export const githubRoutes = new Hono<AppEnv>().post(
 			issueNumber: input.issueNumber,
 			installationToken,
 			productSessionId: input.productSessionId,
+			reaches: (projectId) =>
+				credentialReaches(auth, mapping.workspaceId, projectId),
 		});
 
 		// Named sessions first, so the cap never drops one asked for by id.

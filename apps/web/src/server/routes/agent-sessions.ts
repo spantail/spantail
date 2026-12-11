@@ -44,7 +44,11 @@ import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";
 import { createRepoMapping } from "../lib/github/repo-mapping";
 import {
+	credentialReaches,
+	credentialSelection,
+	credentialSelectionRef,
 	isWorkspaceAdmin,
+	requireUnlimitedAccess,
 	requireWorkspaceAccess,
 	resolveEntryAccess,
 } from "../lib/permissions";
@@ -151,7 +155,9 @@ async function resolveFilter(
 	c: Context<AppEnv>,
 	query: Omit<ListAgentSessionsQuery, "limit" | "offset" | "sort">,
 ): Promise<AgentSessionFilter> {
-	const { user } = requireScope(c, "read");
+	const auth = requireScope(c, "read");
+	const { user } = auth;
+	const selection = credentialSelectionRef(auth);
 	const timezone = resolveUserTimezone(user.timezone);
 	const { product, agentId, userId, botName, from, to } = query;
 	const projectId = query.noProject ? null : query.projectId;
@@ -161,7 +167,7 @@ async function resolveFilter(
 			scope: {
 				kind: "workspace",
 				workspaceId: query.workspaceId,
-				access: resolveEntryAccess(query.workspaceId, membership, user.id),
+				access: resolveEntryAccess(c, query.workspaceId, membership),
 			},
 			projectId,
 			product,
@@ -175,7 +181,7 @@ async function resolveFilter(
 	}
 	if (query.scope === "mine") {
 		return {
-			scope: { kind: "own", userId: user.id },
+			scope: { kind: "own", userId: user.id, selection },
 			projectId,
 			product,
 			agentId,
@@ -193,6 +199,7 @@ async function resolveFilter(
 				kind: "ingestToken",
 				userId: user.id,
 				ingestTokenId: query.ingestTokenId,
+				selection,
 			},
 			projectId,
 			product,
@@ -204,6 +211,9 @@ async function resolveFilter(
 			timezone,
 		};
 	}
+	// Other has no workspace, so only a credential with access to everything
+	// reaches it.
+	requireUnlimitedAccess(c);
 	return {
 		scope: { kind: "unclassified", userId: user.id },
 		product,
@@ -257,7 +267,8 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 	// so other users' session ids are never confirmed. A session in an archived
 	// workspace is read-only, so its presence rejects the whole request.
 	.post("/delete", async (c) => {
-		const { user } = requireScope(c, "write");
+		const auth = requireScope(c, "write");
+		const { user } = auth;
 		const input = validate(deleteAgentSessionsInputSchema, await c.req.json());
 		let target: { ids: string[] } | { ingestTokenId: string };
 		if ("ids" in input) {
@@ -266,7 +277,15 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			await requireOwnIngestToken(c, user.id, input.ingestTokenId);
 			target = { ingestTokenId: input.ingestTokenId };
 		}
-		const rows = await listOwnAgentSessionsForDelete(c.var.db, user.id, target);
+		// A credential limited to selected workspaces and projects deletes only
+		// sessions it reaches; Other is reached only with access to everything.
+		const rows = (
+			await listOwnAgentSessionsForDelete(c.var.db, user.id, target)
+		).filter((row) =>
+			row.workspaceId === null
+				? credentialSelection(auth) === null
+				: credentialReaches(auth, row.workspaceId, row.projectId),
+		);
 		if ("ids" in target && rows.length !== target.ids.length) {
 			throw new AppError("not_found", "Agent session not found");
 		}
@@ -292,6 +311,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 	// assigned session.
 	.post("/:id/assign", async (c) => {
 		const { user } = requireScope(c, "write");
+		requireUnlimitedAccess(c);
 		const input = validate(assignAgentSessionInputSchema, await c.req.json());
 		const session = await requireOwnOtherSession(c, user.id);
 		const assigned = await assignOwnAgentSession(c.var.db, {
@@ -317,6 +337,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 	// session on.
 	.post("/:id/link-repository", async (c) => {
 		const { user } = requireScope(c, "admin");
+		requireUnlimitedAccess(c);
 		const input = validate(
 			linkAgentSessionRepositoryInputSchema,
 			await c.req.json(),
@@ -346,12 +367,12 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 	// The linked work entries of a page of sessions, both sides filtered by the
 	// caller's access in the workspace. Registered before "/:id".
 	.get("/links", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const query = validate(linkLookupQuerySchema, c.req.query());
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		const links = await listAgentSessionLinks(c.var.db, {
 			workspaceId: query.workspaceId,
-			access: resolveEntryAccess(query.workspaceId, membership, user.id),
+			access: resolveEntryAccess(c, query.workspaceId, membership),
 			ids: query.ids,
 		});
 		return c.json(links);
@@ -413,7 +434,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 					: {
 							kind: "workspace",
 							workspaceId: row.workspaceId,
-							access: resolveEntryAccess(row.workspaceId, membership, user.id),
+							access: resolveEntryAccess(c, row.workspaceId, membership),
 						},
 			limit: MAX_LINKED_WORK_ENTRIES,
 		});
@@ -432,14 +453,17 @@ async function requireReadableSession(
 	c: Context<AppEnv>,
 	id: string,
 ): Promise<{ row: AgentSessionRow; membership: MembershipRow | null }> {
-	const { user } = requireScope(c, "read");
+	const auth = requireScope(c, "read");
+	const { user } = auth;
 	const notFound = new AppError("not_found", "Agent session not found");
 	const row = await getAgentSessionById(c.var.db, id);
 	if (!row) throw notFound;
 	if (row.workspaceId === null) {
-		if (row.userId !== user.id) throw notFound;
+		// Other: its user's alone, and only with access to everything.
+		if (row.userId !== user.id || credentialSelection(auth)) throw notFound;
 		return { row, membership: null };
 	}
+	if (!credentialReaches(auth, row.workspaceId, row.projectId)) throw notFound;
 	let membership: MembershipRow;
 	try {
 		({ membership } = await requireWorkspaceAccess(c, row.workspaceId));

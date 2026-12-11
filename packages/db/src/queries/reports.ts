@@ -3,6 +3,10 @@ import { and, count, desc, eq, type SQL, sql } from "drizzle-orm";
 import type { Database } from "../index";
 import { projects } from "../schema/domain";
 import { reportContent, reports } from "../schema/reports";
+import {
+	type CredentialSelectionRef,
+	reportCoveredCondition,
+} from "./credential-access";
 
 /** A report header: the mutable, queryable current state (no rendered body). */
 export type ReportRow = typeof reports.$inferSelect;
@@ -101,6 +105,8 @@ export interface ListReportsFilter {
 	projectId?: string;
 	from?: string;
 	to?: string;
+	/** A credential's selection: only the reports it covers. */
+	selection?: CredentialSelectionRef;
 }
 
 export interface ListReportsPage extends ListReportsFilter {
@@ -117,6 +123,8 @@ export interface ListReportsPage extends ListReportsFilter {
  */
 function reportFilterConditions(filter: ListReportsFilter): SQL[] {
 	const conditions: SQL[] = [];
+	if (filter.selection)
+		conditions.push(reportCoveredCondition(reports.filters, filter.selection));
 	if (filter.templateId)
 		conditions.push(eq(reports.templateId, filter.templateId));
 	// Period overlap with the report's stored absolute range.

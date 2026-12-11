@@ -204,6 +204,9 @@ export async function handleIssueCommentCreated(opts: {
 			repoFullName: mapping.repoFullName,
 			issueNumber,
 			installationToken: token,
+			// A comment acts as the person in the app, with no credential to
+			// narrow it.
+			reaches: () => true,
 		});
 
 		try {

@@ -1,11 +1,19 @@
 import { env, exports } from "cloudflare:workers";
 import {
+	type ApproveCredentialInput,
+	type CredentialAccessInput,
 	generateUserIngestToken,
 	hashToken,
 	OAT_PREFIX,
 	type TokenScope,
 } from "@spantail/core";
-import { createDb, createUserIngestToken, schema } from "@spantail/db";
+import {
+	consentAccessWrites,
+	createDb,
+	createUserIngestToken,
+	findUserIngestTokenByHash,
+	schema,
+} from "@spantail/db";
 
 export const BASE = "https://example.com";
 
@@ -181,13 +189,15 @@ export async function issueIngestToken(cookie: string, machineName = "laptop") {
 /**
  * Issues an OAuth access token for the cookie's user, as approving a client on
  * the consent screen does: a client, the user's grant of `scopes`, and a token
- * bound to `resource` (`/api/v2` by default, or `/mcp`). Returns the bearer
+ * bound to `resource` (`/api/v2` by default, or `/mcp`), reaching `access`
+ * (everything by default). Returns the bearer
  * value. The flow itself is covered by oauth.test.ts and oauth-apps.test.ts.
  */
 export async function issueAccessToken(
 	cookie: string,
 	scopes: TokenScope[],
 	resource: "api" | "mcp" = "api",
+	access: CredentialAccessInput = { mode: "all" },
 ): Promise<string> {
 	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
 		user: { id: string };
@@ -202,12 +212,15 @@ export async function issueAccessToken(
 		redirectUris: "[]",
 		scopes: scopeJson,
 	});
+	const consentId = crypto.randomUUID();
 	await db.insert(schema.oauthConsent).values({
-		id: crypto.randomUUID(),
+		id: consentId,
 		clientId,
 		userId: me.user.id,
 		scopes: scopeJson,
 	});
+	const [first, ...rest] = consentAccessWrites(db, consentId, access);
+	await db.batch([first, ...rest]);
 	const secret = generateUserIngestToken().slice("spantail_uit_".length);
 	await db.insert(schema.oauthAccessToken).values({
 		id: crypto.randomUUID(),
@@ -262,4 +275,43 @@ export async function insertAgentSession(
 			endedAt: input.endedAt ? new Date(input.endedAt) : null,
 		});
 	return id;
+}
+
+/**
+ * Signs a machine in for the cookie's user, as `spantail signin` and the
+ * approval page do, approving `approval` (read + write and access to
+ * everything by default). Returns the device's API token and its id.
+ */
+export async function signInDevice(
+	cookie: string,
+	approval: ApproveCredentialInput = {
+		scopes: ["read", "write"],
+		access: { mode: "all" },
+	},
+): Promise<{ apiToken: string; ingestToken: string; deviceId: string }> {
+	const start = (await (
+		await apiJson("POST", "/api/v2/connect", { machineName: "laptop" })
+	).json()) as { deviceCode: string; userCode: string };
+	const approve = await apiJson(
+		"POST",
+		`/api/v2/connect/requests/${start.userCode}/approve`,
+		approval,
+		cookie,
+	);
+	if (approve.status !== 204) {
+		throw new Error(
+			`approve failed: ${approve.status} ${await approve.text()}`,
+		);
+	}
+	const connected = (await (
+		await apiJson("POST", "/api/v2/connect/token", {
+			deviceCode: start.deviceCode,
+		})
+	).json()) as { apiToken: string; ingestToken: string };
+	const row = await findUserIngestTokenByHash(
+		createDb(env.DB),
+		await hashToken(connected.ingestToken),
+	);
+	if (!row) throw new Error("device not found");
+	return { ...connected, deviceId: row.id };
 }

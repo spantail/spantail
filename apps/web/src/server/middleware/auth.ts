@@ -1,7 +1,6 @@
 import {
 	AAT_PREFIX,
 	DAT_PREFIX,
-	DEVICE_API_SCOPES,
 	hashToken,
 	isDeviceApiTokenFormat,
 	isUserIngestTokenFormat,
@@ -11,10 +10,12 @@ import {
 	UIT_PREFIX,
 } from "@spantail/core";
 import {
+	type CredentialSelectionRef,
 	findOAuthAccessTokenGrant,
 	findUserIngestTokenByApiTokenHash,
 	findUserIngestTokenByHash,
 	getUserById,
+	listCredentialSelection,
 	touchOAuthGrant,
 	touchUserIngestToken,
 	type UserRow,
@@ -32,6 +33,7 @@ import { retiredV1Agents } from "../lib/retired";
 import type {
 	AppEnv,
 	AuthContext,
+	CredentialAccessScope,
 	IngestAuthContext,
 	UserAuthContext,
 } from "../types";
@@ -115,6 +117,33 @@ export async function resolveBearerToken(
 	throw new AppError("unauthorized", "Invalid token");
 }
 
+/**
+ * Loads what a token's grant reaches: everything, or its selection rows by
+ * workspace. Read on every request, so a change in Settings applies to the
+ * next one.
+ */
+async function loadCredentialAccess(
+	c: Context<AppEnv>,
+	mode: "all" | "selected" | null,
+	ref: CredentialSelectionRef,
+): Promise<CredentialAccessScope> {
+	if (mode === "all") return { mode: "all" };
+	const workspaces = new Map<string, Set<string> | null>();
+	for (const entry of await listCredentialSelection(c.var.db, ref)) {
+		if (entry.projectId === null) {
+			workspaces.set(entry.workspaceId, null);
+			continue;
+		}
+		const projects = workspaces.get(entry.workspaceId);
+		if (projects === null) continue;
+		workspaces.set(
+			entry.workspaceId,
+			new Set([...(projects ?? []), entry.projectId]),
+		);
+	}
+	return { mode: "selected", ref, workspaces };
+}
+
 function toAuthUser(user: UserRow): UserAuthContext["user"] {
 	return {
 		id: user.id,
@@ -134,7 +163,7 @@ function toAuthUser(user: UserRow): UserAuthContext["user"] {
  * still exists, and the user is enabled — so revoking the grant or disabling
  * the user stops the client at once, not when the token expires. Its scopes
  * are those the token and the grant both carry: re-approving with fewer
- * scopes narrows tokens already issued.
+ * scopes narrows tokens already issued. Its access is the grant's.
  */
 async function resolveOAuthAccessToken(
 	c: Context<AppEnv>,
@@ -178,6 +207,10 @@ async function resolveOAuthAccessToken(
 		user: toAuthUser(user),
 		via: "oauth",
 		scopes,
+		access: await loadCredentialAccess(c, grant.access, {
+			holder: "consent",
+			id: grant.id,
+		}),
 		tokenId: row.tokenId,
 		clientId: row.clientId,
 	};
@@ -223,8 +256,8 @@ async function resolveUserIngestToken(
 }
 
 /**
- * Resolves a signed-in device's API token into its user, with the device's
- * fixed scopes. The device must not be revoked, and its user must still be a
+ * Resolves a signed-in device's API token into its user, with the scopes and
+ * access approved for the device. The device must not be revoked, and its user must still be a
  * live, enabled account: revoking the device or disabling the user stops this
  * token together with the device's ingest token.
  */
@@ -256,7 +289,13 @@ async function resolveDeviceApiToken(
 	return {
 		user: toAuthUser(user),
 		via: "device",
-		scopes: [...DEVICE_API_SCOPES],
+		scopes: (row.scopes ?? []).filter(
+			(scope) => tokenScopeSchema.safeParse(scope).success,
+		),
+		access: await loadCredentialAccess(c, row.access, {
+			holder: "device",
+			id: row.id,
+		}),
 		tokenId: row.id,
 	};
 }

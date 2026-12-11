@@ -42,6 +42,8 @@ import { Hono } from "hono";
 import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";
 import {
+	actsAsInstanceAdmin,
+	credentialReaches,
 	isWorkspaceAdmin,
 	requireOwnAgentSessions,
 	requireProjectAccess,
@@ -75,9 +77,12 @@ async function requireEntryAccess(
 	id: string,
 	opts: { write?: boolean } = {},
 ): Promise<{ entry: WorkEntryRow; membership: MembershipRow }> {
-	const { user } = requireAuth(c);
+	const auth = requireAuth(c);
+	const { user } = auth;
 	const entry = await getWorkEntryById(c.var.db, id);
-	if (!entry) throw new AppError("not_found", "Work entry not found");
+	if (!entry || !credentialReaches(auth, entry.workspaceId, entry.projectId)) {
+		throw new AppError("not_found", "Work entry not found");
+	}
 	const { membership } = await requireWorkspaceAccess(
 		c,
 		entry.workspaceId,
@@ -126,10 +131,10 @@ function requireAuthor(c: Context<AppEnv>, entry: WorkEntryRow): void {
 
 export const workEntryRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const query = validate(listWorkEntriesQuerySchema, c.req.query());
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
-		const access = resolveEntryAccess(query.workspaceId, membership, user.id);
+		const access = resolveEntryAccess(c, query.workspaceId, membership);
 		return c.json(
 			await withGithubRefs(
 				c.var.db,
@@ -140,7 +145,8 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	// Size- and rate-limited per credential (token, or user for sessions): a
 	// write credential must not flood the store.
 	.post("/", ingestBodyLimit, ingestRateLimit, async (c) => {
-		const { user } = requireScope(c, "write");
+		const auth = requireScope(c, "write");
+		const { user } = auth;
 		const input = validate(createWorkEntryInputSchema, await c.req.json());
 		const { membership } = await requireWorkspaceAccess(
 			c,
@@ -149,7 +155,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			{ write: true },
 		);
 		await requireProjectInWorkspace(c, input.projectId, input.workspaceId);
-		await requireProjectAccess(c, input.projectId, membership, user.id);
+		await requireProjectAccess(c, input.projectId, membership);
 
 		const agentSessionIds = [...new Set(input.agentSessionIds ?? [])];
 		await requireOwnAgentSessions(
@@ -170,7 +176,12 @@ export const workEntryRoutes = new Hono<AppEnv>()
 				productSessionId: input.productSessionId,
 			});
 			for (const row of own) {
-				if (!agentSessionIds.includes(row.id)) agentSessionIds.push(row.id);
+				if (
+					!agentSessionIds.includes(row.id) &&
+					credentialReaches(auth, input.workspaceId, row.projectId)
+				) {
+					agentSessionIds.push(row.id);
+				}
 			}
 			agentSessionIds.splice(MAX_LINKED_AGENT_SESSIONS);
 		}
@@ -205,7 +216,8 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	// with an externalId uses it as its primary key, so re-sending the same
 	// batch upserts instead of duplicating.
 	.post("/batch", ingestBodyLimit, ingestRateLimit, async (c) => {
-		const { user } = requireScope(c, "write");
+		const auth = requireScope(c, "write");
+		const { user } = auth;
 		const input = validate(
 			createWorkEntriesBatchInputSchema,
 			await c.req.json(),
@@ -241,7 +253,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		}
 		for (const projectId of projectIds) {
 			await requireProjectInWorkspace(c, projectId, input.workspaceId);
-			await requireProjectAccess(c, projectId, membership, user.id);
+			await requireProjectAccess(c, projectId, membership);
 		}
 
 		// Author attribution. By default every row is authored by the caller. An
@@ -259,7 +271,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		];
 		if (
 			requestedEmails.some((email) => email !== callerEmail) &&
-			!user.isAdmin
+			!actsAsInstanceAdmin(auth)
 		) {
 			throw new AppError(
 				"forbidden",
@@ -343,23 +355,23 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	})
 	// Registered before "/:id" so "summary" is not captured as an entry id.
 	.get("/summary", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const { groupBy, ...query } = validate(
 			workEntrySummaryQuerySchema,
 			c.req.query(),
 		);
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
-		const access = resolveEntryAccess(query.workspaceId, membership, user.id);
+		const access = resolveEntryAccess(c, query.workspaceId, membership);
 		return c.json(
 			await summarizeWorkEntries(c.var.db, { ...query, access }, groupBy),
 		);
 	})
 	// Likewise registered before "/:id" so "tags" is not captured as an entry id.
 	.get("/tags", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const query = validate(workEntryTagsQuerySchema, c.req.query());
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
-		const access = resolveEntryAccess(query.workspaceId, membership, user.id);
+		const access = resolveEntryAccess(c, query.workspaceId, membership);
 		return c.json(await listWorkEntryTags(c.var.db, { ...query, access }));
 	})
 	.get("/:id", async (c) => {
@@ -371,7 +383,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 	// across the workspace: only entries the viewer may read count, so a
 	// total never reveals hidden work.
 	.get("/:id/github-items", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const { entry, membership } = await requireEntryAccess(
 			c,
 			c.req.param("id"),
@@ -381,7 +393,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 			sumWorkForGithubRefs(c.var.db, {
 				workspaceId: entry.workspaceId,
 				refs: githubRefs,
-				access: resolveEntryAccess(entry.workspaceId, membership, user.id),
+				access: resolveEntryAccess(c, entry.workspaceId, membership),
 			}),
 			githubFactsInWorkspace(
 				c.env.BETTER_AUTH_SECRET,
@@ -425,7 +437,7 @@ export const workEntryRoutes = new Hono<AppEnv>()
 		if (input.projectId && input.projectId !== entry.projectId) {
 			await requireProjectInWorkspace(c, input.projectId, entry.workspaceId);
 			const { membership } = await requireWorkspaceAccess(c, entry.workspaceId);
-			await requireProjectAccess(c, input.projectId, membership, user.id);
+			await requireProjectAccess(c, input.projectId, membership);
 		}
 		const {
 			startedAt,
@@ -489,12 +501,12 @@ export const workEntryLinkRoutes = new Hono<AppEnv>()
 	// The GitHub issue and the linked agent sessions of a page of work entries,
 	// both sides filtered by the caller's access in the workspace.
 	.get("/links", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const query = validate(linkLookupQuerySchema, c.req.query());
 		const { membership } = await requireWorkspaceAccess(c, query.workspaceId);
 		const links = await listWorkEntryLinks(c.var.db, {
 			workspaceId: query.workspaceId,
-			access: resolveEntryAccess(query.workspaceId, membership, user.id),
+			access: resolveEntryAccess(c, query.workspaceId, membership),
 			ids: query.ids,
 		});
 		const sessions = await serializeAgentSessions(
@@ -513,7 +525,7 @@ export const workEntryLinkRoutes = new Hono<AppEnv>()
 		);
 	})
 	.get("/:id/agent-sessions", async (c) => {
-		const { user } = requireScope(c, "read");
+		requireScope(c, "read");
 		const { entry, membership } = await requireEntryAccess(
 			c,
 			c.req.param("id"),
@@ -521,7 +533,7 @@ export const workEntryLinkRoutes = new Hono<AppEnv>()
 		const rows = await listAgentSessionsForWorkEntry(c.var.db, {
 			workEntryId: entry.id,
 			workspaceId: entry.workspaceId,
-			access: resolveEntryAccess(entry.workspaceId, membership, user.id),
+			access: resolveEntryAccess(c, entry.workspaceId, membership),
 			limit: MAX_LINKED_AGENT_SESSIONS,
 		});
 		return c.json(await serializeAgentSessions(c, rows));

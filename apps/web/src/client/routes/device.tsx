@@ -1,3 +1,4 @@
+import type { ApproveCredentialInput } from "@spantail/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
@@ -5,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import {
 	ConsentForm,
-	type ConsentScope,
+	ConsentSubject,
 	requestedConsentScopes,
 } from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
@@ -131,27 +132,23 @@ function ApproveDevice({ userCode }: { userCode: string }) {
 		retry: false,
 	});
 	const decide = useMutation({
-		mutationFn: async ({
-			accept,
-			granted,
-		}: {
-			accept: boolean;
-			granted: ConsentScope[];
-		}) => {
+		mutationFn: async (approval: ApproveCredentialInput | null) => {
 			const requested = (request.data?.scope ?? "").split(" ");
-			// The person may approve fewer scopes than the app asked for
-			// (Spantail's hook on the provider's approve endpoint reads `scope`).
-			const { error } = accept
+			// The person may approve fewer scopes than the app asked for, and
+			// chooses its access (Spantail's hook on the provider's approve
+			// endpoint reads `scope` and `access`).
+			const { error } = approval
 				? await authClient.$fetch("/device/approve", {
 						method: "POST",
 						body: {
 							userCode,
 							scope: [
-								...granted,
+								...approval.scopes,
 								...(requested.includes("offline_access")
 									? ["offline_access"]
 									: []),
 							].join(" "),
+							access: approval.access,
 						},
 					})
 				: await authClient.device.deny({ userCode });
@@ -162,7 +159,7 @@ function ApproveDevice({ userCode }: { userCode: string }) {
 	if (decide.isSuccess) {
 		return (
 			<p className="text-sm">
-				{decide.variables.accept ? t("device.approved") : t("device.denied")}
+				{decide.variables ? t("device.approved") : t("device.denied")}
 			</p>
 		);
 	}
@@ -187,12 +184,16 @@ function ApproveDevice({ userCode }: { userCode: string }) {
 
 	return (
 		<ConsentForm
-			name={client.data?.client_name ?? clientId}
-			host={null}
+			subject={
+				<ConsentSubject
+					name={client.data?.client_name ?? clientId}
+					host={null}
+				/>
+			}
 			scopes={requestedConsentScopes(request.data.scope)}
 			deciding={decide.isPending}
 			failed={decide.isError}
-			onDecide={(accept, granted) => decide.mutate({ accept, granted })}
+			onDecide={(approval) => decide.mutate(approval)}
 		/>
 	);
 }

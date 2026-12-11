@@ -1,4 +1,4 @@
-import { oauthClientHost } from "@spantail/core";
+import { type ApproveCredentialInput, oauthClientHost } from "@spantail/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import {
 	ConsentForm,
-	type ConsentScope,
+	ConsentSubject,
 	requestedConsentScopes,
 } from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
@@ -66,21 +66,22 @@ function ConsentPage() {
 	// On success the response redirects the browser back to the client (the
 	// auth client follows it); the page only reports failures.
 	const decide = useMutation({
-		mutationFn: async ({
-			accept,
-			granted,
-		}: {
-			accept: boolean;
-			granted: ConsentScope[];
-		}) => {
-			const scope = [
-				...granted,
-				...(request.offlineAccess ? ["offline_access"] : []),
-			].join(" ");
-			const { error } = await authClient.oauth2.consent({
-				accept,
-				...(accept ? { scope } : {}),
-				oauth_query: signedOAuthQuery,
+		mutationFn: async (approval: ApproveCredentialInput | null) => {
+			// The access rides beside the scopes; Spantail's hooks on the
+			// provider's consent endpoint check it and record it with the grant.
+			const { error } = await authClient.$fetch("/oauth2/consent", {
+				method: "POST",
+				body: approval
+					? {
+							accept: true,
+							scope: [
+								...approval.scopes,
+								...(request.offlineAccess ? ["offline_access"] : []),
+							].join(" "),
+							access: approval.access,
+							oauth_query: signedOAuthQuery,
+						}
+					: { accept: false, oauth_query: signedOAuthQuery },
 			});
 			if (error) throw new Error(error.message);
 		},
@@ -108,12 +109,11 @@ function ConsentPage() {
 						<p className="text-destructive text-sm">{t("consent.notFound")}</p>
 					) : (
 						<ConsentForm
-							name={name}
-							host={host}
+							subject={<ConsentSubject name={name} host={host} />}
 							scopes={request.scopes}
 							deciding={decide.isPending}
 							failed={decide.isError}
-							onDecide={(accept, granted) => decide.mutate({ accept, granted })}
+							onDecide={(approval) => decide.mutate(approval)}
 						/>
 					)}
 				</CardContent>

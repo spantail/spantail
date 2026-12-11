@@ -1,9 +1,15 @@
-import { todayInTimezone } from "@spantail/core";
+import {
+	type CredentialAccess,
+	type TokenScope,
+	todayInTimezone,
+} from "@spantail/core";
 import { SpantailApiError } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { CredentialAccessDialog } from "@/components/credential-access-dialog";
+import { describeCredentialAccess } from "@/components/credential-access-picker";
 import { EnvironmentTokenDialog } from "@/components/environment-token-dialog";
 import {
 	AlertDialog,
@@ -52,6 +58,35 @@ export function isArchivedWorkspaceRefusal(err: unknown): boolean {
 /** Whether a token's expiry has passed; such a token is rejected like a revoked one. */
 function isExpired(expiresAt: string | null, now = Date.now()): boolean {
 	return expiresAt !== null && Date.parse(expiresAt) <= now;
+}
+
+/**
+ * What a credential may do and reach: its scopes, then All or its selected
+ * workspaces and projects, marked when none of them is reachable any more.
+ */
+function CredentialAccessSummary({
+	scopes,
+	access,
+}: {
+	scopes: TokenScope[];
+	access: CredentialAccess;
+}) {
+	const { t } = useTranslation();
+	return (
+		<span className="flex flex-col gap-0.5 text-xs">
+			<span>
+				{scopes.map((scope) => t(`consent.scopes.${scope}.title`)).join(", ")}
+			</span>
+			<span className="text-muted-foreground flex flex-wrap items-center gap-1">
+				{describeCredentialAccess(access, t)}
+				{access.mode === "selected" && access.reachesNothing && (
+					<Badge variant="secondary">
+						{t("credentialAccess.reachesNothing")}
+					</Badge>
+				)}
+			</span>
+		</span>
+	);
 }
 
 /**
@@ -132,6 +167,7 @@ export function MachinesCard() {
 						<TableHeader>
 							<TableRow>
 								<TableHead>{t("settings.machines.machine")}</TableHead>
+								<TableHead>{t("settings.machines.access")}</TableHead>
 								<TableHead>{t("settings.machines.connected")}</TableHead>
 								<TableHead>{t("settings.machines.lastUsed")}</TableHead>
 								<TableHead>{t("settings.machines.expires")}</TableHead>
@@ -158,6 +194,14 @@ export function MachinesCard() {
 												</Badge>
 											)}
 										</span>
+									</TableCell>
+									<TableCell>
+										{machine.scopes && machine.access && (
+											<CredentialAccessSummary
+												scopes={machine.scopes}
+												access={machine.access}
+											/>
+										)}
 									</TableCell>
 									<TableCell className="text-muted-foreground">
 										{formatInstantDate(
@@ -208,6 +252,17 @@ export function MachinesCard() {
 												{t("settings.machines.deleteSessionsAction")}
 											</Button>
 										)}
+										{!machine.revokedAt && machine.scopes && machine.access && (
+											<CredentialAccessDialog
+												name={machine.machineName}
+												access={machine.access}
+												admin={machine.scopes.includes("admin")}
+												queryKey="ingest-tokens"
+												save={(access) =>
+													api.updateIngestTokenAccess(machine.id, { access })
+												}
+											/>
+										)}
 										{!machine.revokedAt && (
 											<Button
 												variant="ghost"
@@ -238,6 +293,12 @@ export function MachinesCard() {
 											</Badge>
 										</span>
 									</TableCell>
+									<TableCell>
+										<CredentialAccessSummary
+											scopes={app.scopes}
+											access={app.access}
+										/>
+									</TableCell>
 									<TableCell className="text-muted-foreground">
 										{formatInstantDate(app.createdAt, i18n.language, timezone, {
 											now: today,
@@ -258,6 +319,15 @@ export function MachinesCard() {
 									<TableCell />
 									<TableCell />
 									<TableCell className="text-right whitespace-nowrap">
+										<CredentialAccessDialog
+											name={app.name ?? app.clientHost ?? app.clientId}
+											access={app.access}
+											admin={app.scopes.includes("admin")}
+											queryKey="connected-apps"
+											save={(access) =>
+												api.updateConnectedAppAccess(app.id, { access })
+											}
+										/>
 										<Button
 											variant="ghost"
 											size="sm"

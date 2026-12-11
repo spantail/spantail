@@ -43,6 +43,10 @@ import {
 	workspaces,
 } from "../schema/domain";
 import { githubRepoMappings } from "../schema/github";
+import {
+	type CredentialSelectionRef,
+	selectionCondition,
+} from "./credential-access";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
 // D1 caps bound parameters per statement at 100. Bounding by every column of
@@ -494,11 +498,22 @@ function supersedeCodexOtelEvents(sessionId: string): SQL {
 export type AgentSessionReadScope =
 	| { kind: "workspace"; workspaceId: string; access: EntryAccessScope }
 	| { kind: "unclassified"; userId: string }
-	| { kind: "ingestToken"; userId: string; ingestTokenId: string }
+	| {
+			kind: "ingestToken";
+			userId: string;
+			ingestTokenId: string;
+			selection?: CredentialSelectionRef;
+	  }
 	// The user's own sessions on the Agent activity page: in Other or in a
 	// workspace they are a member of — in one of them (`workspaceId`), in
-	// Other (null), or anywhere (undefined).
-	| { kind: "own"; userId: string; workspaceId?: string | null };
+	// Other (null), or anywhere (undefined). A credential's `selection`
+	// narrows both, as for a workspace's sessions.
+	| {
+			kind: "own";
+			userId: string;
+			workspaceId?: string | null;
+			selection?: CredentialSelectionRef;
+	  };
 
 export interface AgentSessionFilter {
 	scope: AgentSessionReadScope;
@@ -521,27 +536,37 @@ const memberWorkspaceIds = (userId: string) =>
 
 /** The sessions a read scope may see (see AgentSessionReadScope). */
 export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
+	const selected =
+		(scope.kind === "ingestToken" || scope.kind === "own") && scope.selection
+			? selectionCondition(agentSessions, scope.selection)
+			: undefined;
 	// What one of the user's machines sent: only the user's own sessions, in
 	// any workspace or unclassified.
 	if (scope.kind === "ingestToken") {
 		return and(
 			eq(agentSessions.ingestTokenId, scope.ingestTokenId),
 			eq(agentSessions.userId, scope.userId),
+			selected,
 		);
 	}
 	if (scope.kind === "own") {
 		const own = eq(agentSessions.userId, scope.userId);
 		if (scope.workspaceId === null) {
-			return and(own, isNull(agentSessions.workspaceId));
+			return and(own, isNull(agentSessions.workspaceId), selected);
 		}
 		const member = inArray(
 			agentSessions.workspaceId,
 			memberWorkspaceIds(scope.userId),
 		);
 		if (scope.workspaceId) {
-			return and(own, eq(agentSessions.workspaceId, scope.workspaceId), member);
+			return and(
+				own,
+				eq(agentSessions.workspaceId, scope.workspaceId),
+				member,
+				selected,
+			);
 		}
-		return and(own, or(isNull(agentSessions.workspaceId), member));
+		return and(own, or(isNull(agentSessions.workspaceId), member), selected);
 	}
 	if (scope.kind === "unclassified") {
 		return and(
@@ -877,24 +902,34 @@ export async function listAgentSessionsForWorkEntry(
 
 /**
  * The user's own sessions to delete — the given ids, or every session that
- * arrived through one of their ingest tokens — with each one's workspace, so
- * the caller can check them before deleting.
+ * arrived through one of their ingest tokens — with each one's workspace and
+ * project, so the caller can check them before deleting.
  */
 export async function listOwnAgentSessionsForDelete(
 	db: Database,
 	userId: string,
 	target: { ids: string[] } | { ingestTokenId: string },
-): Promise<Array<{ id: string; workspaceId: string | null }>> {
+): Promise<
+	Array<{ id: string; workspaceId: string | null; projectId: string | null }>
+> {
 	const select = (match: SQL) =>
 		db
-			.select({ id: agentSessions.id, workspaceId: agentSessions.workspaceId })
+			.select({
+				id: agentSessions.id,
+				workspaceId: agentSessions.workspaceId,
+				projectId: agentSessions.projectId,
+			})
 			.from(agentSessions)
 			.where(and(eq(agentSessions.userId, userId), match));
 	if (!("ids" in target)) {
 		return select(eq(agentSessions.ingestTokenId, target.ingestTokenId));
 	}
 	// Chunked like the delete, so the ids and the owner stay within D1's cap.
-	const rows: Array<{ id: string; workspaceId: string | null }> = [];
+	const rows: Array<{
+		id: string;
+		workspaceId: string | null;
+		projectId: string | null;
+	}> = [];
 	for (let i = 0; i < target.ids.length; i += SESSION_ID_CHUNK) {
 		rows.push(
 			...(await select(

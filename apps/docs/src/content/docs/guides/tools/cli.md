@@ -38,7 +38,10 @@ spantail signin
 # To sign in, open this page in a browser and approve the code BCDF-GHJK: …
 ```
 
-Open the page, check that it shows the same code, and approve. The machine
+Open the page, check that it shows the same code, choose what the CLI may do
+(**Read**, **Write**, and, only if you tick it, **Administer**) and its
+**Access** (all your workspaces, or only selected workspaces and projects), and
+approve. The machine
 becomes one of your **signed-in devices**, and the CLI receives its two
 credentials:
 
@@ -46,11 +49,12 @@ credentials:
   The CLI writes the OpenTelemetry settings into Claude Code's and Codex's
   user settings, which ask the CLI for the authorization header
   (`spantail otel-headers`), so the token is never written there.
-- an **API token**, which the other commands and `spantail mcp` use to read
-  and write as you. It stays with the CLI: it is never written into the
-  agents' settings, returned by the header helper, or sent by the hooks. It
-  cannot administer workspaces, projects, members, or the instance (do that
-  in the web app), and cannot manage your signed-in devices.
+- an **API token**, which the other commands and `spantail mcp` use to act
+  as you, with the permissions and access you approved. It stays with the CLI:
+  it is never written into the agents' settings, returned by the header
+  helper, or sent by the hooks. It cannot manage your signed-in devices.
+  Change its access later under **Settings → Signed-in devices**
+  (**Configure**).
 
 If you belong to several workspaces, `signin` also asks which one commands
 use by default (`--workspace` names it). For Codex it also adds hooks to `hooks.json`; run `/hooks`

@@ -5,6 +5,7 @@ import {
 	getMembership,
 	getWorkspaceById,
 	isProjectMember,
+	isReportFiltersCovered,
 	listAllWorkspaces,
 	listOwnAgentSessionsByIds,
 	listWorkspacesForUser,
@@ -16,6 +17,87 @@ import type { Context } from "hono";
 import { requireAuth, requireScope } from "../middleware/auth";
 import type { AppEnv, UserAuthContext } from "../types";
 import { AppError } from "./errors";
+
+/**
+ * Whether the caller acts with an instance admin's reach (Principle 1 in
+ * docs/permissions.md): an instance admin in a browser session, or through a
+ * credential holding `admin`. Without `admin`, an instance admin's credential
+ * reaches what a plain user's would.
+ */
+export function actsAsInstanceAdmin(auth: UserAuthContext): boolean {
+	return (
+		auth.user.isAdmin &&
+		(auth.via === "session" || auth.scopes.includes("admin"))
+	);
+}
+
+/**
+ * The caller's credential selection by workspace (`null` for a whole
+ * workspace, or its selected projects), or null when the caller is not
+ * limited: a browser session, or a credential with access to everything.
+ */
+export function credentialSelection(
+	auth: UserAuthContext,
+): Map<string, Set<string> | null> | null {
+	if (auth.via === "session" || auth.access.mode === "all") return null;
+	return auth.access.workspaces;
+}
+
+/** The caller's selection, for queries to narrow by in SQL. */
+export function credentialSelectionRef(auth: UserAuthContext) {
+	return auth.via !== "session" && auth.access.mode === "selected"
+		? auth.access.ref
+		: undefined;
+}
+
+/**
+ * Whether the caller's credential reaches project-owned data in a workspace:
+ * of `projectId`, or without a project (`null`, reached only through a whole
+ * workspace). True when the caller is not limited. Never widens the caller's
+ * own access, which is checked separately.
+ */
+export function credentialReaches(
+	auth: UserAuthContext,
+	workspaceId: string,
+	projectId: string | null,
+): boolean {
+	const selection = credentialSelection(auth);
+	if (!selection) return true;
+	const projects = selection.get(workspaceId);
+	if (projects === undefined) return false;
+	if (projects === null) return true;
+	return projectId !== null && projects.has(projectId);
+}
+
+/**
+ * Whether the caller's credential covers everything a report's filters cover
+ * (docs/permissions.md, Credentials): always when the caller is not limited;
+ * otherwise never an instance-scope report, and a workspace's report only
+ * with the workspace selected whole, or each of its projects selected.
+ */
+export async function credentialCoversReport(
+	c: Context<AppEnv>,
+	filters: { workspaceIds: string[]; projectIds?: string[] },
+): Promise<boolean> {
+	const ref = credentialSelectionRef(requireAuth(c));
+	return !ref || isReportFiltersCovered(c.var.db, filters, ref);
+}
+
+/**
+ * Requires a credential with access to everything, for what lies outside any
+ * workspace selection: agent activity in Other, creating a workspace, and
+ * reports over all of the person's workspaces.
+ */
+export function requireUnlimitedAccess(c: Context<AppEnv>): UserAuthContext {
+	const auth = requireAuth(c);
+	if (credentialSelection(auth)) {
+		throw new AppError(
+			"forbidden",
+			"This credential is limited to selected workspaces and projects",
+		);
+	}
+	return auth;
+}
 
 /** Workspace admins/owners read every project; members are scoped by ACL. */
 export function isWorkspaceAdmin(role: WorkspaceRole): boolean {
@@ -68,6 +150,10 @@ export function requireTemplateManager(c: Context<AppEnv>): UserAuthContext {
  * does not demote it, and an `owner` row is not lowered. A missing workspace is
  * still 404 for everyone, including admins.
  *
+ * A credential limited to selected workspaces answers 404 for any other, as
+ * for a workspace the user does not belong to; the bypass above requires the
+ * `admin` scope from a credential (actsAsInstanceAdmin).
+ *
  * Pass `{ write: true }` from routes that mutate workspace-scoped data: an
  * archived workspace is read-only, so those requests are rejected with 409.
  * The exceptions — unarchiving (PATCH `archived`) and deleting the workspace —
@@ -79,13 +165,17 @@ export async function requireWorkspaceAccess(
 	minRole: WorkspaceRole = "member",
 	opts: { write?: boolean } = {},
 ): Promise<{ workspace: WorkspaceRow; membership: MembershipRow }> {
-	const { user } = requireAuth(c);
+	const auth = requireAuth(c);
+	const { user } = auth;
+	if (credentialSelection(auth)?.has(workspaceId) === false) {
+		throw new AppError("not_found", "Workspace not found");
+	}
 	const workspace = await getWorkspaceById(c.var.db, workspaceId);
 	if (!workspace) {
 		throw new AppError("not_found", "Workspace not found");
 	}
 	let membership = await getMembership(c.var.db, workspaceId, user.id);
-	if (user.isAdmin) {
+	if (actsAsInstanceAdmin(auth)) {
 		membership = {
 			workspaceId,
 			userId: user.id,
@@ -107,16 +197,19 @@ export async function requireWorkspaceAccess(
  * Lists the workspaces a caller may see. Plain users get the workspaces they
  * belong to; instance admins get every workspace (Principle 1), with `role`
  * `null` for the ones they are not a member of so the SPA can blank the
- * workspace-scoped sidebar. Used by the `/me` and `/workspaces` collection
- * endpoints.
+ * workspace-scoped sidebar. A credential sees only its selection, and an
+ * instance admin's only with `admin` (actsAsInstanceAdmin). Used by the `/me`
+ * and `/workspaces` collection endpoints and search.
  */
 export async function listVisibleWorkspaces(
 	db: Database,
-	user: { id: string; isAdmin: boolean },
+	auth: UserAuthContext,
 ): Promise<Array<WorkspaceRow & { role: MembershipRow["role"] | null }>> {
-	return user.isAdmin
-		? listAllWorkspaces(db, user.id)
-		: listWorkspacesForUser(db, user.id);
+	const workspaces = actsAsInstanceAdmin(auth)
+		? await listAllWorkspaces(db, auth.user.id)
+		: await listWorkspacesForUser(db, auth.user.id);
+	const selection = credentialSelection(auth);
+	return selection ? workspaces.filter((w) => selection.has(w.id)) : workspaces;
 }
 
 export type MemberWorkspace = Awaited<
@@ -124,17 +217,30 @@ export type MemberWorkspace = Awaited<
 >[number];
 
 /**
+ * The workspaces the caller is a member of, narrowed to a credential's
+ * selection: the bound of an instance-scope report.
+ */
+export async function listMemberWorkspaces(
+	c: Context<AppEnv>,
+): Promise<MemberWorkspace[]> {
+	const auth = requireAuth(c);
+	const workspaces = await listWorkspacesForUser(c.var.db, auth.user.id);
+	const selection = credentialSelection(auth);
+	return selection ? workspaces.filter((w) => selection.has(w.id)) : workspaces;
+}
+
+/**
  * Asserts every workspace id is within the union of the current user's
  * memberships and returns those memberships. Used for report scopes at
  * create/update/run time and re-checked when reading rendered snapshots,
  * so removal from a workspace also cuts access to its frozen report data.
+ * A credential's memberships are those in its selection.
  */
 export async function requireScopeWorkspaces(
 	c: Context<AppEnv>,
 	workspaceIds: string[],
 ): Promise<MemberWorkspace[]> {
-	const { user } = requireAuth(c);
-	const workspaces = await listWorkspacesForUser(c.var.db, user.id);
+	const workspaces = await listMemberWorkspaces(c);
 	const memberIds = new Set(workspaces.map((w) => w.id));
 	for (const workspaceId of workspaceIds) {
 		if (!memberIds.has(workspaceId)) {
@@ -151,16 +257,19 @@ export async function requireScopeWorkspaces(
  * Resolves what project-scoped entries the caller may read in a single
  * workspace. A workspace admin/owner reads every project; a plain member is
  * limited to the projects they belong to (checked in-SQL), plus unassigned and
- * their own entries. Pass the result to the entry queries' `access` option.
+ * their own entries. A credential is narrowed to its selection. Pass the
+ * result to the entry queries' `access` option.
  */
 export function resolveEntryAccess(
+	c: Context<AppEnv>,
 	workspaceId: string,
 	membership: MembershipRow,
-	userId: string,
 ): EntryAccessScope {
+	const auth = requireAuth(c);
 	return {
 		adminWorkspaceIds: isWorkspaceAdmin(membership.role) ? [workspaceId] : [],
-		userId,
+		userId: auth.user.id,
+		selection: credentialSelectionRef(auth),
 	};
 }
 
@@ -169,17 +278,21 @@ export function resolveEntryAccess(
  * the workspaces where the caller is an admin grant full read; elsewhere
  * project membership (checked in-SQL) and own entries apply. An instance admin
  * reads every workspace passed in (Principle 1), including ones they only hold
- * a `member` row in, or none at all (`role: null`).
+ * a `member` row in, or none at all (`role: null`). A credential is narrowed to
+ * its selection.
  */
 export function resolveEntryAccessForWorkspaces(
+	c: Context<AppEnv>,
 	workspaces: Array<{ id: string; role: WorkspaceRole | null }>,
-	user: { id: string; isAdmin: boolean },
 ): EntryAccessScope {
+	const auth = requireAuth(c);
+	const instanceAdmin = actsAsInstanceAdmin(auth);
 	return {
 		adminWorkspaceIds: workspaces
-			.filter((w) => user.isAdmin || (w.role && isWorkspaceAdmin(w.role)))
+			.filter((w) => instanceAdmin || (w.role && isWorkspaceAdmin(w.role)))
 			.map((w) => w.id),
-		userId: user.id,
+		userId: auth.user.id,
+		selection: credentialSelectionRef(auth),
 	};
 }
 
@@ -187,16 +300,20 @@ export function resolveEntryAccessForWorkspaces(
  * Asserts the caller may write entries against a project: workspace admins/owners
  * always may; otherwise the caller must be a member of the project. Used when an
  * entry is assigned to a project so a non-member cannot log into (and then be
- * unable to read) a project they do not belong to.
+ * unable to read) a project they do not belong to. A project outside a
+ * credential's selection is not found.
  */
 export async function requireProjectAccess(
 	c: Context<AppEnv>,
 	projectId: string,
 	membership: MembershipRow,
-	userId: string,
 ): Promise<void> {
+	const auth = requireAuth(c);
+	if (!credentialReaches(auth, membership.workspaceId, projectId)) {
+		throw new AppError("not_found", "Project not found");
+	}
 	if (isWorkspaceAdmin(membership.role)) return;
-	if (!(await isProjectMember(c.var.db, projectId, userId))) {
+	if (!(await isProjectMember(c.var.db, projectId, auth.user.id))) {
 		throw new AppError("forbidden", "You are not a member of this project");
 	}
 }
@@ -249,7 +366,8 @@ export async function resolveAdminListScope(
  * enough: a link asserts "my work came with this session", so linking foreign
  * sessions would misattribute their work. One uniform message — missing and
  * foreign ids are indistinguishable, so the endpoint cannot be used to probe
- * other users' session ids.
+ * other users' session ids. A session outside a credential's selection
+ * counts as unknown.
  */
 export async function requireOwnAgentSessions(
 	c: Context<AppEnv>,
@@ -258,11 +376,10 @@ export async function requireOwnAgentSessions(
 	ids: string[],
 ): Promise<void> {
 	if (ids.length === 0) return;
-	const own = await listOwnAgentSessionsByIds(c.var.db, {
-		userId,
-		workspaceId,
-		ids,
-	});
+	const auth = requireAuth(c);
+	const own = (
+		await listOwnAgentSessionsByIds(c.var.db, { userId, workspaceId, ids })
+	).filter((row) => credentialReaches(auth, workspaceId, row.projectId));
 	if (own.length !== ids.length) {
 		throw new AppError(
 			"bad_request",

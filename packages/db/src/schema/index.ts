@@ -3,6 +3,7 @@
 // report deliveries / inbox (M6).
 export * from "./agent-sessions";
 export * from "./auth";
+export * from "./credential-access";
 export * from "./deliveries";
 export * from "./delivery-flags";
 export * from "./discussions";

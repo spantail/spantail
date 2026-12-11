@@ -1,8 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
 import { user } from "../schema/auth";
-import { projectMembers, projects } from "../schema/domain";
+import { projectMembers, projects, workspaceMembers } from "../schema/domain";
 
 /** Members of a single project, joined with user profile for display. */
 export async function listProjectMembers(db: Database, projectId: string) {
@@ -139,4 +139,50 @@ export async function removeMemberFromWorkspaceProjects(
 				),
 			),
 		);
+}
+
+/**
+ * Every project in the workspaces a user belongs to (or in every workspace,
+ * with `allWorkspaces`), each marked with whether the user is a member of it:
+ * what a credential's selection is chosen from. The caller decides which
+ * projects the user can read (all of a workspace they administer).
+ */
+export async function listProjectsWithMembership(
+	db: Database,
+	userId: string,
+	options: { allWorkspaces: boolean },
+): Promise<
+	Array<{ id: string; name: string; workspaceId: string; member: boolean }>
+> {
+	const rows = await db
+		.select({
+			id: projects.id,
+			name: projects.name,
+			workspaceId: projects.workspaceId,
+			memberId: projectMembers.userId,
+		})
+		.from(projects)
+		.leftJoin(
+			projectMembers,
+			and(
+				eq(projectMembers.projectId, projects.id),
+				eq(projectMembers.userId, userId),
+			),
+		)
+		.where(
+			options.allWorkspaces
+				? undefined
+				: inArray(
+						projects.workspaceId,
+						db
+							.select({ workspaceId: workspaceMembers.workspaceId })
+							.from(workspaceMembers)
+							.where(eq(workspaceMembers.userId, userId)),
+					),
+		)
+		.orderBy(sql`${projects.name} collate nocase`, projects.id);
+	return rows.map(({ memberId, ...row }) => ({
+		...row,
+		member: memberId !== null,
+	}));
 }

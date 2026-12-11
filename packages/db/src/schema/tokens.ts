@@ -1,4 +1,9 @@
-import { INGEST_TOKEN_KINDS } from "@spantail/core";
+import {
+	CREDENTIAL_ACCESS_MODES,
+	type CredentialAccessInput,
+	INGEST_TOKEN_KINDS,
+	type TokenScope,
+} from "@spantail/core";
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -33,6 +38,11 @@ export const userIngestTokens = sqliteTable(
 		// SHA-256 hex digest of a signed-in machine's API token (the CLI's
 		// credential); null for an environment token, which only sends.
 		apiTokenHash: text("api_token_hash").unique(),
+		// A signed-in machine's API credential: the scopes approved for it, and
+		// whether it reaches everything its user can (`all`) or only its
+		// selection (`device_access`). Null for an environment token.
+		scopes: text("scopes", { mode: "json" }).$type<TokenScope[]>(),
+		access: text("access", { enum: CREDENTIAL_ACCESS_MODES }),
 		// The last use of either credential.
 		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
 		// Set when the user revokes the device; both credentials are rejected.
@@ -71,6 +81,10 @@ export const connectRequests = sqliteTable(
 		),
 		// The approving user; set on approval.
 		userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+		// What the user approved for the device's API credential; set on
+		// approval and carried to the device when the machine polls.
+		scopes: text("scopes", { mode: "json" }).$type<TokenScope[]>(),
+		access: text("access", { mode: "json" }).$type<CredentialAccessInput>(),
 		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
 		createdAt: integer("created_at", { mode: "timestamp_ms" })
 			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)

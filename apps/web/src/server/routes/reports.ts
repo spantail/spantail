@@ -31,6 +31,7 @@ import {
 	getCurrentReportContent,
 	getMembership,
 	getReportById,
+	getReportIdForContent,
 	getReportTemplateById,
 	listAgentSessionsForReport,
 	listAiAgentSummaries,
@@ -57,7 +58,11 @@ import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";
 import { parseOptionalJsonBody } from "../lib/json";
 import {
+	actsAsInstanceAdmin,
+	credentialCoversReport,
+	credentialSelectionRef,
 	isWorkspaceAdmin,
+	listMemberWorkspaces,
 	type MemberWorkspace,
 	requireScopeWorkspaces,
 	resolveAdminListScope,
@@ -70,14 +75,21 @@ import { requireAuth, requireScope } from "../middleware/auth";
 import { publishToUsers } from "../realtime/publish";
 import type { AppEnv } from "../types";
 
-/** Owner-only access; existence is not revealed to other users. */
+/**
+ * Owner-only access; existence is not revealed to other users, nor to a
+ * credential whose selection does not cover the report.
+ */
 export async function requireReportOwner(
 	c: Context<AppEnv>,
 	id: string,
 ): Promise<ReportRow> {
 	const { user } = requireAuth(c);
 	const report = await getReportById(c.var.db, id);
-	if (!report || report.ownerUserId !== user.id) {
+	if (
+		!report ||
+		report.ownerUserId !== user.id ||
+		!(await credentialCoversReport(c, report.filters))
+	) {
 		throw new AppError("not_found", "Report not found");
 	}
 	return report;
@@ -88,23 +100,48 @@ export async function requireReportOwner(
  * instance admin (full `R`), or a workspace admin/owner of the report's single
  * workspace (`R*` — only when the report is scoped to exactly one workspace; a
  * multi-workspace report is not a per-workspace partial view, so it stays
- * instance-admin-only). Anyone else gets 404 — existence is never revealed.
- * Write routes keep requireReportOwner (owner-only).
+ * instance-admin-only). Anyone else gets 404 — existence is never revealed,
+ * as for a report a credential's selection does not cover. Write routes keep
+ * requireReportOwner (owner-only).
  */
 export async function requireReportReadAccess(
 	c: Context<AppEnv>,
 	id: string,
 ): Promise<ReportRow> {
-	const { user } = requireAuth(c);
+	const auth = requireAuth(c);
+	const { user } = auth;
 	const report = await getReportById(c.var.db, id);
-	if (!report) throw new AppError("not_found", "Report not found");
-	if (report.ownerUserId === user.id || user.isAdmin) return report;
+	if (!report || !(await credentialCoversReport(c, report.filters))) {
+		throw new AppError("not_found", "Report not found");
+	}
+	if (report.ownerUserId === user.id || actsAsInstanceAdmin(auth)) {
+		return report;
+	}
 	const [workspaceId] = report.filters.workspaceIds;
 	if (report.filters.workspaceIds.length === 1 && workspaceId) {
 		const membership = await getMembership(c.var.db, workspaceId, user.id);
 		if (membership && isWorkspaceAdmin(membership.role)) return report;
 	}
 	throw new AppError("not_found", "Report not found");
+}
+
+/**
+ * Requires a credential's selection to cover the report a content version
+ * belongs to (a received copy, a discussion): anything else answers 404 with
+ * `message`, so its existence is not revealed. A caller who is not limited
+ * passes without a lookup.
+ */
+export async function requireContentCovered(
+	c: Context<AppEnv>,
+	reportContentId: string,
+	message: string,
+): Promise<void> {
+	if (!credentialSelectionRef(requireAuth(c))) return;
+	const reportId = await getReportIdForContent(c.var.db, reportContentId);
+	const report = reportId && (await getReportById(c.var.db, reportId));
+	if (!report || !(await credentialCoversReport(c, report.filters))) {
+		throw new AppError("not_found", message);
+	}
 }
 
 /**
@@ -213,6 +250,14 @@ async function renderReportDocument(
 	// projects they belong to (admins see all in their workspaces). Snapshots are
 	// point-in-time — this is enforced at render, not on stored content.
 	const { user } = requireAuth(c);
+	// A credential limited to some workspaces and projects renders only a
+	// report it covers whole.
+	if (!(await credentialCoversReport(c, filters))) {
+		throw new AppError(
+			"forbidden",
+			"Report scope includes data outside this credential's access",
+		);
+	}
 	// A single-workspace scope filters to that workspace; an empty selection means
 	// instance scope. Instance scope is owner-scoped (see userIds below), so the
 	// workspace set is not part of the report's identity — it is resolved here to
@@ -221,7 +266,7 @@ async function renderReportDocument(
 	// membership snapshot; only the entries, which are the owner's own, matter).
 	const instanceScope = filters.workspaceIds.length === 0;
 	const workspaceIds = instanceScope
-		? (await listWorkspacesForUser(c.var.db, user.id)).map((w) => w.id)
+		? (await listMemberWorkspaces(c)).map((w) => w.id)
 		: filters.workspaceIds;
 	if (workspaceIds.length === 0) {
 		throw new AppError("bad_request", "You do not belong to any workspace");
@@ -257,7 +302,7 @@ async function renderReportDocument(
 		filters.dateRange,
 		timezone,
 	);
-	const access = resolveEntryAccessForWorkspaces(scoped, user);
+	const access = resolveEntryAccessForWorkspaces(c, scoped);
 	// Reports are scoped to the owner's own work by default. The web UI never
 	// sends userIds, so it always renders own-only — an instance-scope report
 	// still spans every workspace, but includes only the caller's entries. The
@@ -497,7 +542,10 @@ export const reportRoutes = new Hono<AppEnv>()
 			ownerUserId: c.req.query("ownerUserId"),
 			workspaceId: c.req.query("workspaceId"),
 		});
-		const query = validate(listReportsQuerySchema, c.req.query());
+		const query = {
+			...validate(listReportsQuerySchema, c.req.query()),
+			selection: credentialSelectionRef(requireAuth(c)),
+		};
 		// Metadata only: the rendered body is fetched on demand via GET /:id.
 		if (scope.kind === "workspace") {
 			return c.json(
@@ -534,7 +582,10 @@ export const reportRoutes = new Hono<AppEnv>()
 			ownerUserId: c.req.query("ownerUserId"),
 			workspaceId: c.req.query("workspaceId"),
 		});
-		const query = validate(reportSummaryQuerySchema, c.req.query());
+		const query = {
+			...validate(reportSummaryQuerySchema, c.req.query()),
+			selection: credentialSelectionRef(requireAuth(c)),
+		};
 		const reportCount =
 			scope.kind === "workspace"
 				? await countReportsByWorkspace(c.var.db, scope.workspaceId, query)

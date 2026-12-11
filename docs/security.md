@@ -96,8 +96,9 @@ a separate credential precisely so that a credential that can read the user's da
 where the ingest token goes: it is never written into agent settings, never returned by the
 header helper (`spantail otel-headers`), never sent to the OTLP or ingest endpoints, and never
 used by the hooks, which run inside cloned, untrusted repositories. It stays in the CLI's own
-sign-in file (mode `0600`), and its reach is bounded: the `read` and `write` scopes only, never
-`admin`, no session-only endpoint (it cannot manage devices or tokens, or approve a sign-in), and
+sign-in file (mode `0600`), and its reach is bounded: the scopes ticked when the sign-in was
+approved (`admin` never by default), the workspaces and projects its access selects, no
+session-only endpoint (it cannot manage devices or tokens, or approve a sign-in), and
 not the remote MCP endpoint (`/mcp`), which only OAuth clients reach.
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
@@ -242,7 +243,10 @@ invariants:
 - There are **no personal API tokens** (#403): no credential is created on the web to be pasted
   elsewhere, so none sits in a script, a chat, or a settings file by copy-paste. Ingest tokens,
   device API tokens, and OAuth tokens are **hashed at rest**, scoped (ingest tokens are write-only;
-  device API tokens never hold `admin`), and revocable. An environment token can expire, and an
+  a device API token or OAuth grant holds only the scopes its user ticked), limited to the
+  workspaces and projects its user selected when that is narrower than everything
+  ([access](./permissions.md#credential-access)), and revocable. The access is checked on every
+  request, and narrowing it in Settings applies at once. An environment token can expire, and an
   OAuth access token lasts an hour; a signed-in machine's tokens do not — they live on a machine where
   agents and the CLI use them unattended, so their user revokes the device instead (one revoke
   stops both), and the signed-in devices list shows when each was last used to spot one that
@@ -254,8 +258,9 @@ invariants:
 - **Signing in on a machine is Spantail's own code-approval flow, not OAuth.** The client never
   sees a password or a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
   session, and the client then receives the device's ingest token and device API token once.
-  The approval page says what the machine gets — sending agent activity, and reading and writing
-  as the user from the CLI and its local MCP server — since approving grants both. The risk of this flow is consent
+  The approval page says what the machine gets — sending agent activity, and acting as the user
+  from the CLI and its local MCP server with the scopes and access the user chooses there — since
+  approving grants both. The risk of this flow is consent
   phishing — someone starting a request and talking a user into approving it — so the approval
   page names the machine and the code and asks the user to approve only a code shown in their
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
@@ -267,7 +272,9 @@ invariants:
   itself with a Client ID Metadata Document, and the user approves it on a consent
   screen that names the client, the host it identified itself from, and the scopes it asks for —
   the same consent-phishing risk as machine sign-in, so the screen asks the user to allow only apps
-  they trust, and `admin` is never ticked by default. Fetching a client's metadata document is a
+  they trust, and `admin` is never ticked by default. The user also chooses the grant's access
+  there. The provider inserts the grant before Spantail records that choice, so a new grant
+  defaults to reaching nothing (fail-closed) until the choice is written. Fetching a client's metadata document is a
   server-side request to a URL the client chose: the CIMD plugin rejects non-public hosts, limits
   size and time, and refuses redirects, and Spantail's Workers transport is HTTPS-only and never
   follows a redirect; Workers' outbound fetch cannot reach private networks, which covers the DNS

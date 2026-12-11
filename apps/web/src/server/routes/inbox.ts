@@ -28,13 +28,17 @@ import { Hono } from "hono";
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";
 import { parseOptionalJsonBody } from "../lib/json";
-import { resolveAdminListScope } from "../lib/permissions";
+import {
+	actsAsInstanceAdmin,
+	credentialSelectionRef,
+	resolveAdminListScope,
+} from "../lib/permissions";
 import { shareAttributesFromInput, toApiShare } from "../lib/share-api";
 import { validate } from "../lib/validate";
-import { requireScope } from "../middleware/auth";
+import { requireAuth, requireScope } from "../middleware/auth";
 import { publishToUser } from "../realtime/publish";
 import type { AppEnv } from "../types";
-import { requireReportReadAccess } from "./reports";
+import { requireContentCovered, requireReportReadAccess } from "./reports";
 
 // Resolves a row's raw avatar fields into ready-to-use URLs and drops the raw
 // ones — plus the internal reportId (admin scope checks only) — producing the
@@ -71,6 +75,7 @@ async function requireReceivedMessage(
 ): Promise<ReportDeliveryRow> {
 	const row = await getInboxMessage(c.var.db, id, userId);
 	if (!row) throw new AppError("not_found", "Message not found");
+	await requireContentCovered(c, row.reportContentId, "Message not found");
 	return row;
 }
 
@@ -112,7 +117,14 @@ export const inboxRoutes = new Hono<AppEnv>()
 		const userId = scope.kind === "user" ? scope.ownerUserId : scope.userId;
 		// Date timestamps + boolean flags serialize straight to the API shape;
 		// toMailItem resolves the raw avatar fields into URLs.
-		const rows = await listMailbox(c.var.db, userId, folder, limit, offset);
+		const rows = await listMailbox(
+			c.var.db,
+			userId,
+			folder,
+			limit,
+			offset,
+			credentialSelectionRef(requireAuth(c)),
+		);
 		return c.json(rows.map(toMailItem));
 	})
 	// Static segments registered before "/:id" so they never match it.
@@ -161,10 +173,16 @@ export const inboxRoutes = new Hono<AppEnv>()
 		return c.body(null, 204);
 	})
 	.get("/:id", async (c) => {
-		const { user } = requireScope(c, "read");
+		const auth = requireScope(c, "read");
+		const { user } = auth;
 		const id = c.req.param("id");
 		const detail = await getMailItemDetail(c.var.db, id, user.id);
 		if (detail) {
+			await requireContentCovered(
+				c,
+				detail.reportContentId,
+				"Message not found",
+			);
 			if (detail.scope === "sent") {
 				return c.json({
 					...toMailItem(detail),
@@ -181,7 +199,13 @@ export const inboxRoutes = new Hono<AppEnv>()
 		// reads it through the source report's read access (single-workspace only).
 		const adminDetail = await getDeliveryDetailById(c.var.db, id);
 		if (!adminDetail) throw new AppError("not_found", "Message not found");
-		if (!user.isAdmin) {
+		if (actsAsInstanceAdmin(auth)) {
+			await requireContentCovered(
+				c,
+				adminDetail.reportContentId,
+				"Message not found",
+			);
+		} else {
 			await requireReportReadAccess(c, adminDetail.reportId);
 		}
 		return c.json(toMailItem(adminDetail));
