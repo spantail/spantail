@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "70c6cb2c-c51e-4387-a3fb-3a6ca07d2f19",
-  "prevId": "54905bf2-f4a9-456e-8b71-1842fba9c039",
+  "id": "fb0f9893-0b69-49d8-a661-afaeb2d7ac4c",
+  "prevId": "fc2b1edf-8f86-46a7-a878-ff61a69666cb",
   "tables": {
     "agent_session_events": {
       "name": "agent_session_events",
