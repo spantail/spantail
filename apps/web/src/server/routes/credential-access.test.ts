@@ -379,6 +379,61 @@ it("keeps an admin's read of an older version's discussion to the selection", as
 	).toBe(404);
 });
 
+it("keeps a workspace admin's read of an older delivery to the selection", async () => {
+	const s = await setup();
+	const templateId = await defaultTemplateId(s.ada);
+	const body = (filters: object) => ({
+		name: "Report",
+		templateId,
+		filters: { dateRange: "this_month", ...filters },
+	});
+	const report = await json<Id>(
+		apiJson(
+			"POST",
+			"/api/v2/reports",
+			body({ workspaceIds: [s.acme.id] }),
+			s.ada,
+		),
+	);
+	const send = async () => {
+		await apiJson(
+			"POST",
+			`/api/v2/reports/${report.id}/sends`,
+			{ sendToSelf: true },
+			s.ada,
+		);
+		const [latest] = await json<Id[]>(
+			apiGet("/api/v2/messages?folder=inbox", s.ada),
+		);
+		return latest?.id;
+	};
+	const broad = await send();
+	await apiJson(
+		"PATCH",
+		`/api/v2/reports/${report.id}`,
+		body({ workspaceIds: [s.acme.id], projectIds: [s.alpha.id] }),
+		s.ada,
+	);
+	const narrowed = await send();
+	expect(narrowed).not.toBe(broad);
+	expect((await apiGet(`/api/v2/messages/${broad}`, s.admin)).status).toBe(200);
+
+	// Without `admin` the instance admin acts as the workspace owner only.
+	const { apiToken } = await signInDevice(s.admin, {
+		scopes: ["read"],
+		access: {
+			mode: "selected",
+			workspaces: [{ workspaceId: s.acme.id, projectIds: [s.alpha.id] }],
+		},
+	});
+	expect((await bearer(apiToken, `/api/v2/messages/${narrowed}`)).status).toBe(
+		200,
+	);
+	expect((await bearer(apiToken, `/api/v2/messages/${broad}`)).status).toBe(
+		404,
+	);
+});
+
 it("narrows a workspace admin's delivery view to the selection", async () => {
 	const s = await setup();
 	const templateId = await defaultTemplateId(s.ada);

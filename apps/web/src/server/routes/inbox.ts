@@ -200,13 +200,14 @@ export const inboxRoutes = new Hono<AppEnv>()
 		// reads it through the source report's read access (single-workspace only).
 		const adminDetail = await getDeliveryDetailById(c.var.db, id);
 		if (!adminDetail) throw new AppError("not_found", "Message not found");
-		if (actsAsInstanceAdmin(auth)) {
-			await requireContentCovered(
-				c,
-				adminDetail.reportContentId,
-				"Message not found",
-			);
-		} else {
+		// Either way, judged by the delivered version's filters, not the
+		// report's current ones.
+		await requireContentCovered(
+			c,
+			adminDetail.reportContentId,
+			"Message not found",
+		);
+		if (!actsAsInstanceAdmin(auth)) {
 			await requireReportReadAccess(c, adminDetail.reportId);
 		}
 		return c.json(toMailItem(adminDetail));
