@@ -61,7 +61,9 @@ its scopes.
 
 The ingest token a machine receives when you sign in on it is **not** accepted
 here — it is ingest-only and can only send agent activity, not call MCP tools.
-See [Capturing agent activity](/guides/capturing-agents/).
+See [Capturing agent activity](/guides/capturing-agents/). Neither is the
+machine's API token: it is for that machine's CLI and its stdio server, which
+call the REST API.
 
 ## Set up
 
