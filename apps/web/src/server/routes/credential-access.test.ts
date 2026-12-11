@@ -322,6 +322,13 @@ it("judges a delivered report by the version it carries, not a later edit", asyn
 	expect(
 		await json<Id[]>(bearer(apiToken, "/api/v2/messages?folder=inbox")),
 	).toHaveLength(1);
+	// The send history keeps only the batch of the covered version.
+	expect(
+		await json<Id[]>(apiGet(`/api/v2/reports/${report.id}/sends`, s.ada)),
+	).toHaveLength(2);
+	expect(
+		await json<Id[]>(bearer(apiToken, `/api/v2/reports/${report.id}/sends`)),
+	).toHaveLength(1);
 });
 
 it("narrows a workspace admin's delivery view to the selection", async () => {

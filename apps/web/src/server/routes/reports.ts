@@ -912,9 +912,9 @@ export const reportRoutes = new Hono<AppEnv>()
 	// are already authorized. Only the owner can send, so the sender is always
 	// report.ownerUserId — never the (possibly admin) caller.
 	.get("/:id/sends", async (c) => {
-		const { user } = requireScope(c, "read");
+		const auth = requireScope(c, "read");
 		const report = await requireReportReadAccess(c, c.req.param("id"));
-		const isOwner = report.ownerUserId === user.id;
+		const isOwner = report.ownerUserId === auth.user.id;
 		if (isOwner) {
 			await requireScopeWorkspaces(c, frozenReportScope(report));
 		}
@@ -922,6 +922,7 @@ export const reportRoutes = new Hono<AppEnv>()
 			c.var.db,
 			report.id,
 			report.ownerUserId,
+			credentialSelectionRef(auth),
 		);
 		return c.json(
 			sends.map((s) => ({

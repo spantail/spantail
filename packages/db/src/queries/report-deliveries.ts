@@ -369,6 +369,7 @@ export async function listReportSendsByReport(
 	db: Database,
 	reportId: string,
 	senderUserId: string,
+	selection?: CredentialSelectionRef,
 ): Promise<ReportSendRow[]> {
 	const rows = await db
 		.select({
@@ -392,6 +393,10 @@ export async function listReportSendsByReport(
 			and(
 				eq(reportContent.reportId, reportId),
 				eq(reportDeliveries.senderUserId, senderUserId),
+				// A credential's selection keeps the batches whose version it covers.
+				selection
+					? reportCoveredCondition(reportContent.filters, selection)
+					: undefined,
 			),
 		)
 		.groupBy(batchKey)
