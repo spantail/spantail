@@ -4,6 +4,8 @@ import { join } from "node:path";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionProduct,
+	type AiAgentSummary,
+	aiAgentAccount,
 	aiAgentAccountKey,
 	buildReportFrontMatter,
 	generateShareToken,
@@ -156,6 +158,21 @@ interface SeedModelUsage {
 	outputTokens: number;
 	cacheReadTokens: number;
 	cacheCreationTokens: number;
+}
+
+/** The facts of a seeded agent session that a report renders. */
+interface SeedSessionRow {
+	id: string;
+	userId: string;
+	product: AgentSessionProduct;
+	agentId: string;
+	claimedBotName: string | null;
+	title: string | null;
+	startedAt: Date;
+	endedAt: Date;
+	agentTimeMs: number | null;
+	usage: SeedModelUsage[] | null;
+	refs: string[] | null;
 }
 
 /**
@@ -669,6 +686,13 @@ export async function generateDataset(
 	// Provenance links from work entries to the agent sessions they were logged
 	// from.
 	const workEntryAgentEntryRows: Row[] = [];
+	// Each agent as a report names it, and the sessions on a project, for the
+	// seeded reports below to render like the live report route.
+	const agentSummaries = new Map<string, AiAgentSummary>();
+	const projectSessions: Array<{
+		project: ResolvedProject;
+		row: SeedSessionRow;
+	}> = [];
 
 	const AGENT_MODEL = "claude-opus-4-8";
 	const SESSION_SLOTS = ["09:40", "11:15", "13:50", "15:30", "17:05"];
@@ -756,6 +780,26 @@ export async function generateDataset(
 			});
 			registered.set(line.account, { id, line, product, facts });
 		});
+		// A seat's ordinal is its place among the member's seats of the same
+		// product, when there are several (as `listAiAgentSummaries` counts it).
+		const kindOf = (a: {
+			product: AgentSessionProduct;
+			facts: AgentProviderAccountFacts | null;
+		}) => aiAgentAccount(aiAgentAccountKey(a.product, a.facts)).kind;
+		for (const agent of registered.values()) {
+			const kind = kindOf(agent);
+			const seats = [...registered.values()].filter(
+				(a) => a.product === agent.product && kindOf(a) === "seat",
+			);
+			agentSummaries.set(agent.id, {
+				id: agent.id,
+				product: agent.product,
+				kind,
+				name: agent.line.name ?? null,
+				ordinal:
+					kind === "seat" && seats.length > 1 ? seats.indexOf(agent) + 1 : null,
+			});
+		}
 
 		const addSession = (
 			agent: {
@@ -810,7 +854,7 @@ export async function generateDataset(
 			const model = product === "codex" ? "gpt-5.5-codex" : AGENT_MODEL;
 			const sessionRowId = randomUUID();
 			const endMs = startMs + minutes * 60_000;
-			agentSessionRows.push({
+			const sessionRow = {
 				id: sessionRowId,
 				userId: user.id,
 				product,
@@ -848,7 +892,9 @@ export async function generateDataset(
 				endedAt: new Date(endMs),
 				createdAt: new Date(startMs),
 				updatedAt: new Date(endMs),
-			});
+			};
+			agentSessionRows.push(sessionRow);
+			if (project) projectSessions.push({ project, row: sessionRow });
 			const lastUsed = token.row.lastUsedAt as Date | null;
 			if (!lastUsed || lastUsed.getTime() < endMs)
 				token.row.lastUsedAt = new Date(endMs);
@@ -964,6 +1010,53 @@ export async function generateDataset(
 	}
 
 	// --- Reports / deliveries / shares -------------------------------------
+	// A report's agent sessions, as the live report route selects them: the
+	// user's sessions on a project in the report's workspaces that started
+	// within its period in the report timezone.
+	const sessionsInReport = (
+		workspaceIds: string[],
+		userId: string,
+		from: string,
+		to: string,
+		timezone: string,
+	) =>
+		projectSessions.flatMap(({ project, row }) => {
+			const date = todayInTimezone(timezone, row.startedAt);
+			if (
+				!workspaceIds.includes(project.workspace.id) ||
+				row.userId !== userId ||
+				date < from ||
+				date > to
+			)
+				return [];
+			return [
+				{
+					project,
+					session: {
+						id: row.id,
+						workspaceId: project.workspace.id,
+						projectId: project.id,
+						userId: row.userId,
+						agent: agentSummaries.get(row.agentId) ?? null,
+						product: row.product,
+						botName: row.claimedBotName,
+						title: row.title,
+						date,
+						startedAt: row.startedAt.toISOString(),
+						endedAt: row.endedAt.toISOString(),
+						agentTimeMs: row.agentTimeMs,
+						usage: row.usage,
+						refs: row.refs,
+					},
+				},
+			];
+		});
+	// The projects a report covers: those of its entries and its sessions.
+	const projectsInReport = (
+		items: Array<{ project: ResolvedProject }>,
+	): ResolvedProject[] => [
+		...new Map(items.map((i) => [i.project.key, i.project])).values(),
+	];
 	const reportRows: Row[] = [];
 	// One immutable content version per seeded report (all at version 1). Each
 	// body carries the same system YAML front-matter header the API composes
@@ -1072,9 +1165,14 @@ export async function generateDataset(
 			for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
 				a < b ? -1 : a > b ? 1 : 0,
 			)) {
-				const scopedProjects = [
-					...new Map(entries.map((e) => [e.project.key, e.project])).values(),
-				];
+				const sessions = sessionsInReport(
+					[ws.id],
+					user.id,
+					date,
+					date,
+					ws.timezone,
+				);
+				const scopedProjects = projectsInReport([...entries, ...sessions]);
 				const name =
 					ws.language === "ja"
 						? `日報 — ${ws.name} — ${date}`
@@ -1103,9 +1201,7 @@ export async function generateDataset(
 					})),
 					users: [{ id: user.id, name: user.name }],
 					entries: entries.map(toEngineEntry),
-					// Seed reports are frozen snapshots; agent activity is exercised by
-					// the live report-generation route, not these pre-rendered bodies.
-					agentSessions: [],
+					agentSessions: sessions.map((s) => s.session),
 				};
 				const rendered = await renderReport(tmpl.body, context);
 				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
@@ -1174,9 +1270,14 @@ export async function generateDataset(
 		for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
 			a < b ? -1 : a > b ? 1 : 0,
 		)) {
-			const scopedProjects = [
-				...new Map(entries.map((e) => [e.project.key, e.project])).values(),
-			];
+			const sessions = sessionsInReport(
+				routeWs.map((w) => w.id),
+				sender.id,
+				date,
+				date,
+				anchor.timezone,
+			);
+			const scopedProjects = projectsInReport([...entries, ...sessions]);
 			const label = routeWs.map((w) => w.name).join(" + ");
 			const name =
 				anchor.language === "ja"
@@ -1210,9 +1311,7 @@ export async function generateDataset(
 				})),
 				users: [{ id: sender.id, name: sender.name }],
 				entries: entries.map(toEngineEntry),
-				// Seed reports are frozen snapshots; agent activity is exercised by
-				// the live report-generation route, not these pre-rendered bodies.
-				agentSessions: [],
+				agentSessions: sessions.map((s) => s.session),
 			};
 			const rendered = await renderReport(tmpl.body, context);
 			const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
@@ -1289,9 +1388,14 @@ export async function generateDataset(
 					(e) => e.date >= month.first && e.date <= month.last,
 				);
 				if (entries.length === 0) continue;
-				const scopedProjects = [
-					...new Map(entries.map((e) => [e.project.key, e.project])).values(),
-				];
+				const sessions = sessionsInReport(
+					[ws.id],
+					user.id,
+					month.first,
+					month.last,
+					ws.timezone,
+				);
+				const scopedProjects = projectsInReport([...entries, ...sessions]);
 				const name =
 					ws.language === "ja"
 						? `月報 — ${ws.name} — ${month.ym}`
@@ -1324,9 +1428,7 @@ export async function generateDataset(
 					})),
 					users: [{ id: user.id, name: user.name }],
 					entries: entries.map(toEngineEntry),
-					// Seed reports are frozen snapshots; agent activity is exercised by
-					// the live report-generation route, not these pre-rendered bodies.
-					agentSessions: [],
+					agentSessions: sessions.map((s) => s.session),
 				};
 				const rendered = await renderReport(tmpl.body, context);
 				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
