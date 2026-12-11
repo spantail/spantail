@@ -92,3 +92,32 @@ export const ingestConnectionSchema = z.object({
 	machineName: machineNameSchema,
 });
 export type IngestConnection = z.infer<typeof ingestConnectionSchema>;
+
+/**
+ * A connected app: a client the user approved on the consent screen to act as
+ * them (an MCP client, for example), listed and revoked with their signed-in
+ * devices. `clientHost` is the host of the client's metadata document, when it
+ * identified itself with one.
+ */
+export const connectedAppSchema = z.object({
+	id: z.string(),
+	name: z.string().nullable(),
+	clientHost: z.string().nullable(),
+	scopes: z.array(tokenScopeSchema),
+	createdAt: z.string(),
+	lastUsedAt: z.string().nullable(),
+});
+export type ConnectedApp = z.infer<typeof connectedAppSchema>;
+
+/**
+ * The host of an OAuth client's id when the id is its metadata document's
+ * HTTPS URL (Client ID Metadata Document); null for any other id.
+ */
+export function oauthClientHost(clientId: string): string | null {
+	if (!clientId.startsWith("https://")) return null;
+	try {
+		return new URL(clientId).host;
+	} catch {
+		return null;
+	}
+}

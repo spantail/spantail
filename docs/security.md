@@ -258,8 +258,21 @@ invariants:
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
   tokens are minted when the approved request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
-- A **disabled account is locked out at every auth path** — session, PAT, ingest token,
-  device API token, and MCP —
+- **Remote MCP clients sign in through Spantail's OAuth authorization server.** The client
+  identifies itself with a Client ID Metadata Document, and the user approves it on a consent
+  screen that names the client, the host it identified itself from, and the scopes it asks for —
+  the same consent-phishing risk as machine sign-in, so the screen asks the user to allow only apps
+  they trust, and `admin` is never ticked by default. Fetching a client's metadata document is a
+  server-side request to a URL the client chose: the CIMD plugin rejects non-public hosts, limits
+  size and time, and refuses redirects, and Spantail's Workers transport is HTTPS-only and never
+  follows a redirect; Workers' outbound fetch cannot reach private networks, which covers the DNS
+  pinning Workers cannot do. Dynamic client registration is off, so nobody can register clients.
+  Access tokens are **opaque and hashed at rest**, bound to the resource they were issued for
+  (RFC 8707), and checked on **every request against the user's grant**: revoking a connected app
+  deletes the grant and every token under it, so it stops at once rather than when a token
+  expires. Refresh tokens rotate and are hashed too.
+- A **disabled account is locked out at every auth path** — session, PAT, OAuth access token,
+  ingest token, device API token, and MCP —
   not just on next login.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
   delivery is deferred so response timing does not reveal whether an account exists), and

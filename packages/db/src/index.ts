@@ -19,6 +19,7 @@ export * from "./queries/github";
 export * from "./queries/instance";
 export * from "./queries/invitations";
 export * from "./queries/members";
+export * from "./queries/oauth";
 export * from "./queries/project-members";
 export * from "./queries/projects";
 export * from "./queries/report-deliveries";

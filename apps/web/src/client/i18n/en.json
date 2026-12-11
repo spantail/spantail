@@ -756,7 +756,7 @@
 		},
 		"machines": {
 			"title": "Signed-in devices",
-			"description": "Devices you have signed in on, and the environment tokens you have placed where nobody can sign in, such as CI. Their agents send their activity as yours, each with its own write-only ingest token, and on a signed-in device the Spantail CLI also acts as you. Revoke one to stop all of it at once.",
+			"description": "Devices you have signed in on, the environment tokens you have placed where nobody can sign in, such as CI, and the apps you have allowed to use Spantail as you, such as MCP clients. Devices and environment tokens send their agents' activity as yours, each with its own write-only ingest token, and on a signed-in device the Spantail CLI also acts as you. Revoke any of them to stop it at once.",
 			"empty": "You have not signed in on any device. Sign in from a machine's terminal with the Spantail CLI or the Claude plugin, or add an environment token for an environment such as CI.",
 			"machine": "Device",
 			"connected": "Added",
@@ -793,7 +793,8 @@
 				"createdDescription": "Store it as a secret in the environment now. It will not be shown again.",
 				"copyAction": "Copy token",
 				"doneAction": "Done"
-			}
+			},
+			"appBadge": "Connected app"
 		},
 		"profile": {
 			"title": "Profile photo",
@@ -1094,6 +1095,30 @@
 		"approved": "The machine is connected. You can return to the terminal.",
 		"denied": "The connection was denied. Nothing was connected.",
 		"notFound": "This request was not found or has expired. Start connecting again from the terminal."
+	},
+	"consent": {
+		"title": "Allow access to Spantail",
+		"description": "An app asks to use Spantail as you. It can do only what you allow here, and never more than you can do yourself.",
+		"scopesLabel": "Allow it to",
+		"scopes": {
+			"read": {
+				"title": "Read",
+				"description": "See your work entries, reports, agent activity, and everything else you can see."
+			},
+			"write": {
+				"title": "Write",
+				"description": "Log and change work entries, and create and send reports, as you."
+			},
+			"admin": {
+				"title": "Administer",
+				"description": "Manage workspaces, members, and the instance where you are an admin."
+			}
+		},
+		"hint": "Allow only apps you trust. You can revoke it at any time in Settings → Signed-in devices.",
+		"approveAction": "Allow",
+		"denyAction": "Deny",
+		"failed": "Something went wrong. Start again from the app.",
+		"notFound": "This request is not valid or has expired. Start again from the app."
 	},
 	"projectPage": {
 		"settings": "Settings",

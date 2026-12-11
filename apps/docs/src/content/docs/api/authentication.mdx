@@ -1,18 +1,19 @@
 ---
 title: Authentication
-description: Session cookies, Personal Access Tokens, ingest tokens, and the /api/auth endpoints.
+description: Session cookies, Personal Access Tokens, OAuth access tokens, ingest tokens, and the /api/auth endpoints.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 Every endpoint under `/api/v2` (except a handful of public ones) requires authentication.
-There are three ways to authenticate, and the right one depends on who is calling:
+There are five ways to authenticate, and the right one depends on who is calling:
 
 | Method | Credential | Used by | Scopes |
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | Personal Access Token | `spantail_pat_…` as a Bearer token | Scripts, the remote [MCP server](/guides/tools/mcp/) | `read` / `write` / `admin` |
 | Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in machine](/api/connect/) | `read` / `write` (never `admin`) |
+| OAuth access token | `spantail_oat_…` as a Bearer token | A [connected app](/guides/tools/mcp/#authenticate) the user approved in the browser, on the resource it was issued for (`/mcp`) | The scopes the user approved |
 | Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
 
 The sign-in, sign-up, and password-reset endpoints themselves live under `/api/auth` — see
@@ -66,6 +67,31 @@ Token management itself is session-only: a PAT cannot create or delete PATs, eve
 `admin` scope. Manage tokens from a signed-in browser session.
 </Aside>
 
+## OAuth access tokens
+
+Spantail is an OAuth 2.1 authorization server. A remote MCP client signs in to `/mcp` with the
+standard MCP authorization flow: `/mcp` answers a request without a valid credential with `401` and
+a `WWW-Authenticate` challenge naming its protected-resource metadata
+(`/.well-known/oauth-protected-resource/mcp`), which names the authorization server, whose metadata
+is at `/.well-known/oauth-authorization-server/api/auth`. The client identifies itself with a
+[Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/)
+— its `client_id` is the document's HTTPS URL — so nothing is registered in advance; dynamic client
+registration is off. The user signs in and approves the client on the consent screen; the client
+exchanges the code (with PKCE) at `POST /api/auth/oauth2/token`.
+
+- **Scopes** — the same `read` / `write` / `admin` as Personal Access Tokens, plus
+  `offline_access` for a refresh token. The user picks which to allow; `admin` is never granted
+  unless the user ticks it.
+- **Tokens** — an opaque access token (`spantail_oat_…`, valid for an hour) and, with
+  `offline_access`, a refresh token (`spantail_ort_…`, 30 days). Only their hashes are stored.
+- **Bound to a resource** — a token is accepted only on the resource it was issued for (the
+  `resource` parameter, RFC 8707): one issued for `/mcp` works there, including the API calls `/mcp`
+  makes for its tools, and is refused on `/api/v2` directly (`401`).
+- **Revocation is immediate** — a token is accepted only while the user's approval of that client
+  stands and the user is enabled. Revoking the app in **Settings → Signed-in devices** (see
+  [Connected apps](/api/connect/#connected-apps)) removes the approval and every token issued under
+  it at once.
+
 ## Agent Access Tokens (retired)
 
 Agent Access Tokens (`spantail_aat_…`), V1's per-agent ingest credential, were retired in
@@ -103,6 +129,7 @@ When an instance admin disables an account, it is locked out immediately and com
   `401`.
 - Its Personal Access Tokens are rejected with `401` ("This account is disabled").
 - Its ingest tokens and device API tokens are rejected with `401`.
+- Its OAuth access tokens are rejected with `401`.
 
 Re-enabling the account restores its sessions and tokens.
 

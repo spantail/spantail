@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
+// Before the router starts: captures a signed OAuth request from the URL.
+import "./lib/oauth-request";
 import { App, createAppRouter } from "./app";
 import { reloadForSignIn } from "./lib/foreign-response";
 

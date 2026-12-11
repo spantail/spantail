@@ -6,13 +6,14 @@ description: セッション cookie、Personal Access Token、端末 API トー�
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `/api/v2` 配下のすべてのエンドポイントは（一部の公開エンドポイントを除き）認証が必要です。
-認証方法は 3 つあり、呼び出し元に応じて使い分けます。
+認証方法は 5 つあり、呼び出し元に応じて使い分けます。
 
 | 方法 | 資格情報 | 利用者 | スコープ |
 | --- | --- | --- | --- |
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
 | Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、リモートの [MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
 | 端末 API トークン | `spantail_dat_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンの [CLI](/ja/guides/tools/cli/) とその stdio MCP サーバー | `read` / `write`（`admin` は持たない） |
+| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した[連携アプリ](/ja/guides/tools/mcp/#認証)。発行先のリソース（`/mcp`）でだけ使える | ユーザーが許可したスコープ |
 | 取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンや、[環境用トークン](/ja/api/connect/#環境用トークンを発行する)を置いた環境のエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
 
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
@@ -70,6 +71,31 @@ V1 のエージェントごとの取り込み用資格情報だった Agent Acce
 [登録エージェント](/ja/api/agents/)とともに Spantail v2 で廃止されました。これを提示したリクエストは
 `410 gone` を返します。マシンは代わりに取り込み用トークンで送信します。
 
+## OAuth アクセストークン
+
+Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライアントは、MCP 標準の認可フローで `/mcp` に
+サインインします。`/mcp` は有効な資格情報のないリクエストに `401` と、保護リソースメタデータ
+（`/.well-known/oauth-protected-resource/mcp`）を示す `WWW-Authenticate` チャレンジを返します。
+そのメタデータが認可サーバーを示し、認可サーバーのメタデータは
+`/.well-known/oauth-authorization-server/api/auth` にあります。クライアントは
+[Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/)
+で名乗る（`client_id` がそのドキュメントの HTTPS URL）ので、事前の登録は不要です。動的クライアント
+登録はオフです。ユーザーがサインインして同意画面でクライアントを承認すると、クライアントは
+`POST /api/auth/oauth2/token` でコードを（PKCE 付きで）交換します。
+
+- **スコープ** — Personal Access Token と同じ `read` / `write` / `admin` と、リフレッシュトークン用の
+  `offline_access`。どれを許可するかはユーザーが選びます。`admin` はユーザーがチェックしない限り
+  付与されません。
+- **トークン** — 不透明なアクセストークン（`spantail_oat_…`、1 時間有効）と、`offline_access` が
+  あればリフレッシュトークン（`spantail_ort_…`、30 日）。保存するのはハッシュだけです。
+- **リソースへの紐付け** — トークンは発行先のリソース（`resource` パラメータ、RFC 8707）でだけ
+  受け付けます。`/mcp` 向けに発行したトークンは `/mcp`（`/mcp` がツールのために行う API 呼び出しを
+  含む）で使え、`/api/v2` に直接送ると拒否されます（`401`）。
+- **失効はすぐに効く** — トークンは、ユーザーによるそのクライアントの承認が残っていて、ユーザーが
+  有効な間だけ受け付けます。**設定 → サインイン中の端末**でアプリを失効させると
+  （[連携アプリ](/ja/api/connect/#連携アプリ)を参照）、承認とその下で発行したすべてのトークンが
+  すぐに消えます。
+
 ## 取り込み用トークン
 
 取り込み用トークンは、マシンで[サインイン](/ja/api/connect/)したときにそのマシンが受け取るか、
@@ -99,6 +125,7 @@ CI などサインインできない環境のために[自分で発行する](/j
 - セッションは無視され、すべての認証ルートが匿名の呼び出し元として `401` を返します。
 - Personal Access Token は `401`（"This account is disabled"）で拒否されます。
 - 取り込み用トークンと端末 API トークンは `401` で拒否されます。
+- OAuth アクセストークンは `401` で拒否されます。
 
 アカウントを再度有効化すると、セッションとトークンは復活します。
 

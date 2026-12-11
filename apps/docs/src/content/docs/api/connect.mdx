@@ -122,6 +122,18 @@ A signed-in machine's tokens do not expire. Revoke a device you no longer use, a
 or stolen device right away.
 </Aside>
 
+## Connected apps
+
+Session-only. The apps the user approved on the consent screen (see
+[OAuth access tokens](/api/authentication/#oauth-access-tokens)), listed with the signed-in devices.
+
+- `GET /api/v2/connected-apps` — your connected apps: `id`, `name` (from the client's metadata,
+  null when it gave none), `clientHost` (the host of the client's metadata document, null when it
+  did not identify itself with one), `scopes` (the `read` / `write` / `admin` you allowed),
+  `createdAt` (when you allowed it), and `lastUsedAt`.
+- `DELETE /api/v2/connected-apps/:id` — revoke one (`204`). The approval and every token issued
+  under it go at once; the app has to ask for approval again.
+
 ## Issue an environment token
 
 `POST /api/v2/ingest-tokens` <Badge text="session only" variant="default" />

@@ -22,7 +22,7 @@ Start from `apps/web/.dev.vars.example` for local development.
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | **Yes** | Signs session tokens. Must be **≥ 32 characters** — a missing or too-short value makes the Worker fail closed. Generate with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | Optional | The canonical origin for email links and OAuth callbacks. Leave it unset to derive the origin from each request (enough for `*.workers.dev` and local dev); set it to pin a canonical origin behind a custom domain or a proxy that rewrites the host. |
+| `BETTER_AUTH_URL` | Optional | The canonical origin for email links, OAuth callbacks, and the OAuth authorization server that remote MCP clients sign in through (its issuer and the `/mcp` resource its tokens are bound to). Leave it unset to derive the origin from each request (enough for `*.workers.dev` and local dev); set it to pin a canonical origin behind a custom domain or a proxy that rewrites the host. |
 | `GOOGLE_OAUTH_CLIENT_ID` | Optional | Enables Google as an available login provider. An admin still turns it on in the app. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Optional | Paired with the Google client ID. |
 | `GITHUB_OAUTH_CLIENT_ID` | Optional | Enables GitHub as an available login provider. |

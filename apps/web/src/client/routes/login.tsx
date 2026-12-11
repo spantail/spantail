@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
+import { signedOAuthQuery } from "@/lib/oauth-request";
 import { queryClient } from "@/lib/query";
 
 /**
@@ -30,6 +31,12 @@ function safeRedirect(value: unknown): string | undefined {
 		? `${url.pathname}${url.search}${url.hash}`
 		: undefined;
 }
+
+// Signing in to approve an OAuth client: the authorization server sent the
+// browser here with its signed request. It rides along with the sign-in, whose
+// response sends the browser on to the consent screen (the auth client follows
+// it), so this page does not navigate itself.
+const oauthBody = signedOAuthQuery ? { oauth_query: signedOAuthQuery } : {};
 
 export const Route = createFileRoute("/login")({
 	validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
@@ -67,6 +74,7 @@ function LoginPage() {
 		const result = await authClient.signIn.social({
 			provider,
 			callbackURL: redirect ?? "/",
+			...oauthBody,
 		});
 		if (result.error) {
 			setError(result.error.message ?? t("errors.generic"));
@@ -79,7 +87,7 @@ function LoginPage() {
 		setError(null);
 		const result =
 			mode === "login"
-				? await authClient.signIn.email({ email, password })
+				? await authClient.signIn.email({ email, password, ...oauthBody })
 				: // Carry the UI language on sign-up so the bootstrap sign-up (the first
 					// user, who becomes the instance admin) seeds the starter templates in
 					// the language the admin is looking at, not the raw browser default.
@@ -102,6 +110,7 @@ function LoginPage() {
 		// sign-out, expiry redirect, cleared cookie). Social login redirects through
 		// a full page load, which recreates the cache, so it needs no clear here.
 		queryClient.clear();
+		if (signedOAuthQuery) return;
 		if (redirect) {
 			// A same-origin path from the search (e.g. the connect approval page).
 			await navigate({ href: redirect });

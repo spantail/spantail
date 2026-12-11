@@ -124,6 +124,18 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 あったマシンはすぐに失効させてください。
 </Aside>
 
+## 連携アプリ
+
+セッション専用です。同意画面でユーザーが承認したアプリ（[OAuth アクセストークン](/ja/api/authentication/#oauth-アクセストークン)
+を参照）で、サインイン中の端末と同じ一覧に並びます。
+
+- `GET /api/v2/connected-apps` — 自分の連携アプリ: `id`、`name`（クライアントのメタデータから。
+  ない場合は null）、`clientHost`（クライアントのメタデータドキュメントのホスト。それで名乗って
+  いない場合は null）、`scopes`（許可した `read` / `write` / `admin`）、`createdAt`（許可した日時）、
+  `lastUsedAt`。
+- `DELETE /api/v2/connected-apps/:id` — 失効させます（`204`）。承認とその下で発行したすべての
+  トークンがすぐに消え、アプリはもう一度承認を求める必要があります。
+
 ## 環境用トークンを発行する
 
 `POST /api/v2/ingest-tokens` <Badge text="session only" variant="default" />
