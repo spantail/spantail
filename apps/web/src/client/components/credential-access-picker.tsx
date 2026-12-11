@@ -137,7 +137,9 @@ export function CredentialAccessPicker({
 										<div className="flex items-center gap-2">
 											<Checkbox
 												id={`access-ws-${workspace.id}`}
-												checked={whole}
+												checked={
+													whole ? true : selected ? "indeterminate" : false
+												}
 												onCheckedChange={(checked) =>
 													setEntry(
 														workspace.id,
