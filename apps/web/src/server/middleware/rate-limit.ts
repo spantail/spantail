@@ -34,7 +34,9 @@ export const ingestRateLimit = createMiddleware<AppEnv>(async (c, next) => {
 			? `uit:${auth.tokenId}`
 			: auth.via === "pat"
 				? `pat:${auth.tokenId}`
-				: `user:${auth.user.id}`;
+				: auth.via === "device"
+					? `dat:${auth.tokenId}`
+					: `user:${auth.user.id}`;
 
 	const { success } = await c.env.INGEST_RATE_LIMITER.limit({ key });
 	if (!success) {

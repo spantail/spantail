@@ -16,7 +16,7 @@ Requires Node.js 24 or later. To run it once without installing, use
 `npx spantail` in place of `spantail` — but install it before `spantail signin`:
 the agents run the installed command.
 
-## Capture your agents
+## Sign in
 
 Sign each machine in once:
 
@@ -24,14 +24,22 @@ Sign each machine in once:
 spantail signin
 ```
 
-It shows a code to approve in the browser, then writes the OpenTelemetry
+It shows a code to approve in the browser. The approval makes the machine one
+of your signed-in devices and gives the CLI its two credentials: a write-only
+ingest token the agents send their activity with, and an API token every
+other command and `spantail mcp` use to read and write as you (never `admin`,
+and never able to manage devices). Both, with your default workspace, are kept
+in `~/.config/spantail/signin.json` (mode 0600). `spantail status` shows the
+sign-in; `spantail signout` revokes both credentials and removes what `signin`
+wrote.
+
+It then writes the OpenTelemetry
 settings into Claude Code's `~/.claude/settings.json` and Codex's
 `config.toml` (plus Codex hooks in `hooks.json`; trust them once with `/hooks`
 in Codex — Codex 0.174.0 or later). The agents ask this CLI for the
 authorization header (`spantail otel-headers`), so the token is never written
-into their settings. `spantail status` shows the sign-in; `spantail signout`
-revokes it and removes what `signin` wrote. The token is kept in
-`~/.config/spantail/signin.json` (mode 0600), apart from the API token below.
+into their settings. The API token never goes to the agents, their settings,
+or the hooks.
 
 The hooks — the Claude Code plugin's, and the Codex hooks `signin` adds — run
 `spantail hook <claude-code|codex>`, which re-reads the session's local record
@@ -41,18 +49,7 @@ signed in.
 
 ## Quick start (work logging)
 
-1. In the Spantail web UI, create an API token under **Account → API tokens**
-   (open the user menu in the top-right corner; read and write scopes
-   recommended).
-2. Log in and pick a default workspace:
-
-```bash
-spantail auth login
-# Server URL: https://spantail.example.com
-# API token: (paste, input is hidden)
-```
-
-3. Log work and look at it:
+Once the machine is signed in, log work and look at it:
 
 ```bash
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
@@ -66,12 +63,9 @@ spantail report view <report-id> > weekly.md
 
 | Command | Description |
 |---|---|
-| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name`, `--replace-otel`, `--no-claude-code`, `--no-codex`) |
-| `spantail status` | Show the machine's sign-in and each agent's settings |
+| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name`, `--workspace`, `--replace-otel`, `--no-claude-code`, `--no-codex`) |
+| `spantail status` | Show the machine's sign-in, your workspaces, and each agent's settings |
 | `spantail signout` | Revoke the machine's sign-in and remove what `signin` wrote |
-| `spantail auth login` | Validate and save credentials (`--server`, `--token` for non-interactive use) |
-| `spantail auth status` | Show the active connection and signed-in user |
-| `spantail auth logout` | Remove saved credentials (the token itself stays valid) |
 | `spantail workspaces list` | List the workspaces you belong to |
 | `spantail projects list` | List the projects in a workspace |
 | `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github` — repeatable, `owner/repo#123` or a URL) |
@@ -94,28 +88,24 @@ stdout; prompts, summaries, and errors go to stderr. Exit codes: `0` success,
 
 ## Configuration
 
-`spantail auth login` writes `$XDG_CONFIG_HOME/spantail/config.json` (default
-`~/.config/spantail/config.json`) with mode 0600. The file stores the API token
-in plaintext — the same trust level as `~/.npmrc`. Prefer the interactive
-prompt over `--token`, which lands in your shell history.
-
-Environment variables override the config file per field:
+`spantail signin` writes `$XDG_CONFIG_HOME/spantail/signin.json` (default
+`~/.config/spantail/signin.json`) with mode 0600. The file stores both
+credentials in plaintext — the same trust level as `~/.npmrc`.
 
 | Variable | Meaning |
 |---|---|
-| `SPANTAIL_API_URL` | Instance base URL |
-| `SPANTAIL_API_TOKEN` | API token |
-| `SPANTAIL_CONFIG_DIR` | Alternative config directory |
+| `SPANTAIL_API_URL`, `SPANTAIL_API_TOKEN` | Set both to use this instance and API token instead of the sign-in; one alone is ignored |
+| `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json` |
 | `SPANTAIL_BOT_NAME` | Read by the hooks: the bot running the agent, sent with each report of its session |
 
 Commands that need a workspace use `--workspace <slug>`, falling back to the
-default chosen at login.
+default chosen at sign-in.
 
 ## MCP
 
 `spantail mcp` serves the Spantail tools (log work, list entries, run reports, …)
-over stdio for AI clients that do not support remote MCP servers. It uses the
-same credentials as the other commands, so after `spantail auth login`:
+over stdio, as the user the machine is signed in as. The Claude Code plugin
+uses it for its skills and agents; to add it to another client:
 
 ```bash
 claude mcp add spantail -- spantail mcp

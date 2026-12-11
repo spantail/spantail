@@ -37,7 +37,8 @@ function hookContext(payload: unknown, signedIn = true) {
 	if (signedIn) {
 		saveSignin(test.configDir, {
 			baseUrl: "https://spantail.example.com",
-			token: "spantail_uit_abc",
+			ingestToken: "spantail_uit_abc",
+			apiToken: "spantail_dat_abc",
 			machineName: "m",
 		});
 	}

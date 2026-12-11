@@ -5,8 +5,9 @@ import { machineNameSchema } from "./token";
 /**
  * Connecting a machine is a device-authorization flow: the client starts a
  * request and shows its user code; the user approves that code in the browser
- * at `/connect`; the client polls with its device code and receives the user
- * ingest token once.
+ * at `/connect`; the client polls with its device code and receives, once,
+ * the two credentials the signed-in device holds: the write-only ingest token
+ * its agents send activity with, and the API token its CLI uses.
  */
 
 /** How long a connect request waits for approval. */
@@ -76,15 +77,23 @@ export type PollConnectInput = z.infer<typeof pollConnectInputSchema>;
 
 /**
  * A poll answers `pending` until the user approves, then `connected` with the
- * token exactly once. A denied request answers 403, an unknown or expired one
+ * device's credentials exactly once. A denied request answers 403, an unknown or expired one
  * 404.
  */
 export const connectPollResultSchema = z.discriminatedUnion("status", [
 	z.object({ status: z.literal("pending") }),
 	z.object({
 		status: z.literal("connected"),
-		/** The user ingest token; returned once and never again. */
-		token: z.string(),
+		/**
+		 * The write-only ingest token the agents send activity with; returned
+		 * once and never again.
+		 */
+		ingestToken: z.string(),
+		/**
+		 * The API token the CLI (commands and `spantail mcp`) acts as the user
+		 * with; returned once and never again. It never goes to the agents.
+		 */
+		apiToken: z.string(),
 		machineName: machineNameSchema,
 		user: z.object({ id: z.string(), name: z.string() }),
 	}),

@@ -78,7 +78,7 @@ exposes, not *what* the holder may write. A leaked token allows writing agent ac
 user, into workspaces they are a member of or into Other.
 
 The bounds above are what protect the data itself. When a machine is lost or stolen, its user
-revokes its token on the signed-in devices list: the token stops working at once, and every
+revokes it on the signed-in devices list: both of its tokens stop working at once, and every
 session and event it carried keeps a reference to it, so what it wrote can be found and deleted
 afterwards.
 
@@ -89,6 +89,15 @@ as its header helper to obtain the authorization header, so the token stays with
 static header with the token in plain text is written only where no CLI is
 available (CI, for example) — there, keep the settings file out of anything shared. See
 [`data-model.md`](./data-model.md#ingest-paths-and-who-a-session-belongs-to).
+
+**Keep the device API token out of the agents' path.** A signed-in machine also holds a device
+API token, which the CLI uses to read and write as its user (commands and `spantail mcp`). It is
+a separate credential precisely so that a credential that can read the user's data never travels
+where the ingest token goes: it is never written into agent settings, never returned by the
+header helper (`spantail otel-headers`), never sent to the OTLP or ingest endpoints, and never
+used by the hooks, which run inside cloned, untrusted repositories. It stays in the CLI's own
+sign-in file (mode `0600`), and its reach is bounded: the `read` and `write` scopes only, never
+`admin`, and no session-only endpoint (it cannot manage devices or tokens, or approve a sign-in).
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
@@ -229,24 +238,28 @@ invariants:
 
 ## 7. Tokens and accounts
 
-- Personal Access Tokens and ingest tokens are **hashed at rest**, scoped (ingest tokens are
-  write-only), and revocable. Personal Access Tokens can expire; an ingest token does not —
-  it lives on a machine where an agent uses it unattended, so its user revokes it instead, and
-  the signed-in devices list shows when each was last used to spot one that should not be. A **share token is stored in plaintext** on
+- Personal Access Tokens, ingest tokens, and device API tokens are **hashed at rest**, scoped
+  (ingest tokens are write-only; device API tokens never hold `admin`), and revocable. Personal
+  Access Tokens can expire; a signed-in machine's tokens do not — they live on a machine where
+  agents and the CLI use them unattended, so their user revokes the device instead (one revoke
+  stops both), and the signed-in devices list shows when each was last used to spot one that
+  should not be. A **share token is stored in plaintext** on
   purpose: a leaked database already exposes the rendered Markdown the token would unlock, so
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
 - **Signing in on a machine is a device-authorization flow.** The client never sees a password or
   a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
-  session, and the client then receives the token once. The risk of this flow is consent
+  session, and the client then receives the device's ingest token and device API token once.
+  The approval page says what the machine gets — sending agent activity, and reading and writing
+  as the user from the CLI and its local MCP server — since approving grants both. The risk of this flow is consent
   phishing — someone starting a request and talking a user into approving it — so the approval
   page names the machine and the code and asks the user to approve only a code shown in their
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
-  token is minted when the approved request is consumed (never stored in plaintext), and the
+  tokens are minted when the approved request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
 - A **disabled account is locked out at every auth path** — session, PAT, ingest token,
-  and MCP —
+  device API token, and MCP —
   not just on next login.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
   delivery is deferred so response timing does not reveal whether an account exists), and

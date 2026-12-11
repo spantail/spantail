@@ -1,6 +1,6 @@
 ---
 title: 認証
-description: セッション cookie、Personal Access Token、取り込み用トークン、および /api/auth エンドポイント。
+description: セッション cookie、Personal Access Token、端末 API トークン、取り込み用トークン、および /api/auth エンドポイント。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -11,7 +11,8 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | 方法 | 資格情報 | 利用者 | スコープ |
 | --- | --- | --- | --- |
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
-| Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、[CLI](/ja/guides/tools/cli/)、[MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
+| Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、リモートの [MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
+| 端末 API トークン | `spantail_dat_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンの [CLI](/ja/guides/tools/cli/) とその stdio MCP サーバー | `read` / `write`（`admin` は持たない） |
 | 取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンや、[環境用トークン](/ja/api/connect/#環境用トークンを発行する)を置いた環境のエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
 
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
@@ -79,13 +80,25 @@ CI などサインインできない環境のために[自分で発行する](/j
 環境用トークンはユーザーが選んだ時点で期限が切れ、以後は失効したものと同じく `401` で拒否されます。
 何かを読む・管理するエンドポイントではすべて拒否されます（`403 forbidden`）。
 
+## 端末 API トークン
+
+端末 API トークンは、[サインイン](/ja/api/connect/)したマシンの CLI が、取り込み以外のすべて —
+コマンドと stdio MCP サーバー — に使う資格情報です。マシンの取り込み用トークンと同じ承認で一緒に
+発行され、同じサインイン中の端末に属するので、端末を失効させる（または `spantail signout`）と
+両方が同時に止まります。リテラルのプレフィックス `spantail_dat_` に URL セーフな base64 の 43 文字
+が続く形式で、リクエストのたびにデータベースと照合されます。サインインを承認したユーザーとして、
+そのユーザーの権限の範囲で、`read` と `write` のスコープだけで動作します。`admin` が必要な
+エンドポイントは `403 insufficient_scope` を返します。ほかのトークンと同じくセッション専用の
+エンドポイントには届かないため、端末やトークンの管理も、サインインの承認もできません。有効期限は
+ありません。
+
 ## 無効化されたアカウント
 
 インスタンス管理者がアカウントを無効化すると、ただちに完全にロックアウトされます。
 
 - セッションは無視され、すべての認証ルートが匿名の呼び出し元として `401` を返します。
 - Personal Access Token は `401`（"This account is disabled"）で拒否されます。
-- 取り込み用トークンは `401` で拒否されます。
+- 取り込み用トークンと端末 API トークンは `401` で拒否されます。
 
 アカウントを再度有効化すると、セッションとトークンは復活します。
 

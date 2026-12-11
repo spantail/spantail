@@ -10,7 +10,7 @@ export interface CliContext {
 	stdout: Writer;
 	stderr: Writer;
 	prompter: Prompter;
-	/** Directory holding config.json. */
+	/** Directory holding the machine's sign-in (`signin.json`). */
 	configDir: string;
 	/** Custom fetch handed to the API client (tests inject a stub). */
 	fetch?: typeof fetch;

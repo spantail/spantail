@@ -3,6 +3,12 @@ import { z } from "zod";
 export const tokenScopeSchema = z.enum(["read", "write", "admin"]);
 export type TokenScope = z.infer<typeof tokenScopeSchema>;
 
+/**
+ * What a signed-in device's API token may do: read and write as its user,
+ * never `admin` (managing workspaces, projects, members, or the instance).
+ */
+export const DEVICE_API_SCOPES: readonly TokenScope[] = ["read", "write"];
+
 export const apiTokenSchema = z.object({
 	id: z.string(),
 	name: z.string(),

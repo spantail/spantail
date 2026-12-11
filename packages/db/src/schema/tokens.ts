@@ -27,12 +27,13 @@ export const apiTokens = sqliteTable(
 );
 
 /**
- * User ingest token: the write-only credential a machine receives when its
- * user connects it, or that the user issues in Settings to place in an
- * environment where nobody can sign in (CI). Every agent sends its activity
- * with it, and that activity always belongs to the token's user. Revoking
- * sets revokedAt and keeps the row, so what the token sent stays attributable
- * to it.
+ * A signed-in device: one row per machine sign-in, or per environment token
+ * the user issues in Settings for an environment where nobody can sign in
+ * (CI). Each holds a write-only ingest token, which every agent sends its
+ * activity with (that activity always belongs to the row's user); a signed-in
+ * machine also holds an API token its CLI uses. Revoking sets revokedAt, which
+ * stops both credentials at once, and keeps the row, so what the device sent
+ * stays attributable to it.
  */
 export const userIngestTokens = sqliteTable(
 	"user_ingest_tokens",
@@ -48,10 +49,15 @@ export const userIngestTokens = sqliteTable(
 		// The machine the token was issued for, as the connecting client names
 		// it, or the label the user gave an environment token.
 		machineName: text("machine_name").notNull(),
-		// SHA-256 hex digest; the plaintext token is shown once and never stored.
+		// SHA-256 hex digest of the ingest token; the plaintext is shown once
+		// and never stored.
 		tokenHash: text("token_hash").notNull().unique(),
+		// SHA-256 hex digest of a signed-in machine's API token (the CLI's
+		// credential); null for an environment token, which only sends.
+		apiTokenHash: text("api_token_hash").unique(),
+		// The last use of either credential.
 		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
-		// Set when the user revokes the token; a revoked token is rejected.
+		// Set when the user revokes the device; both credentials are rejected.
 		revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
 		// When an environment token stops working, like a revoke; null: never.
 		expiresAt: integer("expires_at", { mode: "timestamp_ms" }),

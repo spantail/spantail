@@ -9,11 +9,18 @@ export const AAT_PREFIX = "spantail_aat_";
  * connects. It belongs to a user and carries that user's agent activity.
  */
 export const UIT_PREFIX = "spantail_uit_";
+/**
+ * Device API token: the credential a signed-in machine's CLI uses for the
+ * REST API (commands and `spantail mcp`). Issued together with the machine's
+ * ingest token, held by the same signed-in device, and revoked with it.
+ */
+export const DAT_PREFIX = "spantail_dat_";
 /** Device code: the secret a connecting client polls with (never a credential). */
 const DEVICE_CODE_PREFIX = "spantail_dc_";
 
 const PAT_PATTERN = tokenPattern(PAT_PREFIX);
 const UIT_PATTERN = tokenPattern(UIT_PREFIX);
+const DAT_PATTERN = tokenPattern(DAT_PREFIX);
 
 /** `<prefix>` + exactly 43 base64url chars (32 random bytes, unpadded). */
 function tokenPattern(prefix: string): RegExp {
@@ -61,6 +68,14 @@ export function generateUserIngestToken(): string {
 
 export function isUserIngestTokenFormat(value: string): boolean {
 	return UIT_PATTERN.test(value);
+}
+
+export function generateDeviceApiToken(): string {
+	return generateToken(DAT_PREFIX);
+}
+
+export function isDeviceApiTokenFormat(value: string): boolean {
+	return DAT_PATTERN.test(value);
 }
 
 export function generateConnectDeviceCode(): string {

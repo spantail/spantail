@@ -145,6 +145,13 @@ function ApproveRequest({ userCode }: { userCode: string }) {
 					</p>
 				</div>
 			</div>
+			<div className="text-sm">
+				<p>{t("connect.grantsTitle")}</p>
+				<ul className="text-muted-foreground mt-1 list-disc space-y-1 pl-5">
+					<li>{t("connect.grantActivity")}</li>
+					<li>{t("connect.grantCli")}</li>
+				</ul>
+			</div>
 			<p className="text-muted-foreground text-sm">
 				{t("connect.confirmHint")}
 			</p>

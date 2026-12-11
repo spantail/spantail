@@ -21,12 +21,13 @@ it read or archive it.
 - **Remote endpoint** — your instance exposes `<instance>/mcp` over HTTP. Use
   this if your client supports remote MCP servers.
 - **Stdio server** — run `spantail mcp` locally (from the [CLI](/guides/tools/cli/))
-  for clients that only support stdio servers. It uses your saved CLI
-  credentials.
+  on a machine you have [signed in on](/guides/tools/cli/#sign-in-on-a-machine).
+  It acts as you with the API token the machine received when it signed in
+  (read and write, never `admin`); there is no token to paste.
 
 ## Authenticate
 
-MCP authenticates with a **personal API token** (from
+The remote endpoint authenticates with a **personal API token** (from
 [Settings → API tokens](/guides/account-preferences/)), passed as a Bearer
 token. The token acts as you, with your permissions.
 
@@ -37,10 +38,10 @@ only send agent activity, not call MCP tools. See
 ## Set up with Claude Code
 
 If you use the [Spantail plugin for Claude Code](/guides/tools/claude-plugin/),
-it bundles this MCP server — set the plugin's `apiToken` and skip the manual
-setup below.
+it bundles the stdio server (`spantail mcp`) — sign the machine in and skip the
+manual setup below.
 
-The stdio server registers in one line:
+On a signed-in machine, the stdio server registers in one line:
 
 ```bash
 claude mcp add spantail -- spantail mcp

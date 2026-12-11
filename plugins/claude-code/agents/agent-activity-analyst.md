@@ -18,10 +18,10 @@ four of agent, day, workspace, project, user, or bot; `mine: true` covers all
 the user's own sessions — start here), `list_agents` (the user's agents and their names), and
 `list_agent_sessions` (per-session drill-down: title, start and end, agent
 time, tokens per model, repository, branches, and references). If the
-Spantail MCP tools are missing entirely, suggest connecting — set the
-plugin's `apiToken` (a personal API token) to enable the bundled MCP server,
-or outside the plugin run `claude mcp add spantail -- spantail mcp` (or add
-the instance's remote `/mcp` endpoint) — and stop. If the MCP connection
+Spantail MCP tools are missing entirely, suggest connecting — the plugin's
+bundled MCP server runs `spantail mcp`, so install the Spantail CLI and run
+`spantail signin` in a terminal, then restart Claude Code (outside the
+plugin, also run `claude mcp add spantail -- spantail mcp`) — and stop. If the MCP connection
 exists but these agent tools are not offered, the instance predates them —
 tell the user that and stop; do not fall back to raw API calls.
 

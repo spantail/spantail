@@ -20,6 +20,7 @@ import {
 	type FakeRoute,
 	fakeApi,
 	type TestContextOptions,
+	workspaceFixture,
 } from "../test-helpers";
 
 const SERVER = "https://spantail.example.com";
@@ -77,9 +78,17 @@ const approved: FakeRoute[] = [
 		path: "/connect/token",
 		body: {
 			status: "connected",
-			token: "spantail_uit_new",
+			ingestToken: "spantail_uit_new",
+			apiToken: "spantail_dat_new",
 			machineName: "ana-laptop",
 			user: { id: "u1", name: "Ana" },
+		},
+	},
+	{
+		path: "/me",
+		body: {
+			user: { id: "u1", name: "Ana", email: "ana@example.com", isAdmin: false },
+			memberships: [workspaceFixture("acme")],
 		},
 	},
 ];
@@ -126,12 +135,18 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 	);
 	expect(calls[0]?.body).toEqual({ machineName: "ana-laptop" });
 
-	// The token stays with the CLI, at mode 0600.
+	// Both credentials stay with the CLI, in one file at mode 0600, with the
+	// only workspace as the default.
 	expect(loadSignin(configDir)).toEqual({
 		baseUrl: SERVER,
-		token: "spantail_uit_new",
 		machineName: "ana-laptop",
+		ingestToken: "spantail_uit_new",
+		apiToken: "spantail_dat_new",
+		defaultWorkspace: "acme",
 	});
+	// The CLI reads the account with the API token, never the ingest token.
+	const me = calls.find((call) => call.url.pathname === "/api/v2/me");
+	expect(me?.headers.authorization).toBe("Bearer spantail_dat_new");
 	expect(statSync(path.join(configDir, "signin.json")).mode & 0o777).toBe(
 		0o600,
 	);
@@ -147,9 +162,12 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 		OTEL_EXPORTER_OTLP_ENDPOINT: `${SERVER}/api/otlp`,
 	});
 	expect(m.read(".claude/settings.json")).not.toContain("spantail_uit_new");
+	expect(m.read(".claude/settings.json")).not.toContain("spantail_dat_new");
 
 	const codexText = m.read(".codex/config.toml");
 	expect(codexText).not.toContain("spantail_uit_new");
+	expect(codexText).not.toContain("spantail_dat_new");
+	expect(m.read(".codex/hooks.json")).not.toContain("spantail_dat_new");
 	const codex = parseToml(codexText) as TomlTable;
 	expect(codex.model).toBe("gpt-6.2");
 	expect(codex.features).toEqual({ js_repl: false });
@@ -343,15 +361,23 @@ it("reports the sign-in and each agent's settings", async () => {
 	const signedIn = context(m, approved);
 	await runCli(["signin", "--server", SERVER], signedIn.ctx);
 
+	const me = approved.find((route) => route.path === "/me");
+	if (!me) throw new Error("no /me route");
 	const status = context(m, [
 		{
 			path: "/connection",
 			body: { user: { id: "u1", name: "Ana" }, machineName: "ana-laptop" },
 		},
+		me,
 	]);
 	copySignin(signedIn.configDir, status.configDir);
 	expect(await runCli(["status"], status.ctx)).toBe(0);
 	expect(status.stdout.text()).toContain(`Sign-in: ${SERVER} as Ana`);
+	expect(status.stdout.text()).toContain("User: Ana <ana@example.com>");
+	expect(status.stdout.text()).toContain("Default workspace: acme");
+	const [connection, account] = status.calls;
+	expect(connection?.headers.authorization).toBe("Bearer spantail_uit_new");
+	expect(account?.headers.authorization).toBe("Bearer spantail_dat_new");
 	expect(status.stdout.text()).toContain("Claude Code: sends to Spantail");
 	expect(status.stdout.text()).toContain("Codex: not installed");
 
@@ -376,7 +402,8 @@ it("prints the header only for the server the machine is signed in to", async ()
 	expect(await runCli(helper, ctx)).toBe(1);
 	saveSignin(configDir, {
 		baseUrl: SERVER,
-		token: "spantail_uit_abc",
+		ingestToken: "spantail_uit_abc",
+		apiToken: "spantail_dat_abc",
 		machineName: "m",
 	});
 	// A helper left behind for another server gets nothing.
@@ -392,4 +419,33 @@ it("prints the header only for the server the machine is signed in to", async ()
 	expect(JSON.parse(stdout.text())).toEqual({
 		Authorization: "Bearer spantail_uit_abc",
 	});
+});
+
+it("sets the default workspace the user names, among several", async () => {
+	const m = machine({ codex: false });
+	const routes = approved.map((route) =>
+		route.path === "/me"
+			? {
+					...route,
+					body: {
+						user: { id: "u1", name: "Ana", email: "ana@example.com" },
+						memberships: [workspaceFixture("acme"), workspaceFixture("beta")],
+					},
+				}
+			: route,
+	);
+	const named = context(m, routes, { interactive: false });
+	expect(
+		await runCli(
+			["signin", "--server", SERVER, "--workspace", "beta"],
+			named.ctx,
+		),
+	).toBe(0);
+	expect(loadSignin(named.configDir)?.defaultWorkspace).toBe("beta");
+
+	// Non-interactive and unnamed: signed in, with no default.
+	const unnamed = context(m, routes, { interactive: false });
+	expect(await runCli(["signin", "--server", SERVER], unnamed.ctx)).toBe(0);
+	expect(loadSignin(unnamed.configDir)?.apiToken).toBe("spantail_dat_new");
+	expect(loadSignin(unnamed.configDir)?.defaultWorkspace).toBeUndefined();
 });

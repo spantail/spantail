@@ -205,7 +205,12 @@ async function send(
 		)
 			delete body[field];
 	}
-	const client = createClient(ctx, signin);
+	// Hooks run inside cloned, untrusted repositories: they send with the
+	// write-only ingest token, never the device's API token.
+	const client = createClient(ctx, {
+		baseUrl: signin.baseUrl,
+		token: signin.ingestToken,
+	});
 	for (const request of chunked(body)) await client.ingestAgentSession(request);
 }
 
@@ -310,7 +315,7 @@ export async function otelHeadersCommand(
 		return 1;
 	}
 	ctx.stdout.write(
-		`${JSON.stringify({ Authorization: `Bearer ${signin.token}` })}\n`,
+		`${JSON.stringify({ Authorization: `Bearer ${signin.ingestToken}` })}\n`,
 	);
 	return 0;
 }

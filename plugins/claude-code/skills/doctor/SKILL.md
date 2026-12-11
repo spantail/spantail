@@ -14,8 +14,10 @@ to fix.
    both run it. Tell the user to install it (`npm install --global spantail`)
    and run `spantail signin` in a terminal; stop here.
 2. Run `spantail status`. It prints the machine's sign-in (instance, user,
-   machine name) and, for Claude Code and Codex, whether their settings send
-   to Spantail. Never print the token; the command does not show it.
+   machine name, workspaces) and, for Claude Code and Codex, whether their
+   settings send to Spantail. Never print a token; the command shows none.
+   The same sign-in also runs the plugin's MCP server (`spantail mcp`) that
+   the skills and agents use.
 3. Turn each problem into the next step:
    - `Sign-in: not signed in` — run `spantail signin` in a terminal (it shows
      a code to approve in the browser). A revoked sign-in needs the same.

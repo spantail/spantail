@@ -120,7 +120,7 @@ don't emit secrets into agent logs. See [`docs/security.md`](docs/security.md) (
 ## CLI & MCP
 
 ```bash
-spantail auth login                                  # store an API token
+spantail signin                                      # sign this machine in (approve in the browser)
 spantail log "Implemented report engine" --project core --duration 2h
 spantail entries list --from 2026-06-01
 spantail report create --template default --workspace acme --range last-month

@@ -15,6 +15,11 @@ gives the machine its own write-only **ingest token**. Every agent on the machin
 and Codex — then sends its activity as yours with that token; there is no per-agent setup. A
 machine you have not signed in on sends nothing, and Spantail's tools tell you so.
 
+The same sign-in also gives the [CLI](/guides/tools/cli/) an **API token** of its own, so its
+other commands, `spantail mcp`, and the [Claude Plugin](/guides/tools/claude-plugin/)'s skills
+and agents work as you with no further step. That token stays with the CLI: it is never written
+into the agents' settings or sent with their activity.
+
 1. Install the [Spantail CLI](/guides/tools/cli/) and run `spantail signin` on the machine:
 
    ```bash
@@ -26,12 +31,13 @@ machine you have not signed in on sends nothing, and Spantail's tools tell you s
    (`https://<your-instance>/connect`). This also works on a remote or headless machine: open
    the address on any device with a browser.
 2. Sign in if asked. The page shows the machine's name and the code.
-3. Check that the code matches the one in your terminal, then choose **Approve**. Approve only
-   a code you started yourself — approving someone else's code lets their machine send activity
-   as yours.
+3. Check that the code matches the one in your terminal, then choose **Approve**. The page lists
+   what the machine gets: sending its agents' activity, and using Spantail as you from the CLI
+   and its local MCP server. Approve only a code you started yourself — approving someone else's
+   code lets their machine send activity, and read and write, as you.
 
 The terminal then finishes signing in by itself. Signing in on the same machine again replaces
-its earlier token. `spantail status` shows whether the machine is signed in, as whom, and whether
+its earlier sign-in, both tokens included. `spantail status` shows whether the machine is signed in, as whom, and whether
 each agent sends to Spantail.
 
 ### Where the settings go
@@ -64,8 +70,8 @@ Leave an agent out with `--no-claude-code` or `--no-codex`.
 
 ### Sign out
 
-`spantail signout` signs the machine out: it revokes the machine's token and removes what signing
-in wrote into the agents' settings, leaving the rest of those files as they were. What the machine
+`spantail signout` signs the machine out: it revokes the machine's sign-in — both its tokens —
+and removes what signing in wrote into the agents' settings, leaving the rest of those files as they were. What the machine
 already sent is kept.
 
 ### Where you cannot sign in
@@ -97,8 +103,8 @@ shows through the [GitHub integration](/guides/tools/github-integration/).
 
 Your **signed-in devices** — the machines you have signed in on and the environment tokens you
 have issued, marked **Environment** — are listed under **Settings → Signed-in devices** with their
-expiry, so you can revoke them. Choose **Revoke** to stop a device's token at once; a device's name
-is only a label. If a machine is lost or stolen, or an environment token may have leaked, revoke it
+expiry, so you can revoke them. Choose **Revoke** to stop a device at once — for a signed-in
+machine, both its ingest token and the CLI's API token; a device's name is only a label. If a machine is lost or stolen, or an environment token may have leaked, revoke it
 right away. What a device sent — revoked, expired, or not — can be found and deleted, in every
 workspace and in Other, with **Delete sessions**, and only you can delete it.
 

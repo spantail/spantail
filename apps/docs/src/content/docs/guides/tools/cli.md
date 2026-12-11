@@ -29,7 +29,8 @@ warning: most commands still work.
 
 ## Sign in on a machine
 
-To capture the agents on a machine, sign it in once:
+Sign each machine in once. One sign-in both captures its agents and lets
+every other command act as you:
 
 ```bash
 spantail signin
@@ -37,40 +38,37 @@ spantail signin
 # To sign in, open this page in a browser and approve the code BCDF-GHJK: …
 ```
 
-Open the page, check that it shows the same code, and approve. The CLI then
-receives the machine's write-only **ingest token** and writes the
-OpenTelemetry settings into Claude Code's and Codex's user settings, which ask
-the CLI for the authorization header (`spantail otel-headers`), so the token is
-never written there. For Codex it also adds hooks to `hooks.json`; run `/hooks`
+Open the page, check that it shows the same code, and approve. The machine
+becomes one of your **signed-in devices**, and the CLI receives its two
+credentials:
+
+- the write-only **ingest token**, which the agents send their activity with.
+  The CLI writes the OpenTelemetry settings into Claude Code's and Codex's
+  user settings, which ask the CLI for the authorization header
+  (`spantail otel-headers`), so the token is never written there.
+- an **API token**, which the other commands and `spantail mcp` use to read
+  and write as you. It stays with the CLI: it is never written into the
+  agents' settings, returned by the header helper, or sent by the hooks. It
+  cannot administer workspaces, projects, members, or the instance (do that
+  in the web app), and cannot manage your signed-in devices.
+
+If you belong to several workspaces, `signin` also asks which one commands
+use by default (`--workspace` names it). For Codex it also adds hooks to `hooks.json`; run `/hooks`
 in Codex once and trust them. Restart running agent sessions afterwards. See
 [Capturing agent activity](/guides/capturing-agents/#sign-in-on-a-machine) for
 what is written and what happens when OpenTelemetry is already configured.
 
 | Command | Description |
 |---|---|
-| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name` for the device list, `--replace-otel`, `--no-claude-code`, `--no-codex`). Signing in again replaces the machine's earlier sign-in. |
-| `spantail status` | Show the machine's sign-in and whether each agent sends to Spantail. |
-| `spantail signout` | Revoke the machine's sign-in and remove what `signin` wrote. |
+| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name` for the device list, `--workspace` for the default workspace, `--replace-otel`, `--no-claude-code`, `--no-codex`). Signing in again replaces the machine's earlier sign-in, both credentials included. |
+| `spantail status` | Show the machine's sign-in, your workspaces and default workspace, and whether each agent sends to Spantail. |
+| `spantail signout` | Revoke the machine's sign-in (both credentials) and remove what `signin` wrote. |
 | `spantail hook <claude-code\|codex>` | Run by the agents' hooks: send a session's facts. You do not run it yourself. |
 
-The sign-in is saved to `~/.config/spantail/signin.json` (mode `0600`),
-separately from the API token below: it can only send agent activity.
-
-## Log in with an API token
-
-The other commands act as you, with an API token:
-
-1. In the web app, create an API token under **Settings → API tokens** (read and
-   write scopes are enough). See [Account & preferences](/guides/account-preferences/).
-2. Log in and pick a default workspace:
-
-```bash
-spantail auth login
-# Server URL: https://spantail.example.com
-# API token: (paste — input is hidden)
-```
-
-The token is saved to `~/.config/spantail/config.json` (mode `0600`).
+Both credentials and the default workspace are saved in one file,
+`~/.config/spantail/signin.json`, readable only by you (mode `0600`). The
+machine is listed once under **Settings → Signed-in devices**; revoking it
+there, or `spantail signout`, stops both credentials at once.
 
 ## Common commands
 
@@ -83,13 +81,10 @@ spantail report view <report-id> > weekly.md
 spantail report send <report-id> --to teammate@example.com --message "FYI"
 ```
 
-### Connection and lookup
+### Lookup
 
 | Command | Description |
 |---|---|
-| `spantail auth login` | Validate and save credentials (`--server`, `--token` for non-interactive use). |
-| `spantail auth status` | Show the active connection and signed-in user. |
-| `spantail auth logout` | Remove saved credentials (the token itself stays valid). |
 | `spantail workspaces list` | List the workspaces you belong to. |
 | `spantail projects list` | List the projects in a workspace. |
 | `spantail search <query>` | Search your work entries and reports. |
@@ -190,17 +185,17 @@ for confirmation; pass `--yes` in scripts.
 ## Configuration
 
 Commands that need a workspace use `--workspace <slug>`, falling back to the
-default chosen at login. Environment variables override the config file:
+default chosen at sign-in.
 
 | Variable | Meaning |
 |---|---|
-| `SPANTAIL_API_URL` | Instance base URL. |
-| `SPANTAIL_API_TOKEN` | API token. |
-| `SPANTAIL_CONFIG_DIR` | Alternative config directory (for `config.json` and `signin.json`). |
+| `SPANTAIL_API_URL`, `SPANTAIL_API_TOKEN` | Set both to make the commands use this instance and API token instead of the machine's sign-in. One alone is ignored. `SPANTAIL_API_URL` is also the server `signin` offers when none is given. |
+| `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json`. |
 | `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Read by the hooks: the workspace and project to send a session to, ahead of the repository's link file. |
 | `SPANTAIL_BOT_NAME` | Read by the hooks: the name of the bot running the agent, sent with each report of the session. Unset or empty for a session you run yourself. |
 
 ## Use with AI clients
 
-`spantail mcp` serves the Spantail tools over stdio for AI clients that don't
-support remote MCP servers. See [MCP](/guides/tools/mcp/).
+`spantail mcp` serves the Spantail tools over stdio, as the user the machine
+is signed in as. The [Claude Code plugin](/guides/tools/claude-plugin/) uses
+it for its skills and agents. See [MCP](/guides/tools/mcp/).

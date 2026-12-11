@@ -73,6 +73,7 @@ export async function createUserIngestToken(
 		userId: string;
 		machineName: string;
 		tokenHash: string;
+		apiTokenHash?: string | null;
 		kind?: UserIngestTokenRow["kind"];
 		expiresAt?: Date | null;
 	},
@@ -127,6 +128,18 @@ export async function findUserIngestTokenByHash(
 		.select()
 		.from(userIngestTokens)
 		.where(eq(userIngestTokens.tokenHash, tokenHash))
+		.get();
+}
+
+/** A signed-in device, by the hash of its API token. */
+export async function findUserIngestTokenByApiTokenHash(
+	db: Database,
+	apiTokenHash: string,
+): Promise<UserIngestTokenRow | undefined> {
+	return db
+		.select()
+		.from(userIngestTokens)
+		.where(eq(userIngestTokens.apiTokenHash, apiTokenHash))
 		.get();
 }
 

@@ -1,85 +1,74 @@
 import { writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import { expect, it } from "vitest";
 
 import { createClient, resolveConnection } from "./client";
-import { configPath, saveConfig } from "./config";
-import { CliError } from "./errors";
+import { resolveConfigDir } from "./config";
+import { saveSignin, signinPath } from "./signin-credentials";
 import { createTestContext } from "./test-helpers";
 import { MIN_SERVER_VERSION } from "./version";
 
-const stored = {
-	baseUrl: "https://config.example.com",
-	token: "spantail_pat_config",
+const signin = {
+	baseUrl: "https://signin.example.com",
+	machineName: "laptop",
+	ingestToken: "spantail_uit_signin",
+	apiToken: "spantail_dat_signin",
 };
 
-it("prefers environment variables over the config file", () => {
+it("uses the device's API token, never its ingest token", () => {
+	const { ctx, configDir } = createTestContext();
+	saveSignin(configDir, signin);
+
+	expect(resolveConnection(ctx)).toEqual({
+		baseUrl: "https://signin.example.com",
+		token: "spantail_dat_signin",
+	});
+});
+
+it("lets both environment variables take over together", () => {
 	const { ctx, configDir } = createTestContext({
 		env: {
 			SPANTAIL_API_URL: "https://env.example.com",
 			SPANTAIL_API_TOKEN: "spantail_pat_env",
 		},
 	});
-	saveConfig(configDir, stored);
+	saveSignin(configDir, signin);
 
 	expect(resolveConnection(ctx)).toEqual({
 		baseUrl: "https://env.example.com",
 		token: "spantail_pat_env",
-		baseUrlSource: "env",
-		tokenSource: "env",
 	});
 });
 
-it("falls back to the config file", () => {
-	const { ctx, configDir } = createTestContext();
-	saveConfig(configDir, stored);
-
-	expect(resolveConnection(ctx)).toEqual({
-		baseUrl: "https://config.example.com",
-		token: "spantail_pat_config",
-		baseUrlSource: "config",
-		tokenSource: "config",
-	});
-});
-
-it("merges per field", () => {
+it("never sends the device's token to a server named by a lone variable", () => {
 	const { ctx, configDir } = createTestContext({
 		env: { SPANTAIL_API_URL: "https://env.example.com" },
 	});
-	saveConfig(configDir, stored);
+	saveSignin(configDir, signin);
 
 	expect(resolveConnection(ctx)).toEqual({
-		baseUrl: "https://env.example.com",
-		token: "spantail_pat_config",
-		baseUrlSource: "env",
-		tokenSource: "config",
+		baseUrl: "https://signin.example.com",
+		token: "spantail_dat_signin",
 	});
 });
 
-it("never reads the config file when the env is complete", () => {
-	const { ctx, configDir } = createTestContext({
-		env: {
-			SPANTAIL_API_URL: "https://env.example.com",
-			SPANTAIL_API_TOKEN: "spantail_pat_env",
-		},
-	});
-	saveConfig(configDir, stored);
-	writeFileSync(configPath(configDir), "corrupt");
-
-	expect(resolveConnection(ctx)?.baseUrl).toBe("https://env.example.com");
-});
-
-it("surfaces a corrupt config file when the env leaves a gap", () => {
+it("returns null when the machine is not signed in", () => {
 	const { ctx, configDir } = createTestContext();
-	saveConfig(configDir, stored);
-	writeFileSync(configPath(configDir), "corrupt");
-
-	expect(() => resolveConnection(ctx)).toThrow(CliError);
+	expect(resolveConnection(ctx)).toBeNull();
+	writeFileSync(signinPath(configDir), "corrupt");
+	expect(resolveConnection(ctx)).toBeNull();
 });
 
-it("returns null without credentials", () => {
-	const { ctx } = createTestContext();
-	expect(resolveConnection(ctx)).toBeNull();
+it("resolves the config dir from the environment", () => {
+	expect(resolveConfigDir({ SPANTAIL_CONFIG_DIR: "/tmp/x" })).toBe("/tmp/x");
+	expect(resolveConfigDir({ XDG_CONFIG_HOME: "/tmp/xdg" })).toBe(
+		path.join("/tmp/xdg", "spantail"),
+	);
+	expect(resolveConfigDir({})).toBe(
+		path.join(os.homedir(), ".config", "spantail"),
+	);
 });
 
 /** A fetch stub answering /me, stamped with the given server version header. */

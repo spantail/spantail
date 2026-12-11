@@ -36,8 +36,9 @@ available options depend on what your instance enabled.
 
 ## API tokens
 
-To use the [CLI](/guides/tools/cli/), [MCP](/guides/tools/mcp/), or the REST API,
-create a **personal API token** under **Settings → API tokens**.
+To use the remote [MCP](/guides/tools/mcp/) endpoint or the REST API from a script, create a
+**personal API token** under **Settings → API tokens**. The [CLI](/guides/tools/cli/) and its
+local MCP server do not need one: signing the machine in gives them their own.
 
 - Choose a **scope**: read, write, or admin. Read and write are enough for
   logging work and running reports.
@@ -70,6 +71,7 @@ change; a seat that changes plan stays the same agent.
 ## Signed-in devices
 
 The machines you have signed in on are listed under **Settings → Signed-in devices**, with when
-each was signed in and last used and how many sessions it sent. **Revoke** stops a device's token
-at once; **Delete sessions** deletes everything it sent, revoked or not. See
+each was signed in and last used and how many sessions it sent. Each signed-in machine is listed
+once, though it holds two tokens: the ingest token its agents send with and the API token its CLI
+uses. **Revoke** stops both at once; **Delete sessions** deletes everything it sent, revoked or not. See
 [Signed-in devices](/guides/capturing-agents/#signed-in-devices) for when to use them.

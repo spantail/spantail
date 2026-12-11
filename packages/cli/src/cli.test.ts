@@ -47,6 +47,5 @@ it("maps unknown flags to a usage error", async () => {
 it("fails mcp without credentials", async () => {
 	const { ctx, stderr } = createTestContext();
 	expect(await runCli(["mcp"], ctx)).toBe(1);
-	expect(stderr.text()).toContain("SPANTAIL_API_URL and SPANTAIL_API_TOKEN");
-	expect(stderr.text()).toContain("spantail auth login");
+	expect(stderr.text()).toContain("spantail signin");
 });

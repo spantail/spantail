@@ -6,9 +6,9 @@ import type {
 } from "@spantail/core";
 import type { SpantailClient } from "@spantail/sdk";
 
-import { loadConfig } from "./config";
 import type { CliContext } from "./context";
 import { CliError, UsageError } from "./errors";
+import { loadSignin } from "./signin-credentials";
 
 /** The workspace slug to operate on: --workspace flag > configured default. */
 export function requireWorkspaceSlug(
@@ -16,10 +16,10 @@ export function requireWorkspaceSlug(
 	flag: string | undefined,
 ): string {
 	if (flag) return flag;
-	const slug = loadConfig(ctx.configDir)?.defaultWorkspace;
+	const slug = loadSignin(ctx.configDir)?.defaultWorkspace;
 	if (!slug) {
 		throw new UsageError(
-			"no workspace selected; pass --workspace <slug> or set a default with `spantail auth login`",
+			"no workspace selected; pass --workspace <slug> or set a default with `spantail signin --workspace <slug>`",
 		);
 	}
 	return slug;
