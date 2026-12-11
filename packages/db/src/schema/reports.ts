@@ -137,6 +137,12 @@ export const reportContent = sqliteTable(
 		// Per-version snapshot of the note (duplicated from the header on purpose:
 		// note is long/multi-line and awkward to round-trip through front-matter).
 		note: text("note"),
+		// The filters this version was rendered with. A credential limited to
+		// selected workspaces and projects reaches a version (a delivered copy, its
+		// discussion) only when they cover it, so a report later narrowed does not
+		// open its broader older versions. Null = a version rendered before this
+		// column existed whose scope is unknown: only an unlimited caller reaches it.
+		filters: text("filters", { mode: "json" }).$type<ReportFilters>(),
 		createdAt: createdAtMs(),
 	},
 	(table) => [

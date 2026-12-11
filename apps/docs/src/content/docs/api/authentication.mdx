@@ -75,7 +75,8 @@ Access only narrows what the person can reach; it never widens it. Outside it:
 - a workspace answers `404` and is not listed, and neither are its work entries and agent
   activity in projects outside the selection (writing there answers `404`);
 - a report answers `404` unless every workspace and project it covers is selected, and creating
-  or previewing one that covers more answers `403`;
+  or previewing one that covers more answers `403`; a received copy is judged by the version it
+  carries, so narrowing a report later does not open copies sent before;
 - creating a workspace, Other (agent activity without a workspace), and assigning agent activity
   or linking its repository need **All** (`403`);
 - an instance admin reaches every workspace only with the `admin` scope; otherwise only the

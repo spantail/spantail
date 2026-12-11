@@ -419,8 +419,9 @@ export async function listMailbox(
 	offset: number,
 	selection?: CredentialSelectionRef,
 ): Promise<MailItemRow[]> {
+	// A delivery is covered by the filters of the version it carries.
 	const covered = selection
-		? reportCoveredCondition(reports.filters, selection)
+		? reportCoveredCondition(reportContent.filters, selection)
 		: undefined;
 	if (folder === "inbox")
 		return listReceived(db, userId, folder, limit, offset, covered);

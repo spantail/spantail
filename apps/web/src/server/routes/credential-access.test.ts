@@ -274,6 +274,81 @@ it("reaches a report only when it covers nothing outside the selection", async (
 	}
 });
 
+it("judges a delivered report by the version it carries, not a later edit", async () => {
+	const s = await setup();
+	const templateId = await defaultTemplateId(s.ada);
+	const body = (filters: object) => ({
+		name: "Report",
+		templateId,
+		filters: { dateRange: "this_month", ...filters },
+	});
+	const report = await json<Id>(
+		apiJson(
+			"POST",
+			"/api/v2/reports",
+			body({ workspaceIds: [s.acme.id] }),
+			s.ada,
+		),
+	);
+	const send = () =>
+		apiJson(
+			"POST",
+			`/api/v2/reports/${report.id}/sends`,
+			{ sendToSelf: true },
+			s.ada,
+		);
+	expect((await send()).status).toBe(201);
+	// Narrowed to alpha afterwards: the copy already sent still covers beta.
+	const edit = await apiJson(
+		"PATCH",
+		`/api/v2/reports/${report.id}`,
+		body({ workspaceIds: [s.acme.id], projectIds: [s.alpha.id] }),
+		s.ada,
+	);
+	expect(edit.status).toBe(200);
+	const [broad] = await json<Id[]>(
+		apiGet("/api/v2/messages?folder=inbox", s.ada),
+	);
+
+	const { apiToken } = await signInDevice(s.ada, onlyAlpha(s));
+	expect(
+		await json<Id[]>(bearer(apiToken, "/api/v2/messages?folder=inbox")),
+	).toEqual([]);
+	expect((await bearer(apiToken, `/api/v2/messages/${broad?.id}`)).status).toBe(
+		404,
+	);
+	// The narrowed version, once sent, is reached.
+	expect((await send()).status).toBe(201);
+	expect(
+		await json<Id[]>(bearer(apiToken, "/api/v2/messages?folder=inbox")),
+	).toHaveLength(1);
+});
+
+it("refuses a batch upsert of an entry outside the selection", async () => {
+	const s = await setup();
+	const batch = (token: string, projectId: string) =>
+		bearer(token, "/api/v2/work-entries/batch", {
+			method: "POST",
+			body: JSON.stringify({
+				workspaceId: s.acme.id,
+				entries: [
+					{
+						externalId: "import-1",
+						projectId,
+						entryDate: "2026-12-01",
+						durationMinutes: 30,
+						description: "imported",
+					},
+				],
+			}),
+		});
+	expect(
+		(await batch((await signInDevice(s.ada)).apiToken, s.beta.id)).status,
+	).toBe(201);
+	const { apiToken } = await signInDevice(s.ada, onlyAlpha(s));
+	expect((await batch(apiToken, s.alpha.id)).status).toBe(404);
+});
+
 it("lets an admin-scoped credential limited to a project administer its workspace", async () => {
 	const s = await setup();
 	const { apiToken } = await signInDevice(s.admin, {

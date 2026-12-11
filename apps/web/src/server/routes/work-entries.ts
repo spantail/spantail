@@ -320,6 +320,17 @@ export const workEntryRoutes = new Hono<AppEnv>()
 					`externalId "${foreign.id}" already exists and belongs to another user or workspace`,
 				);
 			}
+			// An upsert rewrites the existing entry, so the credential must reach
+			// it where it is now, as the single-entry update requires.
+			const unreachable = owners.find(
+				(o) => !credentialReaches(auth, o.workspaceId, o.projectId),
+			);
+			if (unreachable) {
+				throw new AppError(
+					"not_found",
+					`externalId "${unreachable.id}" names a work entry outside this credential's access`,
+				);
+			}
 		}
 
 		const source = resolveSource(c);

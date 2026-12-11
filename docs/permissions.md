@@ -70,7 +70,9 @@ access; the access never widens anything. In particular:
 - A report is reached — read, run, previewed, created, sent, discussed, or received — only when
   every workspace and project it covers is in the selection: a whole selected workspace covers a
   report on that workspace, chosen projects cover a report filtered to some of them, and an
-  instance-scope report (no workspaces) needs **All**.
+  instance-scope report (no workspaces) needs **All**. A delivered copy and its discussion are
+  judged by the filters of the version they carry, so narrowing a report later does not open its
+  broader earlier versions; a version from before those filters were recorded needs **All**.
 - Creating a workspace needs **All**. The instance-admin bypass applies to a token only when it
   carries the `admin` scope; without it, an instance admin's credential reaches only the
   workspaces they are a member of.

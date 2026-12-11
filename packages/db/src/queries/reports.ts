@@ -1,5 +1,5 @@
+import type { ReportFilters } from "@spantail/core";
 import { and, count, desc, eq, type SQL, sql } from "drizzle-orm";
-
 import type { Database } from "../index";
 import { projects } from "../schema/domain";
 import { reportContent, reports } from "../schema/reports";
@@ -53,6 +53,7 @@ export async function createReport(
 				version: 1,
 				content,
 				note: header.note ?? null,
+				filters: header.filters,
 			})
 			.returning(),
 	]);
@@ -98,6 +99,22 @@ export async function getReportIdForContent(
 		.where(eq(reportContent.id, reportContentId))
 		.get();
 	return row?.reportId;
+}
+
+/**
+ * The filters a content version was rendered with: null for a version
+ * rendered before they were recorded, undefined for an unknown version.
+ */
+export async function getReportContentFilters(
+	db: Database,
+	reportContentId: string,
+): Promise<ReportFilters | null | undefined> {
+	const row = await db
+		.select({ filters: reportContent.filters })
+		.from(reportContent)
+		.where(eq(reportContent.id, reportContentId))
+		.get();
+	return row?.filters;
 }
 
 export interface ListReportsFilter {
@@ -257,7 +274,11 @@ export async function listReportTemplateIdsByOwner(
 export async function updateReportWithNewVersion(
 	db: Database,
 	id: string,
-	values: ReportHeaderPatch & { version: number; content: string },
+	values: ReportHeaderPatch & {
+		version: number;
+		content: string;
+		filters: ReportFilters;
+	},
 ): Promise<{ report: ReportRow; content: ReportContentRow } | undefined> {
 	const { version, content, ...header } = values;
 	const [reportRows, contentRows] = await db.batch([
@@ -274,6 +295,7 @@ export async function updateReportWithNewVersion(
 				version,
 				content,
 				note: header.note ?? null,
+				filters: values.filters,
 			})
 			.returning(),
 	]);

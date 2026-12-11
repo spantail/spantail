@@ -31,7 +31,7 @@ import {
 	getCurrentReportContent,
 	getMembership,
 	getReportById,
-	getReportIdForContent,
+	getReportContentFilters,
 	getReportTemplateById,
 	listAgentSessionsForReport,
 	listAiAgentSummaries,
@@ -126,10 +126,12 @@ export async function requireReportReadAccess(
 }
 
 /**
- * Requires a credential's selection to cover the report a content version
- * belongs to (a received copy, a discussion): anything else answers 404 with
- * `message`, so its existence is not revealed. A caller who is not limited
- * passes without a lookup.
+ * Requires a credential's selection to cover a content version (a received
+ * copy, a discussion) by the filters that version was rendered with, not the
+ * report's current ones, which a later edit may have narrowed: anything else
+ * answers 404 with `message`, so its existence is not revealed. A version
+ * whose filters are unknown is covered only for a caller who is not limited,
+ * who passes without a lookup.
  */
 export async function requireContentCovered(
 	c: Context<AppEnv>,
@@ -137,9 +139,8 @@ export async function requireContentCovered(
 	message: string,
 ): Promise<void> {
 	if (!credentialSelectionRef(requireAuth(c))) return;
-	const reportId = await getReportIdForContent(c.var.db, reportContentId);
-	const report = reportId && (await getReportById(c.var.db, reportId));
-	if (!report || !(await credentialCoversReport(c, report.filters))) {
+	const filters = await getReportContentFilters(c.var.db, reportContentId);
+	if (!filters || !(await credentialCoversReport(c, filters))) {
 		throw new AppError("not_found", message);
 	}
 }

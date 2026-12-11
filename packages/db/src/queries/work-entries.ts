@@ -398,14 +398,19 @@ export type WorkEntryBatchRow = WorkEntryInsert & { id: string };
 export async function getWorkEntryOwnersByIds(
 	db: Database,
 	ids: string[],
-): Promise<Array<Pick<WorkEntryRow, "id" | "workspaceId" | "userId">>> {
-	const owners: Array<Pick<WorkEntryRow, "id" | "workspaceId" | "userId">> = [];
+): Promise<
+	Array<Pick<WorkEntryRow, "id" | "workspaceId" | "projectId" | "userId">>
+> {
+	const owners: Array<
+		Pick<WorkEntryRow, "id" | "workspaceId" | "projectId" | "userId">
+	> = [];
 	for (let i = 0; i < ids.length; i += WORK_ENTRY_ID_SELECT_CHUNK) {
 		owners.push(
 			...(await db
 				.select({
 					id: workEntries.id,
 					workspaceId: workEntries.workspaceId,
+					projectId: workEntries.projectId,
 					userId: workEntries.userId,
 				})
 				.from(workEntries)
