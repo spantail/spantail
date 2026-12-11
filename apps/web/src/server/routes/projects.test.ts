@@ -1,7 +1,13 @@
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 
-import { apiGet, apiJson, appFetch, signUpUser } from "../../../test/helpers";
+import {
+	apiGet,
+	apiJson,
+	appFetch,
+	issueAccessToken,
+	signUpUser,
+} from "../../../test/helpers";
 
 async function setup() {
 	const admin = await signUpUser("Admin", "admin@example.com");
@@ -404,14 +410,7 @@ it("requires the admin token scope for a workspace admin's project writes", asyn
 	const { admin, ws } = await setup();
 	// A write-scope (non-admin) token of the workspace admin: the role alone is
 	// not enough, as for other workspace-admin writes.
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "rw", scopes: ["read", "write"] },
-			admin,
-		)
-	).json()) as { token: string };
+	const token = await issueAccessToken(admin, ["read", "write"]);
 	const res = await appFetch(`/api/v2/workspaces/${ws.id}/projects`, {
 		method: "POST",
 		headers: {

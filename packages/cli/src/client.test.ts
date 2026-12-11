@@ -27,24 +27,12 @@ it("uses the device's API token, never its ingest token", () => {
 	});
 });
 
-it("lets both environment variables take over together", () => {
+it("ignores credentials in the environment", () => {
 	const { ctx, configDir } = createTestContext({
 		env: {
 			SPANTAIL_API_URL: "https://env.example.com",
-			SPANTAIL_API_TOKEN: "spantail_pat_env",
+			SPANTAIL_API_TOKEN: "spantail_oat_env",
 		},
-	});
-	saveSignin(configDir, signin);
-
-	expect(resolveConnection(ctx)).toEqual({
-		baseUrl: "https://env.example.com",
-		token: "spantail_pat_env",
-	});
-});
-
-it("never sends the device's token to a server named by a lone variable", () => {
-	const { ctx, configDir } = createTestContext({
-		env: { SPANTAIL_API_URL: "https://env.example.com" },
 	});
 	saveSignin(configDir, signin);
 
@@ -83,7 +71,7 @@ async function callMeTwice(fetchImpl: typeof fetch) {
 	const { ctx, stderr } = createTestContext({ fetch: fetchImpl });
 	const client = createClient(ctx, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat",
+		token: "spantail_dat_test",
 	});
 	await client.me();
 	await client.me();
@@ -120,7 +108,7 @@ async function clientHintFor(client?: "cli" | "mcp") {
 	const { ctx } = createTestContext({ fetch: fetchImpl });
 	await createClient(ctx, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat",
+		token: "spantail_dat_test",
 		client,
 	}).me();
 	return sent["x-spantail-client"];

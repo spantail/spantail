@@ -53,7 +53,7 @@ strict filters、parse/render/memory の制限、file タグ無効）でレン�
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/report-templates" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -95,7 +95,7 @@ curl "https://<your-instance>/api/v2/report-templates" \
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/report-templates" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Weekly summary",
@@ -148,7 +148,7 @@ curl -X POST "https://<your-instance>/api/v2/report-templates" \
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "description": "Weekly totals, per project and per person." }'
 ```
@@ -170,7 +170,7 @@ curl -X PATCH "https://<your-instance>/api/v2/report-templates/tpl_weekly" \
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/report-templates/tpl_weekly/enabled" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "enabled": false }'
 ```
@@ -191,7 +191,7 @@ curl -X PUT "https://<your-instance>/api/v2/report-templates/tpl_weekly/enabled"
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/instance/default-report-template" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "templateId": "tpl_weekly" }'
 ```

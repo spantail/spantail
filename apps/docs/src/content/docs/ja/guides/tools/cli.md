@@ -187,10 +187,13 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 
 | 変数 | 意味 |
 |---|---|
-| `SPANTAIL_API_URL`、`SPANTAIL_API_TOKEN` | 両方を設定すると、コマンドはマシンのサインインの代わりにこのインスタンスと API トークンを使います。片方だけなら無視されます。`SPANTAIL_API_URL` は、サーバーの指定がないときに `signin` が使うサーバーでもあります。 |
+| `SPANTAIL_API_URL` | サーバーの指定がないときに `signin` が使うサーバー。コマンドは常にマシンのサインインを使い、トークンを渡す変数はありません。 |
 | `SPANTAIL_CONFIG_DIR` | `signin.json` を置く別のディレクトリ。 |
 | `SPANTAIL_WORKSPACE_ID`、`SPANTAIL_PROJECT_ID` | フックが読みます。セッションを送るワークスペースとプロジェクトで、リポジトリのリンクファイルより優先されます。 |
 | `SPANTAIL_BOT_NAME` | フックが読みます。エージェントを動かすボットの名前で、セッションを報告するたびに送ります。自分で動かすセッションでは未設定か空にします。 |
+
+誰もサインインしない場所で動くスクリプトは、CLI ではなく [OAuth アプリ](/ja/api/authentication/#oauth-アプリ)
+で REST API を呼び出します。
 
 ## AI クライアントで使う
 

@@ -38,7 +38,7 @@ object with the caller's `role` (`owner`, `admin`, `member`, or `null`) added.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/workspaces" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -78,7 +78,7 @@ the instance; a duplicate returns `409 conflict`.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/workspaces" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "slug": "demo", "name": "Demo" }'
 ```
@@ -126,7 +126,7 @@ changes. Changing `slug` to one already taken returns `409 conflict`.
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/workspaces/wrk_demo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "name": "Demo workspace", "accentColor": "teal" }'
 ```
@@ -157,7 +157,7 @@ rendered its data survive, but the deleted workspace drops out of report scope v
 
 ```bash
 curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 Returns `204 No Content`.
@@ -185,7 +185,7 @@ upload `413 payload_too_large`, and an empty file `400 bad_request`.
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/workspaces/wrk_demo/logo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: image/png" \
   --data-binary @logo.png
 ```

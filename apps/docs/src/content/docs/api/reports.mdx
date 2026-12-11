@@ -79,7 +79,7 @@ workspaces the owner no longer fully belongs to.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/reports?templateId=tpl_weekly&limit=50" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -143,7 +143,7 @@ The request body is identical to [Create a report](#create-a-report).
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports/preview" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Website — this week",
@@ -196,7 +196,7 @@ un-renderable state.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Website — week of Jun 22",
@@ -258,7 +258,7 @@ error returns `400`.
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/reports/rep_q2" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Website — week of Jun 22 (final)",
@@ -324,7 +324,7 @@ At least one recipient or `sendToSelf` must be present.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/reports/rep_q2/sends" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "recipientUserIds": ["usr_bo"],
@@ -354,7 +354,7 @@ but the owner**, so an admin reader can't see whether a single recipient opened 
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/reports/rep_q2/sends" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">

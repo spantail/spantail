@@ -98,7 +98,7 @@ header helper (`spantail otel-headers`), never sent to the OTLP or ingest endpoi
 used by the hooks, which run inside cloned, untrusted repositories. It stays in the CLI's own
 sign-in file (mode `0600`), and its reach is bounded: the `read` and `write` scopes only, never
 `admin`, no session-only endpoint (it cannot manage devices or tokens, or approve a sign-in), and
-not the remote MCP endpoint (`/mcp`), which only OAuth clients and Personal Access Tokens reach.
+not the remote MCP endpoint (`/mcp`), which only OAuth clients reach.
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
@@ -239,9 +239,11 @@ invariants:
 
 ## 7. Tokens and accounts
 
-- Personal Access Tokens, ingest tokens, and device API tokens are **hashed at rest**, scoped
-  (ingest tokens are write-only; device API tokens never hold `admin`), and revocable. Personal
-  Access Tokens can expire; a signed-in machine's tokens do not — they live on a machine where
+- There are **no personal API tokens** (#403): no credential is created on the web to be pasted
+  elsewhere, so none sits in a script, a chat, or a settings file by copy-paste. Ingest tokens,
+  device API tokens, and OAuth tokens are **hashed at rest**, scoped (ingest tokens are write-only;
+  device API tokens never hold `admin`), and revocable. An environment token can expire, and an
+  OAuth access token lasts an hour; a signed-in machine's tokens do not — they live on a machine where
   agents and the CLI use them unattended, so their user revokes the device instead (one revoke
   stops both), and the signed-in devices list shows when each was last used to spot one that
   should not be. A **share token is stored in plaintext** on
@@ -249,8 +251,8 @@ invariants:
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
-- **Signing in on a machine is a device-authorization flow.** The client never sees a password or
-  a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
+- **Signing in on a machine is Spantail's own code-approval flow, not OAuth.** The client never
+  sees a password or a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
   session, and the client then receives the device's ingest token and device API token once.
   The approval page says what the machine gets — sending agent activity, and reading and writing
   as the user from the CLI and its local MCP server — since approving grants both. The risk of this flow is consent
@@ -259,8 +261,10 @@ invariants:
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
   tokens are minted when the approved request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
-- **Remote MCP clients sign in through Spantail's OAuth authorization server.** The client
-  identifies itself with a Client ID Metadata Document, and the user approves it on a consent
+- **Remote MCP clients sign in through Spantail's OAuth authorization server**, which follows the
+  specifications listed once, in the API reference's
+  [Standards](https://docs.spantail.com/api/authentication/#standards). The client identifies
+  itself with a Client ID Metadata Document, and the user approves it on a consent
   screen that names the client, the host it identified itself from, and the scopes it asks for —
   the same consent-phishing risk as machine sign-in, so the screen asks the user to allow only apps
   they trust, and `admin` is never ticked by default. Fetching a client's metadata document is a
@@ -268,8 +272,8 @@ invariants:
   size and time, and refuses redirects, and Spantail's Workers transport is HTTPS-only and never
   follows a redirect; Workers' outbound fetch cannot reach private networks, which covers the DNS
   pinning Workers cannot do. Dynamic client registration is off, so nobody can register clients.
-  Access tokens are **opaque and hashed at rest**, bound to the resource they were issued for
-  (RFC 8707), and checked on **every request against the user's grant**: revoking a connected app
+  Access tokens are **opaque and hashed at rest**, bound to the resource they were issued for,
+  and checked on **every request against the user's grant**: revoking a connected app
   deletes the grant and every token under it, so it stops at once rather than when a token
   expires. Refresh tokens rotate and are hashed too.
 - **OAuth apps for the REST API are registered only by an instance admin**, through Spantail's own
@@ -286,7 +290,7 @@ invariants:
   verification page (`/device`) shows the app's name and scopes and asks the person to approve
   only an app they started, and the person can approve fewer scopes than the app asked for — the
   approval narrows the authorization and records the grant before it turns approved.
-- A **disabled account is locked out at every auth path** — session, PAT, OAuth access token,
+- A **disabled account is locked out at every auth path** — session, OAuth access token,
   ingest token, device API token, and MCP —
   not just on next login.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
@@ -317,7 +321,7 @@ default is an insecure deployment. The rule is **fail closed**:
   repositories): enable **GitHub secret scanning** (detects credentials already present in
   the repo and its history) and **push protection** (blocks a recognized secret from being
   pushed in the first place), and register a custom pattern for Spantail's own token formats
-  — `spantail_(pat|uit)_[A-Za-z0-9_-]{43}` (prefixes in `packages/core/src/pat.ts`) — so a
+  — `spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}` (prefixes in `packages/core/src/pat.ts`) — so a
   leaked instance token is caught. This guards the *repository*, a distinct surface from the
   *captured runtime content* in §2.
 

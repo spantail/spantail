@@ -37,7 +37,7 @@ Returns every member of the workspace. Requires membership.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/workspaces/wrk_demo/members" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -76,7 +76,7 @@ have an account on the instance — there is no registered user with the email r
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/members" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "email": "ben@example.com", "role": "member" }'
 ```
@@ -112,5 +112,5 @@ returns `404 not_found`.
 
 ```bash
 curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo/members/usr_ben" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```

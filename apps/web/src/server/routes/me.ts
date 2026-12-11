@@ -81,7 +81,7 @@ export const meRoutes = new Hono<AppEnv>()
 	})
 	// The caller's GitHub identity link (issue #159): display state for the
 	// Connect GitHub card. The link itself is created by the OAuth callback,
-	// so scope-gating (not session-only) is enough here — a PAT can read its
+	// so scope-gating (not session-only) is enough here — a token can read its
 	// owner's link state and disconnect, mirroring other self-service rows.
 	.get("/github", async (c) => {
 		const { user } = requireScope(c, "read");

@@ -59,7 +59,7 @@ export const githubMappingRoutes = new Hono<AppEnv>()
 	})
 	.post("/", async (c) => {
 		const workspaceId = c.req.param("id") ?? "";
-		// PAT callers need the admin scope, like other workspace-admin writes.
+		// Token callers need the admin scope, like other workspace-admin writes.
 		requireScope(c, "admin");
 		await requireWorkspaceAccess(c, workspaceId, "admin", { write: true });
 		const input = validate(createGithubMappingInputSchema, await c.req.json());

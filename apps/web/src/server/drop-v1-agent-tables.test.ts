@@ -5,6 +5,7 @@ import { beforeEach, expect, it } from "vitest";
 import { resetTestState } from "../../test/helpers";
 import {
 	migrationsBefore,
+	migrationsThrough,
 	tableCounts,
 	world,
 } from "../../test/migration-world";
@@ -68,7 +69,7 @@ it("drops the V1 agent tables and keeps every other row", async () => {
 	}
 	for (const table of V1_TABLES) expect(before[table], table).toBe(1);
 
-	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+	await applyD1Migrations(env.DB, migrationsThrough(DROP_MIGRATION));
 
 	const after = await tableCounts();
 	const { agents, agent_entries, agent_events, ...kept } = before;

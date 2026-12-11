@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 
-import { apiGet, apiJson, appFetch, signUpUser } from "../../../test/helpers";
+import {
+	apiGet,
+	apiJson,
+	appFetch,
+	issueAccessToken,
+	signUpUser,
+} from "../../../test/helpers";
 
 // The test pool overrides INGEST_RATE_LIMITER to 10 requests / 60s (see
 // vitest.config.ts); production uses the higher wrangler.jsonc limit.
@@ -53,20 +59,7 @@ function createEntry(cookie: string, ws: string, project: string) {
 	);
 }
 
-/** Issues a read+write PAT for the given session and returns its bearer token. */
-async function createPat(cookie: string): Promise<string> {
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "dev", scopes: ["read", "write"] },
-			cookie,
-		)
-	).json()) as { token: string };
-	return token;
-}
-
-/** Creates a work entry authenticated with a bearer token (PAT). */
+/** Creates a work entry authenticated with a bearer token. */
 function createEntryWithToken(token: string, ws: string, project: string) {
 	return appFetch("/api/v2/work-entries", {
 		method: "POST",
@@ -119,23 +112,23 @@ it("buckets the rate limit per credential, not globally", async () => {
 	expect((await createEntry(member, ws.id, project.id)).status).toBe(201);
 });
 
-it("buckets PAT credentials per token, not per user", async () => {
+it("buckets token credentials per token, not per user", async () => {
 	const { admin, ws, project } = await setup();
-	const patA = await createPat(admin);
-	const patB = await createPat(admin);
+	const tokenA = await issueAccessToken(admin, ["read", "write"]);
+	const tokenB = await issueAccessToken(admin, ["read", "write"]);
 
 	// Exhaust one token's bucket (at least its quota, as above).
 	let succeeded = 0;
-	let status = (await createEntryWithToken(patA, ws.id, project.id)).status;
+	let status = (await createEntryWithToken(tokenA, ws.id, project.id)).status;
 	while (status === 201 && succeeded < 2 * TEST_LIMIT) {
 		succeeded++;
-		status = (await createEntryWithToken(patA, ws.id, project.id)).status;
+		status = (await createEntryWithToken(tokenA, ws.id, project.id)).status;
 	}
 	expect(succeeded).toBeGreaterThanOrEqual(TEST_LIMIT);
 	expect(status).toBe(429);
 
 	// The same user's *other* token has its own bucket (per-token keying).
-	expect((await createEntryWithToken(patB, ws.id, project.id)).status).toBe(
+	expect((await createEntryWithToken(tokenB, ws.id, project.id)).status).toBe(
 		201,
 	);
 });

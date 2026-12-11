@@ -25,8 +25,8 @@ hold both.
 | **Workspace member** | A workspace role | Nothing administrative — can read the workspace and log work. |
 
 Admins manage the **containers** (workspaces, projects, members, instance settings), never a
-user's own data. Reports, API tokens, agents, and account settings are self-service: even an
-instance admin cannot edit another user's reports or tokens. Secrets are never shown to anyone.
+user's own data. Reports, signed-in devices, agents, and account settings are self-service: even
+an instance admin cannot edit another user's reports or revoke their devices. Secrets are never shown to anyone.
 
 ## Reaching the settings
 
@@ -34,7 +34,7 @@ Open the **Settings** cog pinned at the bottom of the sidebar. The Settings hub 
 management section in a left sub-nav:
 
 - **Workspace** — General, Projects, Members, Integrations (workspace owner/admin)
-- **Account** — your own preferences, authentication, API tokens, agents (self-service)
+- **Account** — your own preferences, authentication, agents, signed-in devices (self-service)
 - **Report** — Report templates (instance admin or template author)
 - **System** — Users, Features, GitHub (instance admin only), and System (its About info is visible to everyone)
 

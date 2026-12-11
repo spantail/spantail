@@ -6,7 +6,7 @@ function stubClient(status: number, body: unknown) {
 	const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
 	const client = new SpantailClient({
 		baseUrl: "https://spantail.example.com/",
-		token: "spantail_pat_test",
+		token: "spantail_dat_test",
 		fetch: ((url: string, init?: RequestInit) => {
 			calls.push({ url, init });
 			return Promise.resolve(
@@ -36,7 +36,7 @@ it("builds urls, query strings, and auth headers", async () => {
 	);
 	if (!call.init) throw new Error("expected fetch init options");
 	expect((call.init.headers as Record<string, string>).authorization).toBe(
-		"Bearer spantail_pat_test",
+		"Bearer spantail_dat_test",
 	);
 });
 

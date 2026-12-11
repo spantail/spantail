@@ -230,12 +230,10 @@ function formatError(error: unknown): string {
 	if (error instanceof SpantailApiError) {
 		const lines = [`spantail: ${error.message}`];
 		if (error.status === 401) {
-			lines.push(
-				"hint: run `spantail auth login` (or check SPANTAIL_API_TOKEN)",
-			);
+			lines.push("hint: run `spantail signin` to sign this machine in again");
 		} else if (error.code === "insufficient_scope") {
 			lines.push(
-				"hint: the API token is missing a scope; create one with read and write scopes in the web UI",
+				"hint: the CLI can read and write as you, but not administer; do this in the web app",
 			);
 		}
 		return `${lines.join("\n")}\n`;

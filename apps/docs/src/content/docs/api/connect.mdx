@@ -1,6 +1,6 @@
 ---
 title: Signing in on a machine
-description: Sign in on a machine with device authorization, receive its ingest token and device API token, issue environment tokens, and list or revoke signed-in devices.
+description: Sign in on a machine by approving a code in the browser, receive its ingest token and device API token, issue environment tokens, and list or revoke signed-in devices.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -8,9 +8,10 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 Signing in on a machine once makes it a **signed-in device** holding two credentials: a
 write-only **ingest token**, which every agent on it uses to send activity as the user who
 approved the sign-in, and a **device API token**, which the CLI on it uses for every other API
-call. Revoking the device stops both. Signing in is a
-device-authorization flow, so it works on a headless or remote machine. The endpoints keep the
-`connect` name:
+call. Revoking the device stops both. The machine shows a code that you approve in a browser, so signing
+in works on a headless or remote machine. This flow and its tokens are Spantail's own, not OAuth
+(an OAuth app uses the [device authorization grant](/api/authentication/#script-apps-device-authorization-grant)
+instead). The endpoints keep the `connect` name:
 
 1. The client [starts a sign-in request](#start-signing-in) with the machine's name and shows
    the returned user code and approval page.
@@ -92,8 +93,8 @@ device.
 
 ## Approve a request
 
-These are called by the approval page and are **session-only**: no token — a personal, device
-API, or ingest token — can approve a machine. The user code is accepted as typed (case and the dash do not matter).
+These are called by the approval page and are **session-only**: no token — an OAuth access token, a device
+API token, or an ingest token — can approve a machine. The user code is accepted as typed (case and the dash do not matter).
 
 - `GET /api/v2/connect/requests/:userCode` — the pending request: `{ "userCode", "machineName", "expiresAt" }`.
 - `POST /api/v2/connect/requests/:userCode/approve` — approve it for the signed-in user (`204`).
@@ -103,8 +104,7 @@ Each answers `404` when the request is unknown, expired, or already decided.
 
 ## Signed-in devices
 
-Session-only, like [Personal Access Token management](/api/account/): a device API token
-cannot list, issue, or revoke devices.
+Session-only: no token, a device API token included, can list, issue, or revoke devices.
 
 - `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `kind` (`machine` for a signed-in
   machine, `environment` for an [environment token](#issue-an-environment-token)), `machineName`

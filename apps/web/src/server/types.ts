@@ -3,14 +3,11 @@ import type { Database } from "@spantail/db";
 
 export type AuthContext =
 	| { user: AuthUser; via: "session" }
-	// `tokenId` is the token row id, used to rate-limit per credential rather
-	// than per principal (one leaked token must not throttle a user's others).
-	| { user: AuthUser; via: "pat"; scopes: TokenScope[]; tokenId: string }
-	// A signed-in device's API token (the CLI's credential). `tokenId` is the
-	// device's id; its scopes never include `admin`.
-	| { user: AuthUser; via: "device"; scopes: TokenScope[]; tokenId: string }
-	// OAuth access token issued to a client the user approved (an MCP client).
-	// `scopes` are those both the token and the user's grant carry.
+	// OAuth access token issued to a client the user approved (an MCP client or
+	// an OAuth app). `scopes` are those both the token and the user's grant
+	// carry. `tokenId` (here and below) is the credential's row id, used to
+	// rate-limit per credential rather than per principal (one leaked token must
+	// not throttle a user's others).
 	| {
 			user: AuthUser;
 			via: "oauth";
@@ -18,6 +15,9 @@ export type AuthContext =
 			tokenId: string;
 			clientId: string;
 	  }
+	// A signed-in device's API token (the CLI's credential). `tokenId` is the
+	// device's id; its scopes never include `admin`.
+	| { user: AuthUser; via: "device"; scopes: TokenScope[]; tokenId: string }
 	// User ingest token: a machine's write-only credential. Carries only the
 	// token's user id — never an AuthUser, so it cannot act as the user on read
 	// or management routes. Consumed solely by requireIngestAuth.
@@ -29,7 +29,7 @@ export type AuthContext =
 			recordAgentSessionTitles: boolean;
 	  };
 
-/** Session, PAT, or device auth that carries a user; excludes ingest credentials. */
+/** Session, OAuth, or device auth that carries a user; excludes ingest credentials. */
 export type UserAuthContext = Exclude<AuthContext, { via: "ingest" }>;
 export type IngestAuthContext = Extract<AuthContext, { via: "ingest" }>;
 

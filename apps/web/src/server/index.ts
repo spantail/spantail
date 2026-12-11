@@ -41,7 +41,6 @@ import {
 import { reportRoutes } from "./routes/reports";
 import { searchRoutes } from "./routes/search";
 import { shareRoutes } from "./routes/share";
-import { tokenRoutes } from "./routes/tokens";
 import { userRoutes } from "./routes/users";
 import { githubWebhookRoutes } from "./routes/webhooks/github";
 import { workEntryLinkRoutes, workEntryRoutes } from "./routes/work-entries";
@@ -168,7 +167,6 @@ api.route("/work-entries", workEntryLinkRoutes);
 api.route("/work-entries", githubRoutes);
 api.route("/work-entries", workEntryRoutes);
 api.route("/search", searchRoutes);
-api.route("/tokens", tokenRoutes);
 api.route("/agent-sessions", agentSessionRoutes);
 api.route("/agents", aiAgentRoutes);
 api.route("/connect", connectRoutes);

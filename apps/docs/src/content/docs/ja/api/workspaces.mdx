@@ -39,7 +39,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/workspaces" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -79,7 +79,7 @@ curl "https://<your-instance>/api/v2/workspaces" \
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/workspaces" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "slug": "demo", "name": "Demo" }'
 ```
@@ -127,7 +127,7 @@ curl -X POST "https://<your-instance>/api/v2/workspaces" \
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/workspaces/wrk_demo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "name": "Demo workspace", "accentColor": "teal" }'
 ```
@@ -159,7 +159,7 @@ curl -X PATCH "https://<your-instance>/api/v2/workspaces/wrk_demo" \
 
 ```bash
 curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 `204 No Content` を返します。
@@ -187,7 +187,7 @@ curl -X DELETE "https://<your-instance>/api/v2/workspaces/wrk_demo" \
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/workspaces/wrk_demo/logo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: image/png" \
   --data-binary @logo.png
 ```

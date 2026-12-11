@@ -42,8 +42,8 @@ Each user's row menu lets you:
 - **Grant or revoke instance admin.** You cannot revoke your own admin, and the **last** instance
   admin cannot be removed — the instance always keeps at least one.
 - **Grant or revoke template author** (non-admins only).
-- **Disable or enable.** Disabling locks the user out of every path — web session, API tokens,
-  agent tokens, and MCP — and drops their active sessions immediately. It is reversible; re-enable
+- **Disable or enable.** Disabling locks the user out of every path — web session, signed-in
+  devices (their ingest and device API tokens), connected apps, and MCP — and drops their active sessions immediately. It is reversible; re-enable
   to restore access. You cannot disable yourself or the last admin.
 - **Delete.** Permanent. You cannot delete yourself or the last admin, and a user who **owns a
   workspace** cannot be deleted until ownership is resolved.

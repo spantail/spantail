@@ -1,20 +1,30 @@
 ---
 title: 認証
-description: セッション cookie、Personal Access Token、端末 API トークン、OAuth アクセストークンと OAuth アプリ、取り込み用トークン、および /api/auth エンドポイント。
+description: セッション cookie、OAuth アクセストークンと OAuth アプリ、端末 API トークン、取り込み用トークン、スコープ、および /api/auth エンドポイント。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 `/api/v2` 配下のすべてのエンドポイントは（一部の公開エンドポイントを除き）認証が必要です。
-認証方法は 5 つあり、呼び出し元に応じて使い分けます。
+認証方法は 4 つあり、呼び出し元に応じて使い分けます。
 
 | 方法 | 資格情報 | 利用者 | スコープ |
 | --- | --- | --- | --- |
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
-| Personal Access Token | `spantail_pat_…`（Bearer トークン） | スクリプト、リモートの [MCP サーバー](/ja/guides/tools/mcp/) | `read` / `write` / `admin` |
+| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した連携アプリ — `/mcp` の [MCP クライアント](/ja/guides/tools/mcp/#認証)か、`/api/v2` の [OAuth アプリ](#oauth-アプリ)（連携やスクリプト）。発行先のリソースでだけ使える | ユーザーが許可したスコープ |
 | 端末 API トークン | `spantail_dat_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンの [CLI](/ja/guides/tools/cli/) とその stdio MCP サーバー | `read` / `write`（`admin` は持たない） |
-| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した連携アプリ — `/mcp` の [MCP クライアント](/ja/guides/tools/mcp/#認証)か、`/api/v2` の [OAuth アプリ](#oauth-アプリ)。発行先のリソースでだけ使える | ユーザーが許可したスコープ |
 | 取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンや、[環境用トークン](/ja/api/connect/#環境用トークンを発行する)を置いた環境のエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
+
+人が使う資格情報は、どれもブラウザで承認して受け取ります。Web でトークンを作ってほかの場所に貼り付ける
+ことはありません。自分の連携やスクリプトからは、インスタンス管理者が登録した [OAuth アプリ](#oauth-アプリ)
+を通して `/api/v2` を呼び出します。それ以外の Bearer 値は、Spantail v2 にはもうない個人用 API トークン
+（`spantail_pat_…`）も含めて、`401` で拒否されます。
+
+OAuth で発行するのは OAuth アクセストークンだけで、これについては公開されている OAuth の仕様に
+従います（[準拠する仕様](#準拠する仕様)を参照）。端末 API トークンと取り込み用トークンは Spantail
+独自の資格情報で、[マシンでのサインイン](/ja/api/connect/)で受け取るか、環境用トークンとして発行します。
+どのトークンも中身を持たない文字列で、JWT ではありません。受け取ったとおりに送り、中身を解釈したり、
+中身に頼ったりしないでください。
 
 サインイン・サインアップ・パスワードリセットのエンドポイント自体は `/api/auth` 配下にあります。
 下の [認証エンドポイント](#認証エンドポイント) を参照してください。
@@ -26,29 +36,16 @@ Web アプリはユーザーのサインイン時に発行される Better Auth 
 設定は不要です。セッションはスコープで制限されません。サインイン済みのユーザーは、その権限が許す
 ことはすべて実行できます。
 
-一部のエンドポイントは **セッション専用** で、API トークンを拒否し対話的セッションを要求します。
-これらはプロフィールと資格情報の管理操作（アカウント設定の更新、アバターのアップロード、Personal
-Access Token の管理）です。[アカウントとトークン](/ja/api/account/) を参照してください。
+一部のエンドポイントは **セッション専用** で、どのトークンも拒否し対話的セッションを要求します。
+これらはプロフィールと資格情報の管理操作（アカウント設定の更新、アバターのアップロード、サインイン中の
+端末と連携アプリの一覧と失効、サインインの承認、OAuth アプリの登録）です。[アカウント](/ja/api/account/)と
+[サインイン中の端末](/ja/api/connect/)を参照してください。
 
-## Personal Access Tokens
+## スコープ
 
-Personal Access Token（PAT）は、プログラムからのアクセスのためにあなたとして動作します。
-**Settings → Account → API tokens**（または [tokens API](/ja/api/account/#personal-access-tokens)）
-から作成し、Bearer トークンとして送ります。
-
-```bash
-curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
-```
-
-PAT は接頭辞 `spantail_pat_` に続く 43 文字の URL セーフな base64（32 バイトの乱数）です。保存される
-のは SHA-256 ハッシュのみで、平文は作成時に **一度だけ** 表示され、その後は取得できません。
-
-### スコープ
-
-すべての PAT は 1 つ以上のスコープを持ちます。トークンが持たないスコープを必要とするリクエストは
-`403 insufficient_scope` で失敗します。スコープは累積的で、`write` は `read` を含みません。必要な
-スコープはそれぞれ付与してください。
+OAuth アクセストークンと端末 API トークンはスコープを持ちます。トークンが持たないスコープを必要とする
+リクエストは `403 insufficient_scope` で失敗します。スコープは累積的で、`write` は `read` を含みません。
+必要なスコープはそれぞれ求めてください。
 
 | スコープ | バッジ | 付与する権限 |
 | --- | --- | --- |
@@ -58,12 +55,8 @@ PAT は接頭辞 `spantail_pat_` に続く 43 文字の URL セーフな base64�
 
 各エンドポイントのページは、必要なスコープをこれらのバッジで示します。スコープはトークンが試行できる
 範囲を広げるだけで、その背後のユーザーが本来持たない権限を与えることはありません。セッションでの
-呼び出しはスコープを完全に無視します。
-
-<Aside type="note">
-トークン管理自体はセッション専用です。PAT は `admin` スコープを持っていても PAT を作成・削除できません。
-トークンはサインイン済みのブラウザセッションから管理してください。
-</Aside>
+呼び出しはスコープを完全に無視します。`admin` が既定で付与されることはありません。端末 API トークンは
+持たず、連携アプリは本人が同意画面でチェックしたときだけ持ちます。
 
 ## Agent Access Tokens（廃止）
 
@@ -73,24 +66,31 @@ V1 のエージェントごとの取り込み用資格情報だった Agent Acce
 
 ## OAuth アクセストークン
 
-Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライアントは、MCP 標準の認可フローで `/mcp` に
-サインインします。`/mcp` は有効な資格情報のないリクエストに `401` と、保護リソースメタデータ
-（`/.well-known/oauth-protected-resource/mcp`）を示す `WWW-Authenticate` チャレンジを返します。
+リモート MCP クライアントと [OAuth アプリ](#oauth-アプリ)は、Spantail の OAuth 認可サーバーを通して
+サインインします（従う仕様は[準拠する仕様](#準拠する仕様)を参照）。リモート MCP クライアントは、MCP の
+認可フローで `/mcp` にサインインします。`/mcp` は有効な資格情報のないリクエストに `401` と、保護リソース
+メタデータ（`/.well-known/oauth-protected-resource/mcp`）を示す `WWW-Authenticate` チャレンジを返します。
 そのメタデータが認可サーバーを示し、認可サーバーのメタデータは
-`/.well-known/oauth-authorization-server/api/auth` にあります。クライアントは
-[Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/)
+`/.well-known/oauth-authorization-server/api/auth` にあります。クライアントは Client ID Metadata Document
 で名乗る（`client_id` がそのドキュメントの HTTPS URL）ので、事前の登録は不要です。動的クライアント
 登録はオフです。ユーザーがサインインして同意画面でクライアントを承認すると、クライアントは
 `POST /api/auth/oauth2/token` でコードを（PKCE 付きで）交換します。
 
-- **スコープ** — Personal Access Token と同じ `read` / `write` / `admin` と、リフレッシュトークン用の
+- **スコープ** — [`read` / `write` / `admin`](#スコープ) と、リフレッシュトークン用の
   `offline_access`。どれを許可するかはユーザーが選びます。`admin` はユーザーがチェックしない限り
   付与されません。
-- **トークン** — 不透明なアクセストークン（`spantail_oat_…`、1 時間有効）と、`offline_access` が
-  あればリフレッシュトークン（`spantail_ort_…`、30 日）。保存するのはハッシュだけです。
-- **リソースへの紐付け** — トークンは発行先のリソース（`resource` パラメータ、RFC 8707）でだけ
-  受け付けます。`/mcp` 向けに発行したトークンは `/mcp`（`/mcp` がツールのために行う API 呼び出しを
-  含む）で使え、`/api/v2` に直接送ると拒否されます（`401`）。
+- **トークン** — アクセストークン（`spantail_oat_…`、1 時間有効）と、`offline_access` があれば
+  リフレッシュトークン（`spantail_ort_…`、30 日）。
+- **リソースへの紐付け** — トークンは発行先のリソース（`resource` パラメータ）でだけ受け付けます。
+  `/mcp` 向けに発行したトークンは `/mcp`（`/mcp` がツールのために行う API 呼び出しを含む）で使え、
+  `/api/v2` に直接送ると拒否されます（`401`）。`/mcp` はそれ以外の資格情報を受け付けず、
+  チャレンジを返します。
+- **Bearer トークンとして送る** — たとえば OAuth アプリのトークンを `/api/v2` に送る場合:
+
+  ```bash
+  curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo" \
+    -H "Authorization: Bearer spantail_oat_yourtoken"
+  ```
 - **失効はすぐに効く** — トークンは、ユーザーによるそのクライアントの承認が残っていて、ユーザーが
   有効な間だけ受け付けます。**設定 → サインイン中の端末**でアプリを失効させると
   （[連携アプリ](/ja/api/connect/#連携アプリ)を参照）、承認とその下で発行したすべてのトークンが
@@ -103,7 +103,7 @@ Spantail は OAuth 2.1 の認可サーバーです。リモート MCP クライ�
 を参照）。自分でアプリを登録することはできません。種類は 2 つあります。
 
 - **サーバーアプリ** — シークレットを保持し、認可コードフローと PKCE でサインインさせます。
-- **スクリプトアプリ** — シークレットを持たず、デバイス認可グラント（RFC 8628）でサインインさせます。
+- **スクリプトアプリ** — シークレットを持たず、デバイス認可グラントでサインインさせます。
   ブラウザのない環境向けです。
 
 アプリを使う人は、それぞれ同意画面でアプリを承認します。トークンは上記の OAuth アクセストークンで、
@@ -226,12 +226,30 @@ REST API に紐付きます。認可リクエストとトークンリクエス�
 
 アプリはその後、もう一度承認を求める必要があります（削除の後は、まず管理者が登録し直します）。
 
+## 準拠する仕様
+
+Spantail の OAuth 認可サーバーと、それが守るリソースである `/mcp` と `/api/v2` は、次の仕様に従います。
+対象は OAuth アクセストークンだけです。端末 API トークンと取り込み用トークンは Spantail 独自のもので、
+これらの仕様には従いません。
+
+| 仕様 | Spantail での使い方 |
+| --- | --- |
+| [OAuth 2.0（RFC 6749）](https://www.rfc-editor.org/rfc/rfc6749)と [OAuth 2.1 のドラフト](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) | 認可コードグラントとリフレッシュトークン。OAuth 2.1 に沿って、PKCE は必須、インプリシットグラントとパスワードグラントはなく、リフレッシュトークンは使うたびに新しいものに替わります。 |
+| [PKCE（RFC 7636）](https://www.rfc-editor.org/rfc/rfc7636) | すべての認可リクエストで必須。`S256` だけを受け付けます。 |
+| [デバイス認可グラント（RFC 8628）](https://www.rfc-editor.org/rfc/rfc8628) | [スクリプトアプリ](#スクリプトアプリ-デバイス認可グラント)だけ。[マシンでのサインイン](/ja/api/connect/)はこれとは別の、Spantail 独自の仕組みです。 |
+| [Bearer トークンの使い方（RFC 6750）](https://www.rfc-editor.org/rfc/rfc6750) | アクセストークンは `Authorization: Bearer` ヘッダーで送ります。トークンがない・無効なとき、`/mcp` は `WWW-Authenticate: Bearer` チャレンジを返し、`/api/v2` はチャレンジなしで Spantail の [JSON エラー](/ja/api/#エラー)を返します。 |
+| [リソースインジケーター（RFC 8707）](https://www.rfc-editor.org/rfc/rfc8707) | `resource` パラメータ。トークンは発行先のリソースでだけ使えます。 |
+| [認可サーバーのメタデータ（RFC 8414）](https://www.rfc-editor.org/rfc/rfc8414) | `/.well-known/oauth-authorization-server/api/auth` で公開します。 |
+| [保護リソースのメタデータ（RFC 9728）](https://www.rfc-editor.org/rfc/rfc9728) | `/mcp` について `/.well-known/oauth-protected-resource/mcp` で公開します。 |
+| [Client ID Metadata Documents](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/)（Internet-Draft） | MCP クライアントが名乗る方法。動的クライアント登録（[RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)）はオフです。 |
+| [MCP の認可（2025-11-25）](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) | リモート MCP クライアントが `/mcp` にサインインする流れ。上の仕様を組み合わせたものです。 |
+
 ## 取り込み用トークン
 
 取り込み用トークンは、マシンで[サインイン](/ja/api/connect/)したときにそのマシンが受け取るか、
 CI などサインインできない環境のために[自分で発行する](/ja/api/connect/#環境用トークンを発行する)、
-書き込み専用の資格情報です。リテラルのプレフィックス `spantail_uit_` に URL-safe base64 の 43 文字が
-続きます。サインインを承認した、または発行したユーザーに属し、スコープはありません。ペイロードが何を
+書き込み専用の資格情報です。OAuth のトークンではなく、Spantail 独自の資格情報です。サインインを
+承認した、または発行したユーザーに属し、スコープはありません。ペイロードが何を
 名乗っても、送ったものはそのユーザーのものになります。マシンのトークンに有効期限はありません。
 環境用トークンはユーザーが選んだ時点で期限が切れ、以後は失効したものと同じく `401` で拒否されます。
 何かを読む・管理するエンドポイントではすべて拒否されます（`403 forbidden`）。
@@ -241,22 +259,20 @@ CI などサインインできない環境のために[自分で発行する](/j
 端末 API トークンは、[サインイン](/ja/api/connect/)したマシンの CLI が、取り込み以外のすべて —
 コマンドと stdio MCP サーバー — に使う資格情報です。マシンの取り込み用トークンと同じ承認で一緒に
 発行され、同じサインイン中の端末に属するので、端末を失効させる（または `spantail signout`）と
-両方が同時に止まります。リテラルのプレフィックス `spantail_dat_` に URL セーフな base64 の 43 文字
-が続く形式で、リクエストのたびにデータベースと照合されます。サインインを承認したユーザーとして、
+両方が同時に止まります。OAuth のトークンではなく、Spantail 独自の資格情報です。サインインを
+承認したユーザーとして、
 そのユーザーの権限の範囲で、`read` と `write` のスコープだけで動作します。`admin` が必要な
 エンドポイントは `403 insufficient_scope` を返します。ほかのトークンと同じくセッション専用の
-エンドポイントには届かないため、端末やトークンの管理も、サインインの承認もできません。リモートの
-MCP エンドポイント（`/mcp`）では使えず、MCP の認可チャレンジ（`401`）が返ります。有効期限は
-ありません。
+エンドポイントには届かないため、端末の管理も、サインインの承認もできません。リモートの `/mcp`
+エンドポイントでは受け付けません。有効期限はありません。
 
 ## 無効化されたアカウント
 
 インスタンス管理者がアカウントを無効化すると、ただちに完全にロックアウトされます。
 
 - セッションは無視され、すべての認証ルートが匿名の呼び出し元として `401` を返します。
-- Personal Access Token は `401`（"This account is disabled"）で拒否されます。
-- 取り込み用トークンと端末 API トークンは `401` で拒否されます。
 - OAuth アクセストークンは `401` で拒否されます。
+- 取り込み用トークンと端末 API トークンは `401` で拒否されます。
 
 アカウントを再度有効化すると、セッションとトークンは復活します。
 
@@ -369,7 +385,7 @@ curl -X POST "https://<your-instance>/api/auth/request-password-reset" \
 
 `POST /api/auth/sign-in/social` <Badge text="public" variant="tip" />
 
-OAuth サインインを開始し、リダイレクト先となるプロバイダの認可 URL を返します。利用可能な
+Google か GitHub でのサインインを開始し、リダイレクト先となるプロバイダの認可 URL を返します。利用可能な
 プロバイダはインスタンス管理者が設定します。**Google** と **GitHub** がサポートされており、有効化
 されていないプロバイダはルートを持たず、サインインに使えません。
 

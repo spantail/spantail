@@ -44,7 +44,7 @@ the workspace. The entry is logged as the caller.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/work-entries/from-github" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "remotes": ["git@github.com:acme/website.git"],
@@ -112,7 +112,7 @@ Any workspace member. Returns the workspace's mappings.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/workspaces/wrk_demo/linked-repositories" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -182,7 +182,7 @@ Instance admin. Returns the App's display fields and its installations.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/instance/github" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">

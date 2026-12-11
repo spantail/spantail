@@ -47,7 +47,6 @@ import { Route as SettingsPreferencesRouteImport } from './routes/settings/prefe
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsSystemRouteImport } from './routes/settings/system'
 import { Route as SettingsTemplatesRouteImport } from './routes/settings/templates'
-import { Route as SettingsTokensRouteImport } from './routes/settings/tokens'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as AuthedWWsSlugRouteImport } from './routes/_authed/w.$wsSlug'
 import { Route as ActivityAgentsAgentIdRouteImport } from './routes/activity/agents.$agentId'
@@ -254,11 +253,6 @@ const SettingsTemplatesRoute = SettingsTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => SettingsRoute,
 } as any)
-const SettingsTokensRoute = SettingsTokensRouteImport.update({
-  id: '/tokens',
-  path: '/tokens',
-  getParentRoute: () => SettingsRoute,
-} as any)
 const SettingsUsersRoute = SettingsUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -386,7 +380,6 @@ export interface FileRoutesByFullPath {
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/system': typeof SettingsSystemRoute
   '/settings/templates': typeof SettingsTemplatesRoute
-  '/settings/tokens': typeof SettingsTokensRoute
   '/settings/users': typeof SettingsUsersRoute
   '/activity/': typeof ActivityIndexRoute
   '/messages/': typeof MessagesIndexRoute
@@ -436,7 +429,6 @@ export interface FileRoutesByTo {
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/system': typeof SettingsSystemRoute
   '/settings/templates': typeof SettingsTemplatesRoute
-  '/settings/tokens': typeof SettingsTokensRoute
   '/settings/users': typeof SettingsUsersRoute
   '/': typeof AuthedIndexRoute
   '/activity': typeof ActivityIndexRoute
@@ -493,7 +485,6 @@ export interface FileRoutesById {
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/system': typeof SettingsSystemRoute
   '/settings/templates': typeof SettingsTemplatesRoute
-  '/settings/tokens': typeof SettingsTokensRoute
   '/settings/users': typeof SettingsUsersRoute
   '/_authed/': typeof AuthedIndexRoute
   '/activity/': typeof ActivityIndexRoute
@@ -552,7 +543,6 @@ export interface FileRouteTypes {
     | '/settings/profile'
     | '/settings/system'
     | '/settings/templates'
-    | '/settings/tokens'
     | '/settings/users'
     | '/activity/'
     | '/messages/'
@@ -602,7 +592,6 @@ export interface FileRouteTypes {
     | '/settings/profile'
     | '/settings/system'
     | '/settings/templates'
-    | '/settings/tokens'
     | '/settings/users'
     | '/'
     | '/activity'
@@ -658,7 +647,6 @@ export interface FileRouteTypes {
     | '/settings/profile'
     | '/settings/system'
     | '/settings/templates'
-    | '/settings/tokens'
     | '/settings/users'
     | '/_authed/'
     | '/activity/'
@@ -967,13 +955,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsTemplatesRouteImport
       parentRoute: typeof SettingsRoute
     }
-    '/settings/tokens': {
-      id: '/settings/tokens'
-      path: '/tokens'
-      fullPath: '/settings/tokens'
-      preLoaderRoute: typeof SettingsTokensRouteImport
-      parentRoute: typeof SettingsRoute
-    }
     '/settings/users': {
       id: '/settings/users'
       path: '/users'
@@ -1240,7 +1221,6 @@ interface SettingsRouteChildren {
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSystemRoute: typeof SettingsSystemRoute
   SettingsTemplatesRoute: typeof SettingsTemplatesRoute
-  SettingsTokensRoute: typeof SettingsTokensRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
@@ -1260,7 +1240,6 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSystemRoute: SettingsSystemRoute,
   SettingsTemplatesRoute: SettingsTemplatesRoute,
-  SettingsTokensRoute: SettingsTokensRoute,
   SettingsUsersRoute: SettingsUsersRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }

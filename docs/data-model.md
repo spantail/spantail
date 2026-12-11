@@ -67,7 +67,7 @@ flowchart TB
 | **Instance** | `user`, `verification`, `instance_settings`, `user_invitations`, `report_templates`, `github_app_config`, `github_installations` |
 | **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level AI agent sessions / events, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` / `work_entry_github_links` (all follow their parents) |
 | **Project** | `project_members`, project-assigned `work_entries` / AI agent sessions |
-| **User** | `session`, `account`, `api_tokens`, ingest tokens, connected apps (`oauth_consent` and its tokens), agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
+| **User** | `session`, `account`, ingest tokens (signed-in devices), connected apps (`oauth_consent` and its tokens), agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
 | **Report** | `report_shares`, `report_comments`, `report_reactions` |
 
 > Two resources are **hybrid-scoped** by a nullable `projectId`: a work entry or AI agent session is
@@ -115,7 +115,10 @@ The five domains below give the precise relationships within each area.
 
 ## Domain: Identity & access
 
-Accounts, authentication substrate, personal API credentials, and instance configuration.
+Accounts, authentication substrate, OAuth clients and grants, and instance configuration. There are
+no personal API tokens: migration `0039` dropped `api_tokens` (#403), and every credential a person
+uses is received by approving it in the browser — a signed-in device (below, under AI activity) or
+an OAuth grant.
 
 Schema: [`packages/db/src/schema/auth.ts`](../packages/db/src/schema/auth.ts), [`tokens.ts`](../packages/db/src/schema/tokens.ts), [`oauth.ts`](../packages/db/src/schema/oauth.ts), [`instance.ts`](../packages/db/src/schema/instance.ts) ·
 Core types: [`packages/core/src/user.ts`](../packages/core/src/user.ts), [`token.ts`](../packages/core/src/token.ts), [`instance.ts`](../packages/core/src/instance.ts), [`invitation.ts`](../packages/core/src/invitation.ts)
@@ -124,7 +127,6 @@ Core types: [`packages/core/src/user.ts`](../packages/core/src/user.ts), [`token
 erDiagram
     user ||--o{ session : "authenticates"
     user ||--o{ account : "OAuth / password link"
-    user ||--o{ api_tokens : "owns"
     user ||--o{ user_invitations : "invitedBy"
     user ||--o{ oauth_consent : "approves"
     oauth_client ||--o{ oauth_consent : "approved by"
@@ -143,11 +145,10 @@ erDiagram
 | `session` | User | Better Auth login session. | belongs to `user` (cascade) |
 | `account` | User | OAuth provider link (google, github) or password credential. | belongs to `user` (cascade) |
 | `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
-| `api_tokens` | User | Personal access tokens for the REST API; scopes `read` / `write` / `admin`. Hashed; value shown once. | belongs to `user` (cascade) |
 | `oauth_client` | Instance | An OAuth client of Spantail's authorization server (Better Auth's OAuth provider, which owns these tables). Two kinds. An **MCP client** is created the first time it asks for authorization, from its Client ID Metadata Document: `client_id` is the document's HTTPS URL (`client_discovery_id` set), `name` its `client_name`. An **OAuth app** is registered by an instance admin for the REST API: `reference_id = "instance"` (it belongs to the instance, not to the admin; `user_id` null), a random `client_id`, and `grant_types` telling its kind — a server app (`authorization_code`, `refresh_token`; `client_secret_basic`, its secret stored encrypted with the instance secret) or a script app (the device-code grant and `refresh_token`; public, no secret). `scopes` are those the app may request. Deleting an app deletes its grants, tokens, device authorizations, and resource links in the same batch. | `user` (owner, unused by Spantail; set null on delete) |
-| `oauth_resource` | Instance | A protected resource tokens are issued for (RFC 8707): `/mcp`'s identifier (`<base URL>/mcp`) and the REST API's (`<base URL>/api/v2`), seeded from the server's configuration. | linked to clients through `oauth_client_resource` |
+| `oauth_resource` | Instance | A protected resource tokens are issued for: `/mcp`'s identifier (`<base URL>/mcp`) and the REST API's (`<base URL>/api/v2`), seeded from the server's configuration. | linked to clients through `oauth_client_resource` |
 | `oauth_client_resource` | Instance | Which resources a client may request a token for: `/mcp` for an MCP client, `/api/v2` alone for an OAuth app. | `oauth_client`, `oauth_resource` (cascade) |
-| `device_code` | Instance | A device authorization (RFC 8628) a script app started, owned by Better Auth's device-authorization plugin: the device and user codes, the person who opened the code (`user_id`), `status` (`pending` / `approved` / `denied`), the requested `scope` (narrowed to what the person approved), `oauth_client_id`, and the `resources` the tokens will be bound to. Lives 10 minutes. Approving it records the person's grant (`oauth_consent`) in the same batch. | `user`, `oauth_client` (cascade) |
+| `device_code` | Instance | A device authorization a script app started (the OAuth device authorization grant), owned by Better Auth's device-authorization plugin: the device and user codes, the person who opened the code (`user_id`), `status` (`pending` / `approved` / `denied`), the requested `scope` (narrowed to what the person approved), `oauth_client_id`, and the `resources` the tokens will be bound to. Lives 10 minutes. Approving it records the person's grant (`oauth_consent`) in the same batch. | `user`, `oauth_client` (cascade) |
 | `oauth_consent` | User | A user's grant to a client — a **connected app**: the scopes they allowed on the consent screen (or on the device verification page, for a script app) (`read` / `write` / `admin`, plus `offline_access`), and `last_used_at`, Spantail's own column, touched when a token issued under it is accepted. One per (user, client). A token is accepted only while its grant exists; revoking the app deletes the grant together with every token issued to that client for that user. Listed with the user's signed-in devices. | `user`, `oauth_client` (cascade) |
 | `oauth_access_token` | User | An opaque access token (`spantail_oat_…`, one hour), stored as its SHA-256 hash. `resources` is the resource it is bound to; `scopes` are those the user allowed when it was issued (narrowed at use by the grant's current scopes). | `user`, `oauth_client`, `oauth_refresh_token` (cascade); `session` (set null) |
 | `oauth_refresh_token` | User | A refresh token (`spantail_ort_…`, 30 days), issued when the client asked for `offline_access`; rotated on use. Hashed. | `user`, `oauth_client` (cascade); `session` (set null) |
@@ -295,8 +296,8 @@ Codex runs a new hook only after its user trusts it (`/hooks` in Codex). `spanta
 revokes the machine's device, both tokens (`DELETE /api/v2/connection`, the one revoke an
 ingest token can do: its own device), and removes what signing in wrote.
 
-- **Sign-in.** Signing in is a device-authorization flow, so it also works on a headless or
-  remote machine. The client starts a sign-in request with the machine's name and shows a
+- **Sign-in.** Signing in is Spantail's own code-approval flow (not OAuth), so it also works on a
+  headless or remote machine. The client starts a sign-in request with the machine's name and shows a
   short code; the user opens `/connect` in a browser, signs in, checks that the code matches,
   and approves; the client polls and receives the device's new ingest token and device API
   token exactly once, and keeps both in one file readable only by the user. The device API
@@ -764,7 +765,7 @@ summarized here for the data model.
   send time; shares reference an immutable `report_content` version instead of copying it — same
   guarantee, by construction. A later edit or account deletion never rewrites what someone already
   received or published; the project ACL is captured at render time via `snapshotProjectIds`.
-- **Secrets are write-once.** API tokens and ingest tokens store only a SHA-256 hash; the plaintext is
+- **Secrets are write-once.** Ingest tokens, device API tokens, and OAuth tokens store only a SHA-256 hash; the plaintext is
   shown once and never returned. Passcodes on shares are KDF-hashed. See
   [`permissions.md`](./permissions.md) for the full secret-handling rules.
 

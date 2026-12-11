@@ -31,7 +31,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * A user's signed-in devices: one user ingest token per signed-in machine,
  * plus the environment tokens the user issued. Managing them is interactive
- * (session-only), like API tokens; an instance admin may read another user's
+ * (session-only), so no token reaches it; an instance admin may read another user's
  * token metadata via ?ownerUserId.
  */
 export const ingestTokenRoutes = new Hono<AppEnv>()

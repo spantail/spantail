@@ -35,7 +35,7 @@ triggers the update check, which reaches out to GitHub, so this endpoint is no o
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/instance" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -68,7 +68,7 @@ Instance admin only. Returns the full email configuration.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/instance/settings/email" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -99,7 +99,7 @@ without a from address (current or supplied) returns `400`.
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/instance/settings/email" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "emailEnabled": true, "emailFromAddress": "noreply@example.com", "emailFromName": "Spantail" }'
 ```
@@ -121,7 +121,7 @@ environment.
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/instance/settings/oauth" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -158,7 +158,7 @@ allowed. Out-of-domain Google users can still join by invitation.
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/instance/settings/oauth" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "googleOAuthEnabled": true, "googleAllowedDomains": ["example.com"] }'
 ```

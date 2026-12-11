@@ -30,7 +30,7 @@ const ROLE_RANK: Record<WorkspaceRole, number> = {
 
 /**
  * Asserts the caller is an instance admin (the system-wide super admin).
- * PAT callers must also hold the "admin" scope. Used by the system-wide user
+ * Token callers must also hold the "admin" scope. Used by the system-wide user
  * management, invitation, and instance-settings endpoints.
  */
 export function requireInstanceAdmin(c: Context<AppEnv>): UserAuthContext {
@@ -43,8 +43,8 @@ export function requireInstanceAdmin(c: Context<AppEnv>): UserAuthContext {
 
 /**
  * Asserts the caller may manage instance-wide report templates: either a full
- * instance admin or a user granted the template-author capability. PAT callers
- * must also hold the "write" scope. Templates are instance-scoped formats, so
+ * instance admin or a user granted the template-author capability. Token
+ * callers must also hold the "write" scope. Templates are instance-scoped formats, so
  * authoring is not tied to any workspace role.
  */
 export function requireTemplateManager(c: Context<AppEnv>): UserAuthContext {
@@ -220,7 +220,7 @@ export type AdminListScope =
  *    instance admin reaches it too via the membership bypass),
  *  - neither → the caller reads their own (`read` scope).
  * Each admin branch uses the scope-based guards (not `requireSession`) so the
- * reads are reachable over PAT/MCP, while a resource's own-list keeps its
+ * reads are reachable over OAuth/MCP, while a resource's own-list keeps its
  * existing middleware at the call site.
  */
 export async function resolveAdminListScope(
@@ -232,7 +232,7 @@ export async function resolveAdminListScope(
 		return { kind: "user", ownerUserId: params.ownerUserId };
 	}
 	if (params.workspaceId) {
-		// A workspace-scoped read still needs the "read" scope (PAT callers),
+		// A workspace-scoped read still needs the "read" scope (token callers),
 		// matching every other workspace read; requireWorkspaceAccess itself only
 		// checks membership/role, not the token scope.
 		requireScope(c, "read");

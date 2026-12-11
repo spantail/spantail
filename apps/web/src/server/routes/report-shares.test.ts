@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
-import { generatePat, hashPat, isShareTokenFormat } from "@spantail/core";
-import { createApiToken, createDb, getReportShareByToken } from "@spantail/db";
+import { isShareTokenFormat } from "@spantail/core";
+import { createDb, getReportShareByToken } from "@spantail/db";
 import { expect, it } from "vitest";
 
 import {
@@ -8,6 +8,7 @@ import {
 	apiJson,
 	appFetch,
 	defaultTemplateId,
+	issueAccessToken,
 	signUpUser,
 } from "../../../test/helpers";
 
@@ -65,22 +66,11 @@ async function createReport(
 	return (await res.json()) as { id: string; renderedMarkdown: string };
 }
 
-async function mintToken(
+function mintToken(
 	cookie: string,
 	scopes: Array<"read" | "write">,
 ): Promise<string> {
-	const me = (await (await apiGet("/api/v2/me", cookie)).json()) as {
-		user: { id: string };
-	};
-	const token = generatePat();
-	await createApiToken(createDb(env.DB), {
-		userId: me.user.id,
-		name: "test",
-		tokenHash: await hashPat(token),
-		scopes,
-		expiresAt: null,
-	});
-	return token;
+	return issueAccessToken(cookie, scopes);
 }
 
 it("creates and lists shares, referencing the minted content version", async () => {
@@ -220,7 +210,7 @@ it("hides shares from non-owners", async () => {
 	).toBe(404);
 });
 
-it("enforces PAT scopes on share management", async () => {
+it("enforces token scopes on share management", async () => {
 	const { admin, ws, project } = await setup();
 	const report = await createReport(admin, ws.id, project.id);
 	const readToken = await mintToken(admin, ["read"]);

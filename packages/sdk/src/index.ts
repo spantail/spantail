@@ -8,7 +8,6 @@ import type {
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
 	AiAgent,
-	ApiToken,
 	AssignAgentSessionInput,
 	AuthUser,
 	Comment,
@@ -27,7 +26,6 @@ import type {
 	CreateReportInput,
 	CreateReportShareInput,
 	CreateReportTemplateInput,
-	CreateTokenInput,
 	CreateUserInputData,
 	CreateWorkEntriesBatchInputData,
 	CreateWorkEntriesBatchResult,
@@ -119,7 +117,10 @@ export interface Me {
 export interface SpantailClientOptions {
 	/** Absolute base URL of the Spantail instance, e.g. https://spantail.example.com */
 	baseUrl: string;
-	/** API token (PAT) sent as a Bearer Authorization header. */
+	/**
+	 * Bearer credential: a signed-in device's API token or an OAuth access
+	 * token. Unset for a cookie session (the web app).
+	 */
 	token?: string;
 	/** Custom fetch implementation (e.g. an in-process loopback in a Worker). */
 	fetch?: typeof fetch;
@@ -227,7 +228,7 @@ export class SpantailClient {
 	/**
 	 * Updates the caller's own account preferences (timezone); returns updated me.
 	 * Interactive sessions only (cookie auth) — like the avatar routes, this is a
-	 * profile operation and rejects API-token (PAT) callers.
+	 * profile operation and rejects token callers.
 	 */
 	updateAccountPreferences(input: UpdateAccountPreferencesInput): Promise<Me> {
 		return this.request("PATCH", "/me", { body: input });
@@ -833,21 +834,6 @@ export class SpantailClient {
 			reacted ? "PUT" : "DELETE",
 			`/report-contents/${reportContentId}/comments/${commentId}/reactions/${encodeURIComponent(emoji)}`,
 		);
-	}
-
-	/** Own token metadata; an instance admin passes ownerUserId to read a user's. */
-	listTokens(
-		params: Pick<AdminListParams, "ownerUserId"> = {},
-	): Promise<ApiToken[]> {
-		return this.request("GET", "/tokens", { query: params });
-	}
-
-	createToken(input: CreateTokenInput): Promise<ApiToken & { token: string }> {
-		return this.request("POST", "/tokens", { body: input });
-	}
-
-	deleteToken(id: string): Promise<void> {
-		return this.request("DELETE", `/tokens/${id}`);
 	}
 
 	// --- Connecting a machine (V2): device authorization + user ingest tokens ---

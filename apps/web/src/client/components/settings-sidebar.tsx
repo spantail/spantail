@@ -6,7 +6,6 @@ import {
 	FingerprintIcon,
 	FolderIcon,
 	InfoIcon,
-	KeyIcon,
 	LaptopIcon,
 	LayersIcon,
 	PlugIcon,
@@ -41,7 +40,6 @@ interface SettingsNavItem {
 		| "/settings/members"
 		| "/settings/integrations"
 		| "/settings/templates"
-		| "/settings/tokens"
 		| "/settings/agents"
 		| "/settings/machines"
 		| "/settings/preferences"
@@ -120,11 +118,6 @@ const GROUPS: SettingsNavGroup[] = [
 				to: "/settings/authentication",
 				labelKey: "settings.nav.authentication",
 				icon: FingerprintIcon,
-			},
-			{
-				to: "/settings/tokens",
-				labelKey: "settings.nav.tokens",
-				icon: KeyIcon,
 			},
 			{
 				to: "/settings/agents",

@@ -40,7 +40,7 @@ Returns every project in the workspace, ordered by name (ASCII letters case-inse
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -84,7 +84,7 @@ member of the workspace, otherwise the request returns `400 bad_request`.
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/workspaces/wrk_demo/projects" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "slug": "site",
@@ -162,7 +162,7 @@ changes. Changing `slug` to one already taken in the workspace returns `409 conf
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/projects/prj_site" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "status": "archived" }'
 ```
@@ -203,7 +203,7 @@ upload `413 payload_too_large`, and an empty file `400 bad_request`.
 
 ```bash
 curl -X PUT "https://<your-instance>/api/v2/projects/prj_site/icon" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: image/png" \
   --data-binary @icon.png
 ```
@@ -247,7 +247,7 @@ project's workspace, otherwise the request returns `400 bad_request`.
 
 ```bash
 curl -X POST "https://<your-instance>/api/v2/projects/prj_site/members" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "userId": "usr_ana" }'
 ```
@@ -262,7 +262,7 @@ Removes a user from the project. Workspace admins only. Returns `204 No Content`
 
 ```bash
 curl -X DELETE "https://<your-instance>/api/v2/projects/prj_site/members/usr_ana" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## List a project's issues and pull requests

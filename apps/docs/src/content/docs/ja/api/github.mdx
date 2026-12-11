@@ -45,7 +45,7 @@ git リモートしか知らないクライアントのために、GitHub の Is
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/work-entries/from-github" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{
     "remotes": ["git@github.com:acme/website.git"],
@@ -113,7 +113,7 @@ curl -X POST "https://<your-instance>/api/v2/work-entries/from-github" \
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/workspaces/wrk_demo/linked-repositories" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -184,7 +184,7 @@ curl "https://<your-instance>/api/v2/workspaces/wrk_demo/linked-repositories" \
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/instance/github" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">

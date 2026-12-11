@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { generatePat } from "./pat";
+import { generateUserIngestToken } from "./pat";
 import {
 	generateShareToken,
 	hashSharePasscode,
@@ -22,7 +22,7 @@ it("rejects malformed tokens", () => {
 	expect(isShareTokenFormat("a".repeat(21))).toBe(false);
 	expect(isShareTokenFormat("a".repeat(23))).toBe(false);
 	expect(isShareTokenFormat(`${"a".repeat(20)}+=`)).toBe(false);
-	expect(isShareTokenFormat(generatePat())).toBe(false);
+	expect(isShareTokenFormat(generateUserIngestToken())).toBe(false);
 });
 
 it("verifies passcodes against salted hashes", async () => {

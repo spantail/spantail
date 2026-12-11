@@ -40,7 +40,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/users" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -86,7 +86,7 @@ curl "https://<your-instance>/api/v2/users" \
 <TabItem label="curl">
 ```bash
 curl -X POST "https://<your-instance>/api/v2/users" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "email": "bo@example.com", "name": "Bo" }'
 ```
@@ -133,7 +133,7 @@ curl -X POST "https://<your-instance>/api/v2/users" \
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/users/usr_bo" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "canManageTemplates": true }'
 ```
@@ -172,7 +172,7 @@ curl -X PATCH "https://<your-instance>/api/v2/users/usr_bo" \
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/invitations" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -211,7 +211,7 @@ curl "https://<your-instance>/api/v2/invitations" \
 
 ```bash
 curl -X POST "https://<your-instance>/api/v2/invitations" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "email": "cleo@example.com" }'
 ```

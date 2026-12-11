@@ -14,6 +14,7 @@ import {
 	apiJson,
 	appFetch,
 	insertAgentSession,
+	issueAccessToken,
 	signUpAdmin,
 	signUpUser,
 } from "../../../test/helpers";
@@ -96,15 +97,8 @@ it("records the source from the auth channel and X-Spantail-Client hint", async 
 	).json()) as { source: string };
 	expect(viaSession.source).toBe("web");
 
-	// A write-scoped PAT stands in for the programmatic channels.
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "dev", scopes: ["read", "write"] },
-			admin,
-		)
-	).json()) as { token: string };
+	// A write-scoped token stands in for the programmatic channels.
+	const token = await issueAccessToken(admin, ["read", "write"]);
 
 	const sourceFor = async (client?: string) => {
 		const res = await appFetch("/api/v2/work-entries", {
@@ -127,7 +121,7 @@ it("records the source from the auth channel and X-Spantail-Client hint", async 
 
 	expect(await sourceFor("cli")).toBe("cli");
 	expect(await sourceFor("mcp")).toBe("mcp");
-	// A bare PAT (e.g. curl) and any unrecognized hint default to "api".
+	// A bare token (e.g. curl) and any unrecognized hint default to "api".
 	expect(await sourceFor()).toBe("api");
 	expect(await sourceFor("bogus")).toBe("api");
 });
@@ -1028,14 +1022,7 @@ it("enforces workspace membership, project access, and write scope on batch", as
 	expect(await listEntries(admin, ws.id)).toHaveLength(0);
 
 	// A read-only token lacks the write scope.
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "ro", scopes: ["read"] },
-			admin,
-		)
-	).json()) as { token: string };
+	const token = await issueAccessToken(admin, ["read"]);
 	const scoped = await appFetch("/api/v2/work-entries/batch", {
 		method: "POST",
 		headers: {

@@ -1,3 +1,4 @@
+import type { TokenScope } from "@spantail/core";
 import { expect, it } from "vitest";
 
 import {
@@ -5,6 +6,7 @@ import {
 	apiJson,
 	appFetch,
 	defaultTemplateId,
+	issueAccessToken,
 	signUpUser,
 } from "../../../test/helpers";
 
@@ -270,19 +272,9 @@ it("lets admins read inbox deliveries by user and by workspace", async () => {
 	).toBe(404);
 });
 
-it("requires the read scope for workspace-scoped admin reads via PAT", async () => {
+it("requires the read scope for workspace-scoped admin reads via a token", async () => {
 	const { wsAdmin, ws1 } = await setup();
-	const mint = async (scopes: string[]) =>
-		(
-			(await (
-				await apiJson(
-					"POST",
-					"/api/v2/tokens",
-					{ name: scopes.join("-"), scopes },
-					wsAdmin,
-				)
-			).json()) as { token: string }
-		).token;
+	const mint = (scopes: TokenScope[]) => issueAccessToken(wsAdmin, scopes);
 	const read = async (token: string) =>
 		(
 			await appFetch(`/api/v2/reports?workspaceId=${ws1.id}`, {
@@ -290,34 +282,9 @@ it("requires the read scope for workspace-scoped admin reads via PAT", async () 
 			})
 		).status;
 
-	// A write-only PAT cannot reach the workspace-scoped read (insufficient_scope),
-	// matching every other workspace read; a read-scoped PAT succeeds.
+	// A write-only token cannot reach the workspace-scoped read
+	// (insufficient_scope), matching every other workspace read; a read-scoped
+	// token succeeds.
 	expect(await read(await mint(["write"]))).toBe(403);
 	expect(await read(await mint(["read"]))).toBe(200);
-});
-
-it("lets only instance admins read another user's token metadata", async () => {
-	const { iAdmin, wsAdmin, member } = await setup();
-	const memberId = await userId(member);
-	const created = await apiJson(
-		"POST",
-		"/api/v2/tokens",
-		{ name: "CI", scopes: ["read"] },
-		member,
-	);
-	expect(created.status).toBe(201);
-
-	const meta = (await (
-		await apiGet(`/api/v2/tokens?ownerUserId=${memberId}`, iAdmin)
-	).json()) as Array<Record<string, unknown>>;
-	expect(meta).toHaveLength(1);
-	// Only metadata: never the hash, the owner id, or a plaintext secret.
-	expect(meta[0]).not.toHaveProperty("tokenHash");
-	expect(meta[0]).not.toHaveProperty("userId");
-	expect(meta[0]).not.toHaveProperty("token");
-
-	// Tokens have no workspace dimension: a workspace admin cannot read them.
-	expect(
-		(await apiGet(`/api/v2/tokens?ownerUserId=${memberId}`, wsAdmin)).status,
-	).toBe(403);
 });

@@ -13,7 +13,13 @@ import {
 	TEST_PKCS1_PEM,
 	TEST_WEBHOOK_SECRET,
 } from "../../../test/github-fixtures";
-import { apiGet, apiJson, appFetch, signUpUser } from "../../../test/helpers";
+import {
+	apiGet,
+	apiJson,
+	appFetch,
+	issueAccessToken,
+	signUpUser,
+} from "../../../test/helpers";
 import { setGithubFetchForTests } from "../lib/github/api";
 import { clearInstallationTokenCache } from "../lib/github/app-auth";
 import { encryptSecret, toBase64 } from "../lib/github/crypto";
@@ -104,14 +110,7 @@ async function setup(opts?: { withApp?: boolean }) {
 			admin,
 		)
 	).json()) as { id: string };
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "dev", scopes: ["read", "write"] },
-			member,
-		)
-	).json()) as { token: string };
+	const token = await issueAccessToken(member, ["read", "write"]);
 
 	if (opts?.withApp !== false) {
 		const pkcs8 = privateKeyPemToPkcs8Der(TEST_PKCS1_PEM);
@@ -389,14 +388,7 @@ it("hides mappings of foreign workspaces", async () => {
 	// A user with no membership anywhere:
 	await signUpUser("Stranger", "stranger@example.com");
 	const stranger = await signUpUser("Stranger2", "stranger2@example.com");
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "s", scopes: ["read", "write"] },
-			stranger,
-		)
-	).json()) as { token: string };
+	const token = await issueAccessToken(stranger, ["read", "write"]);
 	const res = await logWork(token, {
 		remotes: REMOTES,
 		issueNumber: 5,
@@ -750,19 +742,12 @@ it("prefers the repo owner's installation when the mapping has none", async () =
 	).toBe(false);
 });
 
-it("requires the admin PAT scope for mapping writes", async () => {
+it("requires the admin token scope for mapping writes", async () => {
 	const ctx = await setup();
-	// A write-scope (non-admin) PAT of the workspace ADMIN: role alone must
+	// A write-scope (non-admin) token of the workspace ADMIN: role alone must
 	// not be enough — mapping writes need the admin token scope like other
 	// workspace-admin writes.
-	const { token } = (await (
-		await apiJson(
-			"POST",
-			"/api/v2/tokens",
-			{ name: "rw", scopes: ["read", "write"] },
-			ctx.admin,
-		)
-	).json()) as { token: string };
+	const token = await issueAccessToken(ctx.admin, ["read", "write"]);
 	const res = await appFetch(
 		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
 		{
@@ -811,10 +796,11 @@ it("exposes and clears the caller's github identity", async () => {
 
 it("creates the entry through the MCP tool with source mcp", async () => {
 	const ctx = await setup();
+	const mcpToken = await issueAccessToken(ctx.member, ["read", "write"], "mcp");
 	const res = await appFetch("/mcp", {
 		method: "POST",
 		headers: {
-			authorization: `Bearer ${ctx.token}`,
+			authorization: `Bearer ${mcpToken}`,
 			"content-type": "application/json",
 			accept: "application/json, text/event-stream",
 		},

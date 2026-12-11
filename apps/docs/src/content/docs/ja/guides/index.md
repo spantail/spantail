@@ -72,7 +72,7 @@ Spantail がアプリとこのドキュメントで使う言葉です。見出�
 
 **アカウント** — 自分だけの設定:
 
-- [アカウントと設定](/ja/guides/account-preferences/) — API トークン・言語・
+- [アカウントと設定](/ja/guides/account-preferences/) — サインイン中の端末・言語・
   テーマ・タイムゾーン。
 - [キーボードショートカット](/ja/guides/keyboard-shortcuts/)。
 

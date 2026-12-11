@@ -34,7 +34,7 @@ function setup() {
 	});
 	const client = createClient(ctx, {
 		baseUrl: "https://spantail.example.com",
-		token: "spantail_pat_test",
+		token: "spantail_dat_test",
 	});
 	return { client, ctx, stderr };
 }

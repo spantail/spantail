@@ -55,7 +55,7 @@ On a public or forkable repository, enable — both free on public repos:
 Register a custom pattern for Spantail's own token formats so a leaked instance token is caught:
 
 ```
-spantail_(pat|aat)_[A-Za-z0-9_-]{43}
+spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}
 ```
 
 ## Learn more

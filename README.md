@@ -127,7 +127,8 @@ spantail report create --template default --workspace acme --range last-month
 spantail mcp                                         # stdio MCP server for AI clients
 ```
 
-AI clients that support remote MCP can connect directly to `https://your-instance/mcp` with an API token.
+AI clients that support remote MCP can connect directly to `https://your-instance/mcp` and sign in
+through the browser (OAuth); nobody pastes a token.
 
 To record Claude Code sessions, register an agent in Spantail and install the
 [Claude Code plugin](plugins/claude-code) (`/plugin marketplace add spantail/spantail`), which reads

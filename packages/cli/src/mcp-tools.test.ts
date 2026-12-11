@@ -20,7 +20,7 @@ async function connect(fetchImpl: typeof fetch) {
 		server,
 		new SpantailClient({
 			baseUrl: "https://spantail.example.com",
-			token: "spantail_pat_test",
+			token: "spantail_dat_test",
 			client: "mcp",
 			fetch: fetchImpl,
 		}),

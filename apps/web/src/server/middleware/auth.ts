@@ -2,24 +2,19 @@ import {
 	AAT_PREFIX,
 	DAT_PREFIX,
 	DEVICE_API_SCOPES,
-	hashPat,
 	hashToken,
 	isDeviceApiTokenFormat,
-	isPatFormat,
 	isUserIngestTokenFormat,
 	OAT_PREFIX,
-	PAT_PREFIX,
 	type TokenScope,
 	tokenScopeSchema,
 	UIT_PREFIX,
 } from "@spantail/core";
 import {
-	findApiTokenByHash,
 	findOAuthAccessTokenGrant,
 	findUserIngestTokenByApiTokenHash,
 	findUserIngestTokenByHash,
 	getUserById,
-	touchApiToken,
 	touchOAuthGrant,
 	touchUserIngestToken,
 	type UserRow,
@@ -101,8 +96,9 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 
 /**
  * The one credential check for a Bearer token, shared by the API and `/mcp`:
- * an ingest token, a signed-in device's API token, an OAuth access token
- * (accepted only for `resource`), or a personal API token. An invalid token throws a 401 AppError.
+ * an ingest token, a signed-in device's API token, or an OAuth access token
+ * (accepted only for `resource`). Anything else is an unknown credential: a
+ * 401 AppError.
  */
 export async function resolveBearerToken(
 	c: Context<AppEnv>,
@@ -116,38 +112,7 @@ export async function resolveBearerToken(
 	if (token.startsWith(OAT_PREFIX)) {
 		return resolveOAuthAccessToken(c, token, resource);
 	}
-	return resolvePat(c, token);
-}
-
-async function resolvePat(
-	c: Context<AppEnv>,
-	token: string,
-): Promise<AuthContext> {
-	if (!token.startsWith(PAT_PREFIX) || !isPatFormat(token)) {
-		throw new AppError("unauthorized", "Invalid API token");
-	}
-	const row = await findApiTokenByHash(c.var.db, await hashPat(token));
-	if (!row) throw new AppError("unauthorized", "Invalid API token");
-	if (row.expiresAt && row.expiresAt.getTime() < Date.now()) {
-		throw new AppError("unauthorized", "API token has expired");
-	}
-	const user = await getUserById(c.var.db, row.userId);
-	if (!user) throw new AppError("unauthorized", "Invalid API token");
-	// Disabled accounts are locked out immediately, including their API tokens.
-	if (user.disabled)
-		throw new AppError("unauthorized", "This account is disabled");
-
-	const lastUsed = row.lastUsedAt?.getTime() ?? 0;
-	if (Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
-		c.executionCtx.waitUntil(touchApiToken(c.var.db, row.id));
-	}
-
-	return {
-		user: toAuthUser(user),
-		via: "pat",
-		scopes: row.scopes,
-		tokenId: row.id,
-	};
+	throw new AppError("unauthorized", "Invalid token");
 }
 
 function toAuthUser(user: UserRow): UserAuthContext["user"] {
@@ -298,7 +263,7 @@ async function resolveDeviceApiToken(
 
 /**
  * Returns the authenticated user context or throws a structured 401. Ingest
- * credentials are rejected here: they may only ingest (requireIngestAuth), never act as a user on session/PAT routes.
+ * credentials are rejected here: they may only ingest (requireIngestAuth), never act as a user on session or token routes.
  */
 export function requireAuth(c: Context<AppEnv>): UserAuthContext {
 	const auth = c.var.auth;
@@ -310,9 +275,8 @@ export function requireAuth(c: Context<AppEnv>): UserAuthContext {
 }
 
 /**
- * Like requireAuth, but token callers (a PAT, a device's API token, or an
- * OAuth access token) must also hold the given scope. Sessions are not
- * scope-restricted.
+ * Like requireAuth, but token callers (a device or an OAuth access token)
+ * must also hold the given scope. Sessions are not scope-restricted.
  */
 export function requireScope(
 	c: Context<AppEnv>,
@@ -348,7 +312,7 @@ export function requireIngestAuth(c: Context<AppEnv>): IngestAuthContext {
 export function requireSession(c: Context<AppEnv>): UserAuthContext {
 	const auth = requireAuth(c);
 	if (auth.via !== "session") {
-		throw new AppError("forbidden", "API tokens cannot manage credentials");
+		throw new AppError("forbidden", "This requires a signed-in web session");
 	}
 	return auth;
 }

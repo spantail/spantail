@@ -100,7 +100,7 @@ async function requireEntryAccess(
 
 /**
  * Determines the client channel a create request came through. Session callers
- * are the web SPA; PAT callers tag themselves via X-Spantail-Client (cli/mcp) and
+ * are the web SPA; token callers tag themselves via X-Spantail-Client (cli/mcp) and
  * default to "api" (e.g. direct curl). This is informational metadata, so an
  * unrecognized header value is ignored rather than rejected.
  */

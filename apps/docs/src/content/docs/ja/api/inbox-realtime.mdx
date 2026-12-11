@@ -89,7 +89,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/messages?folder=inbox&limit=50" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -129,7 +129,7 @@ curl "https://<your-instance>/api/v2/messages?folder=inbox&limit=50" \
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/messages/counts" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -164,7 +164,7 @@ curl "https://<your-instance>/api/v2/messages/counts" \
 
 ```bash
 curl -X POST "https://<your-instance>/api/v2/messages/read-all" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 
 ## メッセージの更新
@@ -189,7 +189,7 @@ curl -X POST "https://<your-instance>/api/v2/messages/read-all" \
 
 ```bash
 curl -X PATCH "https://<your-instance>/api/v2/messages/msg_01" \
-  -H "Authorization: Bearer spantail_pat_yourtoken" \
+  -H "Authorization: Bearer spantail_oat_yourtoken" \
   -H "Content-Type: application/json" \
   -d '{ "read": true, "starred": true }'
 ```
@@ -210,7 +210,7 @@ curl -X PATCH "https://<your-instance>/api/v2/messages/msg_01" \
 <TabItem label="curl">
 ```bash
 curl "https://<your-instance>/api/v2/messages/msg_01" \
-  -H "Authorization: Bearer spantail_pat_yourtoken"
+  -H "Authorization: Bearer spantail_oat_yourtoken"
 ```
 </TabItem>
 <TabItem label="Response">
@@ -248,8 +248,8 @@ curl "https://<your-instance>/api/v2/messages/msg_01" \
 `WebSocket` で接続し、セッション cookie が自動的に送られます。
 
 <Aside type="note">
-セッション専用です。ブラウザの `WebSocket` は `Authorization` ヘッダーを設定できないため、Personal
-Access Token や取り込み用トークンの呼び出し元はここでは利用できません。セッション以外の資格情報は
+セッション専用です。ブラウザの `WebSocket` は `Authorization` ヘッダーを設定できないため、トークン
+（OAuth・端末 API・取り込み用トークン）の呼び出し元はここでは利用できません。セッション以外の資格情報は
 `401` を返します。
 </Aside>
 
