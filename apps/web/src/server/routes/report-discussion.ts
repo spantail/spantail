@@ -132,9 +132,11 @@ export const reportDiscussionRoutes = new Hono<AppEnv>()
 			reportContentId,
 			user.id,
 		);
+		// Either way, a limited credential reads only a version its selection
+		// covers, judged by that version's filters, not the report's current ones.
+		await requireContentCovered(c, reportContentId, "Report not found");
 		let shared: boolean;
 		if (access) {
-			await requireContentCovered(c, reportContentId, "Report not found");
 			shared = access.shared;
 		} else {
 			const reportId = await getReportIdForContent(c.var.db, reportContentId);

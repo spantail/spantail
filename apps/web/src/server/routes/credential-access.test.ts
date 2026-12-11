@@ -331,6 +331,54 @@ it("judges a delivered report by the version it carries, not a later edit", asyn
 	).toHaveLength(1);
 });
 
+it("keeps an admin's read of an older version's discussion to the selection", async () => {
+	const s = await setup();
+	const templateId = await defaultTemplateId(s.ada);
+	const body = (filters: object) => ({
+		name: "Report",
+		templateId,
+		filters: { dateRange: "this_month", ...filters },
+	});
+	type Report = Id & { reportContentId: string };
+	const broad = await json<Report>(
+		apiJson(
+			"POST",
+			"/api/v2/reports",
+			body({ workspaceIds: [s.acme.id] }),
+			s.ada,
+		),
+	);
+	// Narrowed to alpha: the report now passes, its broad version does not.
+	const narrowed = await json<Report>(
+		apiJson(
+			"PATCH",
+			`/api/v2/reports/${broad.id}`,
+			body({ workspaceIds: [s.acme.id], projectIds: [s.alpha.id] }),
+			s.ada,
+		),
+	);
+	expect(narrowed.reportContentId).not.toBe(broad.reportContentId);
+	const discussion = (id: string) => `/api/v2/report-contents/${id}/discussion`;
+	expect(
+		(await apiGet(discussion(broad.reportContentId), s.admin)).status,
+	).toBe(200);
+
+	// The admin is no participant, so this is the admin read path.
+	const { apiToken } = await signInDevice(s.admin, {
+		scopes: ["read", "admin"],
+		access: {
+			mode: "selected",
+			workspaces: [{ workspaceId: s.acme.id, projectIds: [s.alpha.id] }],
+		},
+	});
+	expect(
+		(await bearer(apiToken, discussion(narrowed.reportContentId))).status,
+	).toBe(200);
+	expect(
+		(await bearer(apiToken, discussion(broad.reportContentId))).status,
+	).toBe(404);
+});
+
 it("narrows a workspace admin's delivery view to the selection", async () => {
 	const s = await setup();
 	const templateId = await defaultTemplateId(s.ada);
