@@ -4,6 +4,8 @@ import { join } from "node:path";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionProduct,
+	type AiAgentSummary,
+	aiAgentAccount,
 	aiAgentAccountKey,
 	buildReportFrontMatter,
 	generateShareToken,
@@ -156,6 +158,21 @@ interface SeedModelUsage {
 	outputTokens: number;
 	cacheReadTokens: number;
 	cacheCreationTokens: number;
+}
+
+/** The facts of a seeded agent session that a report renders. */
+interface SeedSessionRow {
+	id: string;
+	userId: string;
+	product: AgentSessionProduct;
+	agentId: string;
+	claimedBotName: string | null;
+	title: string | null;
+	startedAt: Date;
+	endedAt: Date;
+	agentTimeMs: number | null;
+	usage: SeedModelUsage[] | null;
+	refs: string[] | null;
 }
 
 /**
@@ -535,428 +552,6 @@ export async function generateDataset(
 		});
 	}
 
-	// --- Reports / deliveries / shares -------------------------------------
-	const reportRows: Row[] = [];
-	// One immutable content version per seeded report (all at version 1). Each
-	// body carries the same system YAML front-matter header the API composes
-	// (`buildReportFrontMatter` + body), so a seeded report is self-describing and
-	// the reading pane's "Show header" has something to display.
-	const contentRows: Row[] = [];
-	// Composes a report version's stored content exactly as the API does: the
-	// system provenance header (never template-controlled) followed by the body.
-	// Seed reports are all version 1 with absolute (non-preset) periods.
-	const contentWithHeader = (
-		body: string,
-		name: string,
-		templateId: string,
-		filters: ReportFilters,
-		timezone: string,
-		generatedAt: Date,
-		totalMinutes: number,
-	): string =>
-		buildReportFrontMatter({
-			name,
-			version: 1,
-			templateId,
-			period: {
-				from: filters.dateRange.from,
-				to: filters.dateRange.to,
-				preset: null,
-			},
-			filters: {
-				workspaceIds: filters.workspaceIds,
-				...(filters.projectIds?.length
-					? { projectIds: filters.projectIds }
-					: {}),
-				...(filters.userIds?.length ? { userIds: filters.userIds } : {}),
-				...(filters.tags?.length ? { tags: filters.tags } : {}),
-			},
-			totalMinutes,
-			timezone,
-			generatedAt: generatedAt.toISOString(),
-		}) + body;
-	const addReport = (report: Row, rendered: string, createdAt: Date) => {
-		reportRows.push({ ...report, version: 1 });
-		contentRows.push({
-			id: `${report.id as string}-v1`,
-			reportId: report.id,
-			version: 1,
-			content: rendered,
-			note: report.note ?? null,
-			filters: report.filters,
-			createdAt,
-		});
-	};
-	const deliveryRows: Row[] = [];
-	const shareRows: Row[] = [];
-	const readBefore = shiftDays(todayInTimezone("UTC", now), -3);
-
-	const addDeliveries = (
-		report: { id: string; sender: ResolvedUser },
-		recipients: ResolvedUser[],
-		createdAt: Date,
-		read: boolean,
-	) => {
-		if (recipients.length === 0) return;
-		const batchId = randomUUID();
-		for (const r of recipients) {
-			deliveryRows.push({
-				id: randomUUID(),
-				// Seed reports are all version 1, so the delivered version is the
-				// deterministic content id addReport minted.
-				reportContentId: `${report.id}-v1`,
-				senderUserId: report.sender.id,
-				recipientUserId: r.id,
-				batchId,
-				senderName: report.sender.name,
-				senderEmail: report.sender.email,
-				message: null,
-				readAt: read ? new Date(createdAt.getTime() + 3_600_000) : null,
-				createdAt,
-			});
-		}
-	};
-
-	// Workspaces a member rolls up into a combined cross-workspace daily report
-	// instead of a per-workspace one (see the route loop below).
-	const routeWsByUser = new Map<string, Set<string>>();
-	for (const route of config.reportRoutes) {
-		const set = routeWsByUser.get(route.sender) ?? new Set<string>();
-		for (const w of route.workspaces) set.add(w);
-		routeWsByUser.set(route.sender, set);
-	}
-
-	// Daily, per workspace: one report per member per workspace per working day,
-	// sent to that workspace's manager. Scoping to a single workspace keeps the
-	// frozen body within what the recipient (a member) is allowed to see.
-	for (const user of usersByKey.values()) {
-		const byWs =
-			entriesByUserWs.get(user.key) ?? new Map<string, EntryRecord[]>();
-		for (const ws of workspacesByUser.get(user.key) ?? []) {
-			// Covered by a cross-workspace route → reported there, not here.
-			if (routeWsByUser.get(user.key)?.has(ws.key)) continue;
-			const tmpl = templateFor("daily");
-			const manager = managerByWs.get(ws.key);
-			const byDate = new Map<string, EntryRecord[]>();
-			for (const entry of byWs.get(ws.key) ?? [])
-				pushTo(byDate, entry.date, entry);
-
-			for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
-				a < b ? -1 : a > b ? 1 : 0,
-			)) {
-				const scopedProjects = [
-					...new Map(entries.map((e) => [e.project.key, e.project])).values(),
-				];
-				const name =
-					ws.language === "ja"
-						? `日報 — ${ws.name} — ${date}`
-						: `Daily report — ${ws.name} — ${date}`;
-				const createdAt = new Date(
-					zonedDateTimeToUtc(date, "18:30", ws.timezone),
-				);
-				const filters: ReportFilters = {
-					workspaceIds: [ws.id],
-					userIds: [user.id],
-					dateRange: { from: date, to: date },
-				};
-				const context: ReportContextInput = {
-					report: { name, note: null },
-					user: { name: user.name },
-					period: { from: date, to: date, preset: null },
-					timezone: ws.timezone,
-					locale: ws.language,
-					generatedAt: createdAt,
-					workspaces: [{ id: ws.id, slug: ws.slug, name: ws.name }],
-					projects: scopedProjects.map((p) => ({
-						id: p.id,
-						slug: p.slug,
-						name: p.name,
-						workspaceId: ws.id,
-					})),
-					users: [{ id: user.id, name: user.name }],
-					entries: entries.map(toEngineEntry),
-					// Seed reports are frozen snapshots; agent activity is exercised by
-					// the live report-generation route, not these pre-rendered bodies.
-					agentSessions: [],
-				};
-				const rendered = await renderReport(tmpl.body, context);
-				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
-				const content = contentWithHeader(
-					rendered,
-					name,
-					tmpl.id,
-					filters,
-					ws.timezone,
-					createdAt,
-					totalMinutes,
-				);
-				const id = randomUUID();
-				addReport(
-					{
-						id,
-						name,
-						ownerUserId: user.id,
-						templateId: tmpl.id,
-						filters,
-						note: null,
-						totalMinutes,
-						snapshotProjectIds: scopedProjects.map((p) => p.id),
-						createdAt,
-						updatedAt: createdAt,
-					},
-					content,
-					createdAt,
-				);
-				addDeliveries(
-					{ id, sender: user },
-					manager && manager.key !== user.key ? [manager] : [],
-					createdAt,
-					date <= readBefore,
-				);
-			}
-		}
-	}
-
-	// Cross-workspace daily: a member who spans several workspaces files one
-	// combined daily report covering them all. It may go only to people who are
-	// members of every listed workspace, so the frozen body never exposes a
-	// workspace the recipient isn't in (the same rule the app's "Send to"
-	// enforces). The first workspace anchors the timezone and template language.
-	for (const route of config.reportRoutes) {
-		const sender = usersByKey.get(route.sender);
-		if (!sender) throw new Error(`unknown route sender ${route.sender}`);
-		const routeWs = route.workspaces.map((k) => {
-			const ws = wsByKey.get(k);
-			if (!ws) throw new Error(`unknown route workspace ${k}`);
-			return ws;
-		});
-		const anchor = routeWs[0] as ResolvedWorkspace;
-		const tmpl = templateFor("daily");
-		const recipients = [...usersByKey.values()].filter(
-			(u) =>
-				u.key !== sender.key &&
-				route.workspaces.every((k) => memberKeysByWs.get(k)?.has(u.key)),
-		);
-		const byWs =
-			entriesByUserWs.get(sender.key) ?? new Map<string, EntryRecord[]>();
-		const byDate = new Map<string, EntryRecord[]>();
-		for (const k of route.workspaces)
-			for (const e of byWs.get(k) ?? []) pushTo(byDate, e.date, e);
-
-		for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
-			a < b ? -1 : a > b ? 1 : 0,
-		)) {
-			const scopedProjects = [
-				...new Map(entries.map((e) => [e.project.key, e.project])).values(),
-			];
-			const label = routeWs.map((w) => w.name).join(" + ");
-			const name =
-				anchor.language === "ja"
-					? `日報 — ${label} — ${date}`
-					: `Daily report — ${label} — ${date}`;
-			const createdAt = new Date(
-				zonedDateTimeToUtc(date, "18:45", anchor.timezone),
-			);
-			const filters: ReportFilters = {
-				workspaceIds: routeWs.map((w) => w.id),
-				userIds: [sender.id],
-				dateRange: { from: date, to: date },
-			};
-			const context: ReportContextInput = {
-				report: { name, note: null },
-				user: { name: sender.name },
-				period: { from: date, to: date, preset: null },
-				timezone: anchor.timezone,
-				locale: anchor.language,
-				generatedAt: createdAt,
-				workspaces: routeWs.map((w) => ({
-					id: w.id,
-					slug: w.slug,
-					name: w.name,
-				})),
-				projects: scopedProjects.map((p) => ({
-					id: p.id,
-					slug: p.slug,
-					name: p.name,
-					workspaceId: p.workspace.id,
-				})),
-				users: [{ id: sender.id, name: sender.name }],
-				entries: entries.map(toEngineEntry),
-				// Seed reports are frozen snapshots; agent activity is exercised by
-				// the live report-generation route, not these pre-rendered bodies.
-				agentSessions: [],
-			};
-			const rendered = await renderReport(tmpl.body, context);
-			const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
-			const content = contentWithHeader(
-				rendered,
-				name,
-				tmpl.id,
-				filters,
-				anchor.timezone,
-				createdAt,
-				totalMinutes,
-			);
-			const id = randomUUID();
-			addReport(
-				{
-					id,
-					name,
-					ownerUserId: sender.id,
-					templateId: tmpl.id,
-					filters,
-					note: null,
-					totalMinutes,
-					snapshotProjectIds: scopedProjects.map((p) => p.id),
-					createdAt,
-					updatedAt: createdAt,
-				},
-				content,
-				createdAt,
-			);
-			addDeliveries({ id, sender }, recipients, createdAt, date <= readBefore);
-		}
-	}
-
-	// Monthly, per workspace, for months that have completed within the window —
-	// computed in each workspace's timezone so a month is neither dropped nor
-	// created early near a local month boundary.
-	const monthsByTz = new Map<
-		string,
-		Array<{ first: string; last: string; ym: string }>
-	>();
-	const completedMonthsFor = (timezone: string) => {
-		const cached = monthsByTz.get(timezone);
-		if (cached) return cached;
-		const anchor = todayInTimezone(timezone, now);
-		const windowStart = shiftDays(anchor, -(WINDOW_DAYS - 1));
-		const [ay = 0, am = 1] = anchor.split("-").map(Number);
-		const months: Array<{ first: string; last: string; ym: string }> = [];
-		for (let offset = 1; offset <= 2; offset++) {
-			const first = new Date(Date.UTC(ay, am - 1 - offset, 1));
-			const firstStr = first.toISOString().slice(0, 10);
-			const lastStr = lastDayOfMonth(
-				first.getUTCFullYear(),
-				first.getUTCMonth(),
-			);
-			if (lastStr <= anchor && lastStr >= windowStart) {
-				months.push({
-					first: firstStr,
-					last: lastStr,
-					ym: firstStr.slice(0, 7),
-				});
-			}
-		}
-		monthsByTz.set(timezone, months);
-		return months;
-	};
-
-	for (const user of usersByKey.values()) {
-		const byWs =
-			entriesByUserWs.get(user.key) ?? new Map<string, EntryRecord[]>();
-		for (const ws of workspacesByUser.get(user.key) ?? []) {
-			const tmpl = templateFor("monthly");
-			for (const month of completedMonthsFor(ws.timezone)) {
-				const entries = (byWs.get(ws.key) ?? []).filter(
-					(e) => e.date >= month.first && e.date <= month.last,
-				);
-				if (entries.length === 0) continue;
-				const scopedProjects = [
-					...new Map(entries.map((e) => [e.project.key, e.project])).values(),
-				];
-				const name =
-					ws.language === "ja"
-						? `月報 — ${ws.name} — ${month.ym}`
-						: `Monthly report — ${ws.name} — ${month.ym}`;
-				const note =
-					ws.language === "ja"
-						? "今月の作業実績のまとめです。"
-						: "Summary of work delivered this month.";
-				const createdAt = new Date(
-					zonedDateTimeToUtc(month.last, "18:00", ws.timezone),
-				);
-				const filters: ReportFilters = {
-					workspaceIds: [ws.id],
-					userIds: [user.id],
-					dateRange: { from: month.first, to: month.last },
-				};
-				const context: ReportContextInput = {
-					report: { name, note },
-					user: { name: user.name },
-					period: { from: month.first, to: month.last, preset: null },
-					timezone: ws.timezone,
-					locale: ws.language,
-					generatedAt: createdAt,
-					workspaces: [{ id: ws.id, slug: ws.slug, name: ws.name }],
-					projects: scopedProjects.map((p) => ({
-						id: p.id,
-						slug: p.slug,
-						name: p.name,
-						workspaceId: ws.id,
-					})),
-					users: [{ id: user.id, name: user.name }],
-					entries: entries.map(toEngineEntry),
-					// Seed reports are frozen snapshots; agent activity is exercised by
-					// the live report-generation route, not these pre-rendered bodies.
-					agentSessions: [],
-				};
-				const rendered = await renderReport(tmpl.body, context);
-				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
-				const content = contentWithHeader(
-					rendered,
-					name,
-					tmpl.id,
-					filters,
-					ws.timezone,
-					createdAt,
-					totalMinutes,
-				);
-				const id = randomUUID();
-				addReport(
-					{
-						id,
-						name,
-						ownerUserId: user.id,
-						templateId: tmpl.id,
-						filters,
-						note,
-						totalMinutes,
-						snapshotProjectIds: scopedProjects.map((p) => p.id),
-						createdAt,
-						updatedAt: createdAt,
-					},
-					content,
-					createdAt,
-				);
-				const manager = managerByWs.get(ws.key);
-				addDeliveries(
-					{ id, sender: user },
-					manager && manager.key !== user.key ? [manager] : [],
-					createdAt,
-					true,
-				);
-				if (ws.client) {
-					const token = generateShareToken();
-					const viewCount = (shareRows.length % 5) + 1;
-					shareRows.push({
-						id: randomUUID(),
-						// The share references the report's only (version 1) content row
-						// minted by addReport; the owner is the one who published it.
-						reportContentId: `${id}-v1`,
-						createdByUserId: user.id,
-						token,
-						passcodeHash: null,
-						expiresAt: null,
-						revokedAt: null,
-						viewCount,
-						lastViewedAt: new Date(createdAt.getTime() + 86_400_000),
-						createdAt,
-					});
-				}
-			}
-		}
-	}
-
 	// --- Instance settings (singleton) -------------------------------------
 	const instanceRows: Row[] = [
 		{
@@ -1091,6 +686,13 @@ export async function generateDataset(
 	// Provenance links from work entries to the agent sessions they were logged
 	// from.
 	const workEntryAgentEntryRows: Row[] = [];
+	// Each agent as a report names it, and the sessions on a project, for the
+	// seeded reports below to render like the live report route.
+	const agentSummaries = new Map<string, AiAgentSummary>();
+	const projectSessions: Array<{
+		project: ResolvedProject;
+		row: SeedSessionRow;
+	}> = [];
 
 	const AGENT_MODEL = "claude-opus-4-8";
 	const SESSION_SLOTS = ["09:40", "11:15", "13:50", "15:30", "17:05"];
@@ -1178,6 +780,26 @@ export async function generateDataset(
 			});
 			registered.set(line.account, { id, line, product, facts });
 		});
+		// A seat's ordinal is its place among the member's seats of the same
+		// product, when there are several (as `listAiAgentSummaries` counts it).
+		const kindOf = (a: {
+			product: AgentSessionProduct;
+			facts: AgentProviderAccountFacts | null;
+		}) => aiAgentAccount(aiAgentAccountKey(a.product, a.facts)).kind;
+		for (const agent of registered.values()) {
+			const kind = kindOf(agent);
+			const seats = [...registered.values()].filter(
+				(a) => a.product === agent.product && kindOf(a) === "seat",
+			);
+			agentSummaries.set(agent.id, {
+				id: agent.id,
+				product: agent.product,
+				kind,
+				name: agent.line.name ?? null,
+				ordinal:
+					kind === "seat" && seats.length > 1 ? seats.indexOf(agent) + 1 : null,
+			});
+		}
 
 		const addSession = (
 			agent: {
@@ -1232,7 +854,7 @@ export async function generateDataset(
 			const model = product === "codex" ? "gpt-5.5-codex" : AGENT_MODEL;
 			const sessionRowId = randomUUID();
 			const endMs = startMs + minutes * 60_000;
-			agentSessionRows.push({
+			const sessionRow = {
 				id: sessionRowId,
 				userId: user.id,
 				product,
@@ -1270,7 +892,9 @@ export async function generateDataset(
 				endedAt: new Date(endMs),
 				createdAt: new Date(startMs),
 				updatedAt: new Date(endMs),
-			});
+			};
+			agentSessionRows.push(sessionRow);
+			if (project) projectSessions.push({ project, row: sessionRow });
 			const lastUsed = token.row.lastUsedAt as Date | null;
 			if (!lastUsed || lastUsed.getTime() < endMs)
 				token.row.lastUsedAt = new Date(endMs);
@@ -1381,6 +1005,481 @@ export async function generateDataset(
 					pick(projects, hashString(`botproj:${userKey}:${bot.name}:${date}`)),
 					{ name: bot.name, refs: bot.refs },
 				);
+			}
+		}
+	}
+
+	// --- Reports / deliveries / shares -------------------------------------
+	// A report's agent sessions, as the live report route selects them: the
+	// user's sessions on a project in the report's workspaces that started
+	// within its period in the report timezone.
+	const sessionsByUser = new Map<string, typeof projectSessions>();
+	for (const s of projectSessions) pushTo(sessionsByUser, s.row.userId, s);
+	const sessionsInReport = (
+		workspaceIds: string[],
+		userId: string,
+		from: string,
+		to: string,
+		timezone: string,
+	) =>
+		(sessionsByUser.get(userId) ?? []).flatMap(({ project, row }) => {
+			if (!workspaceIds.includes(project.workspace.id)) return [];
+			const date = todayInTimezone(timezone, row.startedAt);
+			if (date < from || date > to) return [];
+			return [
+				{
+					project,
+					session: {
+						id: row.id,
+						workspaceId: project.workspace.id,
+						projectId: project.id,
+						userId: row.userId,
+						agent: agentSummaries.get(row.agentId) ?? null,
+						product: row.product,
+						botName: row.claimedBotName,
+						title: row.title,
+						date,
+						startedAt: row.startedAt.toISOString(),
+						endedAt: row.endedAt.toISOString(),
+						agentTimeMs: row.agentTimeMs,
+						usage: row.usage,
+						refs: row.refs,
+					},
+				},
+			];
+		});
+	// The projects a report covers: those of its entries and its sessions.
+	const projectsInReport = (
+		items: Array<{ project: ResolvedProject }>,
+	): ResolvedProject[] => [
+		...new Map(items.map((i) => [i.project.key, i.project])).values(),
+	];
+	const reportRows: Row[] = [];
+	// One immutable content version per seeded report (all at version 1). Each
+	// body carries the same system YAML front-matter header the API composes
+	// (`buildReportFrontMatter` + body), so a seeded report is self-describing and
+	// the reading pane's "Show header" has something to display.
+	const contentRows: Row[] = [];
+	// Composes a report version's stored content exactly as the API does: the
+	// system provenance header (never template-controlled) followed by the body.
+	// Seed reports are all version 1 with absolute (non-preset) periods.
+	const contentWithHeader = (
+		body: string,
+		name: string,
+		templateId: string,
+		filters: ReportFilters,
+		timezone: string,
+		generatedAt: Date,
+		totalMinutes: number,
+	): string =>
+		buildReportFrontMatter({
+			name,
+			version: 1,
+			templateId,
+			period: {
+				from: filters.dateRange.from,
+				to: filters.dateRange.to,
+				preset: null,
+			},
+			filters: {
+				workspaceIds: filters.workspaceIds,
+				...(filters.projectIds?.length
+					? { projectIds: filters.projectIds }
+					: {}),
+				...(filters.userIds?.length ? { userIds: filters.userIds } : {}),
+				...(filters.tags?.length ? { tags: filters.tags } : {}),
+			},
+			totalMinutes,
+			timezone,
+			generatedAt: generatedAt.toISOString(),
+		}) + body;
+	const addReport = (report: Row, rendered: string, createdAt: Date) => {
+		reportRows.push({ ...report, version: 1 });
+		contentRows.push({
+			id: `${report.id as string}-v1`,
+			reportId: report.id,
+			version: 1,
+			content: rendered,
+			note: report.note ?? null,
+			filters: report.filters,
+			createdAt,
+		});
+	};
+	const deliveryRows: Row[] = [];
+	const shareRows: Row[] = [];
+	const readBefore = shiftDays(todayInTimezone("UTC", now), -3);
+
+	const addDeliveries = (
+		report: { id: string; sender: ResolvedUser },
+		recipients: ResolvedUser[],
+		createdAt: Date,
+		read: boolean,
+	) => {
+		if (recipients.length === 0) return;
+		const batchId = randomUUID();
+		for (const r of recipients) {
+			deliveryRows.push({
+				id: randomUUID(),
+				// Seed reports are all version 1, so the delivered version is the
+				// deterministic content id addReport minted.
+				reportContentId: `${report.id}-v1`,
+				senderUserId: report.sender.id,
+				recipientUserId: r.id,
+				batchId,
+				senderName: report.sender.name,
+				senderEmail: report.sender.email,
+				message: null,
+				readAt: read ? new Date(createdAt.getTime() + 3_600_000) : null,
+				createdAt,
+			});
+		}
+	};
+
+	// Workspaces a member rolls up into a combined cross-workspace daily report
+	// instead of a per-workspace one (see the route loop below).
+	const routeWsByUser = new Map<string, Set<string>>();
+	for (const route of config.reportRoutes) {
+		const set = routeWsByUser.get(route.sender) ?? new Set<string>();
+		for (const w of route.workspaces) set.add(w);
+		routeWsByUser.set(route.sender, set);
+	}
+
+	// Daily, per workspace: one report per member per workspace per working day,
+	// sent to that workspace's manager. Scoping to a single workspace keeps the
+	// frozen body within what the recipient (a member) is allowed to see.
+	for (const user of usersByKey.values()) {
+		const byWs =
+			entriesByUserWs.get(user.key) ?? new Map<string, EntryRecord[]>();
+		for (const ws of workspacesByUser.get(user.key) ?? []) {
+			// Covered by a cross-workspace route → reported there, not here.
+			if (routeWsByUser.get(user.key)?.has(ws.key)) continue;
+			const tmpl = templateFor("daily");
+			const manager = managerByWs.get(ws.key);
+			const byDate = new Map<string, EntryRecord[]>();
+			for (const entry of byWs.get(ws.key) ?? [])
+				pushTo(byDate, entry.date, entry);
+
+			for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
+				a < b ? -1 : a > b ? 1 : 0,
+			)) {
+				const sessions = sessionsInReport(
+					[ws.id],
+					user.id,
+					date,
+					date,
+					ws.timezone,
+				);
+				const scopedProjects = projectsInReport([...entries, ...sessions]);
+				const name =
+					ws.language === "ja"
+						? `日報 — ${ws.name} — ${date}`
+						: `Daily report — ${ws.name} — ${date}`;
+				const createdAt = new Date(
+					zonedDateTimeToUtc(date, "18:30", ws.timezone),
+				);
+				const filters: ReportFilters = {
+					workspaceIds: [ws.id],
+					userIds: [user.id],
+					dateRange: { from: date, to: date },
+				};
+				const context: ReportContextInput = {
+					report: { name, note: null },
+					user: { name: user.name },
+					period: { from: date, to: date, preset: null },
+					timezone: ws.timezone,
+					locale: ws.language,
+					generatedAt: createdAt,
+					workspaces: [{ id: ws.id, slug: ws.slug, name: ws.name }],
+					projects: scopedProjects.map((p) => ({
+						id: p.id,
+						slug: p.slug,
+						name: p.name,
+						workspaceId: ws.id,
+					})),
+					users: [{ id: user.id, name: user.name }],
+					entries: entries.map(toEngineEntry),
+					agentSessions: sessions.map((s) => s.session),
+				};
+				const rendered = await renderReport(tmpl.body, context);
+				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
+				const content = contentWithHeader(
+					rendered,
+					name,
+					tmpl.id,
+					filters,
+					ws.timezone,
+					createdAt,
+					totalMinutes,
+				);
+				const id = randomUUID();
+				addReport(
+					{
+						id,
+						name,
+						ownerUserId: user.id,
+						templateId: tmpl.id,
+						filters,
+						note: null,
+						totalMinutes,
+						snapshotProjectIds: scopedProjects.map((p) => p.id),
+						createdAt,
+						updatedAt: createdAt,
+					},
+					content,
+					createdAt,
+				);
+				addDeliveries(
+					{ id, sender: user },
+					manager && manager.key !== user.key ? [manager] : [],
+					createdAt,
+					date <= readBefore,
+				);
+			}
+		}
+	}
+
+	// Cross-workspace daily: a member who spans several workspaces files one
+	// combined daily report covering them all. It may go only to people who are
+	// members of every listed workspace, so the frozen body never exposes a
+	// workspace the recipient isn't in (the same rule the app's "Send to"
+	// enforces). The first workspace anchors the timezone and template language.
+	for (const route of config.reportRoutes) {
+		const sender = usersByKey.get(route.sender);
+		if (!sender) throw new Error(`unknown route sender ${route.sender}`);
+		const routeWs = route.workspaces.map((k) => {
+			const ws = wsByKey.get(k);
+			if (!ws) throw new Error(`unknown route workspace ${k}`);
+			return ws;
+		});
+		const anchor = routeWs[0] as ResolvedWorkspace;
+		const tmpl = templateFor("daily");
+		const recipients = [...usersByKey.values()].filter(
+			(u) =>
+				u.key !== sender.key &&
+				route.workspaces.every((k) => memberKeysByWs.get(k)?.has(u.key)),
+		);
+		const byWs =
+			entriesByUserWs.get(sender.key) ?? new Map<string, EntryRecord[]>();
+		const byDate = new Map<string, EntryRecord[]>();
+		for (const k of route.workspaces)
+			for (const e of byWs.get(k) ?? []) pushTo(byDate, e.date, e);
+
+		for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
+			a < b ? -1 : a > b ? 1 : 0,
+		)) {
+			const sessions = sessionsInReport(
+				routeWs.map((w) => w.id),
+				sender.id,
+				date,
+				date,
+				anchor.timezone,
+			);
+			const scopedProjects = projectsInReport([...entries, ...sessions]);
+			const label = routeWs.map((w) => w.name).join(" + ");
+			const name =
+				anchor.language === "ja"
+					? `日報 — ${label} — ${date}`
+					: `Daily report — ${label} — ${date}`;
+			const createdAt = new Date(
+				zonedDateTimeToUtc(date, "18:45", anchor.timezone),
+			);
+			const filters: ReportFilters = {
+				workspaceIds: routeWs.map((w) => w.id),
+				userIds: [sender.id],
+				dateRange: { from: date, to: date },
+			};
+			const context: ReportContextInput = {
+				report: { name, note: null },
+				user: { name: sender.name },
+				period: { from: date, to: date, preset: null },
+				timezone: anchor.timezone,
+				locale: anchor.language,
+				generatedAt: createdAt,
+				workspaces: routeWs.map((w) => ({
+					id: w.id,
+					slug: w.slug,
+					name: w.name,
+				})),
+				projects: scopedProjects.map((p) => ({
+					id: p.id,
+					slug: p.slug,
+					name: p.name,
+					workspaceId: p.workspace.id,
+				})),
+				users: [{ id: sender.id, name: sender.name }],
+				entries: entries.map(toEngineEntry),
+				agentSessions: sessions.map((s) => s.session),
+			};
+			const rendered = await renderReport(tmpl.body, context);
+			const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
+			const content = contentWithHeader(
+				rendered,
+				name,
+				tmpl.id,
+				filters,
+				anchor.timezone,
+				createdAt,
+				totalMinutes,
+			);
+			const id = randomUUID();
+			addReport(
+				{
+					id,
+					name,
+					ownerUserId: sender.id,
+					templateId: tmpl.id,
+					filters,
+					note: null,
+					totalMinutes,
+					snapshotProjectIds: scopedProjects.map((p) => p.id),
+					createdAt,
+					updatedAt: createdAt,
+				},
+				content,
+				createdAt,
+			);
+			addDeliveries({ id, sender }, recipients, createdAt, date <= readBefore);
+		}
+	}
+
+	// Monthly, per workspace, for months that have completed within the window —
+	// computed in each workspace's timezone so a month is neither dropped nor
+	// created early near a local month boundary.
+	const monthsByTz = new Map<
+		string,
+		Array<{ first: string; last: string; ym: string }>
+	>();
+	const completedMonthsFor = (timezone: string) => {
+		const cached = monthsByTz.get(timezone);
+		if (cached) return cached;
+		const anchor = todayInTimezone(timezone, now);
+		const windowStart = shiftDays(anchor, -(WINDOW_DAYS - 1));
+		const [ay = 0, am = 1] = anchor.split("-").map(Number);
+		const months: Array<{ first: string; last: string; ym: string }> = [];
+		for (let offset = 1; offset <= 2; offset++) {
+			const first = new Date(Date.UTC(ay, am - 1 - offset, 1));
+			const firstStr = first.toISOString().slice(0, 10);
+			const lastStr = lastDayOfMonth(
+				first.getUTCFullYear(),
+				first.getUTCMonth(),
+			);
+			if (lastStr <= anchor && lastStr >= windowStart) {
+				months.push({
+					first: firstStr,
+					last: lastStr,
+					ym: firstStr.slice(0, 7),
+				});
+			}
+		}
+		monthsByTz.set(timezone, months);
+		return months;
+	};
+
+	for (const user of usersByKey.values()) {
+		const byWs =
+			entriesByUserWs.get(user.key) ?? new Map<string, EntryRecord[]>();
+		for (const ws of workspacesByUser.get(user.key) ?? []) {
+			const tmpl = templateFor("monthly");
+			for (const month of completedMonthsFor(ws.timezone)) {
+				const entries = (byWs.get(ws.key) ?? []).filter(
+					(e) => e.date >= month.first && e.date <= month.last,
+				);
+				if (entries.length === 0) continue;
+				const sessions = sessionsInReport(
+					[ws.id],
+					user.id,
+					month.first,
+					month.last,
+					ws.timezone,
+				);
+				const scopedProjects = projectsInReport([...entries, ...sessions]);
+				const name =
+					ws.language === "ja"
+						? `月報 — ${ws.name} — ${month.ym}`
+						: `Monthly report — ${ws.name} — ${month.ym}`;
+				const note =
+					ws.language === "ja"
+						? "今月の作業実績のまとめです。"
+						: "Summary of work delivered this month.";
+				const createdAt = new Date(
+					zonedDateTimeToUtc(month.last, "18:00", ws.timezone),
+				);
+				const filters: ReportFilters = {
+					workspaceIds: [ws.id],
+					userIds: [user.id],
+					dateRange: { from: month.first, to: month.last },
+				};
+				const context: ReportContextInput = {
+					report: { name, note },
+					user: { name: user.name },
+					period: { from: month.first, to: month.last, preset: null },
+					timezone: ws.timezone,
+					locale: ws.language,
+					generatedAt: createdAt,
+					workspaces: [{ id: ws.id, slug: ws.slug, name: ws.name }],
+					projects: scopedProjects.map((p) => ({
+						id: p.id,
+						slug: p.slug,
+						name: p.name,
+						workspaceId: ws.id,
+					})),
+					users: [{ id: user.id, name: user.name }],
+					entries: entries.map(toEngineEntry),
+					agentSessions: sessions.map((s) => s.session),
+				};
+				const rendered = await renderReport(tmpl.body, context);
+				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
+				const content = contentWithHeader(
+					rendered,
+					name,
+					tmpl.id,
+					filters,
+					ws.timezone,
+					createdAt,
+					totalMinutes,
+				);
+				const id = randomUUID();
+				addReport(
+					{
+						id,
+						name,
+						ownerUserId: user.id,
+						templateId: tmpl.id,
+						filters,
+						note,
+						totalMinutes,
+						snapshotProjectIds: scopedProjects.map((p) => p.id),
+						createdAt,
+						updatedAt: createdAt,
+					},
+					content,
+					createdAt,
+				);
+				const manager = managerByWs.get(ws.key);
+				addDeliveries(
+					{ id, sender: user },
+					manager && manager.key !== user.key ? [manager] : [],
+					createdAt,
+					true,
+				);
+				if (ws.client) {
+					const token = generateShareToken();
+					const viewCount = (shareRows.length % 5) + 1;
+					shareRows.push({
+						id: randomUUID(),
+						// The share references the report's only (version 1) content row
+						// minted by addReport; the owner is the one who published it.
+						reportContentId: `${id}-v1`,
+						createdByUserId: user.id,
+						token,
+						passcodeHash: null,
+						expiresAt: null,
+						revokedAt: null,
+						viewCount,
+						lastViewedAt: new Date(createdAt.getTime() + 86_400_000),
+						createdAt,
+					});
+				}
 			}
 		}
 	}

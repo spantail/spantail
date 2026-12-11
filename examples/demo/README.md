@@ -77,6 +77,9 @@ entries are drawn from.
   report sent to the manager — and, for client workspaces, published as a share
   link. Monthly reports stay per-workspace, so a client share never carries
   another client's data.
+- Both kinds list the member's agent activity alongside the entries: the
+  sessions their agents ran on the report's workspaces in its period, as a report
+  generated in the app does.
 - One default report template is seeded, in this dataset's locale (English).
 
 `report-routes.yaml` declares only the sender and the workspaces a combined
