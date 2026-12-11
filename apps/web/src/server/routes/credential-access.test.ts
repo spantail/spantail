@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import type { ApproveCredentialInput } from "@spantail/core";
-import { createDb, removeMember, schema } from "@spantail/db";
+import {
+	createDb,
+	listNamedCredentialSelections,
+	removeMember,
+	schema,
+} from "@spantail/db";
 import { expect, it } from "vitest";
 
 import {
@@ -702,6 +707,21 @@ it("follows membership: losing it cuts access, deleting a project drops it", asy
 	).toBe(204);
 	const rows = await createDb(env.DB).select().from(schema.deviceAccess);
 	expect(rows).toEqual([]);
+});
+
+it("reads the selections of more credentials than D1 binds in one query", async () => {
+	const s = await setup();
+	await signInDevice(s.ada, onlyAlpha(s));
+	const db = createDb(env.DB);
+	const [row] = await db.select().from(schema.deviceAccess);
+	const ids = [
+		...Array.from({ length: 150 }, () => crypto.randomUUID()),
+		row?.deviceId ?? "",
+	];
+	const selections = await listNamedCredentialSelections(db, "device", ids);
+	expect(selections.get(row?.deviceId ?? "")).toEqual([
+		expect.objectContaining({ workspaceId: s.acme.id, projectId: s.alpha.id }),
+	]);
 });
 
 it("refuses an approval that reaches beyond the person", async () => {

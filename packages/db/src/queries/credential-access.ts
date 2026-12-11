@@ -117,6 +117,8 @@ export interface NamedSelectionEntry extends CredentialSelectionEntry {
 	projectName: string | null;
 }
 
+const SELECTION_ID_CHUNK = 100;
+
 /** The selection rows of several credentials of one holder kind, with names. */
 export async function listNamedCredentialSelections(
 	db: Database,
@@ -128,21 +130,25 @@ export async function listNamedCredentialSelections(
 	const table = holder === "device" ? deviceAccess : oauthConsentAccess;
 	const holderId =
 		holder === "device" ? deviceAccess.deviceId : oauthConsentAccess.consentId;
-	const rows = await db
-		.select({
-			holderId,
-			workspaceId: table.workspaceId,
-			projectId: table.projectId,
-			workspaceName: workspaces.name,
-			projectName: projects.name,
-		})
-		.from(table)
-		.innerJoin(workspaces, eq(workspaces.id, table.workspaceId))
-		.leftJoin(projects, eq(projects.id, table.projectId))
-		.where(inArray(holderId, ids))
-		.orderBy(workspaces.name, projects.name);
-	for (const { holderId: id, ...entry } of rows) {
-		bySelection.set(id, [...(bySelection.get(id) ?? []), entry]);
+	// D1 caps a query at 100 bound parameters, so read the ids in chunks. Each
+	// credential's rows fall in one chunk, so its entries keep their order.
+	for (let i = 0; i < ids.length; i += SELECTION_ID_CHUNK) {
+		const rows = await db
+			.select({
+				holderId,
+				workspaceId: table.workspaceId,
+				projectId: table.projectId,
+				workspaceName: workspaces.name,
+				projectName: projects.name,
+			})
+			.from(table)
+			.innerJoin(workspaces, eq(workspaces.id, table.workspaceId))
+			.leftJoin(projects, eq(projects.id, table.projectId))
+			.where(inArray(holderId, ids.slice(i, i + SELECTION_ID_CHUNK)))
+			.orderBy(workspaces.name, projects.name);
+		for (const { holderId: id, ...entry } of rows) {
+			bySelection.set(id, [...(bySelection.get(id) ?? []), entry]);
+		}
 	}
 	return bySelection;
 }
