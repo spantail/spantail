@@ -1013,6 +1013,8 @@ export async function generateDataset(
 	// A report's agent sessions, as the live report route selects them: the
 	// user's sessions on a project in the report's workspaces that started
 	// within its period in the report timezone.
+	const sessionsByUser = new Map<string, typeof projectSessions>();
+	for (const s of projectSessions) pushTo(sessionsByUser, s.row.userId, s);
 	const sessionsInReport = (
 		workspaceIds: string[],
 		userId: string,
@@ -1020,15 +1022,10 @@ export async function generateDataset(
 		to: string,
 		timezone: string,
 	) =>
-		projectSessions.flatMap(({ project, row }) => {
+		(sessionsByUser.get(userId) ?? []).flatMap(({ project, row }) => {
+			if (!workspaceIds.includes(project.workspace.id)) return [];
 			const date = todayInTimezone(timezone, row.startedAt);
-			if (
-				!workspaceIds.includes(project.workspace.id) ||
-				row.userId !== userId ||
-				date < from ||
-				date > to
-			)
-				return [];
+			if (date < from || date > to) return [];
 			return [
 				{
 					project,
