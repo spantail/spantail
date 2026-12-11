@@ -2,6 +2,7 @@ import {
 	type CreatedOAuthApp,
 	type OAuthApp,
 	type OAuthAppKind,
+	TOKEN_SCOPES,
 	type TokenScope,
 	todayInTimezone,
 } from "@spantail/core";
@@ -11,7 +12,6 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CONSENT_SCOPES } from "@/components/consent-form";
 import { SettingsSection } from "@/components/settings-section";
 import {
 	AlertDialog,
@@ -306,7 +306,7 @@ function RegisterAppDialog({
 								.map((uri) => uri.trim())
 								.filter(Boolean)
 						: [],
-				scopes: CONSENT_SCOPES.filter((scope) => scopes.has(scope)),
+				scopes: TOKEN_SCOPES.filter((scope) => scopes.has(scope)),
 			}),
 		onSuccess: async (app) => {
 			await queryClient.invalidateQueries({ queryKey: ["oauth-apps"] });
@@ -397,7 +397,7 @@ function RegisterAppDialog({
 					)}
 					<div className="flex flex-col gap-3">
 						<Label>{t("settings.oauthApps.scopes")}</Label>
-						{CONSENT_SCOPES.map((scope) => (
+						{TOKEN_SCOPES.map((scope) => (
 							<div key={scope} className="flex items-start gap-2">
 								<Checkbox
 									id={`oauth-app-scope-${scope}`}

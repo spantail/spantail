@@ -24,7 +24,7 @@ it read or archive it.
 - **Stdio server** — run `spantail mcp` locally (from the [CLI](/guides/tools/cli/))
   on a machine you have [signed in on](/guides/tools/cli/#sign-in-on-a-machine).
   It acts as you with the API token the machine received when it signed in
-  (read and write, never `admin`); there is no token to paste.
+  (with the permissions and access you chose when approving it); there is no token to paste.
 
 ## Authenticate
 
@@ -39,13 +39,15 @@ opens your browser:
    identified itself from) and lists what it asks for — **Read**, **Write**,
    and **Administer** (the `read`, `write`, and `admin` scopes). Untick what
    you do not want to allow; **Administer** is never ticked unless you tick it.
+   Under **Access**, keep **All** or choose **Only selected** to limit the client
+   to some workspaces or projects (see [Access](/api/authentication/#access)).
 3. The browser returns to the client, which now works as you, within the scopes
-   you allowed and never beyond your own permissions.
+   and access you allowed and never beyond your own permissions.
 
 Nobody copies a token. The client is listed as a **connected app** under
 [Settings → Signed-in devices](/guides/account-preferences/#signed-in-devices),
-with when it was last used; **Revoke** stops it at once, and it has to ask for
-approval again.
+with when it was last used and its access; **Configure** changes the access,
+and **Revoke** stops it at once, and it has to ask for approval again.
 
 The client receives its own credential: an access token that lasts an hour and,
 when the client asks for it, a refresh token that keeps it signed in for up to

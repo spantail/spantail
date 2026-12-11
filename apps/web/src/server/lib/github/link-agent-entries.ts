@@ -57,16 +57,20 @@ export async function resolveLinkableAgentEntries(opts: {
 	installationToken: string | null;
 	/** The caller's current external session id, when logging from inside one. */
 	productSessionId?: string;
+	/** Whether the caller's credential reaches a session's project. */
+	reaches: (projectId: string | null) => boolean;
 	now?: Date;
 }): Promise<LinkableAgentEntry[]> {
 	const now = opts.now ?? new Date();
 	const repoUrl = repoUrlFromFullName(opts.repoFullName);
-	const candidates = await listOwnAgentSessionsByRepo(opts.db, {
-		workspaceId: opts.workspaceId,
-		userId: opts.userId,
-		repositoryUrl: repoUrl,
-		since: new Date(now.getTime() - CANDIDATE_WINDOW_DAYS * 86_400_000),
-	});
+	const candidates = (
+		await listOwnAgentSessionsByRepo(opts.db, {
+			workspaceId: opts.workspaceId,
+			userId: opts.userId,
+			repositoryUrl: repoUrl,
+			since: new Date(now.getTime() - CANDIDATE_WINDOW_DAYS * 86_400_000),
+		})
+	).filter((session) => opts.reaches(session.projectId));
 
 	const linked: LinkableAgentEntry[] = [];
 	const linkedIds = new Set<string>();
@@ -88,7 +92,9 @@ export async function resolveLinkableAgentEntries(opts: {
 			userId: opts.userId,
 			productSessionId: opts.productSessionId,
 		});
-		for (const session of own) link(session);
+		for (const session of own) {
+			if (opts.reaches(session.projectId)) link(session);
+		}
 	}
 
 	// The query matched the repository; refs and branches decide the issue.

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import type { ConnectStart } from "@spantail/core";
+import type { ApproveCredentialInput, ConnectStart } from "@spantail/core";
 import { createDb, updateUser } from "@spantail/db";
 import { expect, it } from "vitest";
 
@@ -21,11 +21,22 @@ function poll(deviceCode: string) {
 	return apiJson("POST", "/api/v2/connect/token", { deviceCode });
 }
 
-function decide(userCode: string, action: "approve" | "deny", cookie: string) {
+/** The approval form's defaults: read and write, and access to everything. */
+const DEFAULT_APPROVAL: ApproveCredentialInput = {
+	scopes: ["read", "write"],
+	access: { mode: "all" },
+};
+
+function decide(
+	userCode: string,
+	action: "approve" | "deny",
+	cookie: string,
+	approval: ApproveCredentialInput = DEFAULT_APPROVAL,
+) {
 	return apiJson(
 		"POST",
 		`/api/v2/connect/requests/${userCode}/${action}`,
-		undefined,
+		action === "approve" ? approval : undefined,
 		cookie,
 	);
 }
@@ -59,12 +70,15 @@ async function signIn(
 	cookie: string,
 	machineName = "laptop",
 	currentToken?: string,
+	approval: ApproveCredentialInput = DEFAULT_APPROVAL,
 ): Promise<Connected> {
 	const req = await start({
 		machineName,
 		...(currentToken ? { currentToken } : {}),
 	});
-	expect((await decide(req.userCode, "approve", cookie)).status).toBe(204);
+	expect((await decide(req.userCode, "approve", cookie, approval)).status).toBe(
+		204,
+	);
 	const res = await poll(req.deviceCode);
 	expect(res.status).toBe(200);
 	return (await res.json()) as Connected;

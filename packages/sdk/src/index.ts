@@ -1,5 +1,6 @@
 import type {
 	AcceptInvitationInput,
+	AccessOptions,
 	AddProjectMemberInput,
 	AddWorkspaceMemberInputData,
 	AgentSession,
@@ -8,6 +9,7 @@ import type {
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
 	AiAgent,
+	ApproveCredentialInput,
 	AssignAgentSessionInput,
 	AuthUser,
 	Comment,
@@ -87,6 +89,7 @@ import type {
 	UnreadCount,
 	UpdateAccountPreferencesInput,
 	UpdateAiAgentInput,
+	UpdateCredentialAccessInput,
 	UpdateEmailSettingsInput,
 	UpdateMessageInput,
 	UpdateOauthSettingsInput,
@@ -865,11 +868,27 @@ export class SpantailClient {
 		);
 	}
 
-	approveConnectRequest(userCode: string): Promise<void> {
+	/** Approves a connect request with the API credential's scopes and access. */
+	approveConnectRequest(
+		userCode: string,
+		input: ApproveCredentialInput,
+	): Promise<void> {
 		return this.request(
 			"POST",
 			`/connect/requests/${encodeURIComponent(userCode)}/approve`,
+			{ body: input },
 		);
+	}
+
+	/**
+	 * What a credential being approved or configured can be limited to: the
+	 * workspaces and projects the user can reach, with or without `admin`
+	 * (browser session).
+	 */
+	getAccessOptions(params: { admin: boolean }): Promise<AccessOptions> {
+		return this.request("GET", "/me/access-options", {
+			query: { admin: params.admin },
+		});
 	}
 
 	denyConnectRequest(userCode: string): Promise<void> {
@@ -923,6 +942,16 @@ export class SpantailClient {
 		});
 	}
 
+	/** Changes what a signed-in machine's API credential reaches (browser session). */
+	updateIngestTokenAccess(
+		id: string,
+		input: UpdateCredentialAccessInput,
+	): Promise<void> {
+		return this.request("PUT", `/ingest-tokens/${id}/access`, {
+			body: input,
+		});
+	}
+
 	/** Disconnects a machine by revoking its user ingest token. */
 	revokeIngestToken(id: string): Promise<void> {
 		return this.request("DELETE", `/ingest-tokens/${id}`);
@@ -931,6 +960,16 @@ export class SpantailClient {
 	/** The apps the user approved through OAuth (browser session). */
 	listConnectedApps(): Promise<ConnectedApp[]> {
 		return this.request("GET", "/connected-apps");
+	}
+
+	/** Changes what a connected app reaches (browser session). */
+	updateConnectedAppAccess(
+		id: string,
+		input: UpdateCredentialAccessInput,
+	): Promise<void> {
+		return this.request("PUT", `/connected-apps/${id}/access`, {
+			body: input,
+		});
 	}
 
 	/** Revokes a connected app's grant; it stops at once. */

@@ -1,10 +1,15 @@
-import { normalizeConnectUserCode } from "@spantail/core";
+import {
+	type ApproveCredentialInput,
+	normalizeConnectUserCode,
+	TOKEN_SCOPES,
+} from "@spantail/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { LaptopIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ConsentForm } from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
 import { Button } from "@/components/ui/button";
 import {
@@ -111,10 +116,13 @@ function ApproveRequest({ userCode }: { userCode: string }) {
 		queryFn: () => api.getConnectRequest(userCode),
 		retry: false,
 	});
+	// `admin` is offered (never ticked) to someone it gives more to: an
+	// instance admin or a workspace admin.
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const decide = useMutation({
-		mutationFn: (approve: boolean) =>
-			approve
-				? api.approveConnectRequest(userCode)
+		mutationFn: (approval: ApproveCredentialInput | null) =>
+			approval
+				? api.approveConnectRequest(userCode, approval)
 				: api.denyConnectRequest(userCode),
 	});
 
@@ -125,53 +133,40 @@ function ApproveRequest({ userCode }: { userCode: string }) {
 			</p>
 		);
 	}
-	if (request.isPending) {
+	if (request.isPending || me.isPending) {
 		return <p className="text-muted-foreground text-sm">{t("app.loading")}</p>;
 	}
-	if (request.isError || decide.isError) {
+	if (request.isError || me.isError) {
 		return <p className="text-destructive text-sm">{t("connect.notFound")}</p>;
 	}
+	const offersAdmin =
+		me.data.user.isAdmin ||
+		me.data.memberships.some((m) => m.role === "owner" || m.role === "admin");
 
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="bg-muted flex items-center gap-3 rounded-md p-3">
-				<LaptopIcon className="text-muted-foreground size-5 shrink-0" />
-				<div className="min-w-0">
-					<p className="truncate text-sm font-medium">
-						{request.data.machineName}
-					</p>
-					<p className="text-muted-foreground font-mono text-xs tracking-widest">
-						{request.data.userCode}
-					</p>
+		<ConsentForm
+			subject={
+				<div className="flex flex-col gap-3">
+					<div className="bg-muted flex items-center gap-3 rounded-md p-3">
+						<LaptopIcon className="text-muted-foreground size-5 shrink-0" />
+						<div className="min-w-0">
+							<p className="truncate text-sm font-medium">
+								{request.data.machineName}
+							</p>
+							<p className="text-muted-foreground font-mono text-xs tracking-widest">
+								{request.data.userCode}
+							</p>
+						</div>
+					</div>
+					<p className="text-sm">{t("connect.grantActivity")}</p>
+					<p className="text-sm">{t("connect.grantCli")}</p>
 				</div>
-			</div>
-			<div className="text-sm">
-				<p>{t("connect.grantsTitle")}</p>
-				<ul className="text-muted-foreground mt-1 list-disc space-y-1 pl-5">
-					<li>{t("connect.grantActivity")}</li>
-					<li>{t("connect.grantCli")}</li>
-				</ul>
-			</div>
-			<p className="text-muted-foreground text-sm">
-				{t("connect.confirmHint")}
-			</p>
-			<div className="flex gap-2">
-				<Button
-					className="flex-1"
-					disabled={decide.isPending}
-					onClick={() => decide.mutate(true)}
-				>
-					{t("connect.approveAction")}
-				</Button>
-				<Button
-					variant="outline"
-					className="flex-1"
-					disabled={decide.isPending}
-					onClick={() => decide.mutate(false)}
-				>
-					{t("connect.denyAction")}
-				</Button>
-			</div>
-		</div>
+			}
+			scopes={offersAdmin ? TOKEN_SCOPES : ["read", "write"]}
+			deciding={decide.isPending}
+			failed={decide.isError}
+			hint={t("connect.confirmHint")}
+			onDecide={(approval) => decide.mutate(approval)}
+		/>
 	);
 }

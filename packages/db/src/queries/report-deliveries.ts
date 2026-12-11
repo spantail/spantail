@@ -11,6 +11,7 @@ import {
 	isNull,
 	notExists,
 	or,
+	type SQL,
 	sql,
 } from "drizzle-orm";
 import type { Database } from "../index";
@@ -18,6 +19,10 @@ import { user } from "../schema/auth";
 import { reportDeliveries } from "../schema/deliveries";
 import { deliveryFlags } from "../schema/delivery-flags";
 import { reportContent, reports } from "../schema/reports";
+import {
+	type CredentialSelectionRef,
+	reportCoveredCondition,
+} from "./credential-access";
 
 // Deliveries belong to exactly one source report; a report scoped to a single
 // workspace is the unit a workspace admin may read (`R*`). Multi-workspace
@@ -152,6 +157,7 @@ async function listReceived(
 	folder: MailFolder,
 	limit: number,
 	offset: number,
+	covered?: SQL,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -191,7 +197,11 @@ async function listReceived(
 			),
 		)
 		.where(
-			and(eq(reportDeliveries.recipientUserId, userId), flagPredicate(folder)),
+			and(
+				eq(reportDeliveries.recipientUserId, userId),
+				flagPredicate(folder),
+				covered,
+			),
 		)
 		// id breaks createdAt ties so offset paging is stable.
 		.orderBy(desc(reportDeliveries.createdAt), desc(reportDeliveries.id))
@@ -234,6 +244,7 @@ async function listSent(
 	folder: MailFolder,
 	limit: number,
 	offset: number,
+	covered?: SQL,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -289,6 +300,7 @@ async function listSent(
 				eq(reportDeliveries.senderUserId, userId),
 				notSelfCopy,
 				flagPredicate(folder),
+				covered,
 			),
 		)
 		.groupBy(batchKey)
@@ -357,6 +369,7 @@ export async function listReportSendsByReport(
 	db: Database,
 	reportId: string,
 	senderUserId: string,
+	selection?: CredentialSelectionRef,
 ): Promise<ReportSendRow[]> {
 	const rows = await db
 		.select({
@@ -380,6 +393,10 @@ export async function listReportSendsByReport(
 			and(
 				eq(reportContent.reportId, reportId),
 				eq(reportDeliveries.senderUserId, senderUserId),
+				// A credential's selection keeps the batches whose version it covers.
+				selection
+					? reportCoveredCondition(reportContent.filters, selection)
+					: undefined,
 			),
 		)
 		.groupBy(batchKey)
@@ -397,6 +414,7 @@ export async function listReportSendsByReport(
 /**
  * Lists a mailbox folder for the caller. Inbox is received-only, Sent is
  * sent-only; Starred/Archive/Trash span both and are merged newest-first.
+ * A credential's `selection` keeps only the reports it covers.
  */
 export async function listMailbox(
 	db: Database,
@@ -404,17 +422,23 @@ export async function listMailbox(
 	folder: MailFolder,
 	limit: number,
 	offset: number,
+	selection?: CredentialSelectionRef,
 ): Promise<MailItemRow[]> {
+	// A delivery is covered by the filters of the version it carries.
+	const covered = selection
+		? reportCoveredCondition(reportContent.filters, selection)
+		: undefined;
 	if (folder === "inbox")
-		return listReceived(db, userId, folder, limit, offset);
-	if (folder === "sent") return listSent(db, userId, folder, limit, offset);
+		return listReceived(db, userId, folder, limit, offset, covered);
+	if (folder === "sent")
+		return listSent(db, userId, folder, limit, offset, covered);
 	// Merged folders interleave both scopes newest-first. The merged item at any
 	// global index draws from at most that index of either branch, so fetching
 	// offset+limit from each branch is enough to slice the requested page.
 	const cap = offset + limit;
 	const [received, sent] = await Promise.all([
-		listReceived(db, userId, folder, cap, 0),
-		listSent(db, userId, folder, cap, 0),
+		listReceived(db, userId, folder, cap, 0, covered),
+		listSent(db, userId, folder, cap, 0, covered),
 	]);
 	const merged = [...received, ...sent].sort(
 		(a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
@@ -591,6 +615,7 @@ export async function listDeliveriesByWorkspace(
 	workspaceId: string,
 	limit: number,
 	offset: number,
+	selection?: CredentialSelectionRef,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -615,7 +640,15 @@ export async function listDeliveriesByWorkspace(
 		)
 		.innerJoin(reports, eq(reports.id, reportContent.reportId))
 		.leftJoin(user, eq(user.id, reportDeliveries.senderUserId))
-		.where(singleWorkspaceReport(workspaceId))
+		.where(
+			and(
+				singleWorkspaceReport(workspaceId),
+				// A credential's selection keeps the deliveries whose version it covers.
+				selection
+					? reportCoveredCondition(reportContent.filters, selection)
+					: undefined,
+			),
+		)
 		// id breaks createdAt ties so offset paging is stable.
 		.orderBy(desc(reportDeliveries.createdAt), desc(reportDeliveries.id))
 		.$dynamic();

@@ -4,6 +4,10 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Database } from "../index";
 import { workEntries } from "../schema/domain";
 import { reports } from "../schema/reports";
+import {
+	type CredentialSelectionRef,
+	reportCoveredCondition,
+} from "./credential-access";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 import type { WorkEntryRow } from "./work-entries";
 
@@ -75,11 +79,16 @@ export async function searchWorkEntries(
 /**
  * Reports matching `term` in name or note, scoped to the caller's own reports
  * (reports are owner-private by default; broader admin visibility is not exposed
- * through top-bar search).
+ * through top-bar search). A credential's `selection` keeps only the reports
+ * it covers.
  */
 export async function searchReports(
 	db: Database,
-	params: { term: string; ownerUserId: string },
+	params: {
+		term: string;
+		ownerUserId: string;
+		selection?: CredentialSelectionRef;
+	},
 ): Promise<Array<{ id: string; name: string }>> {
 	const pattern = likePattern(params.term);
 	const matches = or(
@@ -88,6 +97,9 @@ export async function searchReports(
 	);
 	const conditions: SQL[] = [eq(reports.ownerUserId, params.ownerUserId)];
 	if (matches) conditions.push(matches);
+	if (params.selection) {
+		conditions.push(reportCoveredCondition(reports.filters, params.selection));
+	}
 
 	return db
 		.select({ id: reports.id, name: reports.name })

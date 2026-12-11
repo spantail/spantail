@@ -67,6 +67,16 @@ curl "https://<your-instance>/api/v2/me" \
 各要素はワークスペースに `role` フィールドを加えたものです。`role` は `owner`、`admin`、`member`、
 またはインスタンス管理者が所属していないワークスペースを見られる場合は `null` です。
 
+## 資格情報が届く範囲の候補
+
+`GET /api/v2/me/access-options` <Badge text="session only" variant="default" />
+
+サインイン中の端末や連携アプリを承認するとき、またはその[アクセス範囲](/ja/api/authentication/#アクセス範囲)を
+変更するときに選べるワークスペースとプロジェクトです: `[{ "id", "name", "projects": [{ "id", "name" }] }]`。
+メンバーであるワークスペースと、それぞれで読めるプロジェクト（ワークスペース管理者ならすべて、それ以外は
+所属するプロジェクト）を返します。`?admin=true` は `admin` スコープを持つ資格情報が届く範囲を返し、
+インスタンス管理者ならすべてのワークスペースとプロジェクトです。
+
 ## 設定の更新
 
 `PATCH /api/v2/me` <Badge text="session only" variant="default" />

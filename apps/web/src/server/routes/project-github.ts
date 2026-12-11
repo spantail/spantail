@@ -54,7 +54,7 @@ async function resolveProject(c: Context<AppEnv>) {
 	const { membership } = await requireWorkspaceAccess(c, project.workspaceId);
 	return {
 		project,
-		access: resolveEntryAccess(project.workspaceId, membership, user.id),
+		access: resolveEntryAccess(c, project.workspaceId, membership),
 		timezone: resolveUserTimezone(user.timezone),
 	};
 }

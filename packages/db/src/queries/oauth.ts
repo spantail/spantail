@@ -1,3 +1,7 @@
+import type {
+	CredentialAccessInput,
+	CredentialAccessMode,
+} from "@spantail/core";
 import { and, count, desc, eq, or } from "drizzle-orm";
 
 import type { Database } from "../index";
@@ -9,6 +13,7 @@ import {
 	oauthConsent,
 	oauthRefreshToken,
 } from "../schema/oauth";
+import { consentAccessWrites } from "./credential-access";
 
 /**
  * The owner reference of every OAuth app an instance admin registers. Apps
@@ -47,7 +52,12 @@ export interface OAuthAccessTokenGrant {
 	expiresAt: Date | null;
 	revoked: boolean;
 	clientDisabled: boolean;
-	grant: { id: string; scopes: string[]; lastUsedAt: Date | null } | null;
+	grant: {
+		id: string;
+		scopes: string[];
+		access: CredentialAccessMode;
+		lastUsedAt: Date | null;
+	} | null;
 }
 
 export async function findOAuthAccessTokenGrant(
@@ -66,6 +76,7 @@ export async function findOAuthAccessTokenGrant(
 			clientDisabled: oauthClient.disabled,
 			grantId: oauthConsent.id,
 			grantScopes: oauthConsent.scopes,
+			grantAccess: oauthConsent.access,
 			grantLastUsedAt: oauthConsent.lastUsedAt,
 		})
 		.from(oauthAccessToken)
@@ -93,6 +104,7 @@ export async function findOAuthAccessTokenGrant(
 			? {
 					id: row.grantId,
 					scopes: parseStringArray(row.grantScopes),
+					access: row.grantAccess ?? "selected",
 					lastUsedAt: row.grantLastUsedAt,
 				}
 			: null,
@@ -113,6 +125,7 @@ export interface OAuthGrantRow {
 	clientName: string | null;
 	clientUri: string | null;
 	scopes: string[];
+	access: CredentialAccessMode;
 	createdAt: Date | null;
 	lastUsedAt: Date | null;
 }
@@ -128,6 +141,7 @@ export async function listOAuthGrantsForUser(
 			clientName: oauthClient.name,
 			clientUri: oauthClient.uri,
 			scopes: oauthConsent.scopes,
+			access: oauthConsent.access,
 			createdAt: oauthConsent.createdAt,
 			lastUsedAt: oauthConsent.lastUsedAt,
 		})
@@ -309,8 +323,8 @@ export async function findDeviceAuthorizationByUserCode(
 /**
  * Records a person's approval of a script app's device authorization: the
  * authorization keeps only the scopes they approved, and their grant to the
- * app is created (or replaced, like a new approval on the consent screen) in
- * the same batch, so the tokens the app receives are accepted from the start.
+ * app, with the access they chose, is created (or replaced, like a new
+ * approval on the consent screen) in the same batch, so the tokens the app receives are accepted from the start.
  */
 export async function recordDeviceApproval(
 	db: Database,
@@ -319,6 +333,7 @@ export async function recordDeviceApproval(
 		clientId: string;
 		userId: string;
 		scopes: string[];
+		access: CredentialAccessInput;
 	},
 ): Promise<void> {
 	const existing = await db
@@ -333,6 +348,7 @@ export async function recordDeviceApproval(
 		.get();
 	const scopes = JSON.stringify(input.scopes);
 	const now = new Date();
+	const consentId = existing?.id ?? crypto.randomUUID();
 	await db.batch([
 		db
 			.update(deviceCode)
@@ -342,14 +358,15 @@ export async function recordDeviceApproval(
 			? db
 					.update(oauthConsent)
 					.set({ scopes, updatedAt: now })
-					.where(eq(oauthConsent.id, existing.id))
+					.where(eq(oauthConsent.id, consentId))
 			: db.insert(oauthConsent).values({
-					id: crypto.randomUUID(),
+					id: consentId,
 					clientId: input.clientId,
 					userId: input.userId,
 					scopes,
 					createdAt: now,
 					updatedAt: now,
 				}),
+		...consentAccessWrites(db, consentId, input.access),
 	]);
 }

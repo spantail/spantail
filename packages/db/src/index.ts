@@ -13,6 +13,7 @@ export * from "./queries/activity-links";
 export * from "./queries/agent-sessions";
 export * from "./queries/ai-agents";
 export * from "./queries/connect";
+export * from "./queries/credential-access";
 export * from "./queries/discussions";
 export * from "./queries/entry-access";
 export * from "./queries/github";

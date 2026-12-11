@@ -1,3 +1,4 @@
+import type { CredentialAccessInput, TokenScope } from "@spantail/core";
 import { and, eq, gt, lt } from "drizzle-orm";
 
 import type { Database } from "../index";
@@ -70,13 +71,21 @@ export async function findConnectRequestByDeviceCodeHash(
 }
 
 /**
- * Approves or denies a live pending request. Returns false when the request
+ * Approves (with the scopes and access the user chose for the device's API
+ * credential) or denies a live pending request. Returns false when the request
  * is gone, expired, or already decided.
  */
 export async function decideConnectRequest(
 	db: Database,
 	userCode: string,
-	decision: { status: "approved"; userId: string } | { status: "denied" },
+	decision:
+		| {
+				status: "approved";
+				userId: string;
+				scopes: TokenScope[];
+				access: CredentialAccessInput;
+		  }
+		| { status: "denied" },
 	now: Date,
 ): Promise<boolean> {
 	const rows = await db

@@ -3,6 +3,10 @@ import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import type { Database } from "../index";
 import { reportContent } from "../schema/reports";
 import { reportShares } from "../schema/shares";
+import {
+	type CredentialSelectionRef,
+	reportCoveredCondition,
+} from "./credential-access";
 
 export type ReportShareRow = typeof reportShares.$inferSelect;
 export type ReportShareInsert = Omit<
@@ -40,6 +44,7 @@ export async function listReportSharesByReport(
 	db: Database,
 	reportId: string,
 	createdByUserId: string,
+	selection?: CredentialSelectionRef,
 ): Promise<ReportShareRow[]> {
 	return db
 		.select(getTableColumns(reportShares))
@@ -52,6 +57,11 @@ export async function listReportSharesByReport(
 			and(
 				eq(reportContent.reportId, reportId),
 				eq(reportShares.createdByUserId, createdByUserId),
+				// A credential's selection keeps only links to versions it covers:
+				// a link to an earlier, broader version is a capability over it.
+				selection
+					? reportCoveredCondition(reportContent.filters, selection)
+					: undefined,
 			),
 		)
 		.orderBy(desc(reportShares.createdAt));

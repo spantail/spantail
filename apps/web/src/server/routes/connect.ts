@@ -1,4 +1,5 @@
 import {
+	approveCredentialInputSchema,
 	CONNECT_POLL_INTERVAL_SECONDS,
 	CONNECT_REQUEST_TTL_SECONDS,
 	type ConnectPollResult,
@@ -17,7 +18,7 @@ import {
 import {
 	consumeConnectRequest,
 	createConnectRequest,
-	createUserIngestToken,
+	createSignedInDevice,
 	decideConnectRequest,
 	deleteExpiredConnectRequests,
 	findConnectRequestByDeviceCodeHash,
@@ -30,6 +31,10 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { appBaseUrl } from "../lib/app-base-url";
+import {
+	listAccessOptions,
+	requireAccessWithinReach,
+} from "../lib/credential-access";
 import { AppError } from "../lib/errors";
 import { validate } from "../lib/validate";
 import { requireSession } from "../middleware/auth";
@@ -135,15 +140,23 @@ export const connectRoutes = new Hono<AppEnv>()
 			throw new AppError("forbidden", "The connection was denied");
 		}
 
+		// An approval always records what the user chose for the API
+		// credential; one without it grants nothing.
+		if (!consumed.scopes?.length || !consumed.access) {
+			throw new AppError("forbidden", "The connection was denied");
+		}
+
 		// The signed-in device holds both credentials; only their hashes are
 		// stored, and revoking the device stops both.
 		const ingestToken = generateUserIngestToken();
 		const apiToken = generateDeviceApiToken();
-		await createUserIngestToken(c.var.db, {
+		await createSignedInDevice(c.var.db, {
 			userId: user.id,
 			machineName: consumed.machineName,
 			tokenHash: await hashToken(ingestToken),
 			apiTokenHash: await hashToken(apiToken),
+			scopes: consumed.scopes,
+			access: consumed.access,
 		});
 		// Scoped to the approving user: a client cannot revoke someone else's
 		// token by presenting it.
@@ -179,12 +192,19 @@ export const connectRoutes = new Hono<AppEnv>()
 		return c.json(body);
 	})
 	// Approving is interactive consent: a browser session only, never a token.
+	// The user chooses the API credential's scopes and access; the access
+	// stays within what they can reach with those scopes.
 	.post("/requests/:userCode/approve", async (c) => {
 		const { user } = requireSession(c);
+		const input = validate(approveCredentialInputSchema, await c.req.json());
+		requireAccessWithinReach(
+			await listAccessOptions(c.var.db, user, input.scopes),
+			input.access,
+		);
 		const decided = await decideConnectRequest(
 			c.var.db,
 			requireUserCode(c.req.param("userCode")),
-			{ status: "approved", userId: user.id },
+			{ status: "approved", userId: user.id, ...input },
 			new Date(),
 		);
 		if (!decided) {

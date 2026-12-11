@@ -3,11 +3,135 @@ import { z } from "zod";
 export const tokenScopeSchema = z.enum(["read", "write", "admin"]);
 export type TokenScope = z.infer<typeof tokenScopeSchema>;
 
+/** The scopes in display order, as the approval form offers them. */
+export const TOKEN_SCOPES = tokenScopeSchema.options;
+
 /**
- * What a signed-in device's API token may do: read and write as its user,
- * never `admin` (managing workspaces, projects, members, or the instance).
+ * The scopes a person approves for a credential: at least one, each once,
+ * in display order.
  */
-export const DEVICE_API_SCOPES: readonly TokenScope[] = ["read", "write"];
+export const grantedScopesSchema = z
+	.array(tokenScopeSchema)
+	.min(1)
+	.transform((scopes) => TOKEN_SCOPES.filter((s) => scopes.includes(s)));
+
+/**
+ * The most workspace-and-project entries one credential's selection holds,
+ * so a selection stays a bounded set of rows.
+ */
+export const MAX_ACCESS_SELECTION_ENTRIES = 200;
+
+/**
+ * What a credential a person approved in the browser (a signed-in device, an
+ * MCP client, or an OAuth app) may reach, as they choose it: everything they
+ * can reach (`all`, which includes workspaces and projects added later), or
+ * only the selected workspaces, each whole (`projectIds: null`, its projects
+ * added later and its data without a project included) or only some of its
+ * projects. It only narrows: a credential never reaches what its person
+ * cannot. See docs/permissions.md (Credentials).
+ */
+export const CREDENTIAL_ACCESS_MODES = ["all", "selected"] as const;
+export type CredentialAccessMode = (typeof CREDENTIAL_ACCESS_MODES)[number];
+
+export const credentialAccessInputSchema = z
+	.discriminatedUnion("mode", [
+		z.strictObject({ mode: z.literal("all") }),
+		z.strictObject({
+			mode: z.literal("selected"),
+			workspaces: z
+				.array(
+					z.strictObject({
+						workspaceId: z.string().min(1),
+						projectIds: z.array(z.string().min(1)).min(1).nullable(),
+					}),
+				)
+				.min(1),
+		}),
+	])
+	.superRefine((access, ctx) => {
+		if (access.mode === "all") return;
+		const ids = access.workspaces.map((w) => w.workspaceId);
+		if (new Set(ids).size !== ids.length) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["workspaces"],
+				message: "A workspace is listed more than once",
+			});
+		}
+		const entries = access.workspaces.reduce(
+			(n, w) => n + (w.projectIds?.length ?? 1),
+			0,
+		);
+		if (entries > MAX_ACCESS_SELECTION_ENTRIES) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["workspaces"],
+				message: `Select at most ${MAX_ACCESS_SELECTION_ENTRIES} workspaces and projects`,
+			});
+		}
+	});
+export type CredentialAccessInput = z.infer<typeof credentialAccessInputSchema>;
+
+/**
+ * A credential's access as Settings lists it, with names. `projects: null` is
+ * a whole workspace. `reachesNothing` is set when none of the selection is
+ * still within what the person can reach (they left the workspaces, or the
+ * projects were deleted), so the person can reconfigure or revoke it.
+ */
+export const credentialAccessSchema = z.discriminatedUnion("mode", [
+	z.object({ mode: z.literal("all") }),
+	z.object({
+		mode: z.literal("selected"),
+		workspaces: z.array(
+			z.object({
+				workspaceId: z.string(),
+				name: z.string(),
+				projects: z
+					.array(z.object({ projectId: z.string(), name: z.string() }))
+					.nullable(),
+			}),
+		),
+		reachesNothing: z.boolean(),
+	}),
+]);
+export type CredentialAccess = z.infer<typeof credentialAccessSchema>;
+
+/**
+ * Changes a credential's access from Settings. Its scopes are not edited
+ * later: the person approves the credential again for that.
+ */
+export const updateCredentialAccessInputSchema = z.strictObject({
+	access: credentialAccessInputSchema,
+});
+export type UpdateCredentialAccessInput = z.infer<
+	typeof updateCredentialAccessInputSchema
+>;
+
+/**
+ * What a person chooses when approving a credential in the browser: its
+ * scopes (among those asked for) and its access.
+ */
+export const approveCredentialInputSchema = z.strictObject({
+	scopes: grantedScopesSchema,
+	access: credentialAccessInputSchema,
+});
+export type ApproveCredentialInput = z.input<
+	typeof approveCredentialInputSchema
+>;
+
+/**
+ * What the approval form offers in "Only selected": the workspaces the person
+ * can reach with the scopes being approved, each with the projects they can
+ * read in it. With `admin`, an instance admin reaches every workspace.
+ */
+export const accessOptionsSchema = z.array(
+	z.object({
+		id: z.string(),
+		name: z.string(),
+		projects: z.array(z.object({ id: z.string(), name: z.string() })),
+	}),
+);
+export type AccessOptions = z.infer<typeof accessOptionsSchema>;
 
 /** The machine a user ingest token was issued for, as the client names it. */
 export const machineNameSchema = z.string().trim().min(1).max(100);
@@ -38,6 +162,10 @@ export const userIngestTokenSchema = z.object({
 	expiresAt: z.string().nullable(),
 	// The user's agent sessions this machine's token carried.
 	sessionCount: z.number().int().min(0),
+	// A signed-in machine's API credential: the scopes approved for it and
+	// what it may reach. Null for an environment token, which only sends.
+	scopes: z.array(tokenScopeSchema).nullable(),
+	access: credentialAccessSchema.nullable(),
 });
 export type UserIngestToken = z.infer<typeof userIngestTokenSchema>;
 
@@ -84,9 +212,11 @@ export type IngestConnection = z.infer<typeof ingestConnectionSchema>;
  */
 export const connectedAppSchema = z.object({
 	id: z.string(),
+	clientId: z.string(),
 	name: z.string().nullable(),
 	clientHost: z.string().nullable(),
 	scopes: z.array(tokenScopeSchema),
+	access: credentialAccessSchema,
 	createdAt: z.string(),
 	lastUsedAt: z.string().nullable(),
 });

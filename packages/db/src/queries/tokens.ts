@@ -1,7 +1,8 @@
+import type { CredentialAccessInput, TokenScope } from "@spantail/core";
 import { and, eq, getTableColumns, isNull, or, sql } from "drizzle-orm";
-
 import type { Database } from "../index";
 import { userIngestTokens } from "../schema/tokens";
+import { deviceAccessWrites } from "./credential-access";
 
 export type UserIngestTokenRow = typeof userIngestTokens.$inferSelect;
 
@@ -23,6 +24,32 @@ export async function createUserIngestToken(
 	const row = rows[0];
 	if (!row) throw new Error("user ingest token insert returned no row");
 	return row;
+}
+
+/**
+ * Signs a machine in: its device row, holding both credentials' hashes and
+ * the scopes and access approved for its API credential, and its selection,
+ * in one batch.
+ */
+export async function createSignedInDevice(
+	db: Database,
+	input: {
+		userId: string;
+		machineName: string;
+		tokenHash: string;
+		apiTokenHash: string;
+		scopes: TokenScope[];
+		access: CredentialAccessInput;
+	},
+): Promise<void> {
+	const id = crypto.randomUUID();
+	const { access, ...device } = input;
+	await db.batch([
+		db
+			.insert(userIngestTokens)
+			.values({ id, ...device, kind: "machine", access: access.mode }),
+		...deviceAccessWrites(db, id, access).slice(1),
+	]);
 }
 
 /**

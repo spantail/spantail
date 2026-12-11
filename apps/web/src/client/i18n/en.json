@@ -742,6 +742,7 @@
 			"machine": "Device",
 			"connected": "Added",
 			"lastUsed": "Last used",
+			"access": "Access",
 			"never": "Never",
 			"revokeAction": "Revoke",
 			"sessions": "Sessions",
@@ -1106,7 +1107,7 @@
 		"description": "Approve this machine to sign it in to Spantail as you.",
 		"grantsTitle": "Once signed in, this machine can:",
 		"grantActivity": "Send its agents' activity to Spantail as yours.",
-		"grantCli": "Read and write as you from the Spantail CLI and its local MCP server. It cannot administer workspaces or the instance, or manage your signed-in devices.",
+		"grantCli": "Use the Spantail CLI and its local MCP server as you, with only the permissions and access you choose below. It cannot manage your signed-in devices.",
 		"codeLabel": "Code shown in the terminal",
 		"continueAction": "Continue",
 		"invalidCode": "That code is not valid. Check the code shown in the terminal.",
@@ -1116,6 +1117,24 @@
 		"approved": "The machine is connected. You can return to the terminal.",
 		"denied": "The connection was denied. Nothing was connected.",
 		"notFound": "This request was not found or has expired. Start connecting again from the terminal."
+	},
+	"credentialAccess": {
+		"label": "Access",
+		"all": {
+			"title": "All",
+			"description": "Every workspace and project you can reach, now and later."
+		},
+		"selected": {
+			"title": "Only selected",
+			"description": "Only the workspaces and projects you choose. A whole workspace includes projects added later and work without a project."
+		},
+		"noOptions": "You are not a member of any workspace.",
+		"configureAction": "Configure",
+		"configureTitle": "Configure {{name}}",
+		"configureDescription": "Choose which workspaces and projects it can reach. The change applies to its next request.",
+		"cancel": "Cancel",
+		"save": "Save",
+		"reachesNothing": "Reaches nothing"
 	},
 	"consent": {
 		"title": "Allow access to Spantail",

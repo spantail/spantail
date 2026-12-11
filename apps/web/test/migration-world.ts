@@ -15,17 +15,19 @@ import {
 
 /**
  * The migrations to fill a database with before `dropMigration`: every earlier
- * one, plus the OAuth server's tables, which the app reads on every sign-in
- * and which no other table references.
+ * one, plus those the app's writes need whatever the drop: the OAuth server's
+ * tables, which the app reads on every sign-in and which no other table
+ * references, and the column every report version is written with.
  */
-const OAUTH_SERVER_MIGRATIONS = [
+const APP_REQUIRED_MIGRATIONS = [
 	"0037_add_oauth_server.sql",
 	"0038_add_oauth_device_code.sql",
+	"0041_report_content_filters.sql",
 ];
 
 export function migrationsBefore(dropMigration: string) {
 	return env.TEST_MIGRATIONS.filter(
-		(m) => m.name < dropMigration || OAUTH_SERVER_MIGRATIONS.includes(m.name),
+		(m) => m.name < dropMigration || APP_REQUIRED_MIGRATIONS.includes(m.name),
 	);
 }
 
@@ -35,7 +37,7 @@ export function migrationsBefore(dropMigration: string) {
  */
 export function migrationsThrough(dropMigration: string) {
 	return env.TEST_MIGRATIONS.filter(
-		(m) => m.name <= dropMigration || OAUTH_SERVER_MIGRATIONS.includes(m.name),
+		(m) => m.name <= dropMigration || APP_REQUIRED_MIGRATIONS.includes(m.name),
 	);
 }
 

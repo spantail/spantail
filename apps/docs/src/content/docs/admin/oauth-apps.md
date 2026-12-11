@@ -7,7 +7,8 @@ An **OAuth app** is an integration or script that calls the [REST API](/api/) as
 that person approves it in the browser. Only an instance admin registers apps, so the instance
 decides which integrations exist; a person's own script needs an admin to register it too. Each
 person who uses an app approves it on the consent screen, and the app then acts as them, within
-the scopes they approved and never beyond their own permissions.
+the scopes and [access](/api/authentication/#access) they approved and never beyond their own
+permissions.
 
 **Settings → System → OAuth apps** is **instance admin only**.
 

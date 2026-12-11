@@ -1,3 +1,4 @@
+import type { CredentialAccessInput } from "@spantail/core";
 import { expect, it } from "vitest";
 import {
 	apiGet,
@@ -79,7 +80,11 @@ function token(
 async function authorizeServerApp(
 	cookie: string,
 	app: App,
-	options: { scope?: string; accept?: string } = {},
+	options: {
+		scope?: string;
+		accept?: string;
+		access?: CredentialAccessInput;
+	} = {},
 ): Promise<Tokens> {
 	const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
 	const challenge = base64url(
@@ -110,6 +115,7 @@ async function authorizeServerApp(
 		body: JSON.stringify({
 			accept: true,
 			...(options.accept ? { scope: options.accept } : {}),
+			access: options.access ?? { mode: "all" },
 			oauth_query: consentUrl.search.slice(1),
 		}),
 	});
@@ -140,7 +146,11 @@ async function authorizeServerApp(
 async function authorizeScriptApp(
 	cookie: string,
 	app: App,
-	options: { scope?: string; accept?: string } = {},
+	options: {
+		scope?: string;
+		accept?: string;
+		access?: CredentialAccessInput;
+	} = {},
 ): Promise<Tokens> {
 	const start = await appFetch("/api/auth/device/code", {
 		method: "POST",
@@ -173,6 +183,7 @@ async function authorizeScriptApp(
 		body: JSON.stringify({
 			userCode: device.user_code,
 			...(options.accept ? { scope: options.accept } : {}),
+			access: options.access ?? { mode: "all" },
 		}),
 	});
 	expect(approve.status).toBe(200);
@@ -448,7 +459,11 @@ it("refuses a device approval wider than the request, and a device grant for an 
 			origin: BASE,
 			"content-type": "application/json",
 		},
-		body: JSON.stringify({ userCode: user_code, scope: "read write" }),
+		body: JSON.stringify({
+			userCode: user_code,
+			scope: "read write",
+			access: { mode: "all" },
+		}),
 	});
 	expect(approve.status).toBe(400);
 

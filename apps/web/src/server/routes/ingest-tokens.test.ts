@@ -26,6 +26,7 @@ it("lists the user's own connected machines without secrets", async () => {
 	const rows = (await res.json()) as Meta[];
 	expect(rows.map((r) => r.machineName)).toEqual(["ada-mac"]);
 	expect(Object.keys(rows[0] ?? {}).sort()).toEqual([
+		"access",
 		"createdAt",
 		"expiresAt",
 		"id",
@@ -33,6 +34,7 @@ it("lists the user's own connected machines without secrets", async () => {
 		"lastUsedAt",
 		"machineName",
 		"revokedAt",
+		"scopes",
 		"sessionCount",
 	]);
 	expect(rows[0]).toMatchObject({ kind: "machine", expiresAt: null });

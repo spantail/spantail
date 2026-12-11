@@ -58,13 +58,16 @@ change; a seat that changes plan stays the same agent.
 The machines you have signed in on are listed under **Settings → Signed-in devices**, with when
 each was signed in and last used and how many sessions it sent. Each signed-in machine is listed
 once, though it holds two tokens: the ingest token its agents send with and the device API token
-its CLI uses. **Revoke** stops both at once; **Delete sessions** deletes everything it sent, revoked or not. See
+its CLI uses. The **Access** column shows what each can do and which workspaces and projects it
+can reach (see [Access](/api/authentication/#access)); **Configure** changes the access, from
+the next request on, and flags one that reaches nothing now. **Revoke** stops both at once; **Delete sessions** deletes everything it sent, revoked or not. See
 [Signed-in devices](/guides/capturing-agents/#signed-in-devices) for when to use them.
 
 The same list holds your **connected apps**: the apps you allowed to use Spantail as you on the
 consent screen, such as an [MCP client](/guides/tools/mcp/#authenticate) or an
 [OAuth app](#oauth-apps). Each shows its name, the
-host it identified itself from, when you allowed it, and when it was last used. **Revoke** stops
+host it identified itself from, when you allowed it, when it was last used, and its access, which
+**Configure** changes. **Revoke** stops
 the app at once; it has to ask for your approval again.
 
 ## OAuth apps
@@ -72,8 +75,9 @@ the app at once; it has to ask for your approval again.
 An instance admin can register **OAuth apps**: integrations and scripts that call Spantail as the
 person who approves them (see [OAuth apps](/admin/oauth-apps/) in the Admin Guide). You approve
 one on the consent screen, which names the app and the scopes it asks for — **Read**, **Write**,
-**Administer**. Untick any you do not want to give; **Administer** is never ticked for you. The
-app can then do only what you allowed, never more than you can do yourself.
+**Administer**. Untick any you do not want to give; **Administer** is never ticked for you. Under
+**Access**, keep **All** or limit the app to some workspaces or projects. The app can then do only
+what you allowed, never more than you can do yourself.
 
 - A **server app** (a web integration) sends you to Spantail to sign in and approve, then back to
   the app.

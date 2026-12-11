@@ -1,3 +1,4 @@
+import { CREDENTIAL_ACCESS_MODES } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -224,6 +225,15 @@ export const oauthConsent = sqliteTable(
 		// Spantail's own column, outside the plugin's schema: when a token issued
 		// under this grant was last accepted, shown in Signed-in devices.
 		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+		// Spantail's own column: whether the grant reaches everything its person
+		// can (`all`) or only its selection (`oauth_consent_access`). The plugin
+		// inserts a grant without it, so it defaults to `selected` with nothing
+		// selected — reaching nothing — until the person's choice is recorded
+		// (apps/web/src/server/lib/oauth-server.ts): a grant is never wider than
+		// what they approved.
+		access: text("access", { enum: CREDENTIAL_ACCESS_MODES })
+			.notNull()
+			.default("selected"),
 	},
 	(table) => [
 		index("oauth_consent_client_idx").on(table.clientId),

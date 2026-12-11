@@ -583,6 +583,7 @@ export async function generateDataset(
 			version: 1,
 			content: rendered,
 			note: report.note ?? null,
+			filters: report.filters,
 			createdAt,
 		});
 	};

@@ -67,6 +67,17 @@ curl "https://<your-instance>/api/v2/me" \
 Each entry is the workspace plus a `role` field — `owner`, `admin`, `member`, or `null` when
 an instance admin can see a workspace they do not belong to.
 
+## List what a credential can reach
+
+`GET /api/v2/me/access-options` <Badge text="session only" variant="default" />
+
+The workspaces and projects you can choose from when approving a signed-in device or a connected
+app, or changing its [access](/api/authentication/#access): `[{ "id", "name", "projects": [{ "id",
+"name" }] }]` — the workspaces you are a member of, each with the projects you can read there
+(every project where you are a workspace admin, the projects you belong to otherwise).
+`?admin=true` lists what an `admin`-scoped credential could reach: for an instance admin, every
+workspace and project.
+
 ## Update preferences
 
 `PATCH /api/v2/me` <Badge text="session only" variant="default" />

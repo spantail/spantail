@@ -21,6 +21,7 @@ import {
 } from "../lib/icon-image";
 import {
 	listVisibleWorkspaces,
+	requireUnlimitedAccess,
 	requireWorkspaceAccess,
 } from "../lib/permissions";
 import { validate } from "../lib/validate";
@@ -35,11 +36,14 @@ import {
 
 export const workspaceRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
-		const { user } = requireScope(c, "read");
-		return c.json(await listVisibleWorkspaces(c.var.db, user));
+		const auth = requireScope(c, "read");
+		return c.json(await listVisibleWorkspaces(c.var.db, auth));
 	})
+	// A credential limited to selected workspaces could not reach the new
+	// one, so creating a workspace needs one with access to everything.
 	.post("/", async (c) => {
 		const { user } = requireScope(c, "admin");
+		requireUnlimitedAccess(c);
 		if (!user.isAdmin) {
 			throw new AppError(
 				"forbidden",

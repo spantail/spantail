@@ -16,7 +16,8 @@ API 呼び出しに使います。端末を失効させると両方が止まり�
 
 1. クライアントがマシンの名前を付けて[サインインを始め](#サインインを始める)、返ってきたユーザーコードと
    承認ページを表示します。
-2. ユーザーがページを開いてサインインし、コードを確かめて承認（または拒否）します。
+2. ユーザーがページを開いてサインインし、コードを確かめ、端末 API トークンのスコープと
+   [アクセス範囲](/ja/api/authentication/#アクセス範囲)を選んで承認（または拒否）します。
 3. その間、クライアントは `interval` 秒ごとに[ポーリング](#トークンを受け取る)し、承認されると
    2 つのトークンを受け取ります。
 
@@ -100,6 +101,11 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 
 - `GET /api/v2/connect/requests/:userCode` — 承認待ちのリクエスト: `{ "userCode", "machineName", "expiresAt" }`。
 - `POST /api/v2/connect/requests/:userCode/approve` — サインイン中のユーザーとして承認します（`204`）。
+  本文は `scopes`（`read`・`write`・`admin` の 1 つ以上）と `access` です。`access` は
+  `{ "mode": "all" }` か `{ "mode": "selected", "workspaces": [{ "workspaceId", "projectIds" }] }` で、
+  `projectIds` はそのワークスペースのプロジェクトの一覧、ワークスペースごとなら `null` です（全体で最大
+  200 件）。メンバーでないワークスペース（`admin` を選んだインスタンス管理者はどのワークスペースでも可）や、
+  別のワークスペースのプロジェクトを指定すると `400` を返します。
 - `POST /api/v2/connect/requests/:userCode/deny` — 拒否します（`204`）。
 
 リクエストが不明・期限切れ・決定済みのときは、いずれも `404` を返します。
@@ -111,12 +117,18 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 - `GET /api/v2/ingest-tokens` — 自分のサインイン中の端末: `id`、`kind`（サインインしたマシンは
   `machine`、[環境用トークン](#環境用トークンを発行する)は `environment`）、`machineName`（マシンの
   名前か環境用トークンのラベル）、`createdAt`、`lastUsedAt`、`revokedAt`、`expiresAt`（null は
-  無期限）、`sessionCount`（そのトークンが送った AI エージェントセッションの数）。期限切れの
+  無期限）、`sessionCount`（そのトークンが送った AI エージェントセッションの数）、サインインした
+  マシンなら `scopes` と `access`（環境用トークンは null）。`access` は `{ "mode": "all" }` か
+  `{ "mode": "selected", "workspaces": [{ "workspaceId", "name", "projects" }], "reachesNothing" }`
+  で、`projects` は `{ "projectId", "name" }` の一覧かワークスペースごとなら null、`reachesNothing` は
+  いまはどこにも届かないこと（メンバーシップを失ったあとなど）を示します。期限切れの
   環境用トークンも、失効させるまで並びます。サインインしたマシンの `lastUsedAt` は 2 つのトークンの
   どちらの使用も含みます。
   トークン自体は返しません。`?includeRevoked=true` を付けると、セッションが残っている失効済みの
   端末も並ぶので、紛失したマシンが送ったものを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
   できます。インスタンス管理者は `?ownerUserId=<id>` で他のユーザーの一覧を読めます。
+- `PUT /api/v2/ingest-tokens/:id/access` — サインインしたマシンのアクセス範囲を変更します。本文は
+  承認時と同じ `{ "access" }` です（`204`）。端末 API トークンの次のリクエストから反映されます。
 - `DELETE /api/v2/ingest-tokens/:id` — 失効させます（`204`）。すぐに使えなくなり、送られたものは
   そのトークンに紐づいたまま残ります。
 
@@ -134,7 +146,9 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 - `GET /api/v2/connected-apps` — 自分の連携アプリ: `id`、`name`（クライアントのメタデータか、管理者が
   アプリを登録した名前。ない場合は null）、`clientHost`（クライアントのメタデータドキュメントのホスト。それで名乗って
   いない場合は null）、`scopes`（許可した `read` / `write` / `admin`）、`createdAt`（許可した日時）、
-  `lastUsedAt`。
+  `lastUsedAt`、`clientId`、`access`（端末と同じ形）。
+- `PUT /api/v2/connected-apps/:id/access` — アプリのアクセス範囲を変更します。本文は `{ "access" }`
+  です（`204`）。アプリの次のリクエストから反映されます。
 - `DELETE /api/v2/connected-apps/:id` — 失効させます（`204`）。承認とその下で発行したすべての
   トークンがすぐに消え、アプリはもう一度承認を求める必要があります。
 

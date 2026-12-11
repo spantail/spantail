@@ -32,8 +32,8 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
 | Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
-| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like every token it cannot manage credentials (session-only routes reject it). |
-| Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions and with the `read` and `write` scopes only (never `admin`). Like every token, it cannot reach session-only endpoints: it cannot manage devices or approve a sign-in. It is not accepted on the remote `/mcp` endpoint. |
+| Connected app | an OAuth access token issued to a client the user approved on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`) and the grant's [access](#credential-access). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like every token it cannot manage credentials (session-only routes reject it). |
+| Device API token | a signed-in machine's second credential, issued with its ingest token in the same approval and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions, the scopes ticked when the sign-in was approved (`read` / `write` / `admin`), and the device's [access](#credential-access). Like every token, it cannot reach session-only endpoints: it cannot manage devices or approve a sign-in. It is not accepted on the remote `/mcp` endpoint. |
 | Ingest token | a user's ingest token, issued when they sign in on a machine, or issued by them in Settings for an environment where nobody can sign in (an environment token, which may expire) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
 Workspace roles are ranked `member < admin < owner` (`apps/web/src/server/lib/permissions.ts`).
@@ -46,6 +46,44 @@ A member's role is fixed when they are added (`POST /api/v2/workspaces/:id/membe
 role-change route, so a member can only be removed and re-added at another role. **Creating a
 workspace is instance-admin-only**; a workspace admin manages an existing workspace but cannot
 mint new ones.
+
+## Credential access
+
+Every signed-in device and connected app carries an **access**, chosen when it is approved and
+changed later in Settings → Signed-in devices (`PUT /api/v2/ingest-tokens/:id/access`,
+`PUT /api/v2/connected-apps/:id/access`; session only, effective on the next request). A browser
+session has no access limit.
+
+- **All** (the default) reaches everything the person can reach, now and later.
+- **Only selected** reaches the chosen workspaces — each **whole**, which includes projects added
+  later and work without a project, or limited to **chosen projects**. A project-limited
+  workspace reaches no data without a project.
+
+What a credential reaches is the person's own reach under its scopes, **intersected** with its
+access; the access never widens anything. In particular:
+
+- A workspace outside the selection answers `404`, like one the person is not a member of, and is
+  not listed. Inside a selected workspace the members and the full project list stay visible.
+- Work entries and agent sessions outside the selection are neither read nor written: a write
+  into an unselected project answers `404`, and lists, summaries, search, and links skip them.
+  Other (sessions without a workspace) is reachable only with **All**.
+- A report is reached — read, run, previewed, created, sent, discussed, or received — only when
+  every workspace and project it covers is in the selection: a whole selected workspace covers a
+  report on that workspace, chosen projects cover a report filtered to some of them, and an
+  instance-scope report (no workspaces) needs **All**. A delivered copy and its discussion are
+  judged by the filters of the version they carry, so narrowing a report later does not open its
+  broader earlier versions; a version from before those filters were recorded needs **All**.
+- Creating a workspace needs **All**. The instance-admin bypass applies to a token only when it
+  carries the `admin` scope; without it, an instance admin's credential reaches only the
+  workspaces they are a member of.
+- The selection names workspaces and projects, not memberships: losing a membership cuts access
+  at once, and the selection is kept (it reaches again if the membership returns). Deleting a
+  workspace or project removes it from every selection. A selection that reaches nothing is shown
+  as such in Settings.
+
+An approval or change may name only workspaces the person can reach and projects of those
+workspaces (`400` otherwise). Re-approving an OAuth client that asks for nothing new is skipped,
+so its access stays as chosen.
 
 ## Scopes
 
@@ -157,13 +195,14 @@ Notes:
   archive) is admin-writable, via the "Projects: list / metadata" row.
 - **There are no personal API tokens** (#403). Every credential a person uses is received by
   approving it in the browser: a signed-in device's ingest token and device API token, or an OAuth
-  grant (a connected app). None has a workspace dimension — a token acts across all of its user's
-  workspaces — so workspace admins get no access to them (`–`); only instance admins can read
+  grant (a connected app). A credential belongs to its user, not to a workspace — even one
+  limited to selected workspaces ([access](#credential-access)) — so workspace admins get no
+  access to them (`–`); only instance admins can read
   signed-in-device metadata (`?ownerUserId`). Secret values are never returned. Managing them is
   interactive (session-only), the one surface deliberately narrower over API/MCP than in the UI.
 - **A connected app is approved and revoked only by its user, in a browser session.** The
-  consent screen grants the scopes the user ticks (`admin` is never ticked by default), and the
-  scopes never widen what the user can do. Listing and revoking connected apps
+  consent screen grants the scopes the user ticks (`admin` is never ticked by default) and the
+  access the user chooses, and neither widens what the user can do. Listing and revoking connected apps
   (`/api/v2/connected-apps`) is session-only, like the other credentials; an instance admin has no
   view of another user's connected apps (they hold no secret metadata an admin needs, and a
   disabled user's apps already stop at once).
@@ -278,7 +317,8 @@ Notes:
 - **An ingest token is created only by its user in a browser session**: by approving a sign-in
   request, or by issuing an environment token in Settings (`POST /api/v2/ingest-tokens`, whose
   plaintext is returned once). The client signing in holds no credential; the user approves its
-  code at `/connect` while signed in, and the token goes to the approving user. Approving,
+  code at `/connect` while signed in, ticking its scopes (`admin` is never ticked by default) and
+  choosing its access, and the token goes to the approving user. Approving,
   denying, issuing, listing, and revoking signed-in devices are session-only — an OAuth access token, a
   device API token, or an ingest token cannot do them — with one exception: signing out,
   an ingest token revokes its own device, both tokens (`DELETE /api/v2/connection`), and no other
