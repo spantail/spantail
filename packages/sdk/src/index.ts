@@ -17,10 +17,12 @@ import type {
 	ConnectRequest,
 	ConnectStart,
 	CreatedEnvironmentToken,
+	CreatedOAuthApp,
 	CreatedUser,
 	CreateEnvironmentTokenInput,
 	CreateGithubMappingInput,
 	CreateInvitationInputData,
+	CreateOAuthAppInput,
 	CreateProjectInput,
 	CreateReportInput,
 	CreateReportShareInput,
@@ -59,6 +61,8 @@ import type {
 	MailItem,
 	MailItemDetail,
 	ManagedUser,
+	OAuthApp,
+	OAuthAppSecret,
 	OauthSettings,
 	PollConnectInput,
 	PreviewReportInput,
@@ -946,6 +950,32 @@ export class SpantailClient {
 	/** Revokes a connected app's grant; it stops at once. */
 	revokeConnectedApp(id: string): Promise<void> {
 		return this.request("DELETE", `/connected-apps/${id}`);
+	}
+
+	/** The OAuth apps registered for the REST API (instance admin, browser session). */
+	listOAuthApps(): Promise<OAuthApp[]> {
+		return this.request("GET", "/oauth-apps");
+	}
+
+	/** Registers an OAuth app; a server app's secret is returned this once. */
+	createOAuthApp(input: CreateOAuthAppInput): Promise<CreatedOAuthApp> {
+		return this.request("POST", "/oauth-apps", { body: input });
+	}
+
+	/** Issues a server app a new secret, replacing the old one. */
+	rotateOAuthAppSecret(clientId: string): Promise<OAuthAppSecret> {
+		return this.request(
+			"POST",
+			`/oauth-apps/${encodeURIComponent(clientId)}/secret`,
+		);
+	}
+
+	/** Deletes an OAuth app, revoking every approval and token at once. */
+	deleteOAuthApp(clientId: string): Promise<void> {
+		return this.request(
+			"DELETE",
+			`/oauth-apps/${encodeURIComponent(clientId)}`,
+		);
 	}
 
 	/**

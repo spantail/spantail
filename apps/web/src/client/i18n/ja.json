@@ -641,7 +641,8 @@
 			"systemUsers": "ユーザー",
 			"features": "機能",
 			"github": "GitHub",
-			"systemAbout": "システム"
+			"systemAbout": "システム",
+			"oauthApps": "OAuth アプリ"
 		},
 		"systemAdminOnly": "このセクションはインスタンス管理者のみがアクセスできます。",
 		"slug": "スラッグ",
@@ -1039,6 +1040,46 @@
 				"empty": "到達可能なリポジトリはすべて紐付け済みです。",
 				"map": "紐付け"
 			}
+		},
+		"oauthApps": {
+			"title": "OAuth アプリ",
+			"description": "承認した人として REST API を呼び出す連携やスクリプトです。各人が同意画面でアプリを承認します。ここで許可したスコープの範囲内で、その人自身の権限を超えることはありません。",
+			"empty": "登録されたアプリはありません。",
+			"name": "名前",
+			"kind": "種類",
+			"scopes": "スコープ",
+			"registered": "登録日",
+			"approvals": "承認数",
+			"kinds": {
+				"server": {
+					"title": "サーバーアプリ",
+					"description": "シークレットを保持し、下のリダイレクト URL を通じて、認可コードフローと PKCE でサインインさせます。"
+				},
+				"script": {
+					"title": "スクリプトアプリ",
+					"description": "シークレットを持たず、ブラウザで入力するコード（デバイス認可グラント）でサインインさせます。ブラウザのない環境向けです。"
+				}
+			},
+			"registerAction": "アプリを登録",
+			"registerTitle": "OAuth アプリを登録",
+			"registerDescription": "アプリが求められるのは、ここで許可したスコープだけです。各人がアプリを承認し、より少ないスコープだけを承認することもできます。",
+			"registerSubmit": "登録",
+			"redirectUris": "リダイレクト URL",
+			"redirectUrisHint": "1 行に 1 つの HTTPS URL。アプリはここに書いた URL にだけ戻せます。",
+			"scopesHint": "「管理」は、ここで許可した場合にだけ利用者に示され、既定でチェックされることはありません。",
+			"credentialsTitle": "{{name}} の資格情報",
+			"secretOnce": "シークレットを今コピーしてください。再表示はできません。紛失した場合は新しく発行します。",
+			"noSecret": "スクリプトアプリにシークレットはありません。クライアント ID で自身を示します。",
+			"clientId": "クライアント ID",
+			"clientSecret": "クライアントシークレット",
+			"copyAction": "コピー",
+			"doneAction": "完了",
+			"newSecretAction": "シークレットを再発行",
+			"deleteAction": "削除",
+			"deleteTitle": "{{name}} を削除しますか?",
+			"deleteDescription_one": "{{count}} 人がこのアプリを承認しています。削除すると、すべての承認と、このアプリに発行されたすべてのトークンが直ちに失効します。",
+			"deleteDescription_other": "{{count}} 人がこのアプリを承認しています。削除すると、すべての承認と、このアプリに発行されたすべてのトークンが直ちに失効します。",
+			"deleteConfirm": "アプリを削除"
 		}
 	},
 	"onboarding": {
@@ -1213,5 +1254,13 @@
 			"stateLabel": "状態",
 			"lastUpdated": "最終更新"
 		}
+	},
+	"device": {
+		"codeLabel": "アプリに表示されたコード",
+		"continueAction": "次へ",
+		"invalidCode": "このコードは無効か、期限切れか、使用済みです。アプリに表示されたコードを確認するか、アプリからもう一度始めてください。",
+		"retryAction": "別のコードを入力",
+		"approved": "アプリを承認しました。アプリに戻って続けてください。",
+		"denied": "アプリを拒否しました。アクセスはありません。"
 	}
 }

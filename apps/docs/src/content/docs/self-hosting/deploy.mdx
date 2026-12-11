@@ -245,3 +245,9 @@ Everything else, including the sign-in and consent pages and `/api/auth/oauth2/a
 behind Access. Spantail checks every credential itself, so a bypassed path accepts nothing without
 one. The authorization server's issuer is the instance's base URL — `BETTER_AUTH_URL`, set in step 2
 above — so clients are sent to the custom domain.
+
+[OAuth apps](/admin/oauth-apps/) an admin registers call the instance from outside a browser too.
+Besides `/api/auth/oauth2/token`, they need `/api/v2/*` (the REST API they call) and, for script
+apps, `/api/auth/device/code` (where they ask for a code) to bypass Access. People still approve
+them in the browser, behind Access, including on the `/device` page where they enter a script
+app's code.

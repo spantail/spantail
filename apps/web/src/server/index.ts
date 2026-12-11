@@ -27,6 +27,7 @@ import { instanceRoutes } from "./routes/instance";
 import { instanceGithubRoutes } from "./routes/instance-github";
 import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
+import { oauthAppRoutes } from "./routes/oauth-apps";
 import { otlpRoutes } from "./routes/otlp";
 import { projectGithubRoutes } from "./routes/project-github";
 import { projectRoutes } from "./routes/projects";
@@ -106,7 +107,18 @@ const authHandler = async (c: Context<AppEnv>) => {
 		appBaseUrl(c.env, c.req.raw),
 	).handler(c.req.raw);
 };
-app.on(["GET", "POST"], "/api/auth/*", authHandler);
+// The provider's client-management endpoints are not served: an instance
+// admin registers OAuth apps through Spantail's own API (/api/v2/oauth-apps),
+// which calls the provider server-side, and nobody registers a client for
+// themselves.
+const PROVIDER_CLIENT_ENDPOINTS =
+	/^\/api\/auth\/oauth2\/(create-client|get-clients?|update-client|delete-client|client\/rotate-secret)$/;
+app.on(["GET", "POST"], "/api/auth/*", (c) => {
+	if (PROVIDER_CLIENT_ENDPOINTS.test(new URL(c.req.url).pathname)) {
+		return c.json({ error: { code: "not_found", message: "Not found" } }, 404);
+	}
+	return authHandler(c);
+});
 
 // OAuth discovery (RFC 9728, RFC 8414): an MCP client finds the authorization
 // server from /mcp through these, so they sit at the origin's well-known paths.
@@ -163,6 +175,7 @@ api.route("/connect", connectRoutes);
 api.route("/connection", connectionRoutes);
 api.route("/ingest-tokens", ingestTokenRoutes);
 api.route("/connected-apps", connectedAppRoutes);
+api.route("/oauth-apps", oauthAppRoutes);
 api.route("/ingest/agent-sessions", agentSessionIngestRoutes);
 app.route("/api/v2", api);
 

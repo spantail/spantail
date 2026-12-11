@@ -1,4 +1,4 @@
-import { schema } from "@spantail/db";
+import { type Database, schema } from "@spantail/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
 	apiGet,
@@ -189,7 +189,7 @@ it("has a table column for every field the OAuth plugins store", () => {
 	// A Drizzle table carries each column as a property of the same name.
 	const tables = schema as unknown as Record<string, object>;
 	const models: string[] = [];
-	for (const plugin of oauthServerPlugins(BASE)) {
+	for (const plugin of oauthServerPlugins(BASE, {} as Database)) {
 		for (const [model, { fields }] of Object.entries(
 			("schema" in plugin ? plugin.schema : undefined) ?? {},
 		)) {

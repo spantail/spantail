@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Session cookies, Personal Access Tokens, OAuth access tokens, ingest tokens, and the /api/auth endpoints.
+description: Session cookies, Personal Access Tokens, OAuth access tokens and OAuth apps, ingest tokens, and the /api/auth endpoints.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -13,7 +13,7 @@ There are five ways to authenticate, and the right one depends on who is calling
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
 | Personal Access Token | `spantail_pat_…` as a Bearer token | Scripts, the remote [MCP server](/guides/tools/mcp/) | `read` / `write` / `admin` |
 | Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in machine](/api/connect/) | `read` / `write` (never `admin`) |
-| OAuth access token | `spantail_oat_…` as a Bearer token | A [connected app](/guides/tools/mcp/#authenticate) the user approved in the browser, on the resource it was issued for (`/mcp`) | The scopes the user approved |
+| OAuth access token | `spantail_oat_…` as a Bearer token | A connected app the user approved in the browser — an [MCP client](/guides/tools/mcp/#authenticate) on `/mcp`, or an [OAuth app](#oauth-apps) on `/api/v2` — on the resource it was issued for | The scopes the user approved |
 | Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
 
 The sign-in, sign-up, and password-reset endpoints themselves live under `/api/auth` — see
@@ -91,6 +91,137 @@ exchanges the code (with PKCE) at `POST /api/auth/oauth2/token`.
   stands and the user is enabled. Revoking the app in **Settings → Signed-in devices** (see
   [Connected apps](/api/connect/#connected-apps)) removes the approval and every token issued under
   it at once.
+
+## OAuth apps
+
+An **OAuth app** lets an integration or a script call `/api/v2` with OAuth, as the person who
+approves it. Only an instance admin registers apps (see [OAuth apps](/admin/oauth-apps/) in the
+Admin Guide); nobody registers one for themselves. There are two kinds:
+
+- a **server app**, which keeps a secret and signs people in with the authorization code flow and
+  PKCE;
+- a **script app**, which has no secret and signs people in with the device authorization grant
+  (RFC 8628), for places without a browser.
+
+Each person who uses an app approves it on the consent screen. Its tokens are OAuth access tokens
+as above, bound to the REST API: send `resource=https://<your-instance>/api/v2` on every
+authorization and token request. A token issued without it, or for `/mcp`, is refused on
+`/api/v2` (`401`), and an app's token is refused on `/mcp`.
+
+### Registering an app
+
+<Badge text="session only" variant="default" /> <Badge text="instance admin" variant="danger" />
+
+Registration is an interactive admin task, done in **Settings → System → OAuth apps** or with these
+endpoints from a signed-in admin session (a token, even with `admin`, cannot register apps):
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /api/v2/oauth-apps` | Lists the apps: `clientId`, `name`, `kind` (`server` / `script`), `redirectUris`, `scopes` (what the app may ask for), `createdAt`, and `approvalCount` (how many people approved it). Never a secret. |
+| `POST /api/v2/oauth-apps` | Registers an app: `name`, `kind`, `redirectUris` (HTTPS; at least one for a server app, none for a script app), and `scopes` (one or more of `read`, `write`, `admin`). Answers `201` with the app and `clientSecret`: a server app's secret (`spantail_ocs_…`), returned this once; `null` for a script app. |
+| `POST /api/v2/oauth-apps/:clientId/secret` | Issues a server app a new secret, returned once as `{ "clientSecret": "…" }`. The old secret stops working at once. |
+| `DELETE /api/v2/oauth-apps/:clientId` | Deletes the app with every approval of it and every token issued to it, at once (`204`). |
+
+### Server apps: authorization code with PKCE
+
+1. Send the person's browser to the authorization endpoint:
+
+   ```text
+   https://<your-instance>/api/auth/oauth2/authorize
+     ?response_type=code
+     &client_id=<client ID>
+     &redirect_uri=<one of the app's redirect URLs>
+     &scope=read%20write%20offline_access
+     &state=<random>
+     &code_challenge=<S256 challenge>
+     &code_challenge_method=S256
+     &resource=https://<your-instance>/api/v2
+   ```
+
+   The person signs in (any sign-in method the instance offers) and approves the app on the
+   consent screen. Spantail sends the browser back to `redirect_uri` with `code` and `state`.
+2. Exchange the code. A server app authenticates with HTTP Basic (`client_secret_basic`): the
+   client ID and secret as the user name and password.
+
+   ```bash
+   curl -X POST "https://<your-instance>/api/auth/oauth2/token" \
+     -u "<client ID>:<client secret>" \
+     -d grant_type=authorization_code \
+     -d code=<code> \
+     -d redirect_uri=<the same redirect URL> \
+     -d code_verifier=<PKCE verifier> \
+     -d resource=https://<your-instance>/api/v2
+   ```
+
+### Script apps: device authorization grant
+
+1. Ask for a code:
+
+   ```bash
+   curl -X POST "https://<your-instance>/api/auth/device/code" \
+     -d client_id=<client ID> \
+     -d "scope=read write offline_access" \
+     -d resource=https://<your-instance>/api/v2
+   ```
+
+   ```json
+   {
+     "device_code": "…",
+     "user_code": "ABCD1234",
+     "verification_uri": "https://<your-instance>/device",
+     "verification_uri_complete": "https://<your-instance>/device?user_code=ABCD1234",
+     "expires_in": 600,
+     "interval": 5
+   }
+   ```
+
+2. Show the person `user_code` and `verification_uri` (or `verification_uri_complete`). They open it
+   in any browser, sign in, check the code, and approve the app.
+3. Poll the token endpoint every `interval` seconds until the person approves (the answer is
+   `authorization_pending` until then, `slow_down` if you poll too fast, and `access_denied` or
+   `expired_token` when it is over). The code expires after 10 minutes.
+
+   ```bash
+   curl -X POST "https://<your-instance>/api/auth/oauth2/token" \
+     -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+     -d device_code=<device_code> \
+     -d client_id=<client ID>
+   ```
+
+Only a registered script app can start a device authorization. It is separate from
+[signing in on a machine](/api/connect/) (`/connect`), which gives a machine an ingest token.
+
+### Scopes, tokens, and refreshing
+
+- **Scopes** — an app can ask only for the scopes the admin allowed it (plus `offline_access`), and
+  the person can approve fewer; `admin` is never ticked for them by default. Always send `scope`:
+  a device authorization without it is approved with no scope at all. The token response's `scope`
+  is what was approved.
+- **Tokens** — the same as for MCP clients: an access token (`spantail_oat_…`, one hour) and, with
+  `offline_access`, a refresh token (`spantail_ort_…`, 30 days). Script apps get refresh tokens
+  too.
+- **Refreshing** — exchange the refresh token for a new pair (the old refresh token is rotated
+  out). A server app authenticates as above; a script app sends its `client_id`.
+
+  ```bash
+  curl -X POST "https://<your-instance>/api/auth/oauth2/token" \
+    -d grant_type=refresh_token \
+    -d refresh_token=<refresh token> \
+    -d client_id=<client ID> \
+    -d resource=https://<your-instance>/api/v2
+  ```
+
+### Revoking
+
+An app's tokens stop at once, not when they expire, when:
+
+- the person revokes the app in **Settings → Signed-in devices** (see
+  [Connected apps](/api/connect/#connected-apps)), which removes their approval and every token
+  issued under it;
+- an instance admin deletes the app, which removes every approval and token of it;
+- the person's account is disabled.
+
+The app then has to ask for approval again (after a deletion, an admin registers it again first).
 
 ## Agent Access Tokens (retired)
 

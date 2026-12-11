@@ -643,7 +643,8 @@
 			"systemUsers": "Users",
 			"features": "Features",
 			"github": "GitHub",
-			"systemAbout": "System"
+			"systemAbout": "System",
+			"oauthApps": "OAuth apps"
 		},
 		"systemAdminOnly": "Only instance admins can access this section.",
 		"slug": "Slug",
@@ -1041,6 +1042,46 @@
 				"empty": "Every reachable repository is linked.",
 				"map": "Link"
 			}
+		},
+		"oauthApps": {
+			"title": "OAuth apps",
+			"description": "Integrations and scripts that call the REST API as the people who approve them. Each person approves an app on the consent screen, within the scopes allowed here and never beyond their own permissions.",
+			"empty": "No apps are registered.",
+			"name": "Name",
+			"kind": "Kind",
+			"scopes": "Scopes",
+			"registered": "Registered",
+			"approvals": "Approvals",
+			"kinds": {
+				"server": {
+					"title": "Server app",
+					"description": "Keeps a secret and signs people in with the authorization code flow and PKCE, through the redirect URLs below."
+				},
+				"script": {
+					"title": "Script app",
+					"description": "Has no secret and signs people in with a code they enter in the browser (the device authorization grant), for places without a browser."
+				}
+			},
+			"registerAction": "Register app",
+			"registerTitle": "Register an OAuth app",
+			"registerDescription": "The app can ask for only the scopes you allow here; each person still approves it, and can approve fewer.",
+			"registerSubmit": "Register",
+			"redirectUris": "Redirect URLs",
+			"redirectUrisHint": "One HTTPS URL per line. The app may send people back only to these.",
+			"scopesHint": "Administer is offered to people only if you allow it here, and is never ticked for them by default.",
+			"credentialsTitle": "Credentials for {{name}}",
+			"secretOnce": "Copy the secret now: it is not shown again. If it is lost, issue a new one.",
+			"noSecret": "A script app has no secret; it identifies itself with its client ID.",
+			"clientId": "Client ID",
+			"clientSecret": "Client secret",
+			"copyAction": "Copy",
+			"doneAction": "Done",
+			"newSecretAction": "New secret",
+			"deleteAction": "Delete",
+			"deleteTitle": "Delete {{name}}?",
+			"deleteDescription_one": "{{count}} person approved this app. Deleting it revokes every approval and every token issued to it, at once.",
+			"deleteDescription_other": "{{count}} people approved this app. Deleting it revokes every approval and every token issued to it, at once.",
+			"deleteConfirm": "Delete app"
 		}
 	},
 	"onboarding": {
@@ -1215,5 +1256,13 @@
 			"stateLabel": "State",
 			"lastUpdated": "Last updated"
 		}
+	},
+	"device": {
+		"codeLabel": "The code the app shows",
+		"continueAction": "Continue",
+		"invalidCode": "This code is not valid, has expired, or was already used. Check the code the app shows, or start again from the app.",
+		"retryAction": "Enter another code",
+		"approved": "The app is approved. Return to it to continue.",
+		"denied": "You denied the app. It has no access."
 	}
 }
