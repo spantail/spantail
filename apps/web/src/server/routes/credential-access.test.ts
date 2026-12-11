@@ -324,6 +324,44 @@ it("judges a delivered report by the version it carries, not a later edit", asyn
 	).toHaveLength(1);
 });
 
+it("narrows a workspace admin's delivery view to the selection", async () => {
+	const s = await setup();
+	const templateId = await defaultTemplateId(s.ada);
+	const sendReport = async (filters: object) => {
+		const report = await json<Id>(
+			apiJson(
+				"POST",
+				"/api/v2/reports",
+				{
+					name: "Report",
+					templateId,
+					filters: { dateRange: "this_month", ...filters },
+				},
+				s.ada,
+			),
+		);
+		await apiJson(
+			"POST",
+			`/api/v2/reports/${report.id}/sends`,
+			{ sendToSelf: true },
+			s.ada,
+		);
+	};
+	await sendReport({ workspaceIds: [s.acme.id], projectIds: [s.alpha.id] });
+	await sendReport({ workspaceIds: [s.acme.id], projectIds: [s.beta.id] });
+	const path = `/api/v2/messages?workspaceId=${s.acme.id}`;
+	expect(await json<Id[]>(apiGet(path, s.admin))).toHaveLength(2);
+
+	const { apiToken } = await signInDevice(s.admin, {
+		scopes: ["read", "admin"],
+		access: {
+			mode: "selected",
+			workspaces: [{ workspaceId: s.acme.id, projectIds: [s.alpha.id] }],
+		},
+	});
+	expect(await json<Id[]>(bearer(apiToken, path))).toHaveLength(1);
+});
+
 it("lists only share links to versions the selection covers", async () => {
 	const s = await setup();
 	const templateId = await defaultTemplateId(s.ada);

@@ -111,6 +111,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 				scope.workspaceId,
 				limit,
 				offset,
+				credentialSelectionRef(requireAuth(c)),
 			);
 			return c.json(wsRows.map(toMailItem));
 		}

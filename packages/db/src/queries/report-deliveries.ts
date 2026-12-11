@@ -610,6 +610,7 @@ export async function listDeliveriesByWorkspace(
 	workspaceId: string,
 	limit: number,
 	offset: number,
+	selection?: CredentialSelectionRef,
 ): Promise<MailItemRow[]> {
 	const query = db
 		.select({
@@ -634,7 +635,15 @@ export async function listDeliveriesByWorkspace(
 		)
 		.innerJoin(reports, eq(reports.id, reportContent.reportId))
 		.leftJoin(user, eq(user.id, reportDeliveries.senderUserId))
-		.where(singleWorkspaceReport(workspaceId))
+		.where(
+			and(
+				singleWorkspaceReport(workspaceId),
+				// A credential's selection keeps the deliveries whose version it covers.
+				selection
+					? reportCoveredCondition(reportContent.filters, selection)
+					: undefined,
+			),
+		)
 		// id breaks createdAt ties so offset paging is stable.
 		.orderBy(desc(reportDeliveries.createdAt), desc(reportDeliveries.id))
 		.$dynamic();
