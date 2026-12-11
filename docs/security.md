@@ -97,7 +97,8 @@ where the ingest token goes: it is never written into agent settings, never retu
 header helper (`spantail otel-headers`), never sent to the OTLP or ingest endpoints, and never
 used by the hooks, which run inside cloned, untrusted repositories. It stays in the CLI's own
 sign-in file (mode `0600`), and its reach is bounded: the `read` and `write` scopes only, never
-`admin`, and no session-only endpoint (it cannot manage devices or tokens, or approve a sign-in).
+`admin`, no session-only endpoint (it cannot manage devices or tokens, or approve a sign-in), and
+not the remote MCP endpoint (`/mcp`), which only OAuth clients and Personal Access Tokens reach.
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted

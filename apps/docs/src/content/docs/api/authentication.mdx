@@ -119,7 +119,8 @@ followed by 43 URL-safe base64 characters, checked against the database on every
 acts as the user who approved the sign-in, within that user's permissions and with the `read`
 and `write` scopes only: an endpoint that needs `admin` answers `403 insufficient_scope`. Like
 every token, it cannot reach the session-only endpoints, so it can neither manage devices or
-tokens nor approve a sign-in. It does not expire.
+tokens nor approve a sign-in. The remote MCP endpoint (`/mcp`) does not accept it: it answers
+with the MCP authorization challenge (`401`). It does not expire.
 
 ## Disabled accounts
 

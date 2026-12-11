@@ -279,6 +279,31 @@ it("lets a device's API token neither manage devices nor approve a sign-in", asy
 	expect((await check(device.ingestToken)).status).toBe(200);
 });
 
+it("keeps a device's tokens off the remote MCP endpoint", async () => {
+	const ada = await signUpUser("ada", "ada@example.com");
+	const device = await signIn(ada);
+
+	for (const token of [device.apiToken, device.ingestToken]) {
+		const res = await appFetch("/mcp", {
+			method: "POST",
+			headers: {
+				authorization: `Bearer ${token}`,
+				"content-type": "application/json",
+				accept: "application/json, text/event-stream",
+			},
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+		});
+		expect(res.status).toBe(401);
+		const challenge = res.headers.get("www-authenticate") ?? "";
+		expect(challenge).toContain('error="invalid_token"');
+		expect(challenge).toContain(
+			'resource_metadata="https://example.com/.well-known/oauth-protected-resource/mcp"',
+		);
+	}
+	// The API token still works on the REST API.
+	expect((await bearer(device.apiToken, "/api/v2/me")).status).toBe(200);
+});
+
 it("stops both credentials when the device is revoked", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const device = await signIn(ada);
