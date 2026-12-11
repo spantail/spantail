@@ -54,17 +54,17 @@ export function CredentialAccessDialog({
 	});
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(next) => {
-				setOpen(next);
-				if (next) {
+		<Dialog open={open} onOpenChange={setOpen}>
+			<Button
+				variant="ghost"
+				size="sm"
+				onClick={() => {
+					// Each opening starts from the saved access, not a canceled edit.
 					setDraft(draftFromAccess(access));
 					update.reset();
-				}
-			}}
-		>
-			<Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+					setOpen(true);
+				}}
+			>
 				{t("credentialAccess.configureAction")}
 			</Button>
 			<DialogContent>
