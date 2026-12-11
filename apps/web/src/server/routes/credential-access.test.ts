@@ -324,6 +324,44 @@ it("judges a delivered report by the version it carries, not a later edit", asyn
 	).toHaveLength(1);
 });
 
+it("lists only share links to versions the selection covers", async () => {
+	const s = await setup();
+	const templateId = await defaultTemplateId(s.ada);
+	const body = (filters: object) => ({
+		name: "Report",
+		templateId,
+		filters: { dateRange: "this_month", ...filters },
+	});
+	const report = await json<Id>(
+		apiJson(
+			"POST",
+			"/api/v2/reports",
+			body({ workspaceIds: [s.acme.id] }),
+			s.ada,
+		),
+	);
+	const share = () =>
+		apiJson("POST", `/api/v2/reports/${report.id}/share-links`, {}, s.ada);
+	expect((await share()).status).toBe(201);
+	await apiJson(
+		"PATCH",
+		`/api/v2/reports/${report.id}`,
+		body({ workspaceIds: [s.acme.id], projectIds: [s.alpha.id] }),
+		s.ada,
+	);
+	expect((await share()).status).toBe(201);
+	expect(
+		await json<Id[]>(apiGet(`/api/v2/reports/${report.id}/share-links`, s.ada)),
+	).toHaveLength(2);
+
+	const { apiToken } = await signInDevice(s.ada, onlyAlpha(s));
+	expect(
+		await json<Id[]>(
+			bearer(apiToken, `/api/v2/reports/${report.id}/share-links`),
+		),
+	).toHaveLength(1);
+});
+
 it("refuses a batch upsert of an entry outside the selection", async () => {
 	const s = await setup();
 	const batch = (token: string, projectId: string) =>

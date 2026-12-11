@@ -816,15 +816,16 @@ export const reportRoutes = new Hono<AppEnv>()
 	// readers are already authorized. Only owner-minted links are listed —
 	// links minted by delivery recipients belong to their inbox view.
 	.get("/:id/share-links", async (c) => {
-		const { user } = requireScope(c, "read");
+		const auth = requireScope(c, "read");
 		const report = await requireReportReadAccess(c, c.req.param("id"));
-		if (report.ownerUserId === user.id) {
+		if (report.ownerUserId === auth.user.id) {
 			await requireScopeWorkspaces(c, frozenReportScope(report));
 		}
 		const shares = await listReportSharesByReport(
 			c.var.db,
 			report.id,
 			report.ownerUserId,
+			credentialSelectionRef(auth),
 		);
 		return c.json(shares.map(toApiShare));
 	})
