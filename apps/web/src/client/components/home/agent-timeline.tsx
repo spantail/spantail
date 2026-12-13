@@ -36,9 +36,13 @@ interface Scope {
 	to: string;
 }
 
+// A column's narrowest: a session's title and tokens, and its meta line.
+const MIN_COL = 280;
+
 /**
- * Home's agent view of the timeline: one column per agent with the user's own
- * sessions in this workspace, most recent first, and a docked read-only detail.
+ * Home's agent view of the timeline: one column per agent, side by side, with
+ * the user's own sessions in this workspace, most recent first, and a docked
+ * read-only detail.
  * Each column heads with that agent's tokens, never added up across agents.
  * A row shows the work time of the entries it is linked to (the sum of their
  * durations) and its GitHub issues and pull requests — or its branch when it
@@ -67,24 +71,28 @@ export function AgentTimeline({
 
 	return (
 		<>
-			<div
-				className={cn(
-					"grid gap-x-8 gap-y-10",
-					agents.length > 1 && "md:grid-cols-2",
-					agents.length > 2 && "xl:grid-cols-3",
-				)}
-			>
-				{agents.map((row) => (
-					<AgentColumn
-						key={row.agent.id}
-						row={row}
-						scope={scope}
-						projectById={projectById}
-						timezone={timezone}
-						activeId={session?.id}
-						onOpen={(list, index) => setViewing({ list, index })}
-					/>
-				))}
+			{/* Every agent side by side: the columns share the width, and when
+			    they do not fit each keeps its minimum and they scroll sideways.
+			    Sized by the page, never by the columns (`contain`). */}
+			<div className="relative -mx-2 overflow-x-auto px-2 [contain:inline-size]">
+				<div
+					className="grid gap-x-8"
+					style={{
+						gridTemplateColumns: `repeat(${agents.length}, minmax(${MIN_COL}px, 1fr))`,
+					}}
+				>
+					{agents.map((row) => (
+						<AgentColumn
+							key={row.agent.id}
+							row={row}
+							scope={scope}
+							projectById={projectById}
+							timezone={timezone}
+							activeId={session?.id}
+							onOpen={(list, index) => setViewing({ list, index })}
+						/>
+					))}
+				</div>
 			</div>
 			{viewing && session && (
 				<DetailPanel
