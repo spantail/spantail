@@ -279,7 +279,8 @@ Notes:
   the caller's own past sessions of that repository in Other (none with an explicit destination,
   each only into a workspace they are a member of); other users' past sessions in Other stay.
 - **A project's issues and pull requests count only what the viewer may read**
-  (`GET /api/v2/projects/:id/github-items` and `…/github-items/:owner/:name/:number`). Any member of the project's workspace may
+  (`GET /api/v2/projects/:id/github-items` and `…/github-items/:owner/:name/:number`, and a
+  workspace's list, `GET /api/v2/workspaces/:id/github-items`). Any member of the project's workspace may
   ask; each issue's or pull request's work time and tokens add up only the work entries and
   sessions the caller can read under the rules above, so a total never reveals hidden activity,
   and one the caller can read nothing behind is not listed. GitHub's facts about it (title,

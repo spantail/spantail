@@ -216,8 +216,8 @@ export async function sumWorkForGithubRefs(
 		.groupBy(workEntryGithubLinks.repoFullName, workEntryGithubLinks.number);
 }
 
-/** One readable work entry of a project carrying one issue or pull request. */
-export interface ProjectGithubWorkRow {
+/** One readable work entry carrying one issue or pull request. */
+export interface GithubWorkRow {
 	repo: string;
 	number: number;
 	workEntryId: string;
@@ -227,13 +227,19 @@ export interface ProjectGithubWorkRow {
 }
 
 /**
- * Every issue or pull request the project's work entries carry, once per
- * entry, whenever logged — counting only entries the caller may read.
+ * Every issue or pull request the workspace's work entries carry (one
+ * project's, one member's, when given), once per entry, whenever logged —
+ * counting only entries the caller may read.
  */
-export async function listProjectGithubWork(
+export async function listGithubWork(
 	db: Database,
-	query: { workspaceId: string; projectId: string; access: EntryAccessScope },
-): Promise<ProjectGithubWorkRow[]> {
+	query: {
+		workspaceId: string;
+		projectId?: string;
+		userId?: string;
+		access: EntryAccessScope;
+	},
+): Promise<GithubWorkRow[]> {
 	return db
 		.select({
 			repo: workEntryGithubLinks.repoFullName,
@@ -251,7 +257,10 @@ export async function listProjectGithubWork(
 		.where(
 			and(
 				eq(workEntries.workspaceId, query.workspaceId),
-				eq(workEntries.projectId, query.projectId),
+				query.projectId
+					? eq(workEntries.projectId, query.projectId)
+					: undefined,
+				query.userId ? eq(workEntries.userId, query.userId) : undefined,
 				entryAccessCondition(
 					{
 						workspaceId: workEntries.workspaceId,
@@ -626,17 +635,23 @@ export async function summarizeWorkEntries(
 }
 
 /**
- * Distinct tags used by entries in scope (workspace, optionally a project),
- * sorted. Backs the tag filter dropdown, so options are complete regardless of
+ * Distinct tags used by entries in scope (workspace, optionally a project
+ * and a member), sorted. Backs the tag filter dropdown, so options are complete regardless of
  * how many entry pages the client has loaded.
  */
 export async function listWorkEntryTags(
 	db: Database,
-	query: { workspaceId: string; projectId?: string; access?: EntryAccessScope },
+	query: {
+		workspaceId: string;
+		projectId?: string;
+		userId?: string;
+		access?: EntryAccessScope;
+	},
 ): Promise<string[]> {
 	const conditions = [eq(workEntries.workspaceId, query.workspaceId)];
 	if (query.projectId)
 		conditions.push(eq(workEntries.projectId, query.projectId));
+	if (query.userId) conditions.push(eq(workEntries.userId, query.userId));
 	if (query.access) {
 		const cond = entryAccessCondition(
 			{

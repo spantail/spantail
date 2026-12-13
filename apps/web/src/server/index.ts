@@ -29,7 +29,10 @@ import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
 import { oauthAppRoutes } from "./routes/oauth-apps";
 import { otlpRoutes } from "./routes/otlp";
-import { projectGithubRoutes } from "./routes/project-github";
+import {
+	projectGithubRoutes,
+	workspaceGithubRoutes,
+} from "./routes/project-github";
 import { projectRoutes } from "./routes/projects";
 import { realtimeRoutes } from "./routes/realtime";
 import { reportDiscussionRoutes } from "./routes/report-discussion";
@@ -151,6 +154,7 @@ api.route("/invitations", invitationRoutes);
 api.route("/instance/github", instanceGithubRoutes);
 api.route("/instance/default-report-template", defaultReportTemplateRoutes);
 api.route("/instance", instanceRoutes);
+api.route("/workspaces", workspaceGithubRoutes);
 api.route("/workspaces", workspaceRoutes);
 // Before projectRoutes, which shares the /projects prefix.
 api.route("/projects", projectGithubRoutes);

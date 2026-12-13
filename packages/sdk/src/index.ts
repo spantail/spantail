@@ -108,6 +108,7 @@ import type {
 	WorkEntrySummaryQueryData,
 	WorkEntryTagsQuery,
 	Workspace,
+	WorkspaceGithubQuery,
 	WorkspaceMember,
 	WorkspaceWithRole,
 } from "@spantail/core";
@@ -1055,6 +1056,21 @@ export class SpantailClient {
 		query: ProjectGithubQuery,
 	): Promise<ProjectGithubItem[]> {
 		return this.request("GET", `/projects/${projectId}/github-items`, {
+			query,
+		});
+	}
+
+	/**
+	 * A workspace's GitHub issues and pull requests that its work entries or
+	 * agent sessions of the period point at — optionally one project's and one
+	 * member's — each with its work time and each agent's tokens over that
+	 * scope (never added up across agents).
+	 */
+	listWorkspaceGithubItems(
+		workspaceId: string,
+		query: WorkspaceGithubQuery,
+	): Promise<ProjectGithubItem[]> {
+		return this.request("GET", `/workspaces/${workspaceId}/github-items`, {
 			query,
 		});
 	}

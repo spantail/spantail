@@ -19,7 +19,22 @@ export const projectGithubQuerySchema = z.strictObject({
 export type ProjectGithubQuery = z.infer<typeof projectGithubQuerySchema>;
 
 /**
- * One issue or pull request of a project. The period and the filter only
+ * Lists a workspace's issues and pull requests: the ones a work entry or an
+ * agent session of the period points at, optionally only one project's and
+ * one member's. Unlike a project's list, the project and the member narrow
+ * the totals too: each item's numbers cover just that scope, any date.
+ */
+export const workspaceGithubQuerySchema = z.strictObject({
+	from: localDateSchema,
+	to: localDateSchema,
+	projectId: z.string().min(1).optional(),
+	userId: z.string().min(1).optional(),
+});
+export type WorkspaceGithubQuery = z.infer<typeof workspaceGithubQuerySchema>;
+
+/**
+ * One issue or pull request of a project (or of a workspace's list, whose
+ * totals cover the list's scope instead). The period and the filter only
  * pick which are listed: `lastActivityDate` is the newest day of the
  * period's matching work entries and sessions on it, while `workMinutes`,
  * `tokensByAgent`, and `unknownSessions` are its whole total in the project —

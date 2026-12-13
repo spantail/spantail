@@ -295,5 +295,6 @@ export type WorkEntrySummaryQueryData = Omit<
 export const workEntryTagsQuerySchema = z.strictObject({
 	workspaceId: z.string(),
 	projectId: z.string().optional(),
+	userId: z.string().optional(),
 });
 export type WorkEntryTagsQuery = z.infer<typeof workEntryTagsQuerySchema>;

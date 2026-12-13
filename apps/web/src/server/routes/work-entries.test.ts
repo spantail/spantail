@@ -276,6 +276,32 @@ it("lists distinct tags in scope, sorted", async () => {
 	expect(scoped).toEqual(["api", "bug"]);
 });
 
+it("lists one member's distinct tags", async () => {
+	const { admin, member, memberId, ws, project } = await setup();
+	const mk = (cookie: string, tags: string[]) =>
+		apiJson(
+			"POST",
+			"/api/v2/work-entries",
+			{
+				workspaceId: ws.id,
+				projectId: project.id,
+				durationMinutes: 30,
+				description: "x",
+				tags,
+			},
+			cookie,
+		);
+	await mk(admin, ["review"]);
+	await mk(member, ["api", "bug"]);
+	const mine = (await (
+		await apiGet(
+			`/api/v2/work-entries/tags?workspaceId=${ws.id}&userId=${memberId}`,
+			admin,
+		)
+	).json()) as string[];
+	expect(mine).toEqual(["api", "bug"]);
+});
+
 it("lets only the author update or delete an entry", async () => {
 	const { admin, member, ws, project } = await setup();
 	const entry = (await (

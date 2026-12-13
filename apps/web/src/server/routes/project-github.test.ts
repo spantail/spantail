@@ -433,3 +433,69 @@ it("gives the panels GitHub's facts on mapped repositories only", async () => {
 		[3, null],
 	]);
 });
+
+async function listWorkspace(
+	cookie: string,
+	workspaceId: string,
+	query = "from=2026-12-01&to=2026-12-31",
+): Promise<ProjectGithubItem[]> {
+	const res = await apiGet(
+		`/api/v2/workspaces/${workspaceId}/github-items?${query}`,
+		cookie,
+	);
+	expect(res.status).toBe(200);
+	return (await res.json()) as ProjectGithubItem[];
+}
+
+it("lists a workspace's issues and pull requests, totals over the scope", async () => {
+	const { admin, member, ws, project, ids } = await seed();
+	// Every project: whole totals across members.
+	const all = await listWorkspace(admin, ws.id);
+	expect(all.map((x) => [x.number, x.workMinutes])).toEqual([
+		[1, 105],
+		[2, 45],
+		[3, null],
+	]);
+	// One member: only their work and sessions, in the list and the totals.
+	const mine = await listWorkspace(
+		member,
+		ws.id,
+		`from=2026-12-01&to=2026-12-31&userId=${ids.member}`,
+	);
+	expect(mine.map((x) => [x.number, x.workMinutes])).toEqual([
+		[1, 90],
+		[2, 45],
+		[3, null],
+	]);
+	const adminOnly = await listWorkspace(
+		admin,
+		ws.id,
+		`from=2026-12-01&to=2026-12-31&userId=${ids.admin}`,
+	);
+	expect(
+		adminOnly.map((x) => [x.number, x.workMinutes, x.tokensByAgent]),
+	).toEqual([[1, 15, []]]);
+	// One project: the same as that project's items here.
+	const inProject = await listWorkspace(
+		admin,
+		ws.id,
+		`from=2026-12-01&to=2026-12-31&projectId=${project.id}`,
+	);
+	expect(inProject.map((x) => x.number)).toEqual([1, 2, 3]);
+	const elsewhere = await listWorkspace(
+		admin,
+		ws.id,
+		"from=2026-12-01&to=2026-12-31&projectId=nope",
+	);
+	expect(elsewhere).toEqual([]);
+});
+
+it("refuses a workspace's list to a non-member", async () => {
+	const { ws } = await seed();
+	const stranger = await signUpUser("Stranger", "stranger@example.com");
+	const res = await apiGet(
+		`/api/v2/workspaces/${ws.id}/github-items?from=2026-12-01&to=2026-12-31`,
+		stranger,
+	);
+	expect(res.status).toBe(404);
+});
