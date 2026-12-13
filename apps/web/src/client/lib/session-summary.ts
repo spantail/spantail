@@ -46,13 +46,11 @@ export function tokenViews(summary: AgentSessionSummary) {
 	const { groups } = summary;
 	const agents = summary.agents.map((agent: AiAgentSummary) => {
 		let tokens: AgentSessionTokenTotals | null = null;
-		let unknown = 0;
 		let userId: string | null = null;
 		for (const group of groups) {
 			const row = group.byAgent.find((a) => a.agentId === agent.id);
 			if (!row) continue;
 			userId ??= group.key.userId ?? null;
-			unknown += row.unknownTokensCount;
 			if (row.tokens) tokens = add(tokens, row.tokens);
 		}
 		return {
@@ -60,8 +58,6 @@ export function tokenViews(summary: AgentSessionSummary) {
 			// An agent belongs to one user; known when grouped by bot.
 			userId,
 			tokens,
-			// Partly unknown only when some usage is known; all unknown is null.
-			partlyUnknown: tokens !== null && unknown > 0,
 			byDate: byKey(groups, agent.id, (g) => g.key.date ?? "")
 				.map(({ key, tokens }) => ({ date: key, tokens }))
 				.sort((a, b) => a.date.localeCompare(b.date)),

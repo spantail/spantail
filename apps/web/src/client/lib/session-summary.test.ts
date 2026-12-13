@@ -49,15 +49,10 @@ const summary: AgentSessionSummary = {
 it("keeps tokens per agent, and an unknown agent's as null", () => {
 	const views = tokenViews(summary);
 	expect(
-		views.agents.map((row) => [
-			row.agent.id,
-			row.userId,
-			row.tokens,
-			row.partlyUnknown,
-		]),
+		views.agents.map((row) => [row.agent.id, row.userId, row.tokens]),
 	).toEqual([
-		["a1", "u1", totals(11, 6), false],
-		["a2", "u1", null, false],
+		["a1", "u1", totals(11, 6)],
+		["a2", "u1", null],
 	]);
 	expect(views.agents[0]?.byDate).toEqual([
 		{ date: "2026-12-01", tokens: totals(10, 5) },

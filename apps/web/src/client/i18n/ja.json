@@ -63,8 +63,7 @@
 			"days_other": "{{count}} 日",
 			"connect": "パソコンを Spantail につなぐと、Claude Code や Codex のトークンの使用量がここに出ます。",
 			"connectGuide": "パソコンをつなぐ方法",
-			"noSessions": "この期間のセッションはありません。",
-			"partlyUnknown": "トークンが不明な活動は含まれていません。"
+			"noSessions": "この期間のセッションはありません。"
 		},
 		"daily": {
 			"title": "日別",
