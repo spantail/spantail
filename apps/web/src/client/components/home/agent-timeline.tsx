@@ -18,6 +18,7 @@ import { useEntryDialog } from "@/components/entry-dialog";
 import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
+import { SlideFade, useSlidingColumns } from "@/components/project/member-days";
 import { ProjectIcon } from "@/components/project-icon";
 import { useAgentSessionLinks } from "@/hooks/use-activity-links";
 import { useToday } from "@/hooks/use-today";
@@ -35,9 +36,6 @@ interface Scope {
 	from: string;
 	to: string;
 }
-
-// A column's narrowest: a session's title and tokens, and its meta line.
-const MIN_COL = 280;
 
 /**
  * Home's agent view of the timeline: one column per agent, side by side, with
@@ -68,22 +66,25 @@ export function AgentTimeline({
 		index: number;
 	} | null>(null);
 	const session = viewing ? viewing.list[viewing.index] : undefined;
+	// Laid out like the project page's member columns.
+	const slide = useSlidingColumns(agents.length);
 
 	return (
 		<>
-			{/* Every agent side by side: the columns share the width, and when
-			    they do not fit each keeps its minimum and they scroll sideways.
-			    Sized by the page, never by the columns (`contain`). */}
-			<div className="relative -mx-2 overflow-x-auto px-2 [contain:inline-size]">
+			{/* Every agent side by side, as on the project page: the columns
+			    share the width, and when they do not fit they slide sideways. */}
+			<div
+				{...slide.handlers}
+				className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"
+			>
 				<div
-					className="grid gap-x-8"
-					style={{
-						gridTemplateColumns: `repeat(${agents.length}, minmax(${MIN_COL}px, 1fr))`,
-					}}
+					className="grid gap-x-6 transition-transform duration-100"
+					style={slide.grid}
 				>
-					{agents.map((row) => (
+					{agents.map((row, i) => (
 						<AgentColumn
 							key={row.agent.id}
+							column={i}
 							row={row}
 							scope={scope}
 							projectById={projectById}
@@ -93,6 +94,7 @@ export function AgentTimeline({
 						/>
 					))}
 				</div>
+				{slide.faded && <SlideFade />}
 			</div>
 			{viewing && session && (
 				<DetailPanel
@@ -118,6 +120,7 @@ export function AgentTimeline({
 }
 
 function AgentColumn({
+	column,
 	row,
 	scope,
 	projectById,
@@ -125,6 +128,8 @@ function AgentColumn({
 	activeId,
 	onOpen,
 }: {
+	/** Its place among the columns, for bringing it into view. */
+	column: number;
 	row: TokenViews["agents"][number];
 	scope: Scope;
 	projectById: Map<string, Project>;
@@ -151,7 +156,7 @@ function AgentColumn({
 	const unknown = t("agentSessions.unknown");
 
 	return (
-		<section className="flex min-w-0 flex-col">
+		<section data-column={column} className="flex min-w-0 flex-col">
 			<header className="flex items-center justify-between gap-3 border-b pb-2">
 				<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
 				<span className="text-muted-foreground text-xs tabular-nums">

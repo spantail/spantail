@@ -28,6 +28,101 @@ const TABS_HEIGHT = 44;
 const HEADINGS_HEIGHT = 44;
 
 /**
+ * Columns side by side, as the project page lays out its members: columns
+ * that fit share the width; when they do not, each keeps MIN_COL and they
+ * slide sideways (trackpad, a sideways wheel, a sideways swipe, or the focus
+ * moving into one). The content moves rather than a scroll box, so pinned
+ * rows above keep working. Spread `handlers` on a `relative overflow-x-clip
+ * [contain:inline-size]` box (sized by the page, never by the columns) and
+ * give each grid of columns `grid` and `gap-x-6`; a column's element carries
+ * `data-column={i}`. Show `<SlideFade />` while `faded`.
+ */
+export function useSlidingColumns(n: number) {
+	const ref = useRef<HTMLDivElement>(null);
+	const [inner, setInner] = useState(0);
+	const [freeX, setFreeX] = useState(0);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		const measure = () => setInner(el.clientWidth - 2 * PAD);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
+
+	// Columns that fit share the width; ones that do not keep MIN_COL and
+	// slide, the next one showing at the edge as far as it reaches.
+	const sliding = n * MIN_COL + (n - 1) * GAP > inner;
+	const colW =
+		inner > 0 ? (sliding ? MIN_COL : (inner - GAP * (n - 1)) / n) : 0;
+	const step = colW + GAP;
+	const maxX = Math.max(0, n * step - GAP - inner);
+	const x = Math.min(freeX, maxX);
+
+	// Brings column `i` into view.
+	const reveal = (i: number) => {
+		if (i * step < x) setFreeX(i * step);
+		else if (i * step + colW > x + inner)
+			setFreeX(Math.min(maxX, i * step + colW - inner));
+	};
+	// And the column of whatever takes the focus (Tab), which clipping hides
+	// from the browser's own scrolling.
+	const onFocus = (e: React.FocusEvent) => {
+		const column = (e.target as HTMLElement)
+			.closest("[data-column]")
+			?.getAttribute("data-column");
+		if (column != null) reveal(Number(column));
+	};
+
+	const slideTo = (next: number) => setFreeX(Math.max(0, Math.min(maxX, next)));
+	const onWheel = (e: React.WheelEvent) => {
+		if (!sliding || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+		slideTo(x + e.deltaX);
+	};
+	// A sideways swipe on a touch screen slides the columns the same way; an
+	// upright one keeps scrolling the page.
+	const touch = useRef<{ x: number; y: number; from: number } | null>(null);
+	const onTouchStart = (e: React.TouchEvent) => {
+		const point = e.touches[0];
+		touch.current =
+			sliding && point ? { x: point.clientX, y: point.clientY, from: x } : null;
+	};
+	const onTouchMove = (e: React.TouchEvent) => {
+		const point = e.touches[0];
+		const start = touch.current;
+		if (!start || !point) return;
+		const dx = point.clientX - start.x;
+		if (Math.abs(dx) < Math.abs(point.clientY - start.y)) return;
+		slideTo(start.from - dx);
+	};
+	const grid = {
+		gridTemplateColumns: colW
+			? `repeat(${n}, ${colW}px)`
+			: `repeat(${n}, minmax(0, 1fr))`,
+		transform: `translateX(${-x}px)`,
+		width: colW ? n * colW + (n - 1) * GAP : undefined,
+	};
+	return {
+		handlers: { ref, onWheel, onTouchStart, onTouchMove, onFocus },
+		grid,
+		reveal,
+		// More columns lie to the right.
+		faded: sliding && x < maxX - 1,
+	};
+}
+
+/** Fades the right edge over columns that slide on past it. */
+export function SlideFade() {
+	return (
+		<div
+			aria-hidden
+			className="from-background pointer-events-none absolute top-0 right-0 bottom-0 z-20 w-6 bg-gradient-to-l to-transparent"
+		/>
+	);
+}
+
+/**
  * The project page's tabs of work entries and agent activity: one column per
  * member (at least 330px wide). Days run across every column: a band with the
  * date and each member's amount that day, over the members' rows that day.
@@ -72,81 +167,17 @@ export function MemberDays<Row>({
 }) {
 	const { i18n } = useTranslation();
 	const today = useToday();
-	const ref = useRef<HTMLDivElement>(null);
-	const [inner, setInner] = useState(0);
-	const [freeX, setFreeX] = useState(0);
-	useEffect(() => {
-		const el = ref.current;
-		if (!el) return;
-		const measure = () => setInner(el.clientWidth - 2 * PAD);
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, []);
-
-	const n = columns.length;
-	// Columns that fit share the width; ones that do not keep MIN_COL and
-	// slide, the next one showing at the edge as far as it reaches.
-	const sliding = n * MIN_COL + (n - 1) * GAP > inner;
-	const colW =
-		inner > 0 ? (sliding ? MIN_COL : (inner - GAP * (n - 1)) / n) : 0;
-	const step = colW + GAP;
-	const maxX = Math.max(0, n * step - GAP - inner);
-	const x = Math.min(freeX, maxX);
-
-	// Brings column `i` into view.
-	const reveal = (i: number) => {
-		if (i * step < x) setFreeX(i * step);
-		else if (i * step + colW > x + inner)
-			setFreeX(Math.min(maxX, i * step + colW - inner));
-	};
+	const slide = useSlidingColumns(columns.length);
 	// Keep the selected row's column in view (↑/↓ walks the columns in turn).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the selection only
 	useEffect(() => {
 		const i = columns.findIndex((c) =>
 			c.rows.some((row) => keyOf(row) === selectedKey),
 		);
-		if (i >= 0) reveal(i);
+		if (i >= 0) slide.reveal(i);
 	}, [selectedKey]);
-	// And the column of whatever takes the focus (Tab), which clipping hides
-	// from the browser's own scrolling.
-	const onFocus = (e: React.FocusEvent) => {
-		const column = (e.target as HTMLElement)
-			.closest("[data-column]")
-			?.getAttribute("data-column");
-		if (column != null) reveal(Number(column));
-	};
-
-	const slideTo = (next: number) => setFreeX(Math.max(0, Math.min(maxX, next)));
-	const onWheel = (e: React.WheelEvent) => {
-		if (!sliding || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
-		slideTo(x + e.deltaX);
-	};
-	// A sideways swipe on a touch screen slides the columns the same way; an
-	// upright one keeps scrolling the page.
-	const touch = useRef<{ x: number; y: number; from: number } | null>(null);
-	const onTouchStart = (e: React.TouchEvent) => {
-		const point = e.touches[0];
-		touch.current =
-			sliding && point ? { x: point.clientX, y: point.clientY, from: x } : null;
-	};
-	const onTouchMove = (e: React.TouchEvent) => {
-		const point = e.touches[0];
-		const start = touch.current;
-		if (!start || !point) return;
-		const dx = point.clientX - start.x;
-		if (Math.abs(dx) < Math.abs(point.clientY - start.y)) return;
-		slideTo(start.from - dx);
-	};
 	// Only the columns slide; the day bands' dates stay put at the left.
-	const grid = {
-		gridTemplateColumns: colW
-			? `repeat(${n}, ${colW}px)`
-			: `repeat(${n}, minmax(0, 1fr))`,
-		transform: `translateX(${-x}px)`,
-		width: colW ? n * colW + (n - 1) * GAP : undefined,
-	};
+	const grid = slide.grid;
 	// Says whether the end is within two screens below the view; whoever
 	// loads keeps going while it is, however many pages that takes.
 	const end = useRef<HTMLDivElement>(null);
@@ -172,13 +203,8 @@ export function MemberDays<Row>({
 	const headingsTop = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: slides the columns for the rows' own wheel, touch, and focus; the rows are buttons
 		<div
-			ref={ref}
-			onWheel={onWheel}
-			onTouchStart={onTouchStart}
-			onTouchMove={onTouchMove}
-			onFocus={onFocus}
+			{...slide.handlers}
 			// Sized by the page, never by the columns inside: `contain` keeps their
 			// width out of the layout (a scroll box would unpin the headings).
 			className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"
@@ -271,12 +297,7 @@ export function MemberDays<Row>({
 					{more}
 				</div>
 			)}
-			{sliding && x < maxX - 1 && (
-				<div
-					aria-hidden
-					className="from-background pointer-events-none absolute top-0 right-0 bottom-0 z-20 w-6 bg-gradient-to-l to-transparent"
-				/>
-			)}
+			{slide.faded && <SlideFade />}
 		</div>
 	);
 }
