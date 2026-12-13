@@ -35,9 +35,10 @@ export function invalidateWorkEntryData(
 	invalidateProjectGithub(client);
 }
 
-/** Refreshes the project pages' GitHub lists and issue panels. */
+/** Refreshes the GitHub lists (project pages, Home) and issue panels. */
 export function invalidateProjectGithub(client: QueryClient): void {
 	client.invalidateQueries({ queryKey: ["project-github"] });
+	client.invalidateQueries({ queryKey: ["workspace-github"] });
 	client.invalidateQueries({ queryKey: ["project-github-item"] });
 }
 

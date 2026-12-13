@@ -75,14 +75,17 @@
 		},
 		"filter": {
 			"project": "プロジェクト",
+			"tag": "タグ",
 			"agent": "エージェント",
 			"all": "すべて"
 		},
 		"timeline": {
 			"entries": "作業記録",
-			"agents": "エージェント",
+			"sessions": "セッション",
+			"github": "GitHub",
 			"noMatch": "条件に合うものはありません。",
 			"noEntries": "この期間の記録はありません。",
+			"noGithub": "この期間の Issue・PR はありません。",
 			"captureGuide": "エージェント活動を取り込む方法"
 		},
 		"agents": {
@@ -236,7 +239,6 @@
 		"noData": "この期間の記録はまだありません。"
 	},
 	"timeline": {
-		"title": "タイムライン",
 		"createReport": "{{date}}の日報を作成"
 	},
 	"entries": {
@@ -254,7 +256,6 @@
 		"duration": "作業時間",
 		"durationColumn": "時間",
 		"durationPlaceholder": "例: 90, 1h30m, 3.5h",
-		"actionsMenu": "記録の操作",
 		"minutesFromRange": "開始・終了から算出 ({{duration}})。上書きするには直接編集してください。",
 		"durationParsed": "= {{duration}}（{{minutes}}分）",
 		"minutesManual": "分または時間で入力できます。",
