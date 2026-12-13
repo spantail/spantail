@@ -325,7 +325,7 @@ curl "https://<your-instance>/api/v2/work-entries/summary?workspaceId=wrk_demo&g
 `GET /api/v2/work-entries/tags` <Badge text="scope: read" variant="note" />
 
 Returns the distinct tags in scope, for populating a filter dropdown. Accepts `workspaceId`
-(required) and optional `projectId`.
+(required) and optional `projectId` and `userId` (only that member's entries).
 
 ```json
 ["review", "meeting", "bugfix"]

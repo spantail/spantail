@@ -198,3 +198,31 @@ Returns the updated workspace object, with `logoUrl` pointing at the new logo.
 
 Removes the logo; the workspace's `logoUrl` becomes `null`. Workspace admins only. Returns
 `204 No Content`.
+
+## List a workspace's issues and pull requests
+
+`GET /api/v2/workspaces/:id/github-items` <Badge text="scope: read" variant="note" />
+
+Lists the GitHub issues and pull requests that the workspace's work entries and agent sessions
+of a period point at — newest activity first — optionally only one project's and one member's.
+Unlike a [project's list](/api/projects/#list-a-projects-issues-and-pull-requests), the project
+and the member narrow the numbers too: each one's numbers are its total over that scope, any
+date, counting only the work entries and sessions you can read.
+
+| Query | Type | Description |
+| --- | --- | --- |
+| `from`, `to` | `YYYY-MM-DD` | Inclusive dates in your timezone. A session counts on the day it started. |
+| `projectId` | string, optional | Only this project's work entries and sessions. |
+| `userId` | string, optional | Only what this member logged or ran (their bots included). |
+
+Each item has the same fields as in a project's list.
+
+## Get one of a workspace's issues or pull requests
+
+`GET /api/v2/workspaces/:id/github-items/:owner/:name/:number` <Badge text="scope: read" variant="note" />
+
+Returns the issue or pull request (`repo`, `number`, `item`) with every work entry
+(`workEntries`) and agent session (`agentSessions`) in the workspace on it that you can read, any
+date — the same shape as [one of a project's](/api/projects/#get-one-of-a-projects-issues-or-pull-requests).
+`projectId` and `userId` narrow both as in the list. `404` when nothing you can read in that
+scope points at it.

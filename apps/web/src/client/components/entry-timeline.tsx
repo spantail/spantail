@@ -9,7 +9,6 @@ import { SquarePenIcon } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AiAgentLabel } from "@/components/ai-agent-label";
-import { EntryActions } from "@/components/entry-actions";
 import { useEntryDialog } from "@/components/entry-dialog";
 import {
 	distinctGithubRefs,
@@ -153,8 +152,8 @@ export function EntryTimeline({
 										: t("projects.unassigned");
 									const entryLinks = links?.get(entry.id);
 									return (
-										// The row body is a button (opens the detail dialog); the rail
-										// node and actions menu are siblings so buttons never nest.
+										// The row body is a button (opens the detail panel, which
+										// edits and deletes); the rail node is its sibling.
 										<li
 											key={entry.id}
 											data-nav-index={idx}
@@ -214,7 +213,6 @@ export function EntryTimeline({
 													))}
 												</span>
 											</button>
-											<EntryActions entry={entry} />
 										</li>
 									);
 								})}

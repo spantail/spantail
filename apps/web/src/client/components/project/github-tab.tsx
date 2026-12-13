@@ -209,7 +209,6 @@ export function GithubTab({
 	};
 
 	const [viewing, setViewing] = useState<string | null>(null);
-	const keyOf = (x: ProjectGithubItem) => `${x.repo}#${x.number}`;
 	const index = rows.findIndex((x) => keyOf(x) === viewing);
 	const open = index >= 0 ? rows[index] : undefined;
 	const listRef = useRef<HTMLTableSectionElement>(null);
@@ -242,33 +241,17 @@ export function GithubTab({
 	}
 	return (
 		<>
-			<table className="w-full text-sm">
-				<thead>
-					<tr>
-						<Heading>{t("projectPage.github.item")}</Heading>
-						<Heading>{t("projectPage.github.stateLabel")}</Heading>
-						<Heading>{t("projectPage.github.lastUpdated")}</Heading>
-						<Heading right>{t("home.summary.workTime")}</Heading>
-						<Heading right>{t("home.summary.tokens")}</Heading>
-					</tr>
-				</thead>
-				<tbody ref={listRef}>
-					{rows.map((row, i) => (
-						<GithubRow
-							key={keyOf(row)}
-							row={row}
-							index={i}
-							selected={keyOf(row) === viewing}
-							onSelect={() => setViewing(keyOf(row))}
-						/>
-					))}
-				</tbody>
-			</table>
+			<GithubTable
+				rows={rows}
+				selected={viewing}
+				onSelect={setViewing}
+				listRef={listRef}
+			/>
 			{open && (
 				<DetailPanel
 					item={{
 						kind: "github",
-						projectId,
+						source: { projectId },
 						repo: open.repo,
 						number: open.number,
 						item: open.item,
@@ -291,6 +274,51 @@ export function GithubTab({
 				/>
 			)}
 		</>
+	);
+}
+
+const keyOf = (x: ProjectGithubItem) => `${x.repo}#${x.number}`;
+
+/**
+ * The issues and pull requests as a table: link out, state, last activity,
+ * work time, and tokens. Given `onSelect`, a row opens on click.
+ */
+export function GithubTable({
+	rows,
+	selected = null,
+	onSelect,
+	listRef,
+}: {
+	rows: ProjectGithubItem[];
+	/** The open row's key (`repo#number`). */
+	selected?: string | null;
+	onSelect?: (key: string) => void;
+	listRef?: React.Ref<HTMLTableSectionElement>;
+}) {
+	const { t } = useTranslation();
+	return (
+		<table className="w-full text-sm">
+			<thead>
+				<tr>
+					<Heading>{t("projectPage.github.item")}</Heading>
+					<Heading>{t("projectPage.github.stateLabel")}</Heading>
+					<Heading>{t("projectPage.github.lastUpdated")}</Heading>
+					<Heading right>{t("home.summary.workTime")}</Heading>
+					<Heading right>{t("home.summary.tokens")}</Heading>
+				</tr>
+			</thead>
+			<tbody ref={listRef}>
+				{rows.map((row, i) => (
+					<GithubRow
+						key={keyOf(row)}
+						row={row}
+						index={i}
+						selected={keyOf(row) === selected}
+						onSelect={onSelect && (() => onSelect(keyOf(row)))}
+					/>
+				))}
+			</tbody>
+		</table>
 	);
 }
 
@@ -324,7 +352,7 @@ function GithubRow({
 	row: ProjectGithubItem;
 	index: number;
 	selected: boolean;
-	onSelect: () => void;
+	onSelect?: () => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const today = useToday();
@@ -340,8 +368,9 @@ function GithubRow({
 			onClick={onSelect}
 			aria-selected={selected || undefined}
 			className={cn(
-				"cursor-pointer scroll-mt-40 border-b transition-colors last:border-0",
-				selected ? "bg-muted" : "hover:bg-muted/40",
+				"scroll-mt-40 border-b transition-colors last:border-0",
+				onSelect && "cursor-pointer",
+				selected ? "bg-muted" : onSelect && "hover:bg-muted/40",
 			)}
 		>
 			<td className="px-3 py-2.5 align-middle">

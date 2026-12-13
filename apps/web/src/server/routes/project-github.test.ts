@@ -433,3 +433,133 @@ it("gives the panels GitHub's facts on mapped repositories only", async () => {
 		[3, null],
 	]);
 });
+
+async function listWorkspace(
+	cookie: string,
+	workspaceId: string,
+	query = "from=2026-12-01&to=2026-12-31",
+): Promise<ProjectGithubItem[]> {
+	const res = await apiGet(
+		`/api/v2/workspaces/${workspaceId}/github-items?${query}`,
+		cookie,
+	);
+	expect(res.status).toBe(200);
+	return (await res.json()) as ProjectGithubItem[];
+}
+
+it("lists a workspace's issues and pull requests, totals over the scope", async () => {
+	const { admin, member, ws, project, ids } = await seed();
+	// Every project: whole totals across members.
+	const all = await listWorkspace(admin, ws.id);
+	expect(all.map((x) => [x.number, x.workMinutes])).toEqual([
+		[1, 105],
+		[2, 45],
+		[3, null],
+	]);
+	// One member: only their work and sessions, in the list and the totals.
+	const mine = await listWorkspace(
+		member,
+		ws.id,
+		`from=2026-12-01&to=2026-12-31&userId=${ids.member}`,
+	);
+	expect(mine.map((x) => [x.number, x.workMinutes])).toEqual([
+		[1, 90],
+		[2, 45],
+		[3, null],
+	]);
+	const adminOnly = await listWorkspace(
+		admin,
+		ws.id,
+		`from=2026-12-01&to=2026-12-31&userId=${ids.admin}`,
+	);
+	expect(
+		adminOnly.map((x) => [x.number, x.workMinutes, x.tokensByAgent]),
+	).toEqual([[1, 15, []]]);
+	// One project: the same as that project's items here.
+	const inProject = await listWorkspace(
+		admin,
+		ws.id,
+		`from=2026-12-01&to=2026-12-31&projectId=${project.id}`,
+	);
+	expect(inProject.map((x) => x.number)).toEqual([1, 2, 3]);
+	const elsewhere = await listWorkspace(
+		admin,
+		ws.id,
+		"from=2026-12-01&to=2026-12-31&projectId=nope",
+	);
+	expect(elsewhere).toEqual([]);
+});
+
+it("refuses a workspace's list to a non-member", async () => {
+	const { ws } = await seed();
+	const stranger = await signUpUser("Stranger", "stranger@example.com");
+	const res = await apiGet(
+		`/api/v2/workspaces/${ws.id}/github-items?from=2026-12-01&to=2026-12-31`,
+		stranger,
+	);
+	expect(res.status).toBe(404);
+});
+
+it("returns one issue in a workspace, narrowed to a member and a project", async () => {
+	const { admin, member, ws, project, ids } = await seed();
+	const detail = async (cookie: string, query: string) => {
+		const res = await apiGet(
+			`/api/v2/workspaces/${ws.id}/github-items/acme/app/1?${query}`,
+			cookie,
+		);
+		expect(res.status).toBe(200);
+		return (await res.json()) as ProjectGithubItemDetail;
+	};
+	// Everyone's, any date.
+	const all = await detail(admin, "");
+	expect(all.workEntries.map((e) => e.entryDate)).toEqual([
+		"2026-12-05",
+		"2026-12-03",
+		"2026-11-01",
+	]);
+	expect(all.agentSessions).toHaveLength(3);
+	// One member's own: only their entries and sessions.
+	const mine = await detail(
+		member,
+		`userId=${ids.member}&projectId=${project.id}`,
+	);
+	expect(mine.workEntries.map((e) => e.userId)).toEqual([
+		ids.member,
+		ids.member,
+	]);
+	expect(mine.agentSessions.map((s) => s.id).sort()).toEqual([
+		"s-codex",
+		"s-seat",
+		"s-seat-2",
+	]);
+	const adminOnly = await detail(admin, `userId=${ids.admin}`);
+	expect(adminOnly.workEntries.map((e) => e.durationMinutes)).toEqual([15]);
+	expect(adminOnly.agentSessions).toEqual([]);
+	// Nothing on it in the scope: not found.
+	expect(
+		(
+			await apiGet(
+				`/api/v2/workspaces/${ws.id}/github-items/acme/app/1?projectId=nope`,
+				admin,
+			)
+		).status,
+	).toBe(404);
+	expect(
+		(
+			await apiGet(
+				`/api/v2/workspaces/${ws.id}/github-items/acme/app/2?userId=${ids.admin}`,
+				admin,
+			)
+		).status,
+	).toBe(404);
+});
+
+it("refuses a workspace's issue to a non-member", async () => {
+	const { ws } = await seed();
+	const stranger = await signUpUser("Stranger", "stranger@example.com");
+	const res = await apiGet(
+		`/api/v2/workspaces/${ws.id}/github-items/acme/app/1`,
+		stranger,
+	);
+	expect(res.status).toBe(404);
+});

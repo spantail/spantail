@@ -77,14 +77,17 @@
 		},
 		"filter": {
 			"project": "Project",
+			"tag": "Tag",
 			"agent": "Agent",
 			"all": "All"
 		},
 		"timeline": {
 			"entries": "Work entries",
-			"agents": "Agents",
+			"sessions": "Sessions",
+			"github": "GitHub",
 			"noMatch": "Nothing matches these filters.",
 			"noEntries": "No entries in this period.",
+			"noGithub": "No issues or PRs in this period.",
 			"captureGuide": "How to capture agent activity"
 		},
 		"agents": {
@@ -238,7 +241,6 @@
 		"noData": "No activity in this period."
 	},
 	"timeline": {
-		"title": "Timeline",
 		"createReport": "Create daily report for {{date}}"
 	},
 	"entries": {
@@ -256,7 +258,6 @@
 		"duration": "Duration",
 		"durationColumn": "Duration",
 		"durationPlaceholder": "e.g. 90, 1h30m, 3.5h",
-		"actionsMenu": "Entry actions",
 		"minutesFromRange": "Calculated from start and end ({{duration}}) — edit to override.",
 		"durationParsed": "= {{duration}} ({{minutes}}m)",
 		"minutesManual": "Enter minutes or hours.",

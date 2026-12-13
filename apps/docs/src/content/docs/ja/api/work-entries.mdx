@@ -322,8 +322,8 @@ curl "https://<your-instance>/api/v2/work-entries/summary?workspaceId=wrk_demo&g
 
 `GET /api/v2/work-entries/tags` <Badge text="scope: read" variant="note" />
 
-フィルタのドロップダウンを埋めるための、スコープ内の重複なしタグを返します。`workspaceId`（必須）と
-任意の `projectId` を受け付けます。
+フィルタのドロップダウンを埋めるための、スコープ内の重複なしタグを返します。`workspaceId`（必須）と、
+任意の `projectId`・`userId`（そのメンバーの作業記録だけ）を受け付けます。
 
 ```json
 ["review", "meeting", "bugfix"]

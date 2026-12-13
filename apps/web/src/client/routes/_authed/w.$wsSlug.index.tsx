@@ -1,12 +1,13 @@
 import {
 	aiAgentDisplayName,
+	type ProjectGithubItem,
 	resolveDateRange,
 	todayInTimezone,
 } from "@spantail/core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -14,6 +15,8 @@ import {
 	PeriodSelector,
 	periodLabelKey,
 } from "@/components/dashboard/period-selector";
+import { DetailPanel } from "@/components/detail-panel";
+import { useEntryDialog } from "@/components/entry-dialog";
 import { EntryTimeline } from "@/components/entry-timeline";
 import { FilterChip } from "@/components/filter-chip";
 import { AgentTimeline } from "@/components/home/agent-timeline";
@@ -21,6 +24,8 @@ import { captureGuideUrl } from "@/components/home/capture-guide";
 import { HomeCharts } from "@/components/home/home-charts";
 import { HomeSummary } from "@/components/home/home-summary";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
+import { GithubTable } from "@/components/project/github-tab";
+import { PROJECT_TITLE_HEIGHT } from "@/components/project/member-days";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -37,15 +42,16 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkEntryLinks } from "@/hooks/use-activity-links";
 import { useAiAgents } from "@/hooks/use-ai-agents";
+import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useProjects } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/document-title";
 import { formatDateRange, formatDay } from "@/lib/format";
 import { tokenViews } from "@/lib/session-summary";
+import { cn } from "@/lib/utils";
 import { workViews } from "@/lib/work-summary";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -127,15 +133,42 @@ function HomePage({
 	const agents = useAiAgents();
 	const connected = (agents.data?.length ?? 0) > 0;
 
-	const [viewChoice, setView] = useState<"entries" | "agents">("entries");
-	// Never connected: work entries only, no Agents view.
-	const view = connected ? viewChoice : "entries";
+	const { closeView } = useEntryDialog();
+	const [tab, setTab] = useState<HomeTab>("entries");
+	// The filters narrow the tabs only, never the summary. The project carries
+	// over between tabs; the tag and the agent belong to one tab each.
 	const [projectId, setProjectId] = useState<string | null>(null);
+	const [tag, setTag] = useState<string | null>(null);
 	const [agentId, setAgentId] = useState<string | null>(null);
+	const filter: TimelineFilterScope = {
+		...scope,
+		projectId: projectId ?? undefined,
+	};
+
+	// The title row pins at the top once scrolled past (a sentinel above it),
+	// as on the project page.
+	const sentinel = useRef<HTMLDivElement>(null);
+	const [stuck, setStuck] = useState(false);
+	useEffect(() => {
+		const el = sentinel.current;
+		if (!el) return;
+		const observer = new IntersectionObserver(([e]) =>
+			setStuck(!e?.isIntersecting),
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
 
 	return (
 		<div className="flex flex-col gap-7">
-			<div className="flex flex-wrap items-start justify-between gap-3">
+			<div ref={sentinel} aria-hidden className="-mb-7 h-0" />
+			<div
+				className={cn(
+					"bg-background sticky top-0 z-20 -mx-4 flex justify-between gap-3 px-4 md:-mx-8 md:px-8",
+					stuck ? "items-center border-b" : "flex-wrap items-start",
+				)}
+				style={stuck ? { height: PROJECT_TITLE_HEIGHT } : undefined}
+			>
 				<div>
 					<h1 className="font-heading text-xl font-semibold tracking-tight">
 						{t("nav.home")}
@@ -177,48 +210,55 @@ function HomePage({
 				)}
 			</section>
 
-			<section className="flex flex-col gap-4 border-t pt-7">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<div className="flex items-baseline gap-2">
-						<h2 className="font-heading text-lg font-semibold">
-							{t("timeline.title")}
-						</h2>
-						<span className="text-muted-foreground text-xs">{periodLabel}</span>
+			<section className="flex flex-col gap-3">
+				<div
+					className="bg-background sticky z-[15] -mx-4 flex h-11 items-end gap-1 border-b px-4 md:-mx-8 md:px-8"
+					style={{ top: PROJECT_TITLE_HEIGHT }}
+				>
+					<div role="tablist" className="flex items-end gap-1">
+						{HOME_TABS.map((key) => (
+							<button
+								key={key}
+								type="button"
+								role="tab"
+								aria-selected={tab === key}
+								onClick={() => {
+									if (key === tab) return;
+									// The entry panel belongs to the work entries tab.
+									closeView();
+									setTab(key);
+									setTag(null);
+									setAgentId(null);
+								}}
+								className={cn(
+									"-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+									tab === key
+										? "border-foreground text-foreground"
+										: "text-muted-foreground hover:text-foreground border-transparent",
+								)}
+							>
+								{t(`home.timeline.${key}`)}
+							</button>
+						))}
 					</div>
-					<div className="flex items-center gap-2">
+					<div className="ml-auto flex items-center gap-2 self-center">
 						<TimelineFilter
+							workspaceId={workspaceId}
+							userId={userId}
+							tab={tab}
 							projectId={projectId}
+							tag={tag}
 							agentId={agentId}
 							onProjectChange={setProjectId}
+							onTagChange={setTag}
 							onAgentChange={setAgentId}
 						/>
-						{connected && (
-							<Tabs
-								value={view}
-								onValueChange={(value) =>
-									setView(value as "entries" | "agents")
-								}
-							>
-								<TabsList>
-									<TabsTrigger value="entries">
-										{t("home.timeline.entries")}
-									</TabsTrigger>
-									<TabsTrigger value="agents">
-										{t("home.timeline.agents")}
-									</TabsTrigger>
-								</TabsList>
-							</Tabs>
-						)}
 					</div>
 				</div>
-				{view === "entries" ? (
+				{tab === "entries" ? (
 					<EntriesView
-						filter={{
-							...scope,
-							projectId: projectId ?? undefined,
-							agentId: agentId ?? undefined,
-						}}
-						filtered={projectId !== null || agentId !== null}
+						filter={{ ...filter, tag: tag ?? undefined }}
+						filtered={projectId !== null || tag !== null}
 						onCreateReport={(date) =>
 							// Hand off to the reports shell, which opens a seeded create
 							// dialog (the default template, scoped to just this day + this
@@ -236,14 +276,16 @@ function HomePage({
 							})
 						}
 					/>
-				) : (
-					<AgentsView
-						filter={{
-							...scope,
-							projectId: projectId ?? undefined,
-							agentId: agentId ?? undefined,
-						}}
+				) : tab === "sessions" ? (
+					<SessionsView
+						filter={{ ...filter, agentId: agentId ?? undefined }}
 						timezone={timezone}
+					/>
+				) : (
+					<GithubView
+						filter={filter}
+						timezone={timezone}
+						filtered={projectId !== null}
 					/>
 				)}
 			</section>
@@ -251,25 +293,53 @@ function HomePage({
 	);
 }
 
-/** The timeline's project and agent filters, in a popover. */
+const HOME_TABS = ["entries", "sessions", "github"] as const;
+type HomeTab = (typeof HOME_TABS)[number];
+
+/**
+ * A tab's filters, in a popover: the project on every tab, plus the tag on
+ * work entries and the agent on sessions.
+ */
 function TimelineFilter({
+	workspaceId,
+	userId,
+	tab,
 	projectId,
+	tag,
 	agentId,
 	onProjectChange,
+	onTagChange,
 	onAgentChange,
 }: {
+	workspaceId: string;
+	userId: string;
+	tab: HomeTab;
 	projectId: string | null;
+	tag: string | null;
 	agentId: string | null;
 	onProjectChange: (id: string | null) => void;
+	onTagChange: (tag: string | null) => void;
 	onAgentChange: (id: string | null) => void;
 }) {
 	const { t } = useTranslation();
 	const projects = useProjects();
 	const projectOptions = projects.data ?? [];
+	// The user's own tags in the workspace (and the project, when picked).
+	const tags = useQuery({
+		queryKey: ["work-entry-tags", workspaceId, { userId, projectId }],
+		queryFn: () =>
+			api.listWorkEntryTags({
+				workspaceId,
+				userId,
+				projectId: projectId ?? undefined,
+			}),
+		enabled: tab === "entries",
+	});
+	const tagOptions = tags.data ?? [];
 	// The user's own agents (activity is always the user's own on Home).
 	const agents = useAiAgents();
 	const agentOptions = agents.data ?? [];
-	const activeCount = (projectId ? 1 : 0) + (agentId ? 1 : 0);
+	const activeCount = [projectId, tag, agentId].filter(Boolean).length;
 	const projectName = (id: string) =>
 		projectOptions.find((p) => p.id === id)?.name ?? id;
 	const agent = agentOptions.find((a) => a.id === agentId);
@@ -281,6 +351,13 @@ function TimelineFilter({
 					label={projectName(projectId)}
 					removeLabel={t("reports.filter.remove")}
 					onClear={() => onProjectChange(null)}
+				/>
+			)}
+			{tag && (
+				<FilterChip
+					label={tag}
+					removeLabel={t("reports.filter.remove")}
+					onClear={() => onTagChange(null)}
 				/>
 			)}
 			{agentId && (
@@ -304,46 +381,33 @@ function TimelineFilter({
 				</PopoverTrigger>
 				<PopoverContent align="end" className="w-80">
 					<div className="flex flex-col gap-3.5">
-						<div className="flex flex-col gap-1.5">
-							<Label className="text-xs">{t("home.filter.project")}</Label>
-							<Select
-								value={projectId ?? ALL}
-								onValueChange={(v) => onProjectChange(v === ALL ? null : v)}
-							>
-								<SelectTrigger className="h-9 w-full">
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
-									{projectOptions.map((project) => (
-										<SelectItem key={project.id} value={project.id}>
-											{project.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
-						{/* Never connected: no agents to narrow by (as with the Agents tab). */}
-						{agentOptions.length > 0 && (
-							<div className="flex flex-col gap-1.5">
-								<Label className="text-xs">{t("home.filter.agent")}</Label>
-								<Select
-									value={agentId ?? ALL}
-									onValueChange={(v) => onAgentChange(v === ALL ? null : v)}
-								>
-									<SelectTrigger className="h-9 w-full">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
-										{agentOptions.map((option) => (
-											<SelectItem key={option.id} value={option.id}>
-												{aiAgentDisplayName(option)}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
+						<FilterSelect
+							label={t("home.filter.project")}
+							value={projectId}
+							options={projectOptions.map((p) => ({
+								value: p.id,
+								label: p.name,
+							}))}
+							onChange={onProjectChange}
+						/>
+						{tab === "entries" && (
+							<FilterSelect
+								label={t("home.filter.tag")}
+								value={tag}
+								options={tagOptions.map((x) => ({ value: x, label: x }))}
+								onChange={onTagChange}
+							/>
+						)}
+						{tab === "sessions" && (
+							<FilterSelect
+								label={t("home.filter.agent")}
+								value={agentId}
+								options={agentOptions.map((x) => ({
+									value: x.id,
+									label: aiAgentDisplayName(x),
+								}))}
+								onChange={onAgentChange}
+							/>
 						)}
 					</div>
 					<div className="mt-4 flex items-center justify-between">
@@ -354,6 +418,7 @@ function TimelineFilter({
 							disabled={!activeCount}
 							onClick={() => {
 								onProjectChange(null);
+								onTagChange(null);
 								onAgentChange(null);
 							}}
 						>
@@ -369,25 +434,60 @@ function TimelineFilter({
 	);
 }
 
+/**
+ * One filter field: a select with "All" first. Real values are prefixed so
+ * none (a tag named "all", say) can be taken for "All".
+ */
+function FilterSelect({
+	label,
+	value,
+	options,
+	onChange,
+}: {
+	label: string;
+	value: string | null;
+	options: { value: string; label: string }[];
+	onChange: (value: string | null) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<div className="flex flex-col gap-1.5">
+			<Label className="text-xs">{label}</Label>
+			<Select
+				value={value === null ? ALL : `=${value}`}
+				onValueChange={(v) => onChange(v === ALL ? null : v.slice(1))}
+			>
+				<SelectTrigger className="h-9 w-full">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
+					{options.map((option) => (
+						<SelectItem key={option.value} value={`=${option.value}`}>
+							{option.label}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	);
+}
+
 interface TimelineFilterScope {
 	workspaceId: string;
 	userId: string;
 	from: string;
 	to: string;
 	projectId?: string;
-	agentId?: string;
 }
 
-/**
- * The user's work entries by day; narrowing by agent keeps the entries linked
- * to that agent's sessions. A day's heading starts its daily report.
- */
+/** The user's work entries by day. A day's heading starts its daily report. */
 function EntriesView({
 	filter,
 	filtered,
 	onCreateReport,
 }: {
-	filter: TimelineFilterScope;
+	filter: TimelineFilterScope & { tag?: string };
 	filtered: boolean;
 	onCreateReport: (date: string) => void;
 }) {
@@ -442,12 +542,12 @@ function EntriesView({
 	);
 }
 
-/** The user's agent activity, one column per agent. */
-function AgentsView({
+/** The user's sessions, one column per agent. */
+function SessionsView({
 	filter,
 	timezone,
 }: {
-	filter: TimelineFilterScope;
+	filter: TimelineFilterScope & { agentId?: string };
 	timezone: string;
 }) {
 	const { t, i18n } = useTranslation();
@@ -500,3 +600,105 @@ function AgentsView({
 		/>
 	);
 }
+
+/**
+ * The issues and pull requests the user's own work entries and sessions of
+ * the period point at, across the workspace's projects; each row's work time
+ * and tokens are the user's own. A row opens the issue's panel with the
+ * user's own work on it.
+ */
+function GithubView({
+	filter,
+	timezone,
+	filtered,
+}: {
+	filter: TimelineFilterScope;
+	timezone: string;
+	filtered: boolean;
+}) {
+	const { t } = useTranslation();
+	const { openEdit } = useEntryDialog();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
+	const { workspaceId, ...query } = filter;
+	const items = useQuery({
+		// Sessions fall on days in the viewer's timezone.
+		queryKey: ["workspace-github", workspaceId, query, timezone],
+		queryFn: () => api.listWorkspaceGithubItems(workspaceId, query),
+	});
+	const rows = items.data ?? [];
+	const [viewing, setViewing] = useState<string | null>(null);
+	const index = rows.findIndex((x) => githubKeyOf(x) === viewing);
+	const open = index >= 0 ? rows[index] : undefined;
+	const listRef = useRef<HTMLTableSectionElement>(null);
+	useListKeyboardNav({
+		length: rows.length,
+		index,
+		arrowKeys: index >= 0,
+		onMove: (next) => {
+			const row = rows[next];
+			if (row) setViewing(githubKeyOf(row));
+		},
+		containerRef: listRef,
+	});
+	// Everything in the panel is the user's own.
+	const person = () => ({
+		name: me.data?.user.name ?? "",
+		imageUrl: me.data?.user.imageUrl ?? null,
+	});
+
+	if (items.isPending) {
+		return (
+			<p className="text-muted-foreground p-4 text-center text-sm">
+				{t("app.loading")}
+			</p>
+		);
+	}
+	if (items.isError) {
+		return (
+			<p className="text-muted-foreground text-sm">{t("errors.generic")}</p>
+		);
+	}
+	if (rows.length === 0) {
+		return (
+			<p className="text-muted-foreground p-8 text-center text-sm">
+				{filtered ? t("home.timeline.noMatch") : t("home.timeline.noGithub")}
+			</p>
+		);
+	}
+	const select = (row: ProjectGithubItem | undefined) =>
+		row ? () => setViewing(githubKeyOf(row)) : undefined;
+	return (
+		<>
+			<GithubTable
+				rows={rows}
+				selected={viewing}
+				onSelect={setViewing}
+				listRef={listRef}
+			/>
+			{open && (
+				<DetailPanel
+					item={{
+						kind: "github",
+						source: {
+							workspaceId,
+							projectId: query.projectId,
+							userId: query.userId,
+						},
+						repo: open.repo,
+						number: open.number,
+						item: open.item,
+					}}
+					index={index}
+					total={rows.length}
+					onPrev={select(rows[index - 1])}
+					onNext={select(rows[index + 1])}
+					onClose={() => setViewing(null)}
+					personOf={person}
+					onEditEntry={openEdit}
+				/>
+			)}
+		</>
+	);
+}
+
+const githubKeyOf = (x: ProjectGithubItem) => `${x.repo}#${x.number}`;
