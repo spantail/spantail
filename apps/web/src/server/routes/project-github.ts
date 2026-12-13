@@ -9,15 +9,17 @@ import {
 	resolveUserTimezone,
 	type TokensByAgent,
 	todayInTimezone,
+	workspaceGithubItemQuerySchema,
 	workspaceGithubQuerySchema,
 } from "@spantail/core";
 import {
 	type AgentSessionRow,
+	type EntryAccessScope,
 	type GithubWorkRow,
 	getProjectById,
 	listAgentSessionsWithRefs,
+	listGithubRefEntries,
 	listGithubWork,
-	listProjectGithubRefEntries,
 	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
@@ -164,13 +166,70 @@ async function githubItemList(
 }
 
 /**
+ * One issue or pull request in full: the readable work entries and sessions
+ * on it in the scope (a workspace, optionally one project's and one
+ * member's), any date. Not found unless the caller can read activity on it
+ * there, so GitHub's facts about anything else stay hidden.
+ */
+async function githubItemDetail(
+	c: Context<AppEnv>,
+	scope: {
+		workspaceId: string;
+		projectId?: string;
+		userId?: string;
+		access: EntryAccessScope;
+		timezone: string;
+		repo: string;
+		number: number;
+	},
+) {
+	const { workspaceId, projectId, userId, access, timezone } = scope;
+	const repo = scope.repo.toLowerCase();
+	const key = githubItemKey(repo, scope.number);
+	const [entries, sessions] = await Promise.all([
+		listGithubRefEntries(c.var.db, {
+			workspaceId,
+			projectId,
+			userId,
+			access,
+			repo,
+			number: scope.number,
+		}),
+		listAgentSessionsWithRefs(c.var.db, {
+			scope: { kind: "workspace", workspaceId, access },
+			projectId,
+			userId,
+			timezone,
+		}),
+	]);
+	const onItem = sessions.filter((session) =>
+		sessionKeys(session).includes(key),
+	);
+	if (entries.length === 0 && onItem.length === 0) {
+		throw new AppError("not_found", "Issue or pull request not found");
+	}
+	const facts = await githubFactsInWorkspace(
+		c.env.BETTER_AUTH_SECRET,
+		c.var.db,
+		workspaceId,
+		[{ repo, number: scope.number }],
+	);
+	return {
+		repo,
+		number: scope.number,
+		item: facts.get(key) ?? null,
+		workEntries: await withGithubRefs(c.var.db, entries),
+		agentSessions: await serializeAgentSessions(c, onItem),
+	};
+}
+
+/**
  * A workspace's GitHub issues and pull requests, optionally one project's
  * and one member's: the list and every total cover just that scope (any
  * date), over what the caller may read.
  */
-export const workspaceGithubRoutes = new Hono<AppEnv>().get(
-	"/:id/github-items",
-	async (c) => {
+export const workspaceGithubRoutes = new Hono<AppEnv>()
+	.get("/:id/github-items", async (c) => {
 		const { user } = requireScope(c, "read");
 		const query = validate(workspaceGithubQuerySchema, c.req.query());
 		const { workspace, membership } = await requireWorkspaceAccess(
@@ -202,8 +261,32 @@ export const workspaceGithubRoutes = new Hono<AppEnv>().get(
 				query,
 			}),
 		);
-	},
-);
+	})
+	// One issue or pull request: the readable work entries and sessions on it
+	// in the workspace (optionally one project's and one member's), any date.
+	.get("/:id/github-items/:owner/:name/:number", async (c) => {
+		const { user } = requireScope(c, "read");
+		const query = validate(workspaceGithubItemQuerySchema, {
+			...c.req.query(),
+			repo: `${c.req.param("owner")}/${c.req.param("name")}`,
+			number: c.req.param("number"),
+		});
+		const { workspace, membership } = await requireWorkspaceAccess(
+			c,
+			c.req.param("id"),
+		);
+		return c.json(
+			await githubItemDetail(c, {
+				workspaceId: workspace.id,
+				projectId: query.projectId,
+				userId: query.userId,
+				access: resolveEntryAccess(c, workspace.id, membership),
+				timezone: resolveUserTimezone(user.timezone),
+				repo: query.repo,
+				number: query.number,
+			}),
+		);
+	});
 
 /**
  * A project's GitHub issues and pull requests: the period and the filter
@@ -244,40 +327,14 @@ export const projectGithubRoutes = new Hono<AppEnv>()
 			number: c.req.param("number"),
 		});
 		const { project, access, timezone } = await resolveProject(c);
-		const key = githubItemKey(query.repo, query.number);
-		const [entries, sessions] = await Promise.all([
-			listProjectGithubRefEntries(c.var.db, {
+		return c.json(
+			await githubItemDetail(c, {
 				workspaceId: project.workspaceId,
 				projectId: project.id,
 				access,
+				timezone,
 				repo: query.repo,
 				number: query.number,
 			}),
-			listAgentSessionsWithRefs(c.var.db, {
-				scope: { kind: "workspace", workspaceId: project.workspaceId, access },
-				projectId: project.id,
-				timezone,
-			}),
-		]);
-		const onItem = sessions.filter((session) =>
-			sessionKeys(session).includes(key),
 		);
-		// Only an item the caller can read activity on: GitHub's facts about
-		// anything else (another project's, another workspace's) stay hidden.
-		if (entries.length === 0 && onItem.length === 0) {
-			throw new AppError("not_found", "Issue or pull request not found");
-		}
-		const facts = await githubFactsInWorkspace(
-			c.env.BETTER_AUTH_SECRET,
-			c.var.db,
-			project.workspaceId,
-			[{ repo: query.repo.toLowerCase(), number: query.number }],
-		);
-		return c.json({
-			repo: query.repo.toLowerCase(),
-			number: query.number,
-			item: facts.get(key) ?? null,
-			workEntries: await withGithubRefs(c.var.db, entries),
-			agentSessions: await serializeAgentSessions(c, onItem),
-		});
 	});

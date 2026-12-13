@@ -1,5 +1,6 @@
 import {
 	aiAgentDisplayName,
+	type ProjectGithubItem,
 	resolveDateRange,
 	todayInTimezone,
 } from "@spantail/core";
@@ -14,6 +15,7 @@ import {
 	PeriodSelector,
 	periodLabelKey,
 } from "@/components/dashboard/period-selector";
+import { DetailPanel } from "@/components/detail-panel";
 import { useEntryDialog } from "@/components/entry-dialog";
 import { EntryTimeline } from "@/components/entry-timeline";
 import { FilterChip } from "@/components/filter-chip";
@@ -42,6 +44,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkEntryLinks } from "@/hooks/use-activity-links";
 import { useAiAgents } from "@/hooks/use-ai-agents";
+import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useProjects } from "@/hooks/use-projects";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -601,7 +604,8 @@ function SessionsView({
 /**
  * The issues and pull requests the user's own work entries and sessions of
  * the period point at, across the workspace's projects; each row's work time
- * and tokens are the user's own.
+ * and tokens are the user's own. A row opens the issue's panel with the
+ * user's own work on it.
  */
 function GithubView({
 	filter,
@@ -613,11 +617,33 @@ function GithubView({
 	filtered: boolean;
 }) {
 	const { t } = useTranslation();
+	const { openEdit } = useEntryDialog();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const { workspaceId, ...query } = filter;
 	const items = useQuery({
 		// Sessions fall on days in the viewer's timezone.
 		queryKey: ["workspace-github", workspaceId, query, timezone],
 		queryFn: () => api.listWorkspaceGithubItems(workspaceId, query),
+	});
+	const rows = items.data ?? [];
+	const [viewing, setViewing] = useState<string | null>(null);
+	const index = rows.findIndex((x) => githubKeyOf(x) === viewing);
+	const open = index >= 0 ? rows[index] : undefined;
+	const listRef = useRef<HTMLTableSectionElement>(null);
+	useListKeyboardNav({
+		length: rows.length,
+		index,
+		arrowKeys: index >= 0,
+		onMove: (next) => {
+			const row = rows[next];
+			if (row) setViewing(githubKeyOf(row));
+		},
+		containerRef: listRef,
+	});
+	// Everything in the panel is the user's own.
+	const person = () => ({
+		name: me.data?.user.name ?? "",
+		imageUrl: me.data?.user.imageUrl ?? null,
 	});
 
 	if (items.isPending) {
@@ -632,12 +658,47 @@ function GithubView({
 			<p className="text-muted-foreground text-sm">{t("errors.generic")}</p>
 		);
 	}
-	if (items.data.length === 0) {
+	if (rows.length === 0) {
 		return (
 			<p className="text-muted-foreground p-8 text-center text-sm">
 				{filtered ? t("home.timeline.noMatch") : t("home.timeline.noGithub")}
 			</p>
 		);
 	}
-	return <GithubTable rows={items.data} />;
+	const select = (row: ProjectGithubItem | undefined) =>
+		row ? () => setViewing(githubKeyOf(row)) : undefined;
+	return (
+		<>
+			<GithubTable
+				rows={rows}
+				selected={viewing}
+				onSelect={setViewing}
+				listRef={listRef}
+			/>
+			{open && (
+				<DetailPanel
+					item={{
+						kind: "github",
+						source: {
+							workspaceId,
+							projectId: query.projectId,
+							userId: query.userId,
+						},
+						repo: open.repo,
+						number: open.number,
+						item: open.item,
+					}}
+					index={index}
+					total={rows.length}
+					onPrev={select(rows[index - 1])}
+					onNext={select(rows[index + 1])}
+					onClose={() => setViewing(null)}
+					personOf={person}
+					onEditEntry={openEdit}
+				/>
+			)}
+		</>
+	);
 }
+
+const githubKeyOf = (x: ProjectGithubItem) => `${x.repo}#${x.number}`;

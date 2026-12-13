@@ -275,14 +275,16 @@ export async function listGithubWork(
 }
 
 /**
- * The project's work entries carrying one issue or pull request that the
- * caller may read, newest first.
+ * The workspace's work entries carrying one issue or pull request that the
+ * caller may read, optionally only one project's and one member's, newest
+ * first.
  */
-export async function listProjectGithubRefEntries(
+export async function listGithubRefEntries(
 	db: Database,
 	query: {
 		workspaceId: string;
-		projectId: string;
+		projectId?: string;
+		userId?: string;
 		access: EntryAccessScope;
 		repo: string;
 		number: number;
@@ -298,7 +300,10 @@ export async function listProjectGithubRefEntries(
 		.where(
 			and(
 				eq(workEntries.workspaceId, query.workspaceId),
-				eq(workEntries.projectId, query.projectId),
+				query.projectId
+					? eq(workEntries.projectId, query.projectId)
+					: undefined,
+				query.userId ? eq(workEntries.userId, query.userId) : undefined,
 				eq(workEntryGithubLinks.repoFullName, query.repo.toLowerCase()),
 				eq(workEntryGithubLinks.number, query.number),
 				entryAccessCondition(

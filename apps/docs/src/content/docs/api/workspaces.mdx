@@ -216,3 +216,13 @@ date, counting only the work entries and sessions you can read.
 | `userId` | string, optional | Only what this member logged or ran (their bots included). |
 
 Each item has the same fields as in a project's list.
+
+## Get one of a workspace's issues or pull requests
+
+`GET /api/v2/workspaces/:id/github-items/:owner/:name/:number` <Badge text="scope: read" variant="note" />
+
+Returns the issue or pull request (`repo`, `number`, `item`) with every work entry
+(`workEntries`) and agent session (`agentSessions`) in the workspace on it that you can read, any
+date — the same shape as [one of a project's](/api/projects/#get-one-of-a-projects-issues-or-pull-requests).
+`projectId` and `userId` narrow both as in the list. `404` when nothing you can read in that
+scope points at it.

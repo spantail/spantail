@@ -17,6 +17,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import {
 	ExternalMark,
 	GithubItemBody,
+	type GithubItemSource,
 	githubItemUrl,
 } from "@/components/project/github-item";
 import { SortOther } from "@/components/sort-other";
@@ -25,15 +26,15 @@ import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
 
 /**
- * What a docked detail panel shows: a session, a work entry, or one of a
- * project's GitHub issues and pull requests.
+ * What a docked detail panel shows: a session, a work entry, or a GitHub
+ * issue or pull request (a project's, or the user's own on Home).
  */
 export type DetailItem =
 	| { kind: "session"; session: AgentSession }
 	| { kind: "entry"; entry: WorkEntry }
 	| {
 			kind: "github";
-			projectId: string;
+			source: GithubItemSource;
 			repo: string;
 			number: number;
 			item: GithubItemFacts | null;
@@ -164,7 +165,7 @@ export function DetailPanel({
 				}
 			>
 				<GithubItemBody
-					projectId={shown.projectId}
+					source={shown.source}
 					repo={shown.repo}
 					number={shown.number}
 					item={shown.item}

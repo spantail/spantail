@@ -166,17 +166,26 @@ function tokensByAgent(sessions: AgentSession[]): AgentTokens[] {
 	return [...byAgent.values()];
 }
 
+/**
+ * Where an issue's panel reads from: a project, with everyone's work on it,
+ * or a workspace narrowed to one member (and optionally one project) — Home,
+ * where it is the user's own.
+ */
+export type GithubItemSource =
+	| { projectId: string }
+	| { workspaceId: string; projectId?: string; userId: string };
+
 // Rows a list shows before "Show all".
 const FEW = 5;
 
 /**
- * An issue or pull request of a project, in the docked panel: everything on
- * it in the project, any date and any member — its work time and each
+ * An issue or pull request in the docked panel: everything on it in the
+ * source, any date — in a project every member's — its work time and each
  * agent's tokens, each member's share, and its work entries and sessions,
  * which open in the same panel.
  */
 export function GithubItemBody({
-	projectId,
+	source,
 	repo,
 	number,
 	item,
@@ -184,7 +193,7 @@ export function GithubItemBody({
 	onOpenEntry,
 	onOpenSession,
 }: {
-	projectId: string;
+	source: GithubItemSource;
 	repo: string;
 	number: number;
 	item: GithubItemFacts | null;
@@ -196,8 +205,15 @@ export function GithubItemBody({
 	const timezone = useUserTimezone();
 	const [tab, setTab] = useState<"entries" | "sessions">("entries");
 	const detail = useQuery({
-		queryKey: ["project-github-item", projectId, repo, number],
-		queryFn: () => api.getProjectGithubItem(projectId, { repo, number }),
+		queryKey: ["github-item", source, repo, number],
+		queryFn: () =>
+			"workspaceId" in source
+				? api.getWorkspaceGithubItem(
+						source.workspaceId,
+						{ repo, number },
+						{ projectId: source.projectId, userId: source.userId },
+					)
+				: api.getProjectGithubItem(source.projectId, { repo, number }),
 	});
 	const entries = detail.data?.workEntries ?? [];
 	const sessions = detail.data?.agentSessions ?? [];

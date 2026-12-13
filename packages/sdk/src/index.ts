@@ -108,6 +108,7 @@ import type {
 	WorkEntrySummaryQueryData,
 	WorkEntryTagsQuery,
 	Workspace,
+	WorkspaceGithubItemQuery,
 	WorkspaceGithubQuery,
 	WorkspaceMember,
 	WorkspaceWithRole,
@@ -1073,6 +1074,22 @@ export class SpantailClient {
 		return this.request("GET", `/workspaces/${workspaceId}/github-items`, {
 			query,
 		});
+	}
+
+	/**
+	 * One issue or pull request in a workspace, in full: the work entries and
+	 * sessions on it, optionally only one project's and one member's.
+	 */
+	getWorkspaceGithubItem(
+		workspaceId: string,
+		ref: { repo: string; number: number },
+		query: Omit<WorkspaceGithubItemQuery, "repo" | "number"> = {},
+	): Promise<ProjectGithubItemDetail> {
+		return this.request(
+			"GET",
+			`/workspaces/${workspaceId}/github-items/${ref.repo}/${ref.number}`,
+			{ query },
+		);
 	}
 
 	/** One issue or pull request of a project: its work entries and sessions. */

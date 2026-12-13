@@ -30,8 +30,8 @@ export function invalidateWorkEntryData(
 	client.invalidateQueries({
 		queryKey: ["work-entry-github-refs", workspaceId],
 	});
-	// A project's issues and pull requests, and one open in its panel: keyed
-	// by project, so refreshed by prefix.
+	// The issues and pull requests (project pages, Home) and one open in a
+	// panel: refreshed by prefix.
 	invalidateProjectGithub(client);
 }
 
@@ -39,7 +39,7 @@ export function invalidateWorkEntryData(
 export function invalidateProjectGithub(client: QueryClient): void {
 	client.invalidateQueries({ queryKey: ["project-github"] });
 	client.invalidateQueries({ queryKey: ["workspace-github"] });
-	client.invalidateQueries({ queryKey: ["project-github-item"] });
+	client.invalidateQueries({ queryKey: ["github-item"] });
 }
 
 /**

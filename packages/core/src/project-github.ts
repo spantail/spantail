@@ -61,11 +61,26 @@ export const projectGithubItemQuerySchema = z.strictObject({
 	number: z.coerce.number().int().positive(),
 });
 
+/**
+ * One issue or pull request of a workspace, in full: the work entries and
+ * sessions on it, optionally only one project's and one member's.
+ */
+export const workspaceGithubItemQuerySchema = z.strictObject({
+	repo: z.string().min(1),
+	number: z.coerce.number().int().positive(),
+	projectId: z.string().min(1).optional(),
+	userId: z.string().min(1).optional(),
+});
+export type WorkspaceGithubItemQuery = z.infer<
+	typeof workspaceGithubItemQuerySchema
+>;
+
 export const projectGithubItemDetailSchema = z.object({
 	repo: z.string(),
 	number: z.number().int().positive(),
 	item: githubItemFactsSchema.nullable(),
-	// The project's readable work entries and agent sessions on it, any date.
+	// The readable work entries and agent sessions on it in the scope asked
+	// for (a project, or a workspace optionally narrowed), any date.
 	workEntries: z.array(workEntrySchema),
 	agentSessions: z.array(agentSessionSchema),
 });

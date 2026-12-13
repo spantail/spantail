@@ -251,7 +251,7 @@ export function GithubTab({
 				<DetailPanel
 					item={{
 						kind: "github",
-						projectId,
+						source: { projectId },
 						repo: open.repo,
 						number: open.number,
 						item: open.item,
