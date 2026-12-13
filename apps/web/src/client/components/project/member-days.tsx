@@ -35,9 +35,14 @@ const HEADINGS_HEIGHT = 44;
  * rows above keep working. Spread `handlers` on a `relative overflow-x-clip
  * [contain:inline-size]` box (sized by the page, never by the columns) and
  * give each grid of columns `grid` and `gap-x-6`; a column's element carries
- * `data-column={i}`. Show `<SlideFade />` while `faded`.
+ * `data-column={i}`. Show `<SlideFade />` while `faded`. The column of the
+ * selected row (`selected`, by its key) is kept in view as the selection moves,
+ * so the keyboard's ↑/↓ and j/k walk the columns in turn.
  */
-export function useSlidingColumns(n: number) {
+export function useSlidingColumns(
+	n: number,
+	selected: { key: string | null; column: number },
+) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [inner, setInner] = useState(0);
 	const [freeX, setFreeX] = useState(0);
@@ -74,6 +79,10 @@ export function useSlidingColumns(n: number) {
 			?.getAttribute("data-column");
 		if (column != null) reveal(Number(column));
 	};
+	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the selection only
+	useEffect(() => {
+		if (selected.column >= 0) reveal(selected.column);
+	}, [selected.key]);
 
 	const slideTo = (next: number) => setFreeX(Math.max(0, Math.min(maxX, next)));
 	const onWheel = (e: React.WheelEvent) => {
@@ -106,7 +115,6 @@ export function useSlidingColumns(n: number) {
 	return {
 		handlers: { ref, onWheel, onTouchStart, onTouchMove, onFocus },
 		grid,
-		reveal,
 		// More columns lie to the right.
 		faded: sliding && x < maxX - 1,
 	};
@@ -167,15 +175,12 @@ export function MemberDays<Row>({
 }) {
 	const { i18n } = useTranslation();
 	const today = useToday();
-	const slide = useSlidingColumns(columns.length);
-	// Keep the selected row's column in view (↑/↓ walks the columns in turn).
-	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the selection only
-	useEffect(() => {
-		const i = columns.findIndex((c) =>
+	const slide = useSlidingColumns(columns.length, {
+		key: selectedKey,
+		column: columns.findIndex((c) =>
 			c.rows.some((row) => keyOf(row) === selectedKey),
-		);
-		if (i >= 0) slide.reveal(i);
-	}, [selectedKey]);
+		),
+	});
 	// Only the columns slide; the day bands' dates stay put at the left.
 	const grid = slide.grid;
 	// Says whether the end is within two screens below the view; whoever

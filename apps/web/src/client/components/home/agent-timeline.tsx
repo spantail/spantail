@@ -8,7 +8,7 @@ import {
 } from "@spantail/core";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ClockIcon, GitBranchIcon } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AiAgentLabel } from "@/components/ai-agent-label";
@@ -21,6 +21,7 @@ import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { SlideFade, useSlidingColumns } from "@/components/project/member-days";
 import { ProjectIcon } from "@/components/project-icon";
 import { useAgentSessionLinks } from "@/hooks/use-activity-links";
+import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useToday } from "@/hooks/use-today";
 import { api } from "@/lib/api";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -57,17 +58,39 @@ export function AgentTimeline({
 	projects: Project[];
 	timezone: string;
 }) {
-	const { t } = useTranslation();
 	const { openEdit } = useEntryDialog();
 	const projectById = new Map(projects.map((p) => [p.id, p]));
-	// The open session and the column list it was opened from (for prev/next).
-	const [viewing, setViewing] = useState<{
-		list: AgentSession[];
-		index: number;
-	} | null>(null);
-	const session = viewing ? viewing.list[viewing.index] : undefined;
+	// Each column's loaded sessions, so the keyboard and the panel walk them
+	// all in order, column after column, as on the project page.
+	const [loaded, setLoaded] = useState<Record<string, AgentSession[]>>({});
+	const onLoaded = useCallback(
+		(agentId: string, list: AgentSession[]) =>
+			setLoaded((prev) => ({ ...prev, [agentId]: list })),
+		[],
+	);
+	const lists = agents.map((row) => loaded[row.agent.id] ?? []);
+	const list = lists.flat();
+	const [viewingId, setViewingId] = useState<string | null>(null);
+	const index = list.findIndex((s) => s.id === viewingId);
+	const session = index >= 0 ? list[index] : undefined;
+	const listRef = useRef<HTMLDivElement>(null);
+	useListKeyboardNav({
+		length: list.length,
+		index,
+		arrowKeys: index >= 0,
+		onMove: (next) => {
+			const row = list[next];
+			if (row) setViewingId(row.id);
+		},
+		containerRef: listRef,
+	});
 	// Laid out like the project page's member columns.
-	const slide = useSlidingColumns(agents.length);
+	const slide = useSlidingColumns(agents.length, {
+		key: viewingId,
+		column: lists.findIndex((rows) => rows.some((s) => s.id === viewingId)),
+	});
+	const select = (row: AgentSession | undefined) =>
+		row ? () => setViewingId(row.id) : undefined;
 
 	return (
 		<>
@@ -78,6 +101,7 @@ export function AgentTimeline({
 				className="relative -mx-2 overflow-x-clip px-2 pb-2 [contain:inline-size]"
 			>
 				<div
+					ref={listRef}
 					className="grid gap-x-6 transition-transform duration-100"
 					style={slide.grid}
 				>
@@ -85,33 +109,27 @@ export function AgentTimeline({
 						<AgentColumn
 							key={row.agent.id}
 							column={i}
+							offset={lists.slice(0, i).reduce((n, l) => n + l.length, 0)}
 							row={row}
 							scope={scope}
 							projectById={projectById}
 							timezone={timezone}
 							activeId={session?.id}
-							onOpen={(list, index) => setViewing({ list, index })}
+							onLoaded={onLoaded}
+							onOpen={setViewingId}
 						/>
 					))}
 				</div>
 				{slide.faded && <SlideFade />}
 			</div>
-			{viewing && session && (
+			{session && (
 				<DetailPanel
 					item={{ kind: "session", session }}
-					index={viewing.index}
-					total={viewing.list.length}
-					onPrev={
-						viewing.index > 0
-							? () => setViewing({ ...viewing, index: viewing.index - 1 })
-							: undefined
-					}
-					onNext={
-						viewing.index < viewing.list.length - 1
-							? () => setViewing({ ...viewing, index: viewing.index + 1 })
-							: undefined
-					}
-					onClose={() => setViewing(null)}
+					index={index}
+					total={list.length}
+					onPrev={select(list[index - 1])}
+					onNext={select(list[index + 1])}
+					onClose={() => setViewingId(null)}
 					onEditEntry={openEdit}
 				/>
 			)}
@@ -121,21 +139,26 @@ export function AgentTimeline({
 
 function AgentColumn({
 	column,
+	offset,
 	row,
 	scope,
 	projectById,
 	timezone,
 	activeId,
+	onLoaded,
 	onOpen,
 }: {
 	/** Its place among the columns, for bringing it into view. */
 	column: number;
+	/** How many sessions the columns before it hold: its first row's place in the keyboard's order. */
+	offset: number;
 	row: TokenViews["agents"][number];
 	scope: Scope;
 	projectById: Map<string, Project>;
 	timezone: string;
 	activeId: string | undefined;
-	onOpen: (list: AgentSession[], index: number) => void;
+	onLoaded: (agentId: string, list: AgentSession[]) => void;
+	onOpen: (sessionId: string) => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const today = useToday();
@@ -149,6 +172,10 @@ function AgentColumn({
 			lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
 	});
 	const list = sessions.data?.pages.flat() ?? [];
+	const agentId = row.agent.id;
+	useEffect(() => {
+		onLoaded(agentId, sessions.data?.pages.flat() ?? []);
+	}, [sessions.data, agentId, onLoaded]);
 	const links = useAgentSessionLinks(
 		scope.workspaceId,
 		list.map((session) => session.id),
@@ -184,10 +211,10 @@ function AgentColumn({
 						const refs = distinctGithubRefs(session.refs ?? []);
 						const branch = session.branches?.[0];
 						return (
-							<li key={session.id}>
+							<li key={session.id} data-nav-index={offset + index}>
 								<button
 									type="button"
-									onClick={() => onOpen(list, index)}
+									onClick={() => onOpen(session.id)}
 									className={cn(
 										"hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] flex-col gap-1.5 rounded-lg px-2 py-3 text-left transition-colors",
 										activeId === session.id && "bg-muted",
