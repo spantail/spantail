@@ -220,6 +220,7 @@ function HomePage({
 								role="tab"
 								aria-selected={tab === key}
 								onClick={() => {
+									if (key === tab) return;
 									// The entry panel belongs to the work entries tab.
 									closeView();
 									setTab(key);
@@ -430,7 +431,10 @@ function TimelineFilter({
 	);
 }
 
-/** One filter field: a select with "All" first. */
+/**
+ * One filter field: a select with "All" first. Real values are prefixed so
+ * none (a tag named "all", say) can be taken for "All".
+ */
 function FilterSelect({
 	label,
 	value,
@@ -447,8 +451,8 @@ function FilterSelect({
 		<div className="flex flex-col gap-1.5">
 			<Label className="text-xs">{label}</Label>
 			<Select
-				value={value ?? ALL}
-				onValueChange={(v) => onChange(v === ALL ? null : v)}
+				value={value === null ? ALL : `=${value}`}
+				onValueChange={(v) => onChange(v === ALL ? null : v.slice(1))}
 			>
 				<SelectTrigger className="h-9 w-full">
 					<SelectValue />
@@ -456,7 +460,7 @@ function FilterSelect({
 				<SelectContent>
 					<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
 					{options.map((option) => (
-						<SelectItem key={option.value} value={option.value}>
+						<SelectItem key={option.value} value={`=${option.value}`}>
 							{option.label}
 						</SelectItem>
 					))}
