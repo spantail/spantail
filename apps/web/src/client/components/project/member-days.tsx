@@ -14,11 +14,12 @@ export interface MemberColumn<Row> {
 }
 
 const GAP = 24;
-// A day band's amount (161px) beside the pinned date (115px) takes about
-// 284px, so 300 keeps both on one line (a heading's long name truncates
-// beside its total), and three columns fit a usual screen's page (968px)
-// rather than overflowing it by a sliver.
-const MIN_COL = 300;
+// A heading's avatar and name (about 133px for "Alice Nakamura"), the gap,
+// and a large total with its marks ("12.3M ?" and "↓10.1M ↑2.2M", about
+// 167px) take about 312px, and a day band's amount (161px) beside the pinned
+// date (115px) about 284px: 330 fits both on one line and fits three columns
+// on the widest page (about 1088px).
+const MIN_COL = 330;
 // Room for the rows' hover fill, which bleeds 0.5rem past a column.
 const PAD = 8;
 // The project page's pinned title row and tab row above the columns.
@@ -133,11 +134,11 @@ export function SlideFade() {
 
 /**
  * The project page's tabs of work entries and agent activity: one column per
- * member (at least MIN_COL wide). Days run across every column: a band with the
+ * member (at least 330px wide). Days run across every column: a band with the
  * date and each member's amount that day, over the members' rows that day.
  * The member headings pin under the tab row and the band of the day in view
  * under them. Columns that fit share the width; when they do not, each
- * keeps MIN_COL and they slide sideways (trackpad or a sideways wheel); the
+ * keeps 330px and they slide sideways (trackpad or a sideways wheel); the
  * content moves rather than a scroll box, so the pinned rows keep
  * working. The days and amounts come from outside (the server's totals), so
  * the rows shown so far never decide them; nearing the last day shown asks
