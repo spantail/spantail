@@ -114,9 +114,10 @@ export function EntryDetailPanel({
 		? (project?.name ?? entry.projectId)
 		: t("projects.unassigned");
 	const dateLabel = formatDay(entry.entryDate, i18n.language, { now: today });
+	// A start-only or end-only entry shows an open range (`10:00–`, `–11:15`).
 	const timeRange =
-		entry.startedAt && entry.endedAt
-			? `${utcToZonedTime(entry.startedAt, timezone)}–${utcToZonedTime(entry.endedAt, timezone)}`
+		entry.startedAt || entry.endedAt
+			? `${entry.startedAt ? utcToZonedTime(entry.startedAt, timezone) : ""}–${entry.endedAt ? utcToZonedTime(entry.endedAt, timezone) : ""}`
 			: null;
 	const author = isOwn
 		? undefined

@@ -9,6 +9,7 @@ import {
 	type WorkEntry,
 	type WorkEntryGithubRefTotal,
 } from "@spantail/core";
+import { CalendarIcon, ClockIcon, FolderIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -61,37 +62,43 @@ export function EntryDetail({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="bg-muted/40 flex flex-col gap-2 rounded-xl border p-4">
+			<dl className="bg-muted/40 flex flex-col gap-2.5 rounded-xl border px-4 py-3.5">
 				<MetaItem
 					label={t("entries.project")}
-					value={
+					icon={
 						project ? (
-							<span className="flex items-center gap-1.5">
-								<ProjectIcon project={project} />
-								{projectName}
-							</span>
+							<ProjectIcon project={project} />
 						) : (
-							projectName
+							<FolderIcon className="size-[15px]" />
 						)
 					}
-				/>
-				<MetaItem label={t("entries.date")} value={dateLabel} />
+				>
+					<span
+						className={cn("break-words", !project && "text-muted-foreground")}
+					>
+						{projectName}
+					</span>
+				</MetaItem>
+				<MetaItem
+					label={t("entries.date")}
+					icon={<CalendarIcon className="size-[15px]" />}
+				>
+					{dateLabel}
+				</MetaItem>
 				<MetaItem
 					label={t("entries.duration")}
-					value={
-						<span className="flex flex-col">
-							<span className="tabular-nums">
-								{formatDuration(entry.durationMinutes)}
-							</span>
-							{timeRange && (
-								<span className="text-muted-foreground text-xs font-normal tabular-nums">
-									{timeRange}
-								</span>
-							)}
+					icon={<ClockIcon className="size-[15px]" />}
+				>
+					<span className="tabular-nums">
+						{formatDuration(entry.durationMinutes)}
+					</span>
+					{timeRange && (
+						<span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
+							{timeRange}
 						</span>
-					}
-				/>
-			</div>
+					)}
+				</MetaItem>
+			</dl>
 
 			{entry.tags.length > 0 && (
 				<div className="flex flex-col gap-2">
@@ -213,12 +220,29 @@ function MetaLabel({ children }: { children: ReactNode }) {
 	);
 }
 
-/** One value of the summary card; its label is for screen readers only. */
-function MetaItem({ label, value }: { label: string; value: ReactNode }) {
+/**
+ * One row of the summary card: an icon and a value. The label is for screen
+ * readers only — the values speak for themselves.
+ */
+function MetaItem({
+	label,
+	icon,
+	children,
+}: {
+	label: string;
+	icon: ReactNode;
+	children: ReactNode;
+}) {
 	return (
-		<div className="min-w-0 text-sm font-medium">
-			<span className="sr-only">{label}</span>
-			{value}
+		<div className="flex min-w-0 items-start gap-2.5">
+			<dt className="sr-only">{label}</dt>
+			<span
+				aria-hidden="true"
+				className="text-muted-foreground flex h-5 w-4 shrink-0 items-center justify-center"
+			>
+				{icon}
+			</span>
+			<dd className="min-w-0 text-sm leading-5 font-medium">{children}</dd>
 		</div>
 	);
 }
