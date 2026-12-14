@@ -829,7 +829,13 @@ function ProjectView({
 					className="bg-background sticky z-[15] -mx-4 flex h-11 items-end gap-1 border-b px-4 md:-mx-8 md:px-8"
 					style={{ top: PROJECT_TITLE_HEIGHT }}
 				>
-					<div role="tablist" className="flex items-end gap-1">
+					{/* On a narrow screen the tabs scroll on their own, so Filter stays in
+					    view. The 1px bottom padding keeps the selected tab's underline
+					    (pulled over the row's divider) from being clipped. */}
+					<div
+						role="tablist"
+						className="-mb-px flex min-w-0 items-end gap-1 overflow-x-auto overflow-y-hidden pb-px [scrollbar-width:none]"
+					>
 						{(["work", "ai", "gh"] as const).map((key) => (
 							<button
 								key={key}
@@ -846,7 +852,7 @@ function ProjectView({
 									setAgentId(null);
 								}}
 								className={cn(
-									"-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+									"-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
 									tab === key
 										? "border-foreground text-foreground"
 										: "text-muted-foreground hover:text-foreground border-transparent",
