@@ -4,7 +4,7 @@ import type {
 	WorkEntry,
 	WorkEntryLinks,
 } from "@spantail/core";
-import { formatDuration } from "@spantail/core";
+import { formatDuration, utcToZonedTime } from "@spantail/core";
 import { SquarePenIcon } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
 import { useToday } from "@/hooks/use-today";
+import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { formatDay } from "@/lib/format";
 
 export interface TimelineDay {
@@ -93,6 +94,7 @@ export function EntryTimeline({
 		[projects],
 	);
 	const today = useToday();
+	const timezone = useUserTimezone();
 
 	// Keyboard nav over the flat (cross-day) order; the highlight maps back to a
 	// row via its entry id. Derive the grouping and the id→index map once per
@@ -174,7 +176,7 @@ export function EntryTimeline({
 											<button
 												type="button"
 												onClick={() => openView(entry)}
-												className="group-data-[nav-active]:bg-muted hover:bg-muted/50 -my-1 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left transition-colors"
+												className="group-data-[nav-active]:bg-muted group-data-[nav-active]:[&_[data-slot=badge]]:bg-background hover:bg-muted/50 -my-1 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left transition-colors"
 											>
 												<span className="flex items-start justify-between gap-3">
 													<span className="decoration-foreground/20 text-sm leading-snug underline-offset-4 group-hover:underline">
@@ -185,14 +187,18 @@ export function EntryTimeline({
 													</span>
 												</span>
 												<span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-													<span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
-														{project ? (
-															<ProjectIcon project={project} />
-														) : (
-															<span className="bg-muted-foreground/40 size-1.5 rounded-full" />
-														)}
+													<span className="text-muted-foreground text-xs font-medium">
 														{projectLabel}
 													</span>
+													{(entry.startedAt || entry.endedAt) && (
+														<span className="text-muted-foreground text-xs tabular-nums">
+															{entry.startedAt &&
+																utcToZonedTime(entry.startedAt, timezone)}
+															–
+															{entry.endedAt &&
+																utcToZonedTime(entry.endedAt, timezone)}
+														</span>
+													)}
 													{linkedAgents(entryLinks).map((agent) => (
 														<AiAgentLabel
 															key={agent.id}

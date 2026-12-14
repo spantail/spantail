@@ -65,8 +65,7 @@
 			"days_other": "{{count}} days",
 			"connect": "Connect your computer to Spantail and Claude Code / Codex token usage shows up here.",
 			"connectGuide": "How to connect your computer",
-			"noSessions": "No sessions in this period.",
-			"partlyUnknown": "Tokens of some activity are unknown and not included."
+			"noSessions": "No sessions in this period."
 		},
 		"daily": {
 			"title": "Daily",
@@ -89,9 +88,6 @@
 			"noEntries": "No entries in this period.",
 			"noGithub": "No issues or PRs in this period.",
 			"captureGuide": "How to capture agent activity"
-		},
-		"agents": {
-			"linkedWorkTime": "Work time of linked work entries"
 		}
 	},
 	"nav": {
@@ -1244,6 +1240,7 @@
 				"closed": "Closed"
 			},
 			"members": "Members",
+			"byAgent": "By agent",
 			"noEntries": "No work entries.",
 			"noSessions": "No sessions.",
 			"sessions": "Sessions",

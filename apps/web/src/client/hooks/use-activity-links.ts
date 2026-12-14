@@ -1,8 +1,4 @@
-import {
-	type AgentSessionLinks,
-	MAX_LINK_LOOKUP_IDS,
-	type WorkEntryLinks,
-} from "@spantail/core";
+import { MAX_LINK_LOOKUP_IDS, type WorkEntryLinks } from "@spantail/core";
 import { useQueries } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
@@ -53,19 +49,5 @@ export function useWorkEntryLinks(
 		entryIds,
 		(query) => api.listWorkEntryLinks(query),
 		(row) => row.workEntryId,
-	);
-}
-
-/** Agent sessions' linked work entries, by session id. */
-export function useAgentSessionLinks(
-	workspaceId: string | null | undefined,
-	sessionIds: string[],
-): Map<string, AgentSessionLinks> {
-	return useLinks(
-		"agent-session-links",
-		workspaceId,
-		sessionIds,
-		(query) => api.listAgentSessionLinks(query),
-		(row) => row.agentSessionId,
 	);
 }

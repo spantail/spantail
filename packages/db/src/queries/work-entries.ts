@@ -578,6 +578,10 @@ export async function listWorkEntries(
 		.where(and(...conditions))
 		.orderBy(
 			desc(workEntries.entryDate),
+			// Within a day, by when the work ended, latest first: the end time, or
+			// start + duration for an entry with a start only. Entries with no time
+			// follow as one block.
+			sql`coalesce(${workEntries.endedAt}, ${workEntries.startedAt} + ${workEntries.durationMinutes} * 60000) desc nulls last`,
 			desc(workEntries.createdAt),
 			// A total order, so offset pages never repeat or skip an entry.
 			desc(workEntries.id),

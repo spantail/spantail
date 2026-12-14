@@ -135,11 +135,6 @@ export function HomeSummary({
 										<AiAgentLabel agent={row.agent} className="text-xs" />
 										{row.tokens && <TokenSplit totals={row.tokens} />}
 									</div>
-									{row.partlyUnknown && (
-										<p className="text-muted-foreground text-[11px]">
-											{t("home.summary.partlyUnknown")}
-										</p>
-									)}
 								</li>
 							))}
 						</ul>

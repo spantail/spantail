@@ -174,3 +174,18 @@ it("suppresses action keys while typing, with a modifier, or a dialog open", () 
 	expect(s).not.toHaveBeenCalled();
 	document.body.removeChild(dialog);
 });
+
+it("drops the focus of a clicked element when j/k moves the selection", () => {
+	const { container } = render(
+		<>
+			<button type="button">tab</button>
+			<Harness />
+		</>,
+	);
+	const button = container.querySelector("button");
+	button?.focus();
+	expect(document.activeElement).toBe(button);
+	fireEvent.keyDown(button as HTMLElement, { key: "j" });
+	expect(activeIndex(container)).toBe("0");
+	expect(document.activeElement).toBe(document.body);
+});

@@ -17,14 +17,16 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
+import { CountPill } from "@/components/count-pill";
 import {
 	entryGithubRefs,
 	GithubRefChip,
 	GithubStateBadge,
-	githubItemLabel,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
+import { MetaCard, MetaFig } from "@/components/meta-card";
 import { PersonAvatar } from "@/components/person-avatar";
+import { GitHubIcon } from "@/components/provider-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UnknownMark } from "@/components/unknown-mark";
@@ -45,9 +47,11 @@ export const githubItemUrl = (repo: string, number: number) =>
  * (input + output, the split under it), like the GitHub tab's column.
  * Unknown usage is marked, never added as 0.
  */
-function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
-	const { t } = useTranslation();
-	if (sessions.length === 0) return <>—</>;
+function sessionsTokenFig(
+	sessions: AgentSession[],
+	unknownLabel: string,
+): { value: ReactNode | null; sub: ReactNode } {
+	if (sessions.length === 0) return { value: null, sub: null };
 	let known: AgentSessionTokenTotals | null = null;
 	let unknown = 0;
 	for (const session of sessions) {
@@ -70,22 +74,23 @@ function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
 		known.totalTokens += totals.totalTokens;
 	}
 	if (!known)
-		return (
-			<span className="text-muted-foreground">
-				{t("agentSessions.unknown")}
-			</span>
-		);
-	return (
-		<>
-			<span className="flex items-center gap-1 tabular-nums">
+		return {
+			value: (
+				<span className="text-muted-foreground font-normal">
+					{unknownLabel}
+				</span>
+			),
+			sub: null,
+		};
+	return {
+		value: (
+			<span className="flex items-center gap-1">
 				{formatCompactNumber(headlineTokens(known))}
 				{unknown > 0 && <UnknownMark count={unknown} />}
 			</span>
-			<span className="block">
-				<TokenSplit totals={known} className="text-[11px] font-normal" />
-			</span>
-		</>
-	);
+		),
+		sub: <TokenSplit totals={known} />,
+	};
 }
 
 /** One agent's tokens on something: known sum, or "Unknown". */
@@ -96,24 +101,50 @@ interface AgentTokens {
 	unknownSessions: number;
 }
 
-/** A member's tokens per agent, one line each: icon, name, amount, split. */
-function AgentTokenLines({ agents }: { agents: AgentTokens[] }) {
+/**
+ * Tokens per agent, one line each: icon, name, amount, split. On its own
+ * (Home's "By agent") a line reads at body size with a bold amount, below the
+ * card's figure; under a member it is a quieter, smaller line.
+ */
+function AgentTokenLines({
+	agents,
+	own = false,
+}: {
+	agents: AgentTokens[];
+	own?: boolean;
+}) {
 	const { t } = useTranslation();
 	return (
-		<span className="flex flex-col gap-0.5">
+		<span className={cn("flex flex-col", own ? "gap-1.5" : "gap-0.5")}>
 			{agents.map((row) => (
 				<span
 					key={row.agent.id}
-					className="flex items-baseline justify-between gap-2 tabular-nums"
+					className={cn(
+						"flex justify-between tabular-nums",
+						own ? "items-center gap-3 text-sm" : "items-baseline gap-2",
+					)}
 				>
-					<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-xs">
-						<AgentTypeIcon type={row.agent.product} className="size-3" />
+					<span
+						className={cn(
+							"inline-flex min-w-0 items-center",
+							own ? "gap-2" : "text-muted-foreground gap-1.5 text-xs",
+						)}
+					>
+						<AgentTypeIcon
+							type={row.agent.product}
+							className={own ? "size-3.5" : "size-3"}
+						/>
 						<span className="truncate">{aiAgentDisplayName(row.agent)}</span>
 					</span>
-					<span className="flex items-baseline gap-2">
+					<span className="flex shrink-0 items-baseline gap-2">
 						{row.tokens ? (
 							<>
-								<span className="inline-flex items-center gap-1">
+								<span
+									className={cn(
+										"inline-flex items-center gap-1",
+										own && "font-semibold",
+									)}
+								>
 									{formatCompactNumber(headlineTokens(row.tokens))}
 									{row.unknownSessions > 0 && (
 										<UnknownMark count={row.unknownSessions} />
@@ -235,19 +266,19 @@ export function GithubItemBody({
 			};
 		})
 		.sort((a, b) => b.minutes - a.minutes);
+	// Home: only the signed-in user's own work, so names add nothing; the
+	// section shows each agent's tokens instead of each member's share.
+	const own = "userId" in source;
+	const ownAgents = own ? tokensByAgent(sessions) : [];
 	const sessionDay = (s: AgentSession) =>
 		todayInTimezone(timezone, new Date(s.startedAt));
 
-	const header = (
-		<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-			{(detail.data?.item ?? item) && (
-				<GithubStateBadge
-					state={(detail.data?.item ?? item)?.state ?? "open"}
-				/>
-			)}
-			<span className="tabular-nums">
-				{githubItemLabel(t, detail.data?.item ?? item, number)} · {repo}
-			</span>
+	// Under the heading: the state alone, when GitHub told it (the repository
+	// and number lead the card).
+	const facts = detail.data?.item ?? item;
+	const header = facts && (
+		<div className="flex items-center">
+			<GithubStateBadge state={facts.state} />
 		</div>
 	);
 	// A failed lookup says so, with a retry: never an empty issue.
@@ -268,23 +299,38 @@ export function GithubItemBody({
 	return (
 		<div className="flex flex-col gap-6">
 			{header}
-			<div className="bg-muted/50 grid grid-cols-2 gap-x-5 rounded-xl px-4 py-3.5">
-				<Meta
-					icon={<ClockIcon className="size-3" />}
+			<MetaCard
+				project={
+					<div className="flex min-w-0 items-center gap-2 border-b px-4 py-2.5 text-[15px] leading-6 font-medium">
+						<GitHubIcon
+							className="text-muted-foreground size-[15px] shrink-0"
+							decorative
+						/>
+						<span className="min-w-0 break-all">
+							{repo} <span className="tabular-nums">#{number}</span>
+						</span>
+					</div>
+				}
+			>
+				<MetaFig
 					label={t("home.summary.workTime")}
-				>
-					<span className="tabular-nums">
-						{entries.length ? formatDuration(minutes) : "—"}
-					</span>
-				</Meta>
-				<Meta
-					icon={<ZapIcon className="size-3" />}
+					icon={<ClockIcon className="size-[15px]" />}
+					value={entries.length ? formatDuration(minutes) : null}
+				/>
+				<MetaFig
 					label={t("home.summary.tokens")}
-				>
-					<SessionsTokens sessions={sessions} />
-				</Meta>
-			</div>
-			{people.length > 0 && (
+					icon={<ZapIcon className="size-[15px]" />}
+					{...sessionsTokenFig(sessions, t("agentSessions.unknown"))}
+				/>
+			</MetaCard>
+			{own ? (
+				ownAgents.length > 0 && (
+					<section className="flex flex-col gap-2">
+						<Label>{t("projectPage.github.byAgent")}</Label>
+						<AgentTokenLines agents={ownAgents} own />
+					</section>
+				)
+			) : people.length > 0 ? (
 				<section className="flex flex-col gap-2">
 					<Label>{t("projectPage.github.members")}</Label>
 					<ul className="divide-border/70 flex flex-col divide-y">
@@ -322,7 +368,7 @@ export function GithubItemBody({
 						})}
 					</ul>
 				</section>
-			)}
+			) : null}
 			<div className="flex flex-col gap-2">
 				<div role="tablist" className="flex gap-1 border-b">
 					{(["entries", "sessions"] as const).map((key) => (
@@ -333,7 +379,7 @@ export function GithubItemBody({
 							aria-selected={tab === key}
 							onClick={() => setTab(key)}
 							className={cn(
-								"-mb-px border-b-2 px-2.5 py-1.5 text-sm font-medium transition-colors",
+								"-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-sm font-medium transition-colors",
 								tab === key
 									? "border-foreground text-foreground"
 									: "text-muted-foreground hover:text-foreground border-transparent",
@@ -343,6 +389,12 @@ export function GithubItemBody({
 								key === "entries"
 									? "projectPage.tabs.work"
 									: "projectPage.github.sessions",
+							)}
+							{!detail.isPending && (
+								<CountPill
+									count={key === "entries" ? entries.length : sessions.length}
+									selected={tab === key}
+								/>
 							)}
 						</button>
 					))}
@@ -363,7 +415,7 @@ export function GithubItemBody({
 									<EntryRow
 										entry={e}
 										self={{ repo, number }}
-										person={personOf(e.userId)}
+										person={own ? null : personOf(e.userId)}
 										onOpen={() => onOpenEntry(e)}
 									/>
 								)}
@@ -403,26 +455,6 @@ function Label({ children }: { children: ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-function Meta({
-	icon,
-	label,
-	children,
-}: {
-	icon: ReactNode;
-	label: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium tracking-wider whitespace-nowrap uppercase">
-				{icon}
-				{label}
-			</p>
-			<div className="mt-1 text-sm font-medium">{children}</div>
-		</div>
 	);
 }
 
@@ -475,7 +507,11 @@ function DayList<T>({
 	);
 }
 
-/** A work entry on the item: what and how long; who, other refs, and tags. */
+/**
+ * A work entry on the item: what and how long; who (unless it is the
+ * viewer's own list), other refs, and tags — a second line only when there
+ * is any of those.
+ */
 function EntryRow({
 	entry,
 	self,
@@ -484,7 +520,7 @@ function EntryRow({
 }: {
 	entry: WorkEntry;
 	self: { repo: string; number: number };
-	person: { name: string; imageUrl: string | null };
+	person: { name: string; imageUrl: string | null } | null;
 	onOpen: () => void;
 }) {
 	const others = entryGithubRefs(entry).filter(
@@ -518,22 +554,26 @@ function EntryRow({
 					{formatDuration(entry.durationMinutes)}
 				</span>
 			</span>
-			<span className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
-				<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs">
-					<PersonAvatar
-						name={person.name}
-						imageUrl={person.imageUrl}
-						size={14}
-					/>
-					{person.name}
+			{(person || chips.length > 0) && (
+				<span className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
+					{person && (
+						<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs">
+							<PersonAvatar
+								name={person.name}
+								imageUrl={person.imageUrl}
+								size={14}
+							/>
+							{person.name}
+						</span>
+					)}
+					{chips.slice(0, 2)}
+					{chips.length > 2 && (
+						<span className="text-muted-foreground shrink-0 text-[11px]">
+							+{chips.length - 2}
+						</span>
+					)}
 				</span>
-				{chips.slice(0, 2)}
-				{chips.length > 2 && (
-					<span className="text-muted-foreground shrink-0 text-[11px]">
-						+{chips.length - 2}
-					</span>
-				)}
-			</span>
+			)}
 		</button>
 	);
 }

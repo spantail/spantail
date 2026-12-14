@@ -1,5 +1,6 @@
 import { type AiAgentSummary, aiAgentDisplayName } from "@spantail/core";
 
+import { AgentTypeIcon } from "@/components/agent-icon";
 import { hueFromString, projectColor } from "@/lib/hue";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +12,7 @@ export function aiAgentColor(id: string): string {
 	return projectColor(hueFromString(id));
 }
 
-/** An agent's color dot and name. */
+/** An agent's provider icon, in the agent's color, and name. */
 export function AiAgentLabel({
 	agent,
 	className,
@@ -23,9 +24,11 @@ export function AiAgentLabel({
 		<span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
 			<span
 				aria-hidden
-				className="size-2 shrink-0 rounded-full"
-				style={{ backgroundColor: aiAgentColor(agent.id) }}
-			/>
+				className="inline-flex shrink-0"
+				style={{ color: aiAgentColor(agent.id) }}
+			>
+				<AgentTypeIcon type={agent.product} className="size-3.5" />
+			</span>
 			<span className="truncate">{aiAgentDisplayName(agent)}</span>
 		</span>
 	);

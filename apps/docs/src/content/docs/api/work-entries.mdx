@@ -40,6 +40,11 @@ create, it defaults to today in the author's timezone. See
 Returns entries in a workspace, newest first. Project ACL applies: an entry assigned to a
 project is visible to workspace admins, the author, and members of that project.
 
+Entries are ordered by `entryDate`, newest first. Within a day, entries with a time come first,
+by when the work ended, latest first: `endedAt`, or `startedAt` plus `durationMinutes` for an
+entry with a start only. Entries with neither time follow. Ties are broken by `createdAt`, newest
+first, then by `id`, so `offset` pages never repeat or skip an entry.
+
 **Query parameters**
 
 | Name | Type | Required | Description |

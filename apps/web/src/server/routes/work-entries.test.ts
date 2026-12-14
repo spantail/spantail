@@ -197,6 +197,72 @@ it("filters the list by project, user, and date range", async () => {
 	expect(me).toHaveLength(1);
 });
 
+it("orders a day's entries by when the work ended, untimed ones last", async () => {
+	const { admin, ws, project } = await setup();
+	const adminId = (
+		(await (await apiGet("/api/v2/me", admin)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	const at = (time: string) => new Date(`2026-07-01T${time}:00Z`);
+	const row = (
+		id: string,
+		entryDate: string,
+		times: { start?: string; end?: string },
+		createdAt: string,
+	) => ({
+		id,
+		workspaceId: ws.id,
+		projectId: project.id,
+		userId: adminId,
+		entryDate,
+		durationMinutes: 60,
+		startedAt: times.start ? at(times.start) : null,
+		endedAt: times.end ? at(times.end) : null,
+		description: id,
+		createdAt: at(createdAt),
+		updatedAt: at(createdAt),
+	});
+	// Inserted out of order on purpose.
+	await createDb(env.DB)
+		.insert(schema.workEntries)
+		.values([
+			row("both", "2026-07-01", { start: "09:00", end: "10:00" }, "18:00"),
+			row("none-old", "2026-07-01", {}, "18:01"),
+			// Start only: ends at start + duration (12:00).
+			row("start-only", "2026-07-01", { start: "11:00" }, "18:02"),
+			// End only, and a tie at 11:30 broken by the newer createdAt.
+			row("end-only", "2026-07-01", { end: "11:30" }, "18:03"),
+			row("tie-newer", "2026-07-01", { start: "10:30", end: "11:30" }, "18:04"),
+			row("none-new", "2026-07-01", {}, "18:05"),
+			row("next-day", "2026-07-02", {}, "18:06"),
+		]);
+
+	const list = async (query: string) =>
+		(
+			(await (
+				await apiGet(`/api/v2/work-entries?workspaceId=${ws.id}${query}`, admin)
+			).json()) as Array<{ description: string }>
+		).map((e) => e.description);
+	const expected = [
+		"next-day",
+		"start-only",
+		"tie-newer",
+		"end-only",
+		"both",
+		"none-new",
+		"none-old",
+	];
+	expect(await list("")).toEqual(expected);
+	// Offset pages follow the same total order: nothing repeated or skipped.
+	const pages = [
+		...(await list("&limit=3&offset=0")),
+		...(await list("&limit=3&offset=3")),
+		...(await list("&limit=3&offset=6")),
+	];
+	expect(pages).toEqual(expected);
+});
+
 it("filters the list by tag", async () => {
 	const { admin, ws, project } = await setup();
 	const mk = (description: string, tags: string[]) =>

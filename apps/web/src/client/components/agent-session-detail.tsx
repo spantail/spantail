@@ -12,7 +12,7 @@ import {
 	type WorkEntryGithubRefTotal,
 } from "@spantail/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { BotIcon, FolderIcon, ZapIcon } from "lucide-react";
+import { BotIcon, ClockIcon, FolderIcon, ZapIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -22,20 +22,20 @@ import {
 	GithubRefList,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
+import { MetaCard, MetaFig, MetaProject } from "@/components/meta-card";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useProjectsById } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 
 /**
  * Read-only body of one V2 agent session (its title is the panel heading and
- * its agent the line above it): its project and tokens, the details of the run
- * (bot, repository, branch, agent time, when), tokens per model and kind, the
- * work entries it is linked to, and its GitHub issues and pull requests. A
- * quantity the agent has not reported reads "Unknown", never 0.
+ * its agent the line above it): its project, tokens and agent time, the
+ * details of the run (bot, repository, branch, when), tokens per model and kind, the
+ * work entries it is linked to, and its GitHub issues and pull requests.
+ * Tokens the agent has not reported read "Unknown", agent time "—"; never 0.
  */
 export function AgentSessionDetail({
 	session,
@@ -105,48 +105,54 @@ export function AgentSessionDetail({
 
 	return (
 		<div className="flex flex-col gap-7">
-			<div className="bg-muted/50 grid grid-cols-2 gap-x-5 rounded-xl px-4 py-3.5">
-				<MetaItem
-					icon={<FolderIcon className="size-3 shrink-0" />}
-					label={t("agentSessions.detail.project")}
-					value={
-						project ? (
-							<span
-								className="flex min-w-0 items-center gap-1.5"
-								title={project.name}
-							>
+			<MetaCard
+				project={
+					<MetaProject
+						label={t("agentSessions.detail.project")}
+						icon={
+							project ? (
 								<ProjectIcon project={project} />
-								<span className="min-w-0 truncate">{project.name}</span>
-							</span>
+							) : (
+								<FolderIcon className="size-[15px]" />
+							)
+						}
+					>
+						{project ? (
+							project.name
 						) : (
 							<span className="text-muted-foreground">
 								{session.workspaceId === null
 									? t("agentActivity.other")
 									: t("agentSessions.detail.none")}
 							</span>
-						)
-					}
-				/>
-				<MetaItem
-					icon={<ZapIcon className="size-3 shrink-0" />}
+						)}
+					</MetaProject>
+				}
+			>
+				<MetaFig
 					label={t("agentSessions.detail.tokens")}
+					icon={<ZapIcon className="size-[15px]" />}
 					value={
 						totals ? (
-							<>
-								<span className="block tabular-nums">
-									{formatCompactNumber(headlineTokens(totals))}
-								</span>
-								<TokenSplit
-									totals={totals}
-									className="text-[11px] font-normal"
-								/>
-							</>
+							formatCompactNumber(headlineTokens(totals))
 						) : (
-							<span className="text-muted-foreground">{unknown}</span>
+							<span className="text-muted-foreground font-normal">
+								{unknown}
+							</span>
 						)
 					}
+					sub={totals && <TokenSplit totals={totals} />}
 				/>
-			</div>
+				<MetaFig
+					label={t("agentSessions.detail.agentTime")}
+					icon={<ClockIcon className="size-[15px]" />}
+					value={
+						session.agentTimeMs === null
+							? null
+							: formatAgentTime(session.agentTimeMs)
+					}
+				/>
+			</MetaCard>
 
 			<section className="flex flex-col gap-2">
 				<MetaLabel>{t("agentSessions.detail.details")}</MetaLabel>
@@ -181,18 +187,6 @@ export function AgentSessionDetail({
 							))}
 						</DetailRow>
 					) : null}
-					<DetailRow label={t("agentSessions.detail.agentTime")}>
-						<span
-							className={cn(
-								"tabular-nums",
-								session.agentTimeMs === null && "text-muted-foreground",
-							)}
-						>
-							{session.agentTimeMs === null
-								? unknown
-								: formatAgentTime(session.agentTimeMs)}
-						</span>
-					</DetailRow>
 					<DetailRow label={t("agentSessions.detail.when")}>
 						{/* A run across midnight shows both dates. */}
 						<span className="tabular-nums">
@@ -393,27 +387,6 @@ function MetaLabel({ children }: { children: ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-/** One cell of the head card: its icon sits with the label, nothing wraps. */
-function MetaItem({
-	icon,
-	label,
-	value,
-}: {
-	icon: ReactNode;
-	label: string;
-	value: ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium tracking-wider whitespace-nowrap uppercase">
-				{icon}
-				{label}
-			</p>
-			<div className="mt-1 text-sm font-medium whitespace-nowrap">{value}</div>
-		</div>
 	);
 }
 

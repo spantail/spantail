@@ -113,6 +113,14 @@ export function useListKeyboardNav<E extends HTMLElement>({
 				const dir = isDown ? 1 : -1;
 				if (dir === 1 && index >= length - 1) onReachEnd?.();
 				const next = nextNavIndex(index, length, dir);
+				// The key press puts the browser in `:focus-visible` mode, so whatever
+				// was last clicked (a tab, a row) would show its focus ring while the
+				// selection moves away from it. Drop that focus: the selection is now
+				// the list's highlight. Tab still starts from the dropped element and
+				// shows its rings as usual.
+				if (document.activeElement instanceof HTMLElement) {
+					document.activeElement.blur();
+				}
 				if (next !== index) onMove(next);
 			} else if (e.key === "o" && onOpen && !e.repeat) {
 				if (index < 0) return;
@@ -133,8 +141,59 @@ export function useListKeyboardNav<E extends HTMLElement>({
 
 	useEffect(() => {
 		if (index < 0) return;
-		containerRef.current
-			?.querySelector(`[data-nav-index="${index}"]`)
-			?.scrollIntoView({ block: "nearest" });
+		const row = containerRef.current?.querySelector<HTMLElement>(
+			`[data-nav-index="${index}"]`,
+		);
+		if (!row) return;
+		row.scrollIntoView({ block: "nearest" });
+		// Moving up aligns the row with the top of the scroll area, where sticky
+		// rows (a page header, a tab row) may cover it. Scroll it out from under
+		// whatever is pinned there; sticky rows stack, and clearing one can put
+		// the row under the next, so repeat (a page stacks only a few).
+		for (let i = 0; i < 4; i++) {
+			const covered = stickyCoverBottom(row) - row.getBoundingClientRect().top;
+			if (covered <= 0) break;
+			scrollParent(row).scrollBy({ top: -covered });
+		}
 	}, [index, containerRef]);
+}
+
+/**
+ * The lowest bottom edge of the sticky or fixed elements drawn over `row`'s top
+ * edge, or -Infinity when nothing covers it.
+ */
+function stickyCoverBottom(row: HTMLElement): number {
+	const rect = row.getBoundingClientRect();
+	// Probe just inside the row's top edge, clamped to the viewport: a row the
+	// window scrolled to its very top may start a few pixels above it.
+	const y = Math.max(rect.top, 0) + 1;
+	let bottom = Number.NEGATIVE_INFINITY;
+	for (const el of document.elementsFromPoint(rect.left + 1, y)) {
+		if (row.contains(el) || el.contains(row)) break;
+		const pinned = closestPinned(el);
+		if (pinned)
+			bottom = Math.max(bottom, pinned.getBoundingClientRect().bottom);
+	}
+	return bottom;
+}
+
+function closestPinned(el: Element): Element | null {
+	for (let cur: Element | null = el; cur; cur = cur.parentElement) {
+		const { position } = getComputedStyle(cur);
+		if (position === "sticky" || position === "fixed") return cur;
+	}
+	return null;
+}
+
+function scrollParent(el: HTMLElement): Element {
+	for (let cur = el.parentElement; cur; cur = cur.parentElement) {
+		const { overflowY } = getComputedStyle(cur);
+		if (
+			(overflowY === "auto" || overflowY === "scroll") &&
+			cur.scrollHeight > cur.clientHeight
+		) {
+			return cur;
+		}
+	}
+	return document.scrollingElement ?? document.documentElement;
 }

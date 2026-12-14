@@ -17,9 +17,11 @@ you're **not** typing in a text field and **no** dialog or menu is open.
 | <kbd>E</kbd> | Archive the open message, or move it back to the Inbox. |
 | <kbd>D</kbd> | Move the open message to Trash (or restore it) in Messages; on an agent's sessions list, delete the checked sessions (asks first). |
 
-The list shortcuts (<kbd>J</kbd> / <kbd>K</kbd> / <kbd>O</kbd>) apply to the
-lists that support selection, such as the timeline, the reports list, your
-inbox, and an agent's sessions list.
+The list shortcuts (<kbd>J</kbd> / <kbd>K</kbd>) apply to the lists that
+support selection, such as the timeline, the reports list, your inbox, and an
+agent's sessions list. On the timeline, <kbd>J</kbd> / <kbd>K</kbd> open the
+selected work entry in the detail panel right away, so <kbd>O</kbd> is only for
+lists where moving doesn't open, such as an agent's sessions list.
 
 In Messages, <kbd>S</kbd>, <kbd>E</kbd>, and <kbd>D</kbd> act on the open
 message — star, archive, and move to Trash. Each one toggles, so in the

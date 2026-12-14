@@ -26,6 +26,8 @@ const PAD = 8;
 export const PROJECT_TITLE_HEIGHT = 72;
 const TABS_HEIGHT = 44;
 const HEADINGS_HEIGHT = 44;
+/** Where column headings pin: right below the page's title row and tab row. */
+export const COLUMN_HEADINGS_TOP = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
 
 /**
  * Columns side by side, as the project page lays out its members: columns
@@ -205,7 +207,6 @@ export function MemberDays<Row>({
 			nearEnd.current(false);
 		};
 	}, [hasMore]);
-	const headingsTop = PROJECT_TITLE_HEIGHT + TABS_HEIGHT;
 
 	return (
 		<div
@@ -216,7 +217,7 @@ export function MemberDays<Row>({
 		>
 			<div
 				className="bg-background sticky z-10 -mx-2 h-11 px-2"
-				style={{ top: headingsTop }}
+				style={{ top: COLUMN_HEADINGS_TOP }}
 			>
 				<div
 					className="grid h-full items-end gap-x-6 transition-transform duration-100"
@@ -248,7 +249,7 @@ export function MemberDays<Row>({
 					<div key={day} className="pt-4">
 						<div
 							className="bg-background sticky z-[5] -mx-2 px-2 pt-1 pb-1"
-							style={{ top: headingsTop + HEADINGS_HEIGHT }}
+							style={{ top: COLUMN_HEADINGS_TOP + HEADINGS_HEIGHT }}
 						>
 							{/* A warm tint, so a band never reads as a selected row. */}
 							<div className="relative overflow-x-clip border-b bg-[oklch(0.975_0.012_85)] py-1.5 dark:bg-[oklch(0.25_0.012_85)]">

@@ -63,8 +63,7 @@
 			"days_other": "{{count}} 日",
 			"connect": "パソコンを Spantail につなぐと、Claude Code や Codex のトークンの使用量がここに出ます。",
 			"connectGuide": "パソコンをつなぐ方法",
-			"noSessions": "この期間のセッションはありません。",
-			"partlyUnknown": "トークンが不明な活動は含まれていません。"
+			"noSessions": "この期間のセッションはありません。"
 		},
 		"daily": {
 			"title": "日別",
@@ -87,9 +86,6 @@
 			"noEntries": "この期間の記録はありません。",
 			"noGithub": "この期間の Issue・PR はありません。",
 			"captureGuide": "エージェント活動を取り込む方法"
-		},
-		"agents": {
-			"linkedWorkTime": "リンクした作業記録の作業時間"
 		}
 	},
 	"nav": {
@@ -1242,6 +1238,7 @@
 				"closed": "クローズ"
 			},
 			"members": "メンバー",
+			"byAgent": "エージェント別",
 			"noEntries": "作業記録はありません。",
 			"noSessions": "セッションはありません。",
 			"sessions": "セッション",

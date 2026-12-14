@@ -17,6 +17,7 @@ import { AgentTypeIcon } from "@/components/agent-icon";
 import { entryGithubRefs, GithubRefList } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { MarkdownView } from "@/components/markdown-view";
+import { MetaCard, MetaFig, MetaProject } from "@/components/meta-card";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -62,43 +63,36 @@ export function EntryDetail({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="bg-muted/40 grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-3">
-				<MetaItem
-					icon={<FolderIcon className="size-3" />}
-					label={t("entries.project")}
-					value={
-						project ? (
-							<span className="flex items-center gap-1.5">
+			<MetaCard
+				project={
+					<MetaProject
+						label={t("entries.project")}
+						icon={
+							project ? (
 								<ProjectIcon project={project} />
-								{projectName}
-							</span>
-						) : (
-							projectName
-						)
-					}
-				/>
-				<MetaItem
-					icon={<CalendarIcon className="size-3" />}
+							) : (
+								<FolderIcon className="size-[15px]" />
+							)
+						}
+					>
+						<span className={cn(!project && "text-muted-foreground")}>
+							{projectName}
+						</span>
+					</MetaProject>
+				}
+			>
+				<MetaFig
 					label={t("entries.date")}
+					icon={<CalendarIcon className="size-[15px]" />}
 					value={dateLabel}
 				/>
-				<MetaItem
-					icon={<ClockIcon className="size-3" />}
+				<MetaFig
 					label={t("entries.duration")}
-					value={
-						<span className="flex flex-col">
-							<span className="tabular-nums">
-								{formatDuration(entry.durationMinutes)}
-							</span>
-							{timeRange && (
-								<span className="text-muted-foreground text-xs font-normal tabular-nums">
-									{timeRange}
-								</span>
-							)}
-						</span>
-					}
+					icon={<ClockIcon className="size-[15px]" />}
+					value={formatDuration(entry.durationMinutes)}
+					sub={timeRange}
 				/>
-			</div>
+			</MetaCard>
 
 			{entry.tags.length > 0 && (
 				<div className="flex flex-col gap-2">
@@ -217,25 +211,5 @@ function MetaLabel({ children }: { children: ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-function MetaItem({
-	icon,
-	label,
-	value,
-}: {
-	icon: ReactNode;
-	label: string;
-	value: ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium tracking-wider uppercase">
-				{icon}
-				{label}
-			</p>
-			<div className="mt-1 text-sm font-medium">{value}</div>
-		</div>
 	);
 }

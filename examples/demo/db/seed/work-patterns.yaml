@@ -2,7 +2,8 @@
 allocations:
   u-admin:
     - { project: p-self-platform, minutes: 210, cadence: daily }
-    - { project: p-self-tooling, minutes: 120, cadence: daily, entries: [2, 3] }
+    # Its last two worked days carry start and end times.
+    - { project: p-self-tooling, minutes: 120, cadence: daily, entries: [2, 3], timedDays: 2 }
     - { project: p-meridian-inventory, minutes: 150, cadence: daily }
   u-author:
     - { project: p-acme-warehouse, minutes: 180, cadence: daily, entries: [1, 2] }

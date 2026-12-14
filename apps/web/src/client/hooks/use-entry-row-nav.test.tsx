@@ -55,40 +55,37 @@ it("registers its entries with the panel", () => {
 	expect(registerEntries).toHaveBeenCalledWith(entries);
 });
 
-it("moves a local highlight with j/k and opens with o while the panel is closed", () => {
-	const { container } = render(<Harness />);
+it("opens the first entry on j while the panel is closed", () => {
+	render(<Harness />);
 	fireEvent.keyDown(window, { key: "j" });
-	expect(active(container)).toBe("0");
-	fireEvent.keyDown(window, { key: "j" });
-	expect(active(container)).toBe("1");
-	fireEvent.keyDown(window, { key: "o" });
-	expect(openView).toHaveBeenCalledWith(entries[1]);
+	expect(openView).toHaveBeenCalledWith(entries[0]);
 });
 
-it("ignores the arrow keys while the panel isn't driving this list", () => {
+it("ignores the arrow keys while the panel isn't showing an entry of this list", () => {
 	const { container } = render(<Harness />);
 	fireEvent.keyDown(window, { key: "ArrowDown" });
 	expect(active(container)).toBe("-1");
 	expect(openView).not.toHaveBeenCalled();
 });
 
-it("follows the panel selection and moves it with the arrows when the entry is in this list", () => {
+it("follows the panel selection and moves it with j/k and the arrows", () => {
 	state.viewEntryId = "b";
 	const { container } = render(<Harness />);
-	// The highlight tracks the panel's entry (index of "b"), not local state.
+	// The highlight is the panel's entry (index of "b").
 	expect(active(container)).toBe("1");
 	fireEvent.keyDown(window, { key: "ArrowDown" });
-	expect(openView).toHaveBeenCalledWith(entries[2]);
+	expect(openView).toHaveBeenLastCalledWith(entries[2]);
+	fireEvent.keyDown(window, { key: "k" });
+	expect(openView).toHaveBeenLastCalledWith(entries[0]);
 });
 
-it("keeps its own highlight when the panel shows an entry not in this list", () => {
+it("starts from the first row when the panel shows an entry not in this list", () => {
 	state.viewEntryId = "zzz";
 	const { container } = render(<Harness />);
 	expect(active(container)).toBe("-1");
-	// Arrows are gated off (they scroll the page), but j still highlights locally.
+	// Arrows are gated off (they scroll the page); j opens this list's first row.
 	fireEvent.keyDown(window, { key: "ArrowDown" });
-	expect(active(container)).toBe("-1");
-	fireEvent.keyDown(window, { key: "j" });
-	expect(active(container)).toBe("0");
 	expect(openView).not.toHaveBeenCalled();
+	fireEvent.keyDown(window, { key: "j" });
+	expect(openView).toHaveBeenCalledWith(entries[0]);
 });

@@ -10,6 +10,7 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CountPill } from "@/components/count-pill";
 import {
 	type DashboardPeriod,
 	PeriodSelector,
@@ -144,6 +145,7 @@ function HomePage({
 		...scope,
 		projectId: projectId ?? undefined,
 	};
+	const counts = useTabCounts(filter, { tag, agentId }, timezone);
 
 	// The title row pins at the top once scrolled past (a sentinel above it),
 	// as on the project page.
@@ -238,6 +240,9 @@ function HomePage({
 								)}
 							>
 								{t(`home.timeline.${key}`)}
+								{counts[key] !== undefined && (
+									<CountPill count={counts[key]} selected={tab === key} />
+								)}
 							</button>
 						))}
 					</div>
@@ -295,6 +300,57 @@ function HomePage({
 
 const HOME_TABS = ["entries", "sessions", "github"] as const;
 type HomeTab = (typeof HOME_TABS)[number];
+
+/** The GitHub tab's rows (the whole list, unpaged). */
+function githubItemsQuery(filter: TimelineFilterScope, timezone: string) {
+	const { workspaceId, ...query } = filter;
+	return {
+		// Sessions fall on days in the viewer's timezone.
+		queryKey: ["workspace-github", workspaceId, query, timezone],
+		queryFn: () => api.listWorkspaceGithubItems(workspaceId, query),
+	};
+}
+
+/**
+ * How many rows each tab lists, under the same period and filters as the
+ * tab's own list (the tag and the agent are set only on their own tab):
+ * entries and sessions from the summaries, GitHub from its unpaged list.
+ * Undefined while loading.
+ */
+function useTabCounts(
+	filter: TimelineFilterScope,
+	{ tag, agentId }: { tag: string | null; agentId: string | null },
+	timezone: string,
+): Record<HomeTab, number | undefined> {
+	const entryFilter = { ...filter, tag: tag ?? undefined };
+	const entries = useQuery({
+		queryKey: ["work-entry-summary", filter.workspaceId, entryFilter],
+		// The summary card's query (same key and grouping) when nothing
+		// narrows the tab, so the two share one cached response.
+		queryFn: () =>
+			api.getWorkEntrySummary({ ...entryFilter, groupBy: ["date", "project"] }),
+		select: (s) => s.groups.reduce((n, g) => n + g.entryCount, 0),
+	});
+	const sessionFilter = { ...filter, agentId: agentId ?? undefined };
+	const sessions = useQuery({
+		queryKey: ["agent-session-summary", sessionFilter, timezone, "agent"],
+		queryFn: () =>
+			api.getAgentSessionSummary({ ...sessionFilter, groupBy: ["agent"] }),
+		// The tab shows one column per agent, so a session not yet tied to an
+		// agent is not listed.
+		select: (s) =>
+			s.groups.reduce((n, g) => (g.key.agentId ? n + g.sessionCount : n), 0),
+	});
+	const github = useQuery({
+		...githubItemsQuery(filter, timezone),
+		select: (rows) => rows.length,
+	});
+	return {
+		entries: entries.data,
+		sessions: sessions.data,
+		github: github.data,
+	};
+}
 
 /**
  * A tab's filters, in a popover: the project on every tab, plus the tag on
@@ -620,11 +676,7 @@ function GithubView({
 	const { openEdit } = useEntryDialog();
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const { workspaceId, ...query } = filter;
-	const items = useQuery({
-		// Sessions fall on days in the viewer's timezone.
-		queryKey: ["workspace-github", workspaceId, query, timezone],
-		queryFn: () => api.listWorkspaceGithubItems(workspaceId, query),
-	});
+	const items = useQuery(githubItemsQuery(filter, timezone));
 	const rows = items.data ?? [];
 	const [viewing, setViewing] = useState<string | null>(null);
 	const index = rows.findIndex((x) => githubKeyOf(x) === viewing);
@@ -674,6 +726,7 @@ function GithubView({
 				selected={viewing}
 				onSelect={setViewing}
 				listRef={listRef}
+				repoLine
 			/>
 			{open && (
 				<DetailPanel
