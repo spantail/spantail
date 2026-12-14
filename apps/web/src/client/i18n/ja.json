@@ -1261,7 +1261,16 @@
 			"back": "Issue・PR に戻る",
 			"item": "Issue・PR",
 			"stateLabel": "状態",
-			"lastUpdated": "最終更新"
+			"lastUpdated": "最終更新",
+			"unlink": {
+				"action": "削除",
+				"title": "自分との関連を削除しますか？",
+				"description": "GitHub の Issue・PR は削除されません。",
+				"cancel": "キャンセル",
+				"confirm": "削除する",
+				"unlinked": "自分との関連を削除しました。",
+				"archived": "アーカイブされたワークスペースにあるため、関連は削除されませんでした。"
+			}
 		}
 	},
 	"device": {

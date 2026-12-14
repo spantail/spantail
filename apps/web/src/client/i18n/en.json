@@ -1263,7 +1263,16 @@
 			"back": "Back to issue / PR",
 			"item": "Issue / PR",
 			"stateLabel": "State",
-			"lastUpdated": "Last updated"
+			"lastUpdated": "Last updated",
+			"unlink": {
+				"action": "Delete",
+				"title": "Remove your link to it?",
+				"description": "The issue or PR on GitHub isn't deleted.",
+				"cancel": "Cancel",
+				"confirm": "Delete",
+				"unlinked": "Removed your link to it.",
+				"archived": "This is in an archived workspace, so your link was not removed."
+			}
 		}
 	},
 	"device": {

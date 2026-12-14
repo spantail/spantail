@@ -9,6 +9,7 @@ import {
 	resolveUserTimezone,
 	type TokensByAgent,
 	todayInTimezone,
+	type UnlinkGithubItemResult,
 	workspaceGithubItemQuerySchema,
 	workspaceGithubQuerySchema,
 } from "@spantail/core";
@@ -20,6 +21,7 @@ import {
 	listAgentSessionsWithRefs,
 	listGithubRefEntries,
 	listGithubWork,
+	unlinkOwnGithubItem,
 	withGithubRefs,
 } from "@spantail/db";
 import type { Context } from "hono";
@@ -27,7 +29,11 @@ import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";
-import { requireWorkspaceAccess, resolveEntryAccess } from "../lib/permissions";
+import {
+	credentialSelectionRef,
+	requireWorkspaceAccess,
+	resolveEntryAccess,
+} from "../lib/permissions";
 import { validate } from "../lib/validate";
 import { requireScope } from "../middleware/auth";
 import type { AppEnv } from "../types";
@@ -286,6 +292,31 @@ export const workspaceGithubRoutes = new Hono<AppEnv>()
 				number: query.number,
 			}),
 		);
+	})
+	// Removes the caller's own link to one issue or pull request anywhere in
+	// the workspace: it comes off their work entries and sessions there, while
+	// the item, everyone else's links, and the entries and sessions themselves
+	// stay. Nothing to unlink is not an error.
+	.post("/:id/github-items/:owner/:name/:number/unlink", async (c) => {
+		const auth = requireScope(c, "write");
+		const ref = validate(projectGithubItemQuerySchema, {
+			repo: `${c.req.param("owner")}/${c.req.param("name")}`,
+			number: c.req.param("number"),
+		});
+		const { workspace } = await requireWorkspaceAccess(
+			c,
+			c.req.param("id"),
+			"member",
+			{ write: true },
+		);
+		const result = await unlinkOwnGithubItem(c.var.db, {
+			userId: auth.user.id,
+			workspaceId: workspace.id,
+			repo: ref.repo,
+			number: ref.number,
+			selection: credentialSelectionRef(auth),
+		});
+		return c.json(result satisfies UnlinkGithubItemResult);
 	});
 
 /**

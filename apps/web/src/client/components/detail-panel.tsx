@@ -14,12 +14,14 @@ import {
 } from "@/components/docked-panel";
 import { EntryDetailPanel } from "@/components/entry-detail-panel";
 import { GithubKindIcon, githubItemLabel } from "@/components/github-refs";
+import { GithubUnlinkAction } from "@/components/github-unlink";
 import { PersonAvatar } from "@/components/person-avatar";
 import {
 	ExternalMark,
 	GithubItemBody,
 	type GithubItemSource,
 	githubItemUrl,
+	useGithubItemDetail,
 } from "@/components/project/github-item";
 import { SortOther } from "@/components/sort-other";
 import { useProjectsById } from "@/hooks/use-projects";
@@ -151,36 +153,15 @@ export function DetailPanel({
 
 	if (shown.kind === "github") {
 		return (
-			<DockedPanel
+			<GithubItemPanel
 				{...nav}
 				labels={labels}
 				back={back}
-				title={
-					<span className="flex items-start gap-2">
-						<GithubKindIcon item={shown.item} className="mt-1.5" />
-						<a
-							href={githubItemUrl(shown.repo, shown.number)}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="decoration-foreground/20 hover:decoration-foreground underline underline-offset-4"
-						>
-							{shown.item?.title ??
-								githubItemLabel(t, shown.item, shown.number)}
-							<ExternalMark />
-						</a>
-					</span>
-				}
-			>
-				<GithubItemBody
-					source={shown.source}
-					repo={shown.repo}
-					number={shown.number}
-					item={shown.item}
-					personOf={personOf ?? ((id) => ({ name: id, imageUrl: null }))}
-					onOpenEntry={(entry) => open({ kind: "entry", entry })}
-					onOpenSession={(session) => open({ kind: "session", session })}
-				/>
-			</DockedPanel>
+				shown={shown}
+				personOf={personOf}
+				onOpenEntry={(entry) => open({ kind: "entry", entry })}
+				onOpenSession={(session) => open({ kind: "session", session })}
+			/>
 		);
 	}
 	if (shown.kind === "session") {
@@ -207,6 +188,72 @@ export function DetailPanel({
 			showMember={showEntryMember}
 			onDeleted={(id) => (sub ? setSub(null) : onEntryDeleted?.(id))}
 		/>
+	);
+}
+
+/**
+ * An issue or pull request in the docked panel. When the viewer's own work
+ * entries or sessions (their bots' included) link to it, its footer removes
+ * that link.
+ */
+function GithubItemPanel({
+	shown,
+	personOf,
+	onOpenEntry,
+	onOpenSession,
+	...nav
+}: Omit<DetailPanelProps, "item" | "onEditEntry" | "onEntryDeleted"> & {
+	shown: Extract<DetailItem, { kind: "github" }>;
+	labels: DockedPanelLabels;
+	back: DockedPanelProps["back"];
+	onOpenEntry: (entry: WorkEntry) => void;
+	onOpenSession: (session: AgentSession) => void;
+}) {
+	const { t } = useTranslation();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
+	const detail = useGithubItemDetail(shown.source, shown.repo, shown.number);
+	const myId = me.data?.user.id;
+	const own =
+		detail.data?.workEntries.find((e) => e.userId === myId) ??
+		detail.data?.agentSessions.find((s) => s.userId === myId);
+	return (
+		<DockedPanel
+			{...nav}
+			title={
+				<span className="flex items-start gap-2">
+					<GithubKindIcon item={shown.item} className="mt-1.5" />
+					<a
+						href={githubItemUrl(shown.repo, shown.number)}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="decoration-foreground/20 hover:decoration-foreground underline underline-offset-4"
+					>
+						{shown.item?.title ?? githubItemLabel(t, shown.item, shown.number)}
+						<ExternalMark />
+					</a>
+				</span>
+			}
+			footer={
+				own?.workspaceId ? (
+					<GithubUnlinkAction
+						workspaceId={own.workspaceId}
+						repo={shown.repo}
+						number={shown.number}
+						onUnlinked={nav.onClose}
+					/>
+				) : undefined
+			}
+		>
+			<GithubItemBody
+				source={shown.source}
+				repo={shown.repo}
+				number={shown.number}
+				item={shown.item}
+				personOf={personOf ?? ((id) => ({ name: id, imageUrl: null }))}
+				onOpenEntry={onOpenEntry}
+				onOpenSession={onOpenSession}
+			/>
+		</DockedPanel>
 	);
 }
 

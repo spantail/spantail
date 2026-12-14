@@ -226,3 +226,19 @@ Returns the issue or pull request (`repo`, `number`, `item`) with every work ent
 date — the same shape as [one of a project's](/api/projects/#get-one-of-a-projects-issues-or-pull-requests).
 `projectId` and `userId` narrow both as in the list. `404` when nothing you can read in that
 scope points at it.
+
+## Remove your link to an issue or pull request
+
+`POST /api/v2/workspaces/:id/github-items/:owner/:name/:number/unlink` <Badge text="scope: write" variant="caution" />
+
+Removes the issue or pull request from your own work entries and agent sessions (your bots'
+included) anywhere in the workspace, so it no longer lists as yours. The issue or pull request on
+GitHub, other members' links, and your entries and sessions themselves stay. It can come back: a
+session that points at it again, or you linking it again. No body. Returns how many of your
+work entries and sessions were unlinked — both `0` when you had no link to it:
+
+```json
+{ "workEntries": 2, "agentSessions": 1 }
+```
+
+`409` in an archived workspace.

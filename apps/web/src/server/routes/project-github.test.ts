@@ -563,3 +563,106 @@ it("refuses a workspace's issue to a non-member", async () => {
 	);
 	expect(res.status).toBe(404);
 });
+
+it("removes only the caller's own links to an issue, across the workspace", async () => {
+	const { admin, member, ws, ids, db } = await seed();
+	await upsertGithubItem(db, {
+		repoFullName: "acme/app",
+		number: 1,
+		kind: "issue",
+		title: "Fix login",
+		state: "open",
+	});
+	// A reference spelled in another case names the same issue; the admin's
+	// session on #1, outside any project, stays.
+	await env.DB.prepare("update agent_sessions set refs = ? where id = ?")
+		.bind(
+			JSON.stringify(["github:Acme/App#1", "github:acme/app#4"]),
+			"s-seat-2",
+		)
+		.run();
+	await db.insert(schema.agentSessions).values({
+		id: "s-admin",
+		userId: ids.admin,
+		product: "claude_code",
+		productSessionId: "s-admin",
+		workspaceId: ws.id,
+		refs: ["github:acme/app#1"],
+		startedAt: new Date("2026-12-07T10:00:00Z"),
+	});
+
+	const res = await apiJson(
+		"POST",
+		`/api/v2/workspaces/${ws.id}/github-items/Acme/App/1/unlink`,
+		{},
+		member,
+	);
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({ workEntries: 2, agentSessions: 3 });
+
+	// The member's links are gone; the admin's entry link stays.
+	const links = await env.DB.prepare(
+		`select e.user_id as author from work_entry_github_links l
+			join work_entries e on e.id = l.work_entry_id where l.number = 1`,
+	).all();
+	expect(links.results).toEqual([{ author: ids.admin }]);
+	// The member's sessions keep their other references; the admin's is untouched.
+	const refs = Object.fromEntries(
+		(
+			await db
+				.select({
+					id: schema.agentSessions.id,
+					refs: schema.agentSessions.refs,
+				})
+				.from(schema.agentSessions)
+		).map((row) => [row.id, row.refs]),
+	);
+	expect(refs).toEqual({
+		"s-seat": null,
+		"s-seat-2": ["github:acme/app#4"],
+		"s-codex": ["github:acme/app#3"],
+		"s-admin": ["github:acme/app#1"],
+	});
+	// The entries themselves and GitHub's facts stay.
+	expect(await db.$count(schema.workEntries, undefined)).toBe(4);
+	expect(await db.$count(schema.githubItems, undefined)).toBe(1);
+	// Gone from the member's own list (Home), still on the admin's.
+	const mine = await listWorkspace(
+		member,
+		ws.id,
+		`from=2026-11-01&to=2026-12-31&userId=${ids.member}`,
+	);
+	expect(mine.map((x) => x.number)).toEqual([4, 2, 3]);
+	const everyone = await listWorkspace(admin, ws.id);
+	expect(everyone.find((x) => x.number === 1)?.workMinutes).toBe(15);
+});
+
+it("unlinks nothing when the caller has no link to the issue", async () => {
+	const { admin, outsider, ws, db } = await seed();
+	const before = await db.select().from(schema.workEntryGithubLinks);
+	const res = await apiJson(
+		"POST",
+		`/api/v2/workspaces/${ws.id}/github-items/acme/app/1/unlink`,
+		{},
+		outsider,
+	);
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({ workEntries: 0, agentSessions: 0 });
+	expect(await db.select().from(schema.workEntryGithubLinks)).toEqual(before);
+	expect(
+		(await listWorkspace(admin, ws.id)).find((x) => x.number === 1)
+			?.workMinutes,
+	).toBe(105);
+	// Not a member: not found.
+	const stranger = await signUpUser("Stranger", "stranger@example.com");
+	expect(
+		(
+			await apiJson(
+				"POST",
+				`/api/v2/workspaces/${ws.id}/github-items/acme/app/1/unlink`,
+				{},
+				stranger,
+			)
+		).status,
+	).toBe(404);
+});

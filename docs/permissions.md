@@ -397,6 +397,11 @@ here so they are not mistaken for divergence:
   access to the session, then returns only the linked work entries the viewer could read (an Other
   session, readable only by its owner, lists only the owner's entries). The per-issue totals of
   `GET /api/v2/work-entries/:id/github-items` likewise count only entries the viewer could read.
+- **Removing a link to an issue or pull request is owner-only.** `POST
+  /api/v2/workspaces/:id/github-items/:owner/:name/:number/unlink` takes it off the caller's own
+  work entries (`work_entry_github_links`) and agent sessions (`refs`, their bots' included) in
+  the workspace, within their credential's selection — never anyone else's, admins included. The
+  cached facts (`github_items`) and an entry's GitHub provenance (`work_entry_github_refs`) stay.
 - **Off-boarding is future work.** Admins never *write* user-scoped resources (see
   [Self-service](#self-service)); acting on a departed user's data will be a dedicated, audited
   admin API when the need arrives.

@@ -143,7 +143,8 @@ Hover an icon in the card to see what its figure is.
   many it lists. On Home it holds only your own work: **By agent** gives your tokens on it per
   agent (left out when no session points at it), and the entries name nobody. On a project page,
   **Members** gives each member's work time and their agents' tokens, and the entries and
-  sessions name their member.
+  sessions name their member. When your own work entries or sessions link to it, **Delete**
+  removes your link to it; the issue or pull request on GitHub and other members' links stay.
 
 ## What you can see
 

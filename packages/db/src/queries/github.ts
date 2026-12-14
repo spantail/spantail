@@ -1,6 +1,8 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { githubItemKey, parseGithubRef } from "@spantail/core";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 
 import type { Database } from "../index";
+import { agentSessions } from "../schema/agent-sessions";
 import { workEntries } from "../schema/domain";
 import {
 	githubAppConfig,
@@ -11,6 +13,10 @@ import {
 	workEntryGithubLinks,
 	workEntryGithubRefs,
 } from "../schema/github";
+import {
+	type CredentialSelectionRef,
+	selectionCondition,
+} from "./credential-access";
 import {
 	type WorkEntryInsert,
 	type WorkEntryRow,
@@ -456,4 +462,94 @@ export async function listGithubItems(
 		);
 	}
 	return rows;
+}
+
+/**
+ * Removes one user's own links to an issue or pull request in a workspace:
+ * the link rows on their work entries, and the reference on their agent
+ * sessions (their bots' included; any spelling that names the item). Other
+ * users' links, the entries and sessions themselves, an entry's GitHub
+ * provenance, and the cached facts stay. A credential's selection narrows
+ * which entries and sessions are reached. Returns how many entries and
+ * sessions were unlinked.
+ */
+export async function unlinkOwnGithubItem(
+	db: Database,
+	query: {
+		userId: string;
+		workspaceId: string;
+		repo: string;
+		number: number;
+		selection?: CredentialSelectionRef;
+	},
+): Promise<{ workEntries: number; agentSessions: number }> {
+	const { userId, workspaceId, selection } = query;
+	const key = githubItemKey(query.repo, query.number);
+	const ownEntries = db
+		.select({ id: workEntries.id })
+		.from(workEntries)
+		.where(
+			and(
+				eq(workEntries.userId, userId),
+				eq(workEntries.workspaceId, workspaceId),
+				selection ? selectionCondition(workEntries, selection) : undefined,
+			),
+		);
+	const unlinkedEntries = await db
+		.delete(workEntryGithubLinks)
+		.where(
+			and(
+				eq(workEntryGithubLinks.repoFullName, query.repo.toLowerCase()),
+				eq(workEntryGithubLinks.number, query.number),
+				inArray(workEntryGithubLinks.workEntryId, ownEntries),
+			),
+		)
+		.returning({ id: workEntryGithubLinks.workEntryId });
+
+	// References are opaque strings, so which ones name the item is decided
+	// by parsing; the update then drops exactly those, leaving any reference
+	// ingest appends meanwhile.
+	const sessions = await db
+		.select({ id: agentSessions.id, refs: agentSessions.refs })
+		.from(agentSessions)
+		.where(
+			and(
+				eq(agentSessions.userId, userId),
+				eq(agentSessions.workspaceId, workspaceId),
+				isNotNull(agentSessions.refs),
+				selection ? selectionCondition(agentSessions, selection) : undefined,
+			),
+		);
+	const naming = new Set<string>();
+	const ids: string[] = [];
+	for (const session of sessions) {
+		const matched = (session.refs ?? []).filter((ref) => {
+			const parsed = parseGithubRef(ref);
+			return (
+				parsed !== null && githubItemKey(parsed.fullName, parsed.number) === key
+			);
+		});
+		if (matched.length === 0) continue;
+		ids.push(session.id);
+		for (const ref of matched) naming.add(ref);
+	}
+	if (ids.length > 0) {
+		const drop = JSON.stringify([...naming]);
+		const remaining = sql`(select json_group_array(value) from (select value from json_each(${agentSessions.refs}) where value not in (select value from json_each(${drop})) order by key))`;
+		await db
+			.update(agentSessions)
+			.set({
+				refs: sql`case when json_array_length(${remaining}) = 0 then null else ${remaining} end`,
+			})
+			.where(
+				and(
+					eq(agentSessions.userId, userId),
+					sql`${agentSessions.id} in (select value from json_each(${JSON.stringify(ids)}))`,
+				),
+			);
+	}
+	return {
+		workEntries: unlinkedEntries.length,
+		agentSessions: ids.length,
+	};
 }

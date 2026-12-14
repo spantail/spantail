@@ -87,3 +87,12 @@ export const projectGithubItemDetailSchema = z.object({
 export type ProjectGithubItemDetail = z.infer<
 	typeof projectGithubItemDetailSchema
 >;
+
+/**
+ * What removing the caller's own link to an issue or pull request in a
+ * workspace unlinked: how many of their work entries and agent sessions.
+ */
+export interface UnlinkGithubItemResult {
+	workEntries: number;
+	agentSessions: number;
+}
