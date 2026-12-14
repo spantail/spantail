@@ -32,7 +32,8 @@ const DEFAULT_LIMIT = 20;
 
 const USAGE = `Usage: spantail entries list [options]
 
-Lists work entries, newest first. The ID column is the input to
+Lists work entries, newest first: by date, then by when the work ended
+(untimed entries last within a day). The ID column is the input to
 \`spantail entries view/edit/delete\`.
 
 Options:

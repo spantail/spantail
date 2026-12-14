@@ -369,7 +369,8 @@ export function registerSpantailTools(
 		{
 			title: "List work entries",
 			description:
-				"List work entries of a workspace, newest first. Filter by project, user, and " +
+				"List work entries of a workspace, newest first (by date, then by when the work " +
+				"ended; untimed entries last within a day). Filter by project, user, and " +
 				"local-date range (inclusive).",
 			inputSchema: {
 				workspaceId: z.string().describe("Workspace id"),
