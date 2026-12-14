@@ -190,10 +190,13 @@ export function EntryTimeline({
 													<span className="text-muted-foreground text-xs font-medium">
 														{projectLabel}
 													</span>
-													{entry.startedAt && entry.endedAt && (
+													{(entry.startedAt || entry.endedAt) && (
 														<span className="text-muted-foreground text-xs tabular-nums">
-															{utcToZonedTime(entry.startedAt, timezone)}–
-															{utcToZonedTime(entry.endedAt, timezone)}
+															{entry.startedAt &&
+																utcToZonedTime(entry.startedAt, timezone)}
+															–
+															{entry.endedAt &&
+																utcToZonedTime(entry.endedAt, timezone)}
 														</span>
 													)}
 													{linkedAgents(entryLinks).map((agent) => (
