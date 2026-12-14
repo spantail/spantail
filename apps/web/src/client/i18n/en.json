@@ -205,6 +205,15 @@
 		"panel": {
 			"backToSession": "Back to session",
 			"backToEntry": "Back to work entry"
+		},
+		"delete": {
+			"action": "Delete",
+			"title": "Delete this session?",
+			"description": "This permanently deletes the record of this session. This cannot be undone.",
+			"cancel": "Cancel",
+			"confirm": "Delete",
+			"deleted": "Session deleted.",
+			"archived": "This session is in an archived workspace, so it was not deleted."
 		}
 	},
 	"workspace": {

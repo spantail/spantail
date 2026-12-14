@@ -136,7 +136,9 @@ Hover an icon in the card to see what its figure is.
 - **Work entry** — on a project page, the panel names the member who logged it, you included; on
   Home, your own entries name nobody. You can edit or delete only your own entries. See
   [The entry panel](/guides/logging-work/#the-entry-panel).
-- **Session** — on a project page, the panel names whose session it is.
+- **Session** — on a project page, the panel names whose session it is. You can delete only your
+  own sessions, your bots' included: **Delete** removes the session's record for good, and the work
+  entries you logged from it stay.
 - **Issue or pull request** — its state when GitHub reports one, then its work entries and sessions, each tab with how
   many it lists. On Home it holds only your own work: **By agent** gives your tokens on it per
   agent (left out when no session points at it), and the entries name nobody. On a project page,

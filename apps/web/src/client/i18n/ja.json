@@ -203,6 +203,15 @@
 		"panel": {
 			"backToSession": "セッションに戻る",
 			"backToEntry": "作業記録に戻る"
+		},
+		"delete": {
+			"action": "削除",
+			"title": "このセッションを削除しますか？",
+			"description": "このセッションの記録が丸ごと削除され、元に戻せません。",
+			"cancel": "キャンセル",
+			"confirm": "削除する",
+			"deleted": "セッションを削除しました。",
+			"archived": "このセッションはアーカイブされたワークスペースにあるため、削除されませんでした。"
 		}
 	},
 	"workspace": {

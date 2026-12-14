@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
+import { AgentSessionDeleteAction } from "@/components/agent-session-delete";
 import { AgentSessionDetail } from "@/components/agent-session-detail";
 import {
 	DockedPanel,
@@ -211,7 +212,8 @@ export function DetailPanel({
 
 /**
  * A session in the docked panel: its agent above the title, then its body,
- * and — for a session in Other — the ways to sort it into a workspace.
+ * and — for a session in Other — the ways to sort it into a workspace. The
+ * viewer's own sessions (their bots' included) can be deleted from its footer.
  */
 function AgentSessionPanel({
 	session,
@@ -227,9 +229,11 @@ function AgentSessionPanel({
 }) {
 	const { t } = useTranslation();
 	const timezone = useUserTimezone();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 	const projectById = useProjectsById(
 		session.workspaceId ? [session.workspaceId] : [],
 	);
+	const isOwn = session.userId === me.data?.user.id;
 	const agent = (
 		<span className="text-muted-foreground inline-flex max-w-full items-center gap-1.5 text-xs">
 			<AgentTypeIcon type={session.product} className="size-3.5 shrink-0" />
@@ -267,6 +271,14 @@ function AgentSessionPanel({
 				)
 			}
 			subtitle={person ? agent : undefined}
+			footer={
+				isOwn ? (
+					<AgentSessionDeleteAction
+						sessionId={session.id}
+						onDeleted={nav.onClose}
+					/>
+				) : undefined
+			}
 		>
 			<div className="flex flex-col gap-7">
 				<AgentSessionDetail
