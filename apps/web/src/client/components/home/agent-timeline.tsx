@@ -18,7 +18,11 @@ import { useEntryDialog } from "@/components/entry-dialog";
 import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
-import { SlideFade, useSlidingColumns } from "@/components/project/member-days";
+import {
+	COLUMN_HEADINGS_TOP,
+	SlideFade,
+	useSlidingColumns,
+} from "@/components/project/member-days";
 import { ProjectIcon } from "@/components/project-icon";
 import { useAgentSessionLinks } from "@/hooks/use-activity-links";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
@@ -184,7 +188,12 @@ function AgentColumn({
 
 	return (
 		<section data-column={column} className="flex min-w-0 flex-col">
-			<header className="flex items-center justify-between gap-3 border-b pb-2">
+			{/* Pinned below the title and tab rows while the column scrolls, as
+			    the project page's member headings are. */}
+			<header
+				className="bg-background sticky z-10 flex h-11 items-end justify-between gap-3 border-b pb-2"
+				style={{ top: COLUMN_HEADINGS_TOP }}
+			>
 				<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
 				<span className="text-muted-foreground text-xs tabular-nums">
 					{row.tokens
