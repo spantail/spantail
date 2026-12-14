@@ -12,7 +12,7 @@ import {
 	type WorkEntry,
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
-import { ClockIcon, ExternalLinkIcon, ZapIcon } from "lucide-react";
+import { ClockIcon, ExternalLinkIcon, FolderIcon, ZapIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,11 +25,13 @@ import {
 	githubItemLabel,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
-import { MetaCard, MetaFig } from "@/components/meta-card";
+import { MetaCard, MetaFig, MetaProject } from "@/components/meta-card";
 import { PersonAvatar } from "@/components/person-avatar";
+import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UnknownMark } from "@/components/unknown-mark";
+import { useProjectsById } from "@/hooks/use-projects";
 import { useToday } from "@/hooks/use-today";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
@@ -244,6 +246,20 @@ export function GithubItemBody({
 	// section shows each agent's tokens instead of each member's share.
 	const own = "userId" in source;
 	const ownAgents = own ? tokensByAgent(sessions) : [];
+	// Home also leads the card with its project: in V2 an issue or pull request
+	// is in a project through the work entries and sessions on it, so it is
+	// every project they are in (several lines when they differ; "No project"
+	// for those without one). The project page needs no such line.
+	const projectById = useProjectsById(own ? [source.workspaceId] : []);
+	const projectIds =
+		own && detail.data
+			? [
+					...new Set<string | null>([
+						...entries.map((e) => e.projectId),
+						...sessions.map((s) => s.projectId),
+					]),
+				]
+			: [];
 	const sessionDay = (s: AgentSession) =>
 		todayInTimezone(timezone, new Date(s.startedAt));
 
@@ -277,7 +293,32 @@ export function GithubItemBody({
 	return (
 		<div className="flex flex-col gap-6">
 			{header}
-			<MetaCard>
+			<MetaCard
+				project={projectIds.map((id) => {
+					const project = id ? projectById.get(id) : undefined;
+					return (
+						<MetaProject
+							key={id ?? ""}
+							label={t("entries.project")}
+							icon={
+								project ? (
+									<ProjectIcon project={project} />
+								) : (
+									<FolderIcon className="size-[15px]" />
+								)
+							}
+						>
+							{project ? (
+								project.name
+							) : (
+								<span className="text-muted-foreground">
+									{t("projects.unassigned")}
+								</span>
+							)}
+						</MetaProject>
+					);
+				})}
+			>
 				<MetaFig
 					label={t("home.summary.workTime")}
 					icon={<ClockIcon className="size-[15px]" />}
