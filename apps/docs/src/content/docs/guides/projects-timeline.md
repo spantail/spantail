@@ -1,11 +1,11 @@
 ---
-title: Projects & timeline
-description: Browse projects and your work timeline.
+title: Home & project pages
+description: See your own work on Home and everyone's work on a project's page.
 ---
 
-Your work is organized into **workspaces** and **projects**, and surfaced as a
-**timeline** of your work entries. This page covers how to move around that
-structure.
+Your work is organized into **workspaces** and **projects**. In each workspace, **Home** shows
+your own work, and each project has a page that shows what everyone did in it. This page covers
+both, and the detail panel they share.
 
 ## Switch workspaces
 
@@ -22,8 +22,9 @@ you belong to.](../../../assets/projects-timeline/01-switcher.png)
 activity. Nobody else's entries appear here, and activity in **Other** — which belongs to no
 workspace — is not shown or counted (see it on the **Agent activity** page).
 
-- **Period** — the range Home covers: the last 30 days by default, this or last week, this or
-  last month, or any range you pick.
+The **period** in the header — the last 30 days by default, this or last week, this or last
+month, or any range you pick — covers everything on Home. Below it:
+
 - **Summary** — your work time for the period, with the number of entries and of days you
   logged, and the tokens of each of your agents (input and output), each with a small line of its
   day-by-day trend. Tokens are shown per agent and never added up across agents; an agent whose
@@ -31,54 +32,116 @@ workspace — is not shown or counted (see it on the **Agent activity** page).
 - **Daily** — work time per day, or switch to **Tokens** for one bar per agent (grouped into
   weeks from Monday when daily bars would be too many to read).
 - **By project** — your work time per project, or pick an agent to see its tokens per project.
-- **Timeline** — your work entries grouped by day, each naming the agents whose activity it is
-  linked to and its GitHub issues and pull requests. Switch to **Agents** for one column per agent
-  with its sessions; each shows the work time of the work entries it is linked to, and its GitHub
-  issues and pull requests (or its branch). Open an entry or a session to see its details in the
-  side panel — a session's panel lists its linked work entries and its GitHub issues and pull
-  requests.
-- **Filter** — narrow the timeline by project and by agent. Filtering by an agent keeps only the
-  work entries linked to that agent's activity.
-- **Daily report** — the button beside each day in the timeline starts a daily report for that
-  day.
+
+![Home: the summary, the daily and per-project charts, and the Work entries, Sessions, and GitHub
+tabs.](../../../assets/projects-timeline/02-dashboard-stats.png)
+
+### Work entries, Sessions, and GitHub
+
+Under the charts, three tabs list your work in the period. Each tab shows how many items it
+lists.
+
+- **Work entries** — your work entries grouped by day, newest first. Each day shows its total
+  work time and a button that starts a daily report for that day. Each entry shows its project,
+  its start and end times when they were entered, the agents whose activity it is linked to, its
+  GitHub issues and pull requests, and its tags. Within a day, entries with a time come first,
+  the latest first.
+- **Sessions** — your sessions, one column per agent, side by side. A column's heading names the
+  agent and its total tokens. Each session shows its title and tokens; when it started, its
+  project, and its input and output tokens; then its issues and pull requests (or its branch),
+  its agent time, and its bot. When the columns do not fit the width, slide them sideways.
+- **GitHub** — the issues and pull requests your own work entries and sessions in this workspace
+  point at, newest activity first. Each shows its title with `owner/repo #N`, its state, when it
+  was last updated, and your work time and tokens on it (any date, not only the period). Titles
+  and states come from the GitHub App; without it, items are named by number.
 
 A session that runs past midnight counts on the day it started, in your timezone.
 
-![Home: the summary, the daily and per-project charts, and the
-timeline.](../../../assets/projects-timeline/02-dashboard-stats.png)
+**Filter**, at the right end of the tabs, narrows the tab you are on, never the summary or the
+charts. Each tab has its own fields:
+
+| Tab | Filter by |
+|---|---|
+| Work entries | Project and tag |
+| Sessions | Project and agent |
+| GitHub | Project |
+
+The project stays when you switch tabs; the tag and the agent are cleared. Each filter in use
+shows as a chip beside **Filter**; remove one with its ×, or clear them all from the filter.
 
 ## Project pages
 
-Open a project from the workspace navigation to see what everyone did in it over a **period**:
+Open a project from **Projects** in the sidebar to see what everyone did in it. The header shows
+the project's name and description, and the **period** the page covers. Project settings are not
+on this page: open them from **Settings** at the bottom of the sidebar.
+
+At the top, three charts cover the period:
 
 - **Daily** — the project's work time per day, or its tokens (input + output). Here tokens may
   add up across agents, since the chart shows a trend; everywhere else they stay per agent.
-- **Work time** and **Tokens** — each member's share. A member's tokens include their own
-  bots'.
-- **Work entries** — one column per member, most work time first, with a band per day giving
-  each member's time that day. Open an entry to see it in the panel; you can edit only your own.
+- **Work time** and **Tokens** — each member's share. Tokens can be shown as the total, input,
+  or output. A member's tokens include their own bots'.
+
+![A project page: the daily chart, work time and tokens per member, and the Work entries tab with
+a column per member.](../../../assets/projects-timeline/03-project.png)
+
+### Work entries, Sessions, and GitHub
+
+Below the charts, three tabs list the project's work in the period, each with how many items it
+lists.
+
+- **Work entries** — one column per member, most work time first, with a row per day giving each
+  member's time that day.
 - **Sessions** — the project's sessions, one column per member (their bots' sessions included),
   most tokens first, with each member's tokens per day. Each session names its agent, its bot,
-  and its pull request, issue, or branch. Open one to read it in the session panel, which names
-  whose session it is.
+  and its pull request, issue, or branch.
 - **GitHub** — the issues and pull requests the period's work entries and sessions point at,
   newest activity first, each with its state, its work time, and its tokens with the input and
   output split (its whole total in the project, any date; like the work time, every member's
-  agents together). Open one to see who worked on it, and its work entries and
-  sessions. Titles and states come from the GitHub App; without it, items are named by number.
+  agents together). Titles and states come from the GitHub App; without it, items are named by
+  number.
 
-**Filter**, at the right of the tabs, narrows the tabs (never the charts above them) to one
-member — their bots' sessions stay under them — and also by tag on **Work entries** and by agent
-on **Sessions**, where the agent can be picked once a member is: the list holds that member's
-agents. Each tab shows how many items it lists under its filters.
-When something is empty, the page says why — nothing yet, nothing matches the filter, nothing
+When the member columns do not fit the width, slide them sideways.
+
+**Filter**, at the right end of the tabs, narrows the tabs, never the charts above them. Each
+tab has its own fields:
+
+| Tab | Filter by |
+|---|---|
+| Work entries | Member and tag |
+| Sessions | Member and agent |
+| GitHub | Member |
+
+The member stays when you switch tabs; the tag and the agent are cleared. The agent can be
+picked once a member is: the list holds that member's agents in this project, and picking
+another member clears it. Bots are not listed as members: a member's sessions include their
+bots'.
+
+When a tab is empty, the page says why — nothing yet, nothing matches the filter, nothing
 from that member, or nothing in the period, with a link to the 30 days up to the nearest day that
-has some.
+has some — and offers to clear the filter when the filter is what leaves it empty.
 Projects have a name, a color, and a status (active or archived); archived projects are hidden
 from pickers but keep their history.
 
-![A project page: the daily chart, work time and tokens per member, and each member's work
-entries.](../../../assets/projects-timeline/03-project.png)
+## The detail panel
+
+Open a work entry, a session, or an issue or pull request — on Home or on a project page — to
+see it in a panel on the right. While it is open, <kbd>↑</kbd> / <kbd>↓</kbd> move through the
+tab's list (see [Keyboard shortcuts](/guides/keyboard-shortcuts/)).
+
+The card at the top of the panel sums the item up: an entry's date and work time, a session's
+tokens and agent time, or an issue's or pull request's `owner/repo #N`, work time, and tokens.
+Hover an icon in the card to see what its figure is.
+
+- **Work entry** — on a project page, the panel names the member who logged it, you included; on
+  Home, your own entries name nobody. You can edit or delete only your own entries. See
+  [The entry panel](/guides/logging-work/#the-entry-panel).
+- **Session** — on a project page, the panel names whose session it is.
+- **Issue or pull request** — its state when GitHub reports one, then its work entries and sessions, each tab with how
+  many it lists. On Home it holds only your own work: **By agent** gives your tokens on it per
+  agent (left out when no session points at it), and the entries name nobody. On a project page,
+  **Members** gives each member's work time and their agents' tokens, and the entries and
+  sessions name their member.
 
 ## What you can see
 

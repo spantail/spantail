@@ -6,22 +6,23 @@ description: Record work entries in the web UI.
 A **work entry** is a record of something you did: a date, how long it took, a
 short description, and optional notes and tags. It can also carry GitHub issues
 and pull requests, and be linked to the [agent activity](/guides/capturing-agents/)
-that worked alongside you. Entries appear on your workspace **timeline**, newest
+that worked alongside you. Your entries appear on the workspace's **Home**, newest
 first.
 
-## The dashboard timeline
+## Your entries on Home
 
-Open a workspace from the sidebar to land on its dashboard. Summary cards and a
-**period** selector sit at the top, and the timeline below lists recent entries;
-scroll to load more (50 at a time). To slice work by project, member, or tag,
-open a project from the sidebar — see [Projects & timeline](/guides/projects-timeline/).
+Open a workspace from the sidebar to land on its **Home**. Summary cards and a
+**period** selector sit at the top, and the **Work entries** tab below lists your
+recent entries; scroll to load more (50 at a time). To see everyone's work in a
+project, by member or tag, open the project from the sidebar — see
+[Home & project pages](/guides/projects-timeline/).
 
-![The workspace dashboard: the work-entry timeline, with the summary cards and
-period selector above it.](../../../assets/logging-work/01-dashboard.png)
+![Home: the summary cards and period selector at the top, and the Work entries tab
+below.](../../../assets/logging-work/01-dashboard.png)
 
 ## Create an entry
 
-Click the **+** button on the dashboard, or press <kbd>C</kbd> (when you're not
+Click **Log work** in the header, or press <kbd>C</kbd> (when you're not
 typing in a field). The entry dialog opens.
 
 ![The new-entry dialog with the date, duration, description, project, and tag
@@ -43,7 +44,7 @@ Fill in:
 - **GitHub issues and pull requests** *(optional)* — type `owner/repo#123` or
   paste the URL of an issue or pull request, then press <kbd>Enter</kbd> or
   **Add**. An entry can carry several; they are separate from tags.
-Save to add the entry to the timeline.
+Save to add the entry.
 
 The dialog does not link [agent sessions](/guides/capturing-agents/). An entry is
 linked to sessions when you log work from inside a coding agent (the MCP `log_work`
@@ -69,14 +70,15 @@ footer.](../../../assets/logging-work/03-keep-entering-dialog.png)
 ### Project-scoped vs. workspace-wide
 
 An entry with a project belongs to that project; an entry without one is
-workspace-wide. Both show on the dashboard timeline — the project assignment
+workspace-wide. Both show on Home — the project assignment
 only changes where else the entry appears and who can see it through project
 membership.
 
 ## The entry panel
 
-Click an entry on the timeline to open it in a panel on the right. On a
-teammate's entry, the panel starts with who logged it. It then shows, in order:
+Click an entry on Home or a project page to open it in a panel on the right. The
+panel starts with who logged it — on a project page always, elsewhere when it is a
+teammate's entry. It then shows, in order:
 
 - The project, the date, and the work time, with the start and end times under it
   when they were entered.
@@ -93,7 +95,7 @@ linked to it that you can read, which open the same way.
 
 ## Edit or delete an entry
 
-You can edit and delete **your own** entries from the timeline. Teammates' and
+You can edit and delete **your own** entries from the entry panel. Teammates' and
 agents' entries are read-only to you. Workspace admins can read everyone's
 entries but do not edit them on your behalf.
 
