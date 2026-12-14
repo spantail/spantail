@@ -22,7 +22,7 @@ below.](../../../assets/logging-work/01-dashboard.png)
 
 ## Create an entry
 
-Click the **+** button on the dashboard, or press <kbd>C</kbd> (when you're not
+Click **Log work** in the header, or press <kbd>C</kbd> (when you're not
 typing in a field). The entry dialog opens.
 
 ![The new-entry dialog with the date, duration, description, project, and tag

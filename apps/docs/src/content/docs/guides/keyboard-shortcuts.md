@@ -8,7 +8,7 @@ you're **not** typing in a text field and **no** dialog or menu is open.
 
 | Key | Action |
 |---|---|
-| <kbd>C</kbd> | Create a new item for the current screen — a work entry on the dashboard, a report on the reports screen. |
+| <kbd>C</kbd> | Create a new item for the current screen — a work entry on Home and project pages, a report on the reports screen. |
 | <kbd>J</kbd> | Move the selection **down** in a list. |
 | <kbd>K</kbd> | Move the selection **up** in a list. |
 | <kbd>O</kbd> | Open the highlighted item. |
