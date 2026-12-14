@@ -1,21 +1,20 @@
 import {
 	type AgentSession,
 	agentSessionTokenTotals,
-	formatDuration,
+	formatAgentTime,
 	headlineTokens,
 	type Project,
 	todayInTimezone,
 } from "@spantail/core";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ClockIcon, GitBranchIcon } from "lucide-react";
+import { BotIcon, ClockIcon, GitBranchIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 
 import { AiAgentLabel } from "@/components/ai-agent-label";
-import { BotLabel } from "@/components/bot-label";
 import { DetailPanel } from "@/components/detail-panel";
 import { useEntryDialog } from "@/components/entry-dialog";
-import { distinctGithubRefs, GithubRefChip } from "@/components/github-refs";
+import { distinctGithubRefs } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import {
@@ -24,7 +23,7 @@ import {
 	useSlidingColumns,
 } from "@/components/project/member-days";
 import { ProjectIcon } from "@/components/project-icon";
-import { useAgentSessionLinks } from "@/hooks/use-activity-links";
+import { GitHubIcon } from "@/components/provider-icons";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";
 import { useToday } from "@/hooks/use-today";
 import { api } from "@/lib/api";
@@ -47,9 +46,8 @@ interface Scope {
  * the user's own sessions in this workspace, most recent first, and a docked
  * read-only detail.
  * Each column heads with that agent's tokens, never added up across agents.
- * A row shows the work time of the entries it is linked to (the sum of their
- * durations) and its GitHub issues and pull requests — or its branch when it
- * has none.
+ * A row shows the session's own agent time and its GitHub issues and pull
+ * requests — or its branch when it has none.
  */
 export function AgentTimeline({
 	scope,
@@ -164,8 +162,7 @@ function AgentColumn({
 	onLoaded: (agentId: string, list: AgentSession[]) => void;
 	onOpen: (sessionId: string) => void;
 }) {
-	const { t, i18n } = useTranslation();
-	const today = useToday();
+	const { t } = useTranslation();
 	const filter = { ...scope, agentId: row.agent.id };
 	const sessions = useInfiniteQuery({
 		queryKey: ["agent-sessions", filter, timezone],
@@ -180,10 +177,6 @@ function AgentColumn({
 	useEffect(() => {
 		onLoaded(agentId, sessions.data?.pages.flat() ?? []);
 	}, [sessions.data, agentId, onLoaded]);
-	const links = useAgentSessionLinks(
-		scope.workspaceId,
-		list.map((session) => session.id),
-	);
 	const unknown = t("agentSessions.unknown");
 
 	return (
@@ -197,20 +190,10 @@ function AgentColumn({
 			>
 				<div className="bg-muted/60 flex h-9 items-center justify-between gap-3 rounded-lg px-3">
 					<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
-					<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-						{row.tokens ? (
-							<Trans
-								i18nKey="home.timeline.agentTokens"
-								values={{
-									value: formatCompactNumber(headlineTokens(row.tokens)),
-								}}
-								components={{
-									b: <span className="text-foreground font-semibold" />,
-								}}
-							/>
-						) : (
-							unknown
-						)}
+					<span className="shrink-0 text-sm font-semibold tabular-nums">
+						{row.tokens
+							? formatCompactNumber(headlineTokens(row.tokens))
+							: unknown}
 					</span>
 				</div>
 			</header>
@@ -220,92 +203,21 @@ function AgentColumn({
 				</p>
 			) : (
 				<ul className="flex flex-col">
-					{list.map((session, index) => {
-						const project = session.projectId
-							? projectById.get(session.projectId)
-							: undefined;
-						const totals = agentSessionTokenTotals(session.usage);
-						const linkedEntries = links.get(session.id)?.workEntries ?? [];
-						const workMinutes = linkedEntries.reduce(
-							(sum, entry) => sum + entry.durationMinutes,
-							0,
-						);
-						const refs = distinctGithubRefs(session.refs ?? []);
-						const branch = session.branches?.[0];
-						return (
-							<li key={session.id} data-nav-index={offset + index}>
-								<button
-									type="button"
-									onClick={() => onOpen(session.id)}
-									className={cn(
-										"hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] flex-col gap-1.5 rounded-lg px-2 py-3 text-left transition-colors",
-										activeId === session.id && "bg-muted",
-									)}
-								>
-									<span className="flex items-start justify-between gap-3">
-										<span
-											className={cn(
-												"min-w-0 text-sm leading-snug break-words",
-												!session.title && "text-muted-foreground italic",
-											)}
-										>
-											{session.title ?? t("agentSessions.untitled")}
-										</span>
-										<span className="text-muted-foreground shrink-0 text-sm tabular-nums">
-											{totals
-												? formatCompactNumber(headlineTokens(totals))
-												: unknown}
-										</span>
-									</span>
-									<span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-										<span className="tabular-nums">
-											{formatDay(
-												todayInTimezone(timezone, new Date(session.startedAt)),
-												i18n.language,
-												{ now: today, weekday: "none" },
-											)}{" "}
-											{formatClock(session.startedAt, timezone)}
-										</span>
-										<span className="inline-flex items-center gap-1.5">
-											{project && <ProjectIcon project={project} size={12} />}
-											{project?.name ?? t("agentSessions.detail.noProject")}
-										</span>
-										{linkedEntries.length > 0 && (
-											<span
-												className="inline-flex items-center gap-1 tabular-nums"
-												title={t("home.agents.linkedWorkTime")}
-											>
-												<ClockIcon aria-hidden className="size-3" />
-												<span className="sr-only">
-													{t("home.agents.linkedWorkTime")}
-												</span>
-												{formatDuration(workMinutes)}
-											</span>
-										)}
-										{refs.map((ref) => (
-											<GithubRefChip
-												key={`${ref.fullName}#${ref.number}`}
-												issue={ref}
-											/>
-										))}
-										{refs.length === 0 && branch && (
-											<span className="inline-flex min-w-0 items-center gap-1 font-mono text-[11px]">
-												<GitBranchIcon
-													aria-hidden
-													className="size-3 shrink-0"
-												/>
-												<span className="truncate">{branch}</span>
-											</span>
-										)}
-										{session.botName && <BotLabel name={session.botName} />}
-										{totals && (
-											<TokenSplit totals={totals} className="ml-auto" />
-										)}
-									</span>
-								</button>
-							</li>
-						);
-					})}
+					{list.map((session, index) => (
+						<li key={session.id} data-nav-index={offset + index}>
+							<SessionRow
+								session={session}
+								project={
+									session.projectId
+										? projectById.get(session.projectId)
+										: undefined
+								}
+								timezone={timezone}
+								active={activeId === session.id}
+								onOpen={() => onOpen(session.id)}
+							/>
+						</li>
+					))}
 				</ul>
 			)}
 			<InfiniteSentinel
@@ -314,5 +226,134 @@ function AgentColumn({
 				fetchNextPage={() => sessions.fetchNextPage()}
 			/>
 		</section>
+	);
+}
+
+/**
+ * One session row, always three lines: the title and its tokens; when, the
+ * project, and ↓input ↑output, never wrapping; then, when it has any, its
+ * issues and pull requests (or its branch), its agent time and its bot, in
+ * that order, cut from the right when the column is narrow.
+ */
+function SessionRow({
+	session,
+	project,
+	timezone,
+	active,
+	onOpen,
+}: {
+	session: AgentSession;
+	project: Project | undefined;
+	timezone: string;
+	active: boolean;
+	onOpen: () => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const today = useToday();
+	const totals = agentSessionTokenTotals(session.usage);
+	const refs = distinctGithubRefs(session.refs ?? []);
+	const branch = refs.length === 0 ? session.branches?.[0] : undefined;
+	const agentTime = session.agentTimeMs;
+	const context =
+		refs.length > 0 || branch || agentTime !== null || session.botName;
+	return (
+		<button
+			type="button"
+			onClick={onOpen}
+			className={cn(
+				"hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] flex-col gap-1 rounded-lg px-2 py-3 text-left transition-colors",
+				active && "bg-muted",
+			)}
+		>
+			<span className="flex items-start justify-between gap-3">
+				<span
+					title={session.title ?? undefined}
+					className={cn(
+						"min-w-0 truncate text-sm leading-snug font-medium",
+						!session.title && "text-muted-foreground font-normal italic",
+					)}
+				>
+					{session.title ?? t("agentSessions.untitled")}
+				</span>
+				<span className="shrink-0 text-sm font-semibold tabular-nums">
+					{totals ? (
+						formatCompactNumber(headlineTokens(totals))
+					) : (
+						<span className="text-muted-foreground font-normal">
+							{t("agentSessions.unknown")}
+						</span>
+					)}
+				</span>
+			</span>
+			<span className="text-muted-foreground flex items-center justify-between gap-3 text-xs">
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="shrink-0 tabular-nums">
+						{formatDay(
+							todayInTimezone(timezone, new Date(session.startedAt)),
+							i18n.language,
+							{ now: today, weekday: "none" },
+						)}{" "}
+						{formatClock(session.startedAt, timezone)}
+					</span>
+					<span aria-hidden className="text-muted-foreground/50">
+						·
+					</span>
+					<span className="flex min-w-0 items-center gap-1.5">
+						{project && <ProjectIcon project={project} size={12} />}
+						<span className="truncate">
+							{project?.name ?? t("agentSessions.detail.noProject")}
+						</span>
+					</span>
+				</span>
+				{totals && (
+					<TokenSplit totals={totals} className="shrink-0 text-[11px]" />
+				)}
+			</span>
+			{context && (
+				<span className="text-muted-foreground/90 flex min-w-0 items-center gap-3 overflow-hidden text-[11px] whitespace-nowrap">
+					{refs.map((ref) => (
+						<span
+							key={`${ref.fullName}#${ref.number}`}
+							title={`${ref.fullName}#${ref.number}`}
+							className="inline-flex shrink-0 items-center gap-1 tabular-nums"
+						>
+							<GitHubIcon className="size-[11px]" decorative />
+							<span className="sr-only">{ref.fullName}</span>#{ref.number}
+						</span>
+					))}
+					{branch && (
+						<span
+							title={branch}
+							className="inline-flex min-w-0 items-center gap-1 font-mono"
+						>
+							<GitBranchIcon aria-hidden className="size-[11px] shrink-0" />
+							<span className="truncate">{branch}</span>
+						</span>
+					)}
+					{agentTime !== null && (
+						<span
+							title={t("agentSessions.detail.agentTime")}
+							className="inline-flex shrink-0 items-center gap-1 tabular-nums"
+						>
+							<ClockIcon aria-hidden className="size-[11px]" />
+							<span className="sr-only">
+								{t("agentSessions.detail.agentTime")}
+							</span>
+							{formatAgentTime(agentTime)}
+						</span>
+					)}
+					{session.botName && (
+						<span
+							title={t("agentSessions.bot", { name: session.botName })}
+							className="inline-flex min-w-0 items-center gap-1"
+						>
+							<BotIcon aria-hidden className="size-[11px] shrink-0" />
+							<span className="sr-only">{t("agentSessions.detail.bot")}: </span>
+							<span className="truncate">{session.botName}</span>
+						</span>
+					)}
+				</span>
+			)}
+		</button>
 	);
 }

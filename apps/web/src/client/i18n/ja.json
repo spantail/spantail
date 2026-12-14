@@ -85,11 +85,7 @@
 			"noMatch": "条件に合うものはありません。",
 			"noEntries": "この期間の記録はありません。",
 			"noGithub": "この期間の Issue・PR はありません。",
-			"agentTokens": "<b>{{value}}</b> tok",
 			"captureGuide": "エージェント活動を取り込む方法"
-		},
-		"agents": {
-			"linkedWorkTime": "リンクした作業記録の作業時間"
 		}
 	},
 	"nav": {
