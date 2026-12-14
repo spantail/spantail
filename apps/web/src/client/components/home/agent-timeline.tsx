@@ -181,14 +181,14 @@ function AgentColumn({
 
 	return (
 		<section data-column={column} className="flex min-w-0 flex-col">
-			{/* A band with the agent's total tokens, pinned below the title and
-			    tab rows while the column scrolls, as the project page's member
-			    headings are. */}
+			{/* The agent and its total tokens over a thin rule the column's full
+			    width, pinned below the title and tab rows while the column
+			    scrolls, as the project page's member headings are. */}
 			<header
-				className="bg-background sticky z-10 py-2"
+				className="bg-background sticky z-10 pt-2"
 				style={{ top: COLUMN_HEADINGS_TOP }}
 			>
-				<div className="bg-muted/60 flex h-9 items-center justify-between gap-3 rounded-lg px-3">
+				<div className="flex h-10 items-center justify-between gap-3 border-b">
 					<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
 					<span className="shrink-0 text-sm font-semibold tabular-nums">
 						{row.tokens
