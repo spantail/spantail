@@ -6,7 +6,6 @@ import {
 } from "@spantail/core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -27,21 +26,7 @@ import { HomeSummary } from "@/components/home/home-summary";
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { GithubTable } from "@/components/project/github-tab";
 import { PROJECT_TITLE_HEIGHT } from "@/components/project/member-days";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-	Popover,
-	PopoverClose,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { FilterSelect, TabFilter } from "@/components/tab-filter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkEntryLinks } from "@/hooks/use-activity-links";
 import { useAiAgents } from "@/hooks/use-ai-agents";
@@ -57,8 +42,6 @@ import { workViews } from "@/lib/work-summary";
 import { useWorkspace } from "@/lib/workspace";
 
 const PAGE_SIZE = 50;
-// Select value for "no filter".
-const ALL = "all";
 
 export const Route = createFileRoute("/_authed/w/$wsSlug/")({
 	component: Home,
@@ -423,109 +406,44 @@ function TimelineFilter({
 					onClear={() => onAgentChange(null)}
 				/>
 			)}
-			<Popover>
-				<PopoverTrigger asChild>
-					<Button variant={activeCount ? "secondary" : "outline"} size="sm">
-						<SlidersHorizontalIcon />
-						{t("reports.filterAction")}
-						{activeCount > 0 && (
-							<span className="bg-foreground text-background ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums">
-								{activeCount}
-							</span>
-						)}
-					</Button>
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-80">
-					<div className="flex flex-col gap-3.5">
-						<FilterSelect
-							label={t("home.filter.project")}
-							value={projectId}
-							options={projectOptions.map((p) => ({
-								value: p.id,
-								label: p.name,
-							}))}
-							onChange={onProjectChange}
-						/>
-						{tab === "entries" && (
-							<FilterSelect
-								label={t("home.filter.tag")}
-								value={tag}
-								options={tagOptions.map((x) => ({ value: x, label: x }))}
-								onChange={onTagChange}
-							/>
-						)}
-						{tab === "sessions" && (
-							<FilterSelect
-								label={t("home.filter.agent")}
-								value={agentId}
-								options={agentOptions.map((x) => ({
-									value: x.id,
-									label: aiAgentDisplayName(x),
-								}))}
-								onChange={onAgentChange}
-							/>
-						)}
-					</div>
-					<div className="mt-4 flex items-center justify-between">
-						<Button
-							variant="ghost"
-							size="sm"
-							className="text-muted-foreground h-8 px-2"
-							disabled={!activeCount}
-							onClick={() => {
-								onProjectChange(null);
-								onTagChange(null);
-								onAgentChange(null);
-							}}
-						>
-							{t("reports.filter.clear")}
-						</Button>
-						<PopoverClose asChild>
-							<Button size="sm">{t("reports.filter.done")}</Button>
-						</PopoverClose>
-					</div>
-				</PopoverContent>
-			</Popover>
-		</>
-	);
-}
-
-/**
- * One filter field: a select with "All" first. Real values are prefixed so
- * none (a tag named "all", say) can be taken for "All".
- */
-function FilterSelect({
-	label,
-	value,
-	options,
-	onChange,
-}: {
-	label: string;
-	value: string | null;
-	options: { value: string; label: string }[];
-	onChange: (value: string | null) => void;
-}) {
-	const { t } = useTranslation();
-	return (
-		<div className="flex flex-col gap-1.5">
-			<Label className="text-xs">{label}</Label>
-			<Select
-				value={value === null ? ALL : `=${value}`}
-				onValueChange={(v) => onChange(v === ALL ? null : v.slice(1))}
+			<TabFilter
+				activeCount={activeCount}
+				onClear={() => {
+					onProjectChange(null);
+					onTagChange(null);
+					onAgentChange(null);
+				}}
 			>
-				<SelectTrigger className="h-9 w-full">
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectItem value={ALL}>{t("home.filter.all")}</SelectItem>
-					{options.map((option) => (
-						<SelectItem key={option.value} value={`=${option.value}`}>
-							{option.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-		</div>
+				<FilterSelect
+					label={t("home.filter.project")}
+					value={projectId}
+					options={projectOptions.map((p) => ({
+						value: p.id,
+						label: p.name,
+					}))}
+					onChange={onProjectChange}
+				/>
+				{tab === "entries" && (
+					<FilterSelect
+						label={t("home.filter.tag")}
+						value={tag}
+						options={tagOptions.map((x) => ({ value: x, label: x }))}
+						onChange={onTagChange}
+					/>
+				)}
+				{tab === "sessions" && (
+					<FilterSelect
+						label={t("home.filter.agent")}
+						value={agentId}
+						options={agentOptions.map((x) => ({
+							value: x.id,
+							label: aiAgentDisplayName(x),
+						}))}
+						onChange={onAgentChange}
+					/>
+				)}
+			</TabFilter>
+		</>
 	);
 }
 
