@@ -726,6 +726,7 @@ function GithubView({
 				selected={viewing}
 				onSelect={setViewing}
 				listRef={listRef}
+				repoLine
 			/>
 			{open && (
 				<DetailPanel

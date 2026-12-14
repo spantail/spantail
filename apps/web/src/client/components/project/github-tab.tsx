@@ -281,19 +281,22 @@ const keyOf = (x: ProjectGithubItem) => `${x.repo}#${x.number}`;
 
 /**
  * The issues and pull requests as a table: link out, state, last activity,
- * work time, and tokens. Given `onSelect`, a row opens on click.
+ * work time, and tokens. Given `onSelect`, a row opens on click. `repoLine`
+ * (Home) writes the line under the title as `owner/repo #N`, like the panel.
  */
 export function GithubTable({
 	rows,
 	selected = null,
 	onSelect,
 	listRef,
+	repoLine = false,
 }: {
 	rows: ProjectGithubItem[];
 	/** The open row's key (`repo#number`). */
 	selected?: string | null;
 	onSelect?: (key: string) => void;
 	listRef?: React.Ref<HTMLTableSectionElement>;
+	repoLine?: boolean;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -315,6 +318,7 @@ export function GithubTable({
 						index={i}
 						selected={keyOf(row) === selected}
 						onSelect={onSelect && (() => onSelect(keyOf(row)))}
+						repoLine={repoLine}
 					/>
 				))}
 			</tbody>
@@ -348,11 +352,13 @@ function GithubRow({
 	index,
 	selected,
 	onSelect,
+	repoLine,
 }: {
 	row: ProjectGithubItem;
 	index: number;
 	selected: boolean;
 	onSelect?: () => void;
+	repoLine: boolean;
 }) {
 	const { t, i18n } = useTranslation();
 	const today = useToday();
@@ -388,7 +394,9 @@ function GithubRow({
 							<ExternalMark />
 						</a>
 						<span className="text-muted-foreground mt-0.5 block text-xs tabular-nums">
-							{label} · {row.repo}
+							{repoLine
+								? `${row.repo} #${row.number}`
+								: `${label} · ${row.repo}`}
 						</span>
 					</span>
 				</span>

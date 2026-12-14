@@ -9,7 +9,7 @@ export function MetaCard({
 	project,
 	children,
 }: {
-	/** A {@link MetaProject} line, where the panel has a project. */
+	/** A line on top: a {@link MetaProject}, or the GitHub panel's repository. */
 	project?: ReactNode;
 	children: ReactNode;
 }) {
