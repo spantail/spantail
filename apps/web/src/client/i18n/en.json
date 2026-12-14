@@ -1243,6 +1243,7 @@
 				"closed": "Closed"
 			},
 			"members": "Members",
+			"byAgent": "By agent",
 			"noEntries": "No work entries.",
 			"noSessions": "No sessions.",
 			"sessions": "Sessions",

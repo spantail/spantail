@@ -237,6 +237,10 @@ export function GithubItemBody({
 			};
 		})
 		.sort((a, b) => b.minutes - a.minutes);
+	// Home: only the signed-in user's own work, so names add nothing; the
+	// section shows each agent's tokens instead of each member's share.
+	const own = "userId" in source;
+	const ownAgents = own ? tokensByAgent(sessions) : [];
 	const sessionDay = (s: AgentSession) =>
 		todayInTimezone(timezone, new Date(s.startedAt));
 
@@ -286,7 +290,14 @@ export function GithubItemBody({
 					<SessionsTokens sessions={sessions} />
 				</MetaItem>
 			</MetaCard>
-			{people.length > 0 && (
+			{own ? (
+				ownAgents.length > 0 && (
+					<section className="flex flex-col gap-2">
+						<Label>{t("projectPage.github.byAgent")}</Label>
+						<AgentTokenLines agents={ownAgents} />
+					</section>
+				)
+			) : people.length > 0 ? (
 				<section className="flex flex-col gap-2">
 					<Label>{t("projectPage.github.members")}</Label>
 					<ul className="divide-border/70 flex flex-col divide-y">
@@ -324,7 +335,7 @@ export function GithubItemBody({
 						})}
 					</ul>
 				</section>
-			)}
+			) : null}
 			<div className="flex flex-col gap-2">
 				<div role="tablist" className="flex gap-1 border-b">
 					{(["entries", "sessions"] as const).map((key) => (
@@ -370,7 +381,7 @@ export function GithubItemBody({
 									<EntryRow
 										entry={e}
 										self={{ repo, number }}
-										person={personOf(e.userId)}
+										person={own ? null : personOf(e.userId)}
 										onOpen={() => onOpenEntry(e)}
 									/>
 								)}
@@ -462,7 +473,11 @@ function DayList<T>({
 	);
 }
 
-/** A work entry on the item: what and how long; who, other refs, and tags. */
+/**
+ * A work entry on the item: what and how long; who (unless it is the
+ * viewer's own list), other refs, and tags — a second line only when there
+ * is any of those.
+ */
 function EntryRow({
 	entry,
 	self,
@@ -471,7 +486,7 @@ function EntryRow({
 }: {
 	entry: WorkEntry;
 	self: { repo: string; number: number };
-	person: { name: string; imageUrl: string | null };
+	person: { name: string; imageUrl: string | null } | null;
 	onOpen: () => void;
 }) {
 	const others = entryGithubRefs(entry).filter(
@@ -505,22 +520,26 @@ function EntryRow({
 					{formatDuration(entry.durationMinutes)}
 				</span>
 			</span>
-			<span className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
-				<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs">
-					<PersonAvatar
-						name={person.name}
-						imageUrl={person.imageUrl}
-						size={14}
-					/>
-					{person.name}
+			{(person || chips.length > 0) && (
+				<span className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
+					{person && (
+						<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs">
+							<PersonAvatar
+								name={person.name}
+								imageUrl={person.imageUrl}
+								size={14}
+							/>
+							{person.name}
+						</span>
+					)}
+					{chips.slice(0, 2)}
+					{chips.length > 2 && (
+						<span className="text-muted-foreground shrink-0 text-[11px]">
+							+{chips.length - 2}
+						</span>
+					)}
 				</span>
-				{chips.slice(0, 2)}
-				{chips.length > 2 && (
-					<span className="text-muted-foreground shrink-0 text-[11px]">
-						+{chips.length - 2}
-					</span>
-				)}
-			</span>
+			)}
 		</button>
 	);
 }

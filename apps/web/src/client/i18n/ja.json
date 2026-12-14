@@ -1241,6 +1241,7 @@
 				"closed": "クローズ"
 			},
 			"members": "メンバー",
+			"byAgent": "エージェント別",
 			"noEntries": "作業記録はありません。",
 			"noSessions": "セッションはありません。",
 			"sessions": "セッション",
