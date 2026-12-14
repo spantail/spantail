@@ -8,7 +8,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AgentTypeIcon } from "@/components/agent-icon";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,13 +98,7 @@ export function AiAgentsCard() {
 							{(agents.data ?? []).map((agent) => (
 								<TableRow key={agent.id}>
 									<TableCell>
-										<span className="flex items-center gap-2">
-											<AgentTypeIcon
-												type={agent.product}
-												className="text-muted-foreground size-3.5 shrink-0"
-											/>
-											<AiAgentLabel agent={agent} />
-										</span>
+										<AiAgentLabel agent={agent} />
 									</TableCell>
 									<TableCell className="text-muted-foreground">
 										<div>
