@@ -9,7 +9,6 @@ import {
 	type WorkEntry,
 	type WorkEntryGithubRefTotal,
 } from "@spantail/core";
-import { CalendarIcon, ClockIcon, FolderIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -62,9 +61,8 @@ export function EntryDetail({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="bg-muted/40 grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-3">
+			<div className="bg-muted/40 flex flex-col gap-2 rounded-xl border p-4">
 				<MetaItem
-					icon={<FolderIcon className="size-3" />}
 					label={t("entries.project")}
 					value={
 						project ? (
@@ -77,13 +75,8 @@ export function EntryDetail({
 						)
 					}
 				/>
+				<MetaItem label={t("entries.date")} value={dateLabel} />
 				<MetaItem
-					icon={<CalendarIcon className="size-3" />}
-					label={t("entries.date")}
-					value={dateLabel}
-				/>
-				<MetaItem
-					icon={<ClockIcon className="size-3" />}
 					label={t("entries.duration")}
 					value={
 						<span className="flex flex-col">
@@ -220,22 +213,12 @@ function MetaLabel({ children }: { children: ReactNode }) {
 	);
 }
 
-function MetaItem({
-	icon,
-	label,
-	value,
-}: {
-	icon: ReactNode;
-	label: string;
-	value: ReactNode;
-}) {
+/** One value of the summary card; its label is for screen readers only. */
+function MetaItem({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<div className="min-w-0">
-			<p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium tracking-wider uppercase">
-				{icon}
-				{label}
-			</p>
-			<div className="mt-1 text-sm font-medium">{value}</div>
+		<div className="min-w-0 text-sm font-medium">
+			<span className="sr-only">{label}</span>
+			{value}
 		</div>
 	);
 }
