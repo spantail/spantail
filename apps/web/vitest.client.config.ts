@@ -17,6 +17,7 @@ export default defineConfig({
 	test: {
 		name: "web-client",
 		environment: "happy-dom",
+		setupFiles: ["./src/client/test-setup.ts"],
 		include: ["src/client/**/*.test.{ts,tsx}"],
 	},
 });
