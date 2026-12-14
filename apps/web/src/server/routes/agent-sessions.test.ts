@@ -652,6 +652,63 @@ it("deletes only the caller's own sessions, all or nothing", async () => {
 	);
 });
 
+it("deletes a session its user's bot ran, keeping the work entries linked to it", async () => {
+	const { admin, member, ws, project, ids: u } = await setup();
+	await insertSession({
+		id: "s-bot",
+		userId: u.member,
+		workspaceId: ws.id,
+		projectId: project.id,
+		claimedBotName: "nightly-bot",
+	});
+	const db = createDb(env.DB);
+	await db.insert(schema.agentSessionEvents).values({
+		id: "ev-1",
+		agentSessionId: "s-bot",
+		workspaceId: ws.id,
+		requestId: "req-1",
+		timestamp: new Date("2026-12-03T10:01:00Z"),
+		model: "claude-sonnet",
+		inputTokens: 1,
+		outputTokens: 1,
+		cacheReadTokens: 0,
+		cacheCreationTokens: 0,
+	});
+	const entry = (await (
+		await apiJson(
+			"POST",
+			"/api/v2/work-entries",
+			{
+				workspaceId: ws.id,
+				projectId: project.id,
+				entryDate: "2026-12-03",
+				durationMinutes: 30,
+				description: "Reviewed the bot's run",
+				agentSessionIds: ["s-bot"],
+			},
+			member,
+		)
+	).json()) as { id: string };
+
+	// The workspace owner reads the session but cannot delete it.
+	expect((await apiGet("/api/v2/agent-sessions/s-bot", admin)).status).toBe(
+		200,
+	);
+	expect((await deleteSessions(admin, { ids: ["s-bot"] })).status).toBe(404);
+
+	const res = await deleteSessions(member, { ids: ["s-bot"] });
+	expect(await res.json()).toEqual({ count: 1 });
+	expect((await apiGet("/api/v2/agent-sessions/s-bot", member)).status).toBe(
+		404,
+	);
+	expect(await db.select().from(schema.agentSessionEvents)).toEqual([]);
+	// The work entry stays; only its link to the session is gone.
+	expect(await db.select().from(schema.workEntryAgentEntries)).toEqual([]);
+	expect(
+		(await apiGet(`/api/v2/work-entries/${entry.id}`, member)).status,
+	).toBe(200);
+});
+
 it("does not delete sessions in an archived workspace", async () => {
 	const { admin, member, ws } = await seedMachines();
 	await apiJson(
