@@ -87,6 +87,7 @@
 			"noMatch": "Nothing matches these filters.",
 			"noEntries": "No entries in this period.",
 			"noGithub": "No issues or PRs in this period.",
+			"agentTokens": "<b>{{value}}</b> tok",
 			"captureGuide": "How to capture agent activity"
 		},
 		"agents": {

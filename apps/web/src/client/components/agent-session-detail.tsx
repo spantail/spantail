@@ -22,7 +22,7 @@ import {
 	GithubRefList,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
-import { MetaCard, MetaItem } from "@/components/meta-card";
+import { MetaCard, MetaFig, MetaProject } from "@/components/meta-card";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useProjectsById } from "@/hooks/use-projects";
@@ -106,42 +106,44 @@ export function AgentSessionDetail({
 
 	return (
 		<div className="flex flex-col gap-7">
-			<MetaCard>
-				<MetaItem
-					label={t("agentSessions.detail.project")}
-					icon={
-						project ? (
-							<ProjectIcon project={project} />
+			<MetaCard
+				project={
+					<MetaProject
+						label={t("agentSessions.detail.project")}
+						icon={
+							project ? (
+								<ProjectIcon project={project} />
+							) : (
+								<FolderIcon className="size-[15px]" />
+							)
+						}
+					>
+						{project ? (
+							project.name
 						) : (
-							<FolderIcon className="size-[15px]" />
-						)
-					}
-				>
-					{project ? (
-						<span className="break-words">{project.name}</span>
-					) : (
-						<span className="text-muted-foreground">
-							{session.workspaceId === null
-								? t("agentActivity.other")
-								: t("agentSessions.detail.none")}
-						</span>
-					)}
-				</MetaItem>
-				<MetaItem
+							<span className="text-muted-foreground">
+								{session.workspaceId === null
+									? t("agentActivity.other")
+									: t("agentSessions.detail.none")}
+							</span>
+						)}
+					</MetaProject>
+				}
+			>
+				<MetaFig
 					label={t("agentSessions.detail.tokens")}
 					icon={<ZapIcon className="size-[15px]" />}
-				>
-					{totals ? (
-						<>
-							<span className="block tabular-nums">
-								{formatCompactNumber(headlineTokens(totals))}
+					value={
+						totals ? (
+							formatCompactNumber(headlineTokens(totals))
+						) : (
+							<span className="text-muted-foreground font-normal">
+								{unknown}
 							</span>
-							<TokenSplit totals={totals} className="text-[11px] font-normal" />
-						</>
-					) : (
-						<span className="text-muted-foreground">{unknown}</span>
-					)}
-				</MetaItem>
+						)
+					}
+					sub={totals && <TokenSplit totals={totals} />}
+				/>
 			</MetaCard>
 
 			<section className="flex flex-col gap-2">

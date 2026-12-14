@@ -17,7 +17,7 @@ import { AgentTypeIcon } from "@/components/agent-icon";
 import { entryGithubRefs, GithubRefList } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { MarkdownView } from "@/components/markdown-view";
-import { MetaCard, MetaItem } from "@/components/meta-card";
+import { MetaCard, MetaFig, MetaProject } from "@/components/meta-card";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -63,42 +63,35 @@ export function EntryDetail({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<MetaCard>
-				<MetaItem
-					label={t("entries.project")}
-					icon={
-						project ? (
-							<ProjectIcon project={project} />
-						) : (
-							<FolderIcon className="size-[15px]" />
-						)
-					}
-				>
-					<span
-						className={cn("break-words", !project && "text-muted-foreground")}
+			<MetaCard
+				project={
+					<MetaProject
+						label={t("entries.project")}
+						icon={
+							project ? (
+								<ProjectIcon project={project} />
+							) : (
+								<FolderIcon className="size-[15px]" />
+							)
+						}
 					>
-						{projectName}
-					</span>
-				</MetaItem>
-				<MetaItem
+						<span className={cn(!project && "text-muted-foreground")}>
+							{projectName}
+						</span>
+					</MetaProject>
+				}
+			>
+				<MetaFig
 					label={t("entries.date")}
 					icon={<CalendarIcon className="size-[15px]" />}
-				>
-					{dateLabel}
-				</MetaItem>
-				<MetaItem
+					value={dateLabel}
+				/>
+				<MetaFig
 					label={t("entries.duration")}
 					icon={<ClockIcon className="size-[15px]" />}
-				>
-					<span className="tabular-nums">
-						{formatDuration(entry.durationMinutes)}
-					</span>
-					{timeRange && (
-						<span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
-							{timeRange}
-						</span>
-					)}
-				</MetaItem>
+					value={formatDuration(entry.durationMinutes)}
+					sub={timeRange}
+				/>
 			</MetaCard>
 
 			{entry.tags.length > 0 && (

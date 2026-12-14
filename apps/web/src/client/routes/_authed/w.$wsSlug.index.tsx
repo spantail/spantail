@@ -240,7 +240,9 @@ function HomePage({
 								)}
 							>
 								{t(`home.timeline.${key}`)}
-								{counts[key] !== undefined && <CountPill count={counts[key]} />}
+								{counts[key] !== undefined && (
+									<CountPill count={counts[key]} selected={tab === key} />
+								)}
 							</button>
 						))}
 					</div>

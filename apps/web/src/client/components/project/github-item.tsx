@@ -25,7 +25,7 @@ import {
 	githubItemLabel,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
-import { MetaCard, MetaItem } from "@/components/meta-card";
+import { MetaCard, MetaFig } from "@/components/meta-card";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,9 +47,11 @@ export const githubItemUrl = (repo: string, number: number) =>
  * (input + output, the split under it), like the GitHub tab's column.
  * Unknown usage is marked, never added as 0.
  */
-function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
-	const { t } = useTranslation();
-	if (sessions.length === 0) return <>—</>;
+function sessionsTokenFig(
+	sessions: AgentSession[],
+	unknownLabel: string,
+): { value: ReactNode | null; sub: ReactNode } {
+	if (sessions.length === 0) return { value: null, sub: null };
 	let known: AgentSessionTokenTotals | null = null;
 	let unknown = 0;
 	for (const session of sessions) {
@@ -72,22 +74,23 @@ function SessionsTokens({ sessions }: { sessions: AgentSession[] }) {
 		known.totalTokens += totals.totalTokens;
 	}
 	if (!known)
-		return (
-			<span className="text-muted-foreground">
-				{t("agentSessions.unknown")}
-			</span>
-		);
-	return (
-		<>
-			<span className="flex items-center gap-1 tabular-nums">
+		return {
+			value: (
+				<span className="text-muted-foreground font-normal">
+					{unknownLabel}
+				</span>
+			),
+			sub: null,
+		};
+	return {
+		value: (
+			<span className="flex items-center gap-1">
 				{formatCompactNumber(headlineTokens(known))}
 				{unknown > 0 && <UnknownMark count={unknown} />}
 			</span>
-			<span className="block">
-				<TokenSplit totals={known} className="text-[11px] font-normal" />
-			</span>
-		</>
-	);
+		),
+		sub: <TokenSplit totals={known} />,
+	};
 }
 
 /** One agent's tokens on something: known sum, or "Unknown". */
@@ -275,20 +278,16 @@ export function GithubItemBody({
 		<div className="flex flex-col gap-6">
 			{header}
 			<MetaCard>
-				<MetaItem
+				<MetaFig
 					label={t("home.summary.workTime")}
 					icon={<ClockIcon className="size-[15px]" />}
-				>
-					<span className="tabular-nums">
-						{entries.length ? formatDuration(minutes) : "—"}
-					</span>
-				</MetaItem>
-				<MetaItem
+					value={entries.length ? formatDuration(minutes) : null}
+				/>
+				<MetaFig
 					label={t("home.summary.tokens")}
 					icon={<ZapIcon className="size-[15px]" />}
-				>
-					<SessionsTokens sessions={sessions} />
-				</MetaItem>
+					{...sessionsTokenFig(sessions, t("agentSessions.unknown"))}
+				/>
 			</MetaCard>
 			{own ? (
 				ownAgents.length > 0 && (
@@ -360,6 +359,7 @@ export function GithubItemBody({
 							{!detail.isPending && (
 								<CountPill
 									count={key === "entries" ? entries.length : sessions.length}
+									selected={tab === key}
 								/>
 							)}
 						</button>

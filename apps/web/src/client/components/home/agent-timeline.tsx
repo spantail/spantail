@@ -9,7 +9,7 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ClockIcon, GitBranchIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { BotLabel } from "@/components/bot-label";
@@ -188,18 +188,31 @@ function AgentColumn({
 
 	return (
 		<section data-column={column} className="flex min-w-0 flex-col">
-			{/* Pinned below the title and tab rows while the column scrolls, as
-			    the project page's member headings are. */}
+			{/* A band with the agent's total tokens, pinned below the title and
+			    tab rows while the column scrolls, as the project page's member
+			    headings are. */}
 			<header
-				className="bg-background sticky z-10 flex h-11 items-end justify-between gap-3 border-b pb-2"
+				className="bg-background sticky z-10 py-2"
 				style={{ top: COLUMN_HEADINGS_TOP }}
 			>
-				<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
-				<span className="text-muted-foreground text-xs tabular-nums">
-					{row.tokens
-						? formatCompactNumber(headlineTokens(row.tokens))
-						: unknown}
-				</span>
+				<div className="bg-muted/60 flex h-9 items-center justify-between gap-3 rounded-lg px-3">
+					<AiAgentLabel agent={row.agent} className="text-sm font-semibold" />
+					<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+						{row.tokens ? (
+							<Trans
+								i18nKey="home.timeline.agentTokens"
+								values={{
+									value: formatCompactNumber(headlineTokens(row.tokens)),
+								}}
+								components={{
+									b: <span className="text-foreground font-semibold" />,
+								}}
+							/>
+						) : (
+							unknown
+						)}
+					</span>
+				</div>
 			</header>
 			{sessions.isPending ? (
 				<p className="text-muted-foreground p-4 text-center text-sm">

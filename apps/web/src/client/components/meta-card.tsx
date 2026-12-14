@@ -1,20 +1,30 @@
 import type { ReactNode } from "react";
 
 /**
- * The card under a detail panel's heading: one value per line, each after a
- * leading icon. The values speak for themselves, so their labels are for
- * screen readers only.
+ * The card under a detail panel's heading: an optional project line on top,
+ * then one or two figures side by side. The values speak for themselves, so
+ * their labels are for screen readers only.
  */
-export function MetaCard({ children }: { children: ReactNode }) {
+export function MetaCard({
+	project,
+	children,
+}: {
+	/** A {@link MetaProject} line, where the panel has a project. */
+	project?: ReactNode;
+	children: ReactNode;
+}) {
 	return (
-		<dl className="bg-muted/40 flex flex-col gap-2.5 rounded-xl border px-4 py-3.5">
-			{children}
-		</dl>
+		<div className="bg-muted/30 overflow-hidden rounded-xl border">
+			{project}
+			<dl className="divide-border grid auto-cols-fr grid-flow-col divide-x">
+				{children}
+			</dl>
+		</div>
 	);
 }
 
-/** One line of a {@link MetaCard}; a long value wraps beside its icon. */
-export function MetaItem({
+/** The project line of a {@link MetaCard}; a long name wraps beside its icon. */
+export function MetaProject({
 	label,
 	icon,
 	children,
@@ -24,15 +34,61 @@ export function MetaItem({
 	children: ReactNode;
 }) {
 	return (
-		<div className="flex min-w-0 items-start gap-2.5">
-			<dt className="sr-only">{label}</dt>
+		<div className="flex min-w-0 items-center gap-2 border-b px-4 py-2.5 text-sm font-medium">
+			<span className="sr-only">{label}: </span>
 			<span
 				aria-hidden="true"
-				className="text-muted-foreground flex h-5 w-4 shrink-0 items-center justify-center"
+				className="text-muted-foreground flex w-4 shrink-0 items-center justify-center"
 			>
 				{icon}
 			</span>
-			<dd className="min-w-0 text-sm leading-5 font-medium">{children}</dd>
+			<span className="min-w-0 break-words">{children}</span>
+		</div>
+	);
+}
+
+/**
+ * One figure of a {@link MetaCard}: a bold value with an optional muted second
+ * line after a leading icon. A missing value (null) shows a quiet "—".
+ */
+export function MetaFig({
+	label,
+	icon,
+	value,
+	sub,
+}: {
+	label: string;
+	icon: ReactNode;
+	value: ReactNode | null;
+	sub?: ReactNode;
+}) {
+	return (
+		<div className="flex min-w-0 items-start gap-2.5 px-4 py-3">
+			<span
+				aria-hidden="true"
+				className="text-muted-foreground flex h-6 w-4 shrink-0 items-center justify-center"
+			>
+				{icon}
+			</span>
+			<div className="min-w-0">
+				<dt className="sr-only">{label}</dt>
+				<dd>
+					{value != null ? (
+						<span className="block text-[15px] leading-6 font-semibold tabular-nums">
+							{value}
+						</span>
+					) : (
+						<span className="text-muted-foreground block text-[15px] leading-6">
+							—
+						</span>
+					)}
+					{sub && (
+						<span className="text-muted-foreground block text-xs leading-4 tabular-nums">
+							{sub}
+						</span>
+					)}
+				</dd>
+			</div>
 		</div>
 	);
 }
