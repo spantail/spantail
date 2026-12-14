@@ -538,11 +538,20 @@ export async function generateDataset(
 						description,
 						tags,
 					};
-					const createdAt = new Date(
+					const logged = Date.parse(
 						zonedDateTimeToUtc(date, "18:00", timezone),
 					);
-					const startedAt = clock === null ? null : new Date(clock);
+					// A timed day's pieces are logged in reverse, the last piece first,
+					// and keep both times, the start only, or the end only, in turn.
+					const createdAt = new Date(
+						clock === null ? logged : logged + (count - 1 - i) * 60_000,
+					);
+					const start = clock;
 					if (clock !== null) clock += minutes * 60_000;
+					const startedAt =
+						start === null || i % 3 === 2 ? null : new Date(start);
+					const endedAt =
+						clock === null || i % 3 === 1 ? null : new Date(clock);
 					entryRows.push({
 						id: record.id,
 						workspaceId: project.workspace.id,
@@ -551,7 +560,7 @@ export async function generateDataset(
 						entryDate: date,
 						durationMinutes: minutes,
 						startedAt,
-						endedAt: clock === null ? null : new Date(clock),
+						endedAt,
 						description,
 						note: null,
 						tags,

@@ -79,9 +79,10 @@ const allocationLineSchema = z.object({
 			z.tuple([z.number().int().positive(), z.number().int().positive()]),
 		])
 		.default(1),
-	// The last this many days the line is worked give its entries a start and
-	// end time, back to back from 09:00 in the workspace's timezone. Other
-	// entries carry a duration only.
+	// The last this many days the line is worked give its entries times, back
+	// to back from 09:00 in the workspace's timezone: each day's pieces keep
+	// both times, the start only, or the end only, in turn, and are logged in
+	// reverse. Other entries carry a duration only.
 	timedDays: z.number().int().positive().optional(),
 });
 
