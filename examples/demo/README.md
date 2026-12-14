@@ -61,7 +61,10 @@ A line's `entries` splits a worked day's minutes into that many entries (or a
 day, Bilal and Carol 3–4, Daichi and Erin 2–3, and Frank 1–2 half- or full-day
 blocks. Entries cover the weekdays of the last 61 days, so last month is always
 there in full. The generator jitters the minutes per day and takes the
-occasional day off, so totals land around ~8h but rise and fall. `tags` lists the per-locale tag pool
+occasional day off, so totals land around ~8h but rise and fall. A line's
+`timedDays` gives its entries on the last that many worked days a start and end
+time, back to back from 09:00; Alice's Internal Tools line does this for two
+days, and every other entry carries a duration only. `tags` lists the per-locale tag pool
 entries are drawn from.
 
 ## Reports

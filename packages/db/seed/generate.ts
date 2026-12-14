@@ -483,12 +483,23 @@ export async function generateDataset(
 			if (!project) throw new Error(`unknown project ${line.project}`);
 			const { timezone, language } = project.workspace;
 			const tagPool = config.workPatterns.tags[language];
-			weekdaysFor(timezone).forEach((date) => {
-				// A whole day off (~1 weekday in 18), taken consistently across the
-				// member's projects so the day simply has no entries.
-				if (hashString(`off:${user.key}:${date}`) % 18 === 0) return;
-				// Non-daily lines (internal / help work) only land on some days.
-				if (!cadenceActive(line.cadence, user.key, date, project.key)) return;
+			const workedDates = weekdaysFor(timezone).filter(
+				(date) =>
+					// A whole day off (~1 weekday in 18), taken consistently across
+					// the member's projects so the day simply has no entries.
+					hashString(`off:${user.key}:${date}`) % 18 !== 0 &&
+					// Non-daily lines (internal / help work) only land on some days.
+					cadenceActive(line.cadence, user.key, date, project.key),
+			);
+			const timedFrom = line.timedDays
+				? workedDates[Math.max(0, workedDates.length - line.timedDays)]
+				: undefined;
+			workedDates.forEach((date) => {
+				// Timed days lay the entries out back to back from 09:00.
+				let clock =
+					timedFrom && date >= timedFrom
+						? Date.parse(zonedDateTimeToUtc(date, "09:00", timezone))
+						: null;
 				const seed = `${user.key}:${date}:${project.key}`;
 				const total =
 					line.minutes * pick(MINUTE_FACTORS, hashString(`min:${seed}`));
@@ -530,6 +541,8 @@ export async function generateDataset(
 					const createdAt = new Date(
 						zonedDateTimeToUtc(date, "18:00", timezone),
 					);
+					const startedAt = clock === null ? null : new Date(clock);
+					if (clock !== null) clock += minutes * 60_000;
 					entryRows.push({
 						id: record.id,
 						workspaceId: project.workspace.id,
@@ -537,8 +550,8 @@ export async function generateDataset(
 						userId: user.id,
 						entryDate: date,
 						durationMinutes: minutes,
-						startedAt: null,
-						endedAt: null,
+						startedAt,
+						endedAt: clock === null ? null : new Date(clock),
 						description,
 						note: null,
 						tags,
