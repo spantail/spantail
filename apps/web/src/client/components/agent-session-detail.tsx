@@ -22,6 +22,7 @@ import {
 	GithubRefList,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
+import { MetaCard, MetaItem } from "@/components/meta-card";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { useProjectsById } from "@/hooks/use-projects";
@@ -105,48 +106,43 @@ export function AgentSessionDetail({
 
 	return (
 		<div className="flex flex-col gap-7">
-			<div className="bg-muted/50 grid grid-cols-2 gap-x-5 rounded-xl px-4 py-3.5">
+			<MetaCard>
 				<MetaItem
-					icon={<FolderIcon className="size-3 shrink-0" />}
 					label={t("agentSessions.detail.project")}
-					value={
+					icon={
 						project ? (
-							<span
-								className="flex min-w-0 items-center gap-1.5"
-								title={project.name}
-							>
-								<ProjectIcon project={project} />
-								<span className="min-w-0 truncate">{project.name}</span>
-							</span>
+							<ProjectIcon project={project} />
 						) : (
-							<span className="text-muted-foreground">
-								{session.workspaceId === null
-									? t("agentActivity.other")
-									: t("agentSessions.detail.none")}
-							</span>
+							<FolderIcon className="size-[15px]" />
 						)
 					}
-				/>
+				>
+					{project ? (
+						<span className="break-words">{project.name}</span>
+					) : (
+						<span className="text-muted-foreground">
+							{session.workspaceId === null
+								? t("agentActivity.other")
+								: t("agentSessions.detail.none")}
+						</span>
+					)}
+				</MetaItem>
 				<MetaItem
-					icon={<ZapIcon className="size-3 shrink-0" />}
 					label={t("agentSessions.detail.tokens")}
-					value={
-						totals ? (
-							<>
-								<span className="block tabular-nums">
-									{formatCompactNumber(headlineTokens(totals))}
-								</span>
-								<TokenSplit
-									totals={totals}
-									className="text-[11px] font-normal"
-								/>
-							</>
-						) : (
-							<span className="text-muted-foreground">{unknown}</span>
-						)
-					}
-				/>
-			</div>
+					icon={<ZapIcon className="size-[15px]" />}
+				>
+					{totals ? (
+						<>
+							<span className="block tabular-nums">
+								{formatCompactNumber(headlineTokens(totals))}
+							</span>
+							<TokenSplit totals={totals} className="text-[11px] font-normal" />
+						</>
+					) : (
+						<span className="text-muted-foreground">{unknown}</span>
+					)}
+				</MetaItem>
+			</MetaCard>
 
 			<section className="flex flex-col gap-2">
 				<MetaLabel>{t("agentSessions.detail.details")}</MetaLabel>
@@ -393,27 +389,6 @@ function MetaLabel({ children }: { children: ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-/** One cell of the head card: its icon sits with the label, nothing wraps. */
-function MetaItem({
-	icon,
-	label,
-	value,
-}: {
-	icon: ReactNode;
-	label: string;
-	value: ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium tracking-wider whitespace-nowrap uppercase">
-				{icon}
-				{label}
-			</p>
-			<div className="mt-1 text-sm font-medium whitespace-nowrap">{value}</div>
-		</div>
 	);
 }
 

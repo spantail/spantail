@@ -17,6 +17,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
+import { CountPill } from "@/components/count-pill";
 import {
 	entryGithubRefs,
 	GithubRefChip,
@@ -24,6 +25,7 @@ import {
 	githubItemLabel,
 } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
+import { MetaCard, MetaItem } from "@/components/meta-card";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -268,22 +270,22 @@ export function GithubItemBody({
 	return (
 		<div className="flex flex-col gap-6">
 			{header}
-			<div className="bg-muted/50 grid grid-cols-2 gap-x-5 rounded-xl px-4 py-3.5">
-				<Meta
-					icon={<ClockIcon className="size-3" />}
+			<MetaCard>
+				<MetaItem
 					label={t("home.summary.workTime")}
+					icon={<ClockIcon className="size-[15px]" />}
 				>
 					<span className="tabular-nums">
 						{entries.length ? formatDuration(minutes) : "—"}
 					</span>
-				</Meta>
-				<Meta
-					icon={<ZapIcon className="size-3" />}
+				</MetaItem>
+				<MetaItem
 					label={t("home.summary.tokens")}
+					icon={<ZapIcon className="size-[15px]" />}
 				>
 					<SessionsTokens sessions={sessions} />
-				</Meta>
-			</div>
+				</MetaItem>
+			</MetaCard>
 			{people.length > 0 && (
 				<section className="flex flex-col gap-2">
 					<Label>{t("projectPage.github.members")}</Label>
@@ -333,7 +335,7 @@ export function GithubItemBody({
 							aria-selected={tab === key}
 							onClick={() => setTab(key)}
 							className={cn(
-								"-mb-px border-b-2 px-2.5 py-1.5 text-sm font-medium transition-colors",
+								"-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-sm font-medium transition-colors",
 								tab === key
 									? "border-foreground text-foreground"
 									: "text-muted-foreground hover:text-foreground border-transparent",
@@ -343,6 +345,11 @@ export function GithubItemBody({
 								key === "entries"
 									? "projectPage.tabs.work"
 									: "projectPage.github.sessions",
+							)}
+							{!detail.isPending && (
+								<CountPill
+									count={key === "entries" ? entries.length : sessions.length}
+								/>
 							)}
 						</button>
 					))}
@@ -403,26 +410,6 @@ function Label({ children }: { children: ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-function Meta({
-	icon,
-	label,
-	children,
-}: {
-	icon: ReactNode;
-	label: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium tracking-wider whitespace-nowrap uppercase">
-				{icon}
-				{label}
-			</p>
-			<div className="mt-1 text-sm font-medium">{children}</div>
-		</div>
 	);
 }
 

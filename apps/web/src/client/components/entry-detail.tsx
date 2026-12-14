@@ -17,6 +17,7 @@ import { AgentTypeIcon } from "@/components/agent-icon";
 import { entryGithubRefs, GithubRefList } from "@/components/github-refs";
 import { TokenSplit } from "@/components/home/token-split";
 import { MarkdownView } from "@/components/markdown-view";
+import { MetaCard, MetaItem } from "@/components/meta-card";
 import { ProjectIcon } from "@/components/project-icon";
 import { Badge } from "@/components/ui/badge";
 import { formatClock, formatCompactNumber, formatDay } from "@/lib/format";
@@ -62,7 +63,7 @@ export function EntryDetail({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<dl className="bg-muted/40 flex flex-col gap-2.5 rounded-xl border px-4 py-3.5">
+			<MetaCard>
 				<MetaItem
 					label={t("entries.project")}
 					icon={
@@ -98,7 +99,7 @@ export function EntryDetail({
 						</span>
 					)}
 				</MetaItem>
-			</dl>
+			</MetaCard>
 
 			{entry.tags.length > 0 && (
 				<div className="flex flex-col gap-2">
@@ -217,32 +218,5 @@ function MetaLabel({ children }: { children: ReactNode }) {
 		<p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
 			{children}
 		</p>
-	);
-}
-
-/**
- * One row of the summary card: an icon and a value. The label is for screen
- * readers only — the values speak for themselves.
- */
-function MetaItem({
-	label,
-	icon,
-	children,
-}: {
-	label: string;
-	icon: ReactNode;
-	children: ReactNode;
-}) {
-	return (
-		<div className="flex min-w-0 items-start gap-2.5">
-			<dt className="sr-only">{label}</dt>
-			<span
-				aria-hidden="true"
-				className="text-muted-foreground flex h-5 w-4 shrink-0 items-center justify-center"
-			>
-				{icon}
-			</span>
-			<dd className="min-w-0 text-sm leading-5 font-medium">{children}</dd>
-		</div>
 	);
 }

@@ -10,6 +10,7 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CountPill } from "@/components/count-pill";
 import {
 	type DashboardPeriod,
 	PeriodSelector,
@@ -239,11 +240,7 @@ function HomePage({
 								)}
 							>
 								{t(`home.timeline.${key}`)}
-								{counts[key] !== undefined && (
-									<span className="bg-muted text-muted-foreground flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums">
-										{counts[key]}
-									</span>
-								)}
+								{counts[key] !== undefined && <CountPill count={counts[key]} />}
 							</button>
 						))}
 					</div>
