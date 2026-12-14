@@ -101,24 +101,50 @@ interface AgentTokens {
 	unknownSessions: number;
 }
 
-/** A member's tokens per agent, one line each: icon, name, amount, split. */
-function AgentTokenLines({ agents }: { agents: AgentTokens[] }) {
+/**
+ * Tokens per agent, one line each: icon, name, amount, split. On its own
+ * (Home's "By agent") a line reads at body size with a bold amount, below the
+ * card's figure; under a member it is a quieter, smaller line.
+ */
+function AgentTokenLines({
+	agents,
+	own = false,
+}: {
+	agents: AgentTokens[];
+	own?: boolean;
+}) {
 	const { t } = useTranslation();
 	return (
-		<span className="flex flex-col gap-0.5">
+		<span className={cn("flex flex-col", own ? "gap-1.5" : "gap-0.5")}>
 			{agents.map((row) => (
 				<span
 					key={row.agent.id}
-					className="flex items-baseline justify-between gap-2 tabular-nums"
+					className={cn(
+						"flex justify-between tabular-nums",
+						own ? "items-center gap-3 text-sm" : "items-baseline gap-2",
+					)}
 				>
-					<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-xs">
-						<AgentTypeIcon type={row.agent.product} className="size-3" />
+					<span
+						className={cn(
+							"inline-flex min-w-0 items-center",
+							own ? "gap-2" : "text-muted-foreground gap-1.5 text-xs",
+						)}
+					>
+						<AgentTypeIcon
+							type={row.agent.product}
+							className={own ? "size-3.5" : "size-3"}
+						/>
 						<span className="truncate">{aiAgentDisplayName(row.agent)}</span>
 					</span>
-					<span className="flex items-baseline gap-2">
+					<span className="flex shrink-0 items-baseline gap-2">
 						{row.tokens ? (
 							<>
-								<span className="inline-flex items-center gap-1">
+								<span
+									className={cn(
+										"inline-flex items-center gap-1",
+										own && "font-semibold",
+									)}
+								>
 									{formatCompactNumber(headlineTokens(row.tokens))}
 									{row.unknownSessions > 0 && (
 										<UnknownMark count={row.unknownSessions} />
@@ -301,7 +327,7 @@ export function GithubItemBody({
 				ownAgents.length > 0 && (
 					<section className="flex flex-col gap-2">
 						<Label>{t("projectPage.github.byAgent")}</Label>
-						<AgentTokenLines agents={ownAgents} />
+						<AgentTokenLines agents={ownAgents} own />
 					</section>
 				)
 			) : people.length > 0 ? (
