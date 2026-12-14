@@ -8,7 +8,7 @@ admins** who manage the whole deployment, and **workspace owners and admins** wh
 single workspace and its projects and members.
 
 Everything here is done from the **Settings** hub. Day-to-day usage — logging work, viewing
-timelines, and composing reports — lives in the [User Guide](/guides/). Installing and
+Home and project pages, and composing reports — lives in the [User Guide](/guides/). Installing and
 deploying the instance lives in the [Setup Guide](/self-hosting/).
 
 ## Who can administer what

@@ -286,8 +286,8 @@ of any work entry it is linked to. Activity is shown per agent, and tokens are n
 agents. A value the agent has not reported reads **Unknown**, never 0.
 
 Home shows your own activity in the current workspace — see
-[Projects & timeline](/guides/projects-timeline/#home). What the project pages (#316) show is
-decided as they are developed for V2.
+[Home & project pages](/guides/projects-timeline/#home). A project's page shows everyone's
+activity in the project — see [Project pages](/guides/projects-timeline/#project-pages).
 
 The **Agent activity** page — **Agent activity** in the header, next to **Reports** — shows your
 own activity across workspaces for a period (the last 30 days unless you pick another). Only you
