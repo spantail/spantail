@@ -326,7 +326,10 @@ function useTabCounts(
 	const entryFilter = { ...filter, tag: tag ?? undefined };
 	const entries = useQuery({
 		queryKey: ["work-entry-summary", filter.workspaceId, entryFilter],
-		queryFn: () => api.getWorkEntrySummary(entryFilter),
+		// The summary card's query (same key and grouping) when nothing
+		// narrows the tab, so the two share one cached response.
+		queryFn: () =>
+			api.getWorkEntrySummary({ ...entryFilter, groupBy: ["date", "project"] }),
 		select: (s) => s.groups.reduce((n, g) => n + g.entryCount, 0),
 	});
 	const sessionFilter = { ...filter, agentId: agentId ?? undefined };
