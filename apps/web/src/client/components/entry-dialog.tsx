@@ -304,6 +304,8 @@ export function EntryDialogProvider({
 					onEditEntry={openEdit}
 					onClose={closePanel}
 					onEntryDeleted={handleDeleted}
+					// A project page's entries are everyone's: name the member on each.
+					showEntryMember={routeProjectSlug !== undefined}
 				/>
 			)}
 			{current && (

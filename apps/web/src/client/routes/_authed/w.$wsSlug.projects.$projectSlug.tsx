@@ -1277,6 +1277,7 @@ function AgentsTab({
 					}
 					onClose={() => setViewingId(null)}
 					personOf={person}
+					showEntryMember
 				/>
 			)}
 		</>

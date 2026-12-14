@@ -44,6 +44,12 @@ interface EntryDetailPanelProps {
 	/** Opens a linked session in the panel, in the entry's place. */
 	onOpenSession: (session: AgentSession) => void;
 	/**
+	 * Names the member above the title on every entry, the viewer's own
+	 * included (the project page, where entries are everyone's). Otherwise
+	 * only on entries the viewer doesn't own.
+	 */
+	showMember?: boolean;
+	/**
 	 * Called after an entry is deleted, with the deleted entry's id (captured at
 	 * click time, so a selection change during the async delete can't misattribute
 	 * it). Advances the selection or closes.
@@ -71,6 +77,7 @@ export function EntryDetailPanel({
 	back,
 	onOpenSession,
 	onDeleted,
+	showMember,
 }: EntryDetailPanelProps) {
 	const { t, i18n } = useTranslation();
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
@@ -87,12 +94,13 @@ export function EntryDetailPanel({
 
 	const isOwn = entry.userId === me.data?.user.id;
 
-	// The owner line above the title (and the member lookup it needs) only
-	// applies to entries the viewer doesn't own.
+	// The owner line above the title (and the member lookup it needs) applies
+	// to entries the viewer doesn't own, or to every entry with `showMember`.
+	const named = showMember || !isOwn;
 	const members = useQuery({
 		queryKey: ["members", workspaceId],
 		queryFn: () => api.listMembers(workspaceId),
-		enabled: Boolean(me.data) && !isOwn,
+		enabled: Boolean(me.data) && named,
 	});
 	// Agent sessions this entry is linked to. The server filters them by the
 	// workspace's session access, so a viewer sees only sessions they may read.
@@ -119,9 +127,9 @@ export function EntryDetailPanel({
 		entry.startedAt || entry.endedAt
 			? `${entry.startedAt ? utcToZonedTime(entry.startedAt, timezone) : ""}–${entry.endedAt ? utcToZonedTime(entry.endedAt, timezone) : ""}`
 			: null;
-	const author = isOwn
-		? undefined
-		: (members.data ?? []).find((m) => m.userId === entry.userId);
+	const author = named
+		? (members.data ?? []).find((m) => m.userId === entry.userId)
+		: undefined;
 
 	return (
 		<DockedPanel

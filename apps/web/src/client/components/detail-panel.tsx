@@ -65,6 +65,11 @@ interface DetailPanelProps {
 	 * the person leads above the title and the agent goes under it.
 	 */
 	personOf?: (userId: string) => { name: string; imageUrl: string | null };
+	/**
+	 * Names the member on every work entry, the viewer's own included (the
+	 * project page, where entries are everyone's).
+	 */
+	showEntryMember?: boolean;
 }
 
 /**
@@ -77,6 +82,7 @@ export function DetailPanel({
 	onEditEntry,
 	onEntryDeleted,
 	personOf,
+	showEntryMember,
 	...nav
 }: DetailPanelProps) {
 	const { t } = useTranslation();
@@ -197,6 +203,7 @@ export function DetailPanel({
 			back={back}
 			onEdit={onEditEntry && (() => onEditEntry(entry))}
 			onOpenSession={(session) => open({ kind: "session", session })}
+			showMember={showEntryMember}
 			onDeleted={(id) => (sub ? setSub(null) : onEntryDeleted?.(id))}
 		/>
 	);
