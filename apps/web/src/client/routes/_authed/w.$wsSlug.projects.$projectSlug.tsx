@@ -16,10 +16,11 @@ import {
 } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BotIcon, SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
+import { BotIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentTypeIcon } from "@/components/agent-icon";
+import { CountPill } from "@/components/count-pill";
 import { DailyBars } from "@/components/dashboard/daily-bars";
 import { Donut, type DonutItem } from "@/components/dashboard/donut";
 import {
@@ -33,7 +34,6 @@ import {
 } from "@/components/dashboard/stats-math";
 import { DetailPanel } from "@/components/detail-panel";
 import { useEntryDialog } from "@/components/entry-dialog";
-import { FilterChip } from "@/components/filter-chip";
 import {
 	distinctGithubRefs,
 	entryGithubRefs,
@@ -53,22 +53,9 @@ import {
 	ProjectBlank,
 } from "@/components/project/project-blank";
 import { ProjectIcon } from "@/components/project-icon";
+import { FilterSelect, TabFilter } from "@/components/tab-filter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-	Popover,
-	PopoverClose,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnknownMark } from "@/components/unknown-mark";
 import { useEntryRowNav } from "@/hooks/use-entry-row-nav";
@@ -170,17 +157,33 @@ function ProjectView({
 
 	const [period, setPeriod] = useState<DashboardPeriod>("last_30_days");
 	const range = resolveDateRange(period, timezone);
-	// The member the page is narrowed to, if any.
-	const [userId, setUserId] = useState<string | undefined>();
 	const [dailyMode, setDailyMode] = useState<"time" | "tokens">("time");
 	const [tab, setTab] = useState<"work" | "ai" | "gh">("work");
+	// The filters narrow the tabs only, never the cards above them. The member
+	// carries over between tabs; the tag (work entries) and the agent
+	// (sessions) belong to one tab each. An agent is one member's, so it is
+	// picked after the member and goes when the member changes.
+	const [userId, setUserId] = useState<string | undefined>();
+	const [tag, setTag] = useState<string | null>(null);
+	const [agentId, setAgentId] = useState<string | null>(null);
 	const narrowed = userId !== undefined;
+	const changeMember = (next: string | undefined) => {
+		setUserId(next);
+		setAgentId(null);
+	};
+	const clearFilters = () => {
+		setUserId(undefined);
+		setTag(null);
+		setAgentId(null);
+	};
 	const scope: TabScope = {
 		workspaceId,
 		projectId: project.id,
 		from: range.from,
 		to: range.to,
 		userId,
+		tag: tag ?? undefined,
+		agentId: agentId ?? undefined,
 	};
 	// GitHub's facts on the period's issues and pull requests (the GitHub
 	// tab's list): the other tabs' "#12" chips show issue or PR by them.
@@ -223,9 +226,14 @@ function ProjectView({
 		return { name: m?.name ?? id, imageUrl: m?.imageUrl ?? null };
 	};
 
-	// Work time: the period (narrowed), and for the blank states every date of
-	// the project, of the narrowed member, and the period for everyone.
-	const workQuery = (q: { userId?: string; from?: string; to?: string }) => ({
+	// Work time: the period (the cards; the work tab's, filtered), and for the
+	// blank states every date of the project and of the filtered member.
+	const workQuery = (q: {
+		userId?: string;
+		tag?: string;
+		from?: string;
+		to?: string;
+	}) => ({
 		queryKey: ["work-entry-summary", workspaceId, "project", project.id, q],
 		queryFn: () =>
 			api.getWorkEntrySummary({
@@ -237,22 +245,26 @@ function ProjectView({
 		select: workViews,
 	});
 	const workQueryResult = useQuery(
-		workQuery({ userId, from: range.from, to: range.to }),
+		workQuery({ from: range.from, to: range.to }),
 	);
 	const workData = workQueryResult.data;
+	const workTab = useQuery(
+		workQuery({ userId, tag: scope.tag, from: range.from, to: range.to }),
+	);
 	const workEver = useQuery(workQuery({}));
 	const workMemberEver = useQuery({
 		...workQuery({ userId }),
 		enabled: narrowed,
 	});
-	const workPeriodAll = useQuery({
-		...workQuery({ from: range.from, to: range.to }),
-		enabled: narrowed,
-	});
 
 	// Tokens likewise; here they may be added up across agents, since the
 	// charts show trends (input + output).
-	const tokenQuery = (q: { userId?: string; from?: string; to?: string }) => ({
+	const tokenQuery = (q: {
+		userId?: string;
+		agentId?: string;
+		from?: string;
+		to?: string;
+	}) => ({
 		// Sessions fall on days in the viewer's timezone.
 		queryKey: [
 			"agent-session-summary",
@@ -272,8 +284,14 @@ function ProjectView({
 			}),
 		select: tokenViews,
 	});
-	const tokens = useQuery(
-		tokenQuery({ userId, from: range.from, to: range.to }),
+	const tokens = useQuery(tokenQuery({ from: range.from, to: range.to }));
+	const tokensTab = useQuery(
+		tokenQuery({
+			userId,
+			agentId: scope.agentId,
+			from: range.from,
+			to: range.to,
+		}),
 	);
 	const tokensEver = useQuery(tokenQuery({}));
 	// The repositories mapped to this project, for the agent tab's checklist.
@@ -286,10 +304,6 @@ function ProjectView({
 		.map((m) => m.repoFullName);
 	const tokensMemberEver = useQuery({
 		...tokenQuery({ userId }),
-		enabled: narrowed,
-	});
-	const tokensPeriodAll = useQuery({
-		...tokenQuery({ from: range.from, to: range.to }),
 		enabled: narrowed,
 	});
 
@@ -306,7 +320,35 @@ function ProjectView({
 		.map((id) => ({ value: id, label: person(id).name }))
 		.sort((a, b) => a.label.localeCompare(b.label, i18n.language));
 	const filterLabel = userId === undefined ? "" : person(userId).name;
-	const changeFilter = (next: string | undefined) => setUserId(next);
+	// The member's agents in this project, for the sessions tab's agent field.
+	const agentOptions = (tokensEver.data?.agents ?? [])
+		.filter((row) => userId !== undefined && row.userId === userId)
+		.map((row) => ({
+			value: row.agent.id,
+			label: aiAgentDisplayName(row.agent),
+		}));
+	// The project's tags (the member's, when picked), for the work tab's field.
+	const tags = useQuery({
+		queryKey: [
+			"work-entry-tags",
+			workspaceId,
+			{ projectId: project.id, userId },
+		],
+		queryFn: () =>
+			api.listWorkEntryTags({ workspaceId, projectId: project.id, userId }),
+		enabled: tab === "work",
+	});
+	const activeFilters = [
+		narrowed,
+		tab === "work" && tag !== null,
+		tab === "ai" && agentId !== null,
+	].filter(Boolean).length;
+	// How many rows each tab lists, under its own filters.
+	const tabCounts = {
+		work: workTab.data?.entryCount,
+		ai: tokensTab.data?.byUserDate.reduce((n, b) => n + b.sessions, 0),
+		gh: githubItems.data?.length,
+	};
 
 	// One hue per member, spread evenly around the wheel in name order, so no
 	// two members' slices share a colour and both cards colour a member alike.
@@ -401,16 +443,19 @@ function ProjectView({
 	}));
 
 	// Blank states: why a card or tab is empty, in this order — nothing ever
-	// (or archived first); the narrowed member has none in the period while
-	// others do; the narrowed member has none ever; nothing in the period (with
-	// the nearest day that has some, and a way to jump there).
+	// (or archived first); a tab's tag or agent leaves nothing; the filtered
+	// member has none in the period while others do; the filtered member has
+	// none ever; nothing in the period (with the nearest day that has some,
+	// and a way to jump there). The filters are the tabs' only: a card is
+	// never narrowed.
 	const noun = (kind: "work" | "ai") =>
 		t(
 			kind === "work"
 				? "projectPage.blank.workNoun"
 				: "projectPage.blank.aiNoun",
 		);
-	const blankState = (kind: "work" | "ai") => {
+	const blankState = (kind: "work" | "ai", filtered: boolean) => {
+		const member = narrowed && filtered;
 		const ever =
 			kind === "work"
 				? datesOfWork(workEver.data)
@@ -420,19 +465,21 @@ function ProjectView({
 				? (workEver.data?.entryCount ?? 0) > 0
 				: (tokensEver.data?.agents.length ?? 0) > 0;
 		if (!hasEver) return { state: "never" as const };
-		if (narrowed) {
+		if (filtered && (kind === "work" ? tag !== null : agentId !== null))
+			return { state: "noMatch" as const };
+		if (member) {
 			const periodAll =
 				kind === "work"
-					? (workPeriodAll.data?.entryCount ?? 0) > 0
-					: (tokensPeriodAll.data?.agents.length ?? 0) > 0;
+					? (workData?.entryCount ?? 0) > 0
+					: (tokens.data?.agents.length ?? 0) > 0;
 			if (periodAll) return { state: "member" as const };
 		}
-		const mine = narrowed
+		const mine = member
 			? kind === "work"
 				? datesOfWork(workMemberEver.data)
 				: datesOfTokens(tokensMemberEver.data)
 			: ever;
-		if (narrowed && mine.length === 0) return { state: "memberNever" as const };
+		if (member && mine.length === 0) return { state: "memberNever" as const };
 		const before = mine.filter((d) => d < range.from).sort();
 		const after = mine.filter((d) => d > range.to).sort();
 		const target = before.at(-1) ?? after[0];
@@ -442,10 +489,15 @@ function ProjectView({
 		setPeriod({ from: shiftDays(date, -29), to: date });
 	const clearFilter = {
 		label: t("projectPage.blank.clearFilter"),
-		onClick: () => changeFilter(undefined),
+		onClick: clearFilters,
 	};
-	const blankCopy = (kind: "work" | "ai", size: "tab" | "card"): BlankCopy => {
-		const b = blankState(kind);
+	const blankCopy = (
+		kind: "work" | "ai",
+		size: "tab" | "card",
+		// Whether the tab's filters apply: a tab's own copy, never a card's.
+		filtered = size === "tab",
+	): BlankCopy => {
+		const b = blankState(kind, filtered);
 		const card = size === "card";
 		if (b.state === "never") {
 			if (archived)
@@ -513,6 +565,11 @@ function ProjectView({
 				],
 			};
 		}
+		if (b.state === "noMatch")
+			return {
+				title: t("projectPage.blank.noMatch", { noun: noun(kind) }),
+				actions: [clearFilter],
+			};
 		if (b.state === "member")
 			return {
 				title: t("projectPage.blank.member", {
@@ -562,9 +619,7 @@ function ProjectView({
 		tokens,
 		workEver,
 		tokensEver,
-		...(narrowed
-			? [workMemberEver, tokensMemberEver, workPeriodAll, tokensPeriodAll]
-			: []),
+		...(narrowed ? [workMemberEver, tokensMemberEver] : []),
 	];
 	const failed = statQueries.some((q) => q.isError);
 	const loaded = statQueries.every((q) => q.isSuccess);
@@ -625,9 +680,9 @@ function ProjectView({
 	const dailyBlank = () => {
 		if (dailyTokens && unknownBlank) return unknownBlank;
 		const card = blankCopy(dailyKind, "card");
-		const full = blankCopy(dailyKind, "tab");
+		const full = blankCopy(dailyKind, "tab", false);
 		const actions =
-			blankState(dailyKind).state === "never" ? undefined : full.actions;
+			blankState(dailyKind, false).state === "never" ? undefined : full.actions;
 		return <ProjectBlank size="card" title={card.title} actions={actions} />;
 	};
 
@@ -664,84 +719,8 @@ function ProjectView({
 						</p>
 					)}
 				</div>
-				<div className="flex shrink-0 items-center gap-2">
-					{admin && (
-						<Button
-							asChild
-							variant="ghost"
-							size="sm"
-							className="text-muted-foreground"
-						>
-							<Link to="/settings/projects">
-								<SettingsIcon />
-								{t("projectPage.settings")}
-							</Link>
-						</Button>
-					)}
-					<Popover>
-						<PopoverTrigger asChild>
-							<Button variant={narrowed ? "secondary" : "outline"} size="sm">
-								<SlidersHorizontalIcon />
-								{t("reports.filterAction")}
-								{narrowed && (
-									<span className="bg-foreground text-background ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums">
-										1
-									</span>
-								)}
-							</Button>
-						</PopoverTrigger>
-						<PopoverContent align="end" className="w-80">
-							<div className="flex flex-col gap-1.5">
-								<Label className="text-xs">{t("entries.filter.member")}</Label>
-								<Select
-									value={userId ?? "all"}
-									onValueChange={(v) =>
-										changeFilter(v === "all" ? undefined : v)
-									}
-								>
-									<SelectTrigger className="h-9 w-full">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="all">
-											{t("entries.filter.allMembers")}
-										</SelectItem>
-										{memberOptions.map((option) => (
-											<SelectItem key={option.value} value={option.value}>
-												{option.label}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
-							<div className="mt-4 flex items-center justify-between">
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-muted-foreground h-8 px-2"
-									disabled={!narrowed}
-									onClick={() => changeFilter(undefined)}
-								>
-									{t("reports.filter.clear")}
-								</Button>
-								<PopoverClose asChild>
-									<Button size="sm">{t("reports.filter.done")}</Button>
-								</PopoverClose>
-							</div>
-						</PopoverContent>
-					</Popover>
-					<PeriodSelector value={period} onChange={setPeriod} />
-				</div>
+				<PeriodSelector value={period} onChange={setPeriod} />
 			</div>
-			{narrowed && (
-				<div className="-mt-4 flex flex-wrap items-center gap-2">
-					<FilterChip
-						label={filterLabel}
-						removeLabel={t("reports.filter.remove")}
-						onClear={() => changeFilter(undefined)}
-					/>
-				</div>
-			)}
 			{archived && (
 				<p className="text-muted-foreground -mt-3 text-sm">
 					{t("projectPage.archivedNote")}
@@ -847,38 +826,78 @@ function ProjectView({
 
 			<section className="flex flex-col gap-3">
 				<div
-					role="tablist"
 					className="bg-background sticky z-[15] -mx-4 flex h-11 items-end gap-1 border-b px-4 md:-mx-8 md:px-8"
 					style={{ top: PROJECT_TITLE_HEIGHT }}
 				>
-					{(["work", "ai", "gh"] as const).map((key) => (
-						<button
-							key={key}
-							type="button"
-							role="tab"
-							aria-selected={tab === key}
-							onClick={() => {
-								// One panel at a time: the entry panel (the work tab's)
-								// closes; the session panel goes with the agents tab.
-								closeView();
-								setTab(key);
-							}}
-							className={cn(
-								"-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-								tab === key
-									? "border-foreground text-foreground"
-									: "text-muted-foreground hover:text-foreground border-transparent",
+					<div role="tablist" className="flex items-end gap-1">
+						{(["work", "ai", "gh"] as const).map((key) => (
+							<button
+								key={key}
+								type="button"
+								role="tab"
+								aria-selected={tab === key}
+								onClick={() => {
+									if (key === tab) return;
+									// One panel at a time: the entry panel (the work tab's)
+									// closes; the session panel goes with the sessions tab.
+									closeView();
+									setTab(key);
+									setTag(null);
+									setAgentId(null);
+								}}
+								className={cn(
+									"-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+									tab === key
+										? "border-foreground text-foreground"
+										: "text-muted-foreground hover:text-foreground border-transparent",
+								)}
+							>
+								{t(`projectPage.tabs.${key}`)}
+								{tabCounts[key] !== undefined && (
+									<CountPill count={tabCounts[key]} selected={tab === key} />
+								)}
+							</button>
+						))}
+					</div>
+					<div className="ml-auto flex items-center gap-2 self-center">
+						<TabFilter activeCount={activeFilters} onClear={clearFilters}>
+							<FilterSelect
+								label={t("entries.filter.member")}
+								value={userId ?? null}
+								options={memberOptions}
+								onChange={(v) => changeMember(v ?? undefined)}
+							/>
+							{tab === "work" && (
+								<FilterSelect
+									label={t("home.filter.tag")}
+									value={tag}
+									options={(tags.data ?? []).map((x) => ({
+										value: x,
+										label: x,
+									}))}
+									onChange={setTag}
+								/>
 							)}
-						>
-							{t(`projectPage.tabs.${key}`)}
-						</button>
-					))}
+							{tab === "ai" && (
+								<FilterSelect
+									label={t("home.filter.agent")}
+									value={agentId}
+									options={agentOptions}
+									onChange={setAgentId}
+									disabled={agentOptions.length === 0}
+									hint={
+										narrowed ? undefined : t("projectPage.filter.agentHint")
+									}
+								/>
+							)}
+						</TabFilter>
+					</div>
 				</div>
 				{tab === "work" ? (
 					<WorkTab
 						scope={scope}
 						person={person}
-						stats={workQueryResult}
+						stats={workTab}
 						factsOf={factsOf}
 						blank={loaded && <ProjectBlank {...blankCopy("work", "tab")} />}
 					/>
@@ -887,7 +906,7 @@ function ProjectView({
 						scope={scope}
 						person={person}
 						order={tokensByMember.map((item) => item.key)}
-						stats={tokens}
+						stats={tokensTab}
 						factsOf={factsOf}
 						blank={loaded && <ProjectBlank {...blankCopy("ai", "tab")} />}
 					/>
@@ -902,7 +921,7 @@ function ProjectView({
 						filterLabel={filterLabel}
 						inPeriod={inPeriod}
 						onJump={jumpTo}
-						onClearFilter={() => changeFilter(undefined)}
+						onClearFilter={clearFilters}
 						personOf={person}
 						onEditEntry={openEdit}
 					/>
@@ -912,13 +931,18 @@ function ProjectView({
 	);
 }
 
-/** What a tab lists: the project's period, narrowed to a member. */
+/**
+ * What a tab lists: the project's period, narrowed to a member, and to a tag
+ * (the work tab) or an agent (the sessions tab).
+ */
 interface TabScope {
 	workspaceId: string;
 	projectId: string;
 	from: string;
 	to: string;
 	userId?: string;
+	tag?: string;
+	agentId?: string;
 }
 
 type Person = (userId: string) => { name: string; imageUrl: string | null };
@@ -982,7 +1006,7 @@ function WorkTab({
 			scope.workspaceId,
 			"project",
 			scope.projectId,
-			{ from: scope.from, to: scope.to, userId: scope.userId },
+			{ from: scope.from, to: scope.to, userId: scope.userId, tag: scope.tag },
 		],
 		members,
 		days: daysOf(buckets),
@@ -994,6 +1018,7 @@ function WorkTab({
 				workspaceId: scope.workspaceId,
 				projectId: scope.projectId,
 				userId: id,
+				tag: scope.tag,
 				from: scope.from,
 				to: scope.to,
 				limit,
@@ -1138,6 +1163,7 @@ function AgentsTab({
 				from: scope.from,
 				to: scope.to,
 				userId: scope.userId,
+				agentId: scope.agentId,
 			},
 			// Sessions fall on days in the viewer's timezone.
 			timezone,
@@ -1152,6 +1178,7 @@ function AgentsTab({
 				workspaceId: scope.workspaceId,
 				projectId: scope.projectId,
 				userId: id,
+				agentId: scope.agentId,
 				from: scope.from,
 				to: scope.to,
 				sort: "started",
@@ -1362,9 +1389,10 @@ function MemberSession({
 						: t("agentSessions.unknown")}
 				</span>
 			</span>
-			<span className="mt-1.5 flex items-center gap-2">
-				<span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-					<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
+			<span className="mt-1.5 flex items-start gap-2">
+				{/* Chips wrap to the next line rather than being cut at the column's edge. */}
+				<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+					<span className="text-muted-foreground inline-flex h-[22px] shrink-0 items-center gap-1 text-xs whitespace-nowrap">
 						<AgentTypeIcon type={session.product} className="size-3" />
 						{session.agent ? (
 							<span className="truncate">
@@ -1396,7 +1424,9 @@ function MemberSession({
 					)}
 				</span>
 				{totals && (
-					<TokenSplit totals={totals} className="shrink-0 text-[11px]" />
+					<span className="flex h-[22px] shrink-0 items-center">
+						<TokenSplit totals={totals} className="text-[11px]" />
+					</span>
 				)}
 			</span>
 		</button>

@@ -1156,12 +1156,11 @@
 		"notFound": "このリクエストは無効か、期限が切れています。アプリからもう一度始めてください。"
 	},
 	"projectPage": {
-		"settings": "設定",
 		"archivedNote": "アーカイブ済みのため、新しい作業記録は付けられず、エージェント活動もここには入りません。これまでの記録はそのまま見られます。",
 		"workTimeCaption": "作業時間",
 		"tabs": {
 			"work": "作業記録",
-			"ai": "エージェント",
+			"ai": "セッション",
 			"gh": "GitHub"
 		},
 		"noEntriesThisDay": "この日の作業記録はありません",
@@ -1193,6 +1192,7 @@
 			"archivedEnded": "アーカイブ済みのため、これより新しい記録は入りません。",
 			"jump": "{{date}}までの30日間を表示",
 			"clearFilter": "絞り込みを解除",
+			"noMatch": "フィルターに合う{{noun}}はありません。",
 			"tokensUnknown": "これらのセッションのトークンは不明です。",
 			"tokensZero": {
 				"total": "このセッションでは入力・出力のトークンを使っていません。",
@@ -1213,6 +1213,9 @@
 			"connectAppAction": "GitHub App を接続",
 			"appMissing": "GitHub App が未接続のため、番号だけが出ます",
 			"appMissingNote": "接続はインスタンス管理者が行います。"
+		},
+		"filter": {
+			"agentHint": "メンバーを選ぶと選べます。"
 		},
 		"retry": "再試行",
 		"tokenKindLabel": "表示するトークン",

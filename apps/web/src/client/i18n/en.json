@@ -1158,12 +1158,11 @@
 		"notFound": "This request is not valid or has expired. Start again from the app."
 	},
 	"projectPage": {
-		"settings": "Settings",
 		"archivedNote": "Archived: no new work entries, and agent activity no longer lands here. Its records stay readable.",
 		"workTimeCaption": "work time",
 		"tabs": {
 			"work": "Work entries",
-			"ai": "Agents",
+			"ai": "Sessions",
 			"gh": "GitHub"
 		},
 		"noEntriesThisDay": "No work entries this day",
@@ -1195,6 +1194,7 @@
 			"archivedEnded": " Archived, so nothing newer comes in.",
 			"jump": "Show the 30 days to {{date}}",
 			"clearFilter": "Clear the filter",
+			"noMatch": "No {{noun}} match the filter.",
 			"tokensUnknown": "Tokens of these sessions are unknown.",
 			"tokensZero": {
 				"total": "These sessions used no input or output tokens.",
@@ -1215,6 +1215,9 @@
 			"connectAppAction": "Connect the GitHub App",
 			"appMissing": "The GitHub App isn't connected, so only numbers show",
 			"appMissingNote": "An instance admin connects it."
+		},
+		"filter": {
+			"agentHint": "Pick a member first."
 		},
 		"retry": "Try again",
 		"tokenKindLabel": "Tokens shown",
