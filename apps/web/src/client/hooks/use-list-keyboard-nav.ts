@@ -113,6 +113,14 @@ export function useListKeyboardNav<E extends HTMLElement>({
 				const dir = isDown ? 1 : -1;
 				if (dir === 1 && index >= length - 1) onReachEnd?.();
 				const next = nextNavIndex(index, length, dir);
+				// The key press puts the browser in `:focus-visible` mode, so whatever
+				// was last clicked (a tab, a row) would show its focus ring while the
+				// selection moves away from it. Drop that focus: the selection is now
+				// the list's highlight. Tab still starts from the dropped element and
+				// shows its rings as usual.
+				if (document.activeElement instanceof HTMLElement) {
+					document.activeElement.blur();
+				}
 				if (next !== index) onMove(next);
 			} else if (e.key === "o" && onOpen && !e.repeat) {
 				if (index < 0) return;

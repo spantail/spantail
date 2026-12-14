@@ -176,7 +176,7 @@ export function EntryTimeline({
 											<button
 												type="button"
 												onClick={() => openView(entry)}
-												className="group-data-[nav-active]:bg-muted hover:bg-muted/50 -my-1 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left transition-colors"
+												className="group-data-[nav-active]:bg-muted group-data-[nav-active]:[&_[data-slot=badge]]:bg-background hover:bg-muted/50 -my-1 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left transition-colors"
 											>
 												<span className="flex items-start justify-between gap-3">
 													<span className="decoration-foreground/20 text-sm leading-snug underline-offset-4 group-hover:underline">
