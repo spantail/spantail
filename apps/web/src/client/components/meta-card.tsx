@@ -1,9 +1,15 @@
 import type { ReactNode } from "react";
 
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 /**
  * The card under a detail panel's heading: an optional project line on top,
  * then one or two figures side by side. The values speak for themselves, so
- * their labels are for screen readers only.
+ * their labels are for screen readers, and shown on hovering a figure's icon.
  */
 export function MetaCard({
 	project,
@@ -49,7 +55,8 @@ export function MetaProject({
 
 /**
  * One figure of a {@link MetaCard}: a bold value with an optional muted second
- * line after a leading icon. A missing value (null) shows a quiet "—".
+ * line after a leading icon, which names the value on hover. A missing value
+ * (null) shows a quiet "—".
  */
 export function MetaFig({
 	label,
@@ -64,12 +71,18 @@ export function MetaFig({
 }) {
 	return (
 		<div className="flex min-w-0 items-start gap-2.5 px-4 py-3">
-			<span
-				aria-hidden="true"
-				className="text-muted-foreground flex h-6 w-4 shrink-0 items-center justify-center"
-			>
-				{icon}
-			</span>
+			{/* The label on hover; screen readers read it from the <dt> instead. */}
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<span
+						aria-hidden="true"
+						className="text-muted-foreground flex h-6 w-4 shrink-0 items-center justify-center"
+					>
+						{icon}
+					</span>
+				</TooltipTrigger>
+				<TooltipContent>{label}</TooltipContent>
+			</Tooltip>
 			<div className="min-w-0">
 				<dt className="sr-only">{label}</dt>
 				<dd>

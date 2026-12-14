@@ -57,7 +57,7 @@ Open a project from the workspace navigation to see what everyone did in it over
   bots'.
 - **Work entries** — one column per member, most work time first, with a band per day giving
   each member's time that day. Open an entry to see it in the panel; you can edit only your own.
-- **Agents** — the project's sessions, one column per member (their bots' sessions included),
+- **Sessions** — the project's sessions, one column per member (their bots' sessions included),
   most tokens first, with each member's tokens per day. Each session names its agent, its bot,
   and its pull request, issue, or branch. Open one to read it in the session panel, which names
   whose session it is.
@@ -67,9 +67,13 @@ Open a project from the workspace navigation to see what everyone did in it over
   agents together). Open one to see who worked on it, and its work entries and
   sessions. Titles and states come from the GitHub App; without it, items are named by number.
 
-**Filter** narrows the page to one member; their bots' sessions stay under them.
-When something is empty, the page says why — nothing yet, nothing from that member, or
-nothing in the period, with a link to the 30 days up to the nearest day that has some.
+**Filter**, at the right of the tabs, narrows the tabs (never the charts above them) to one
+member — their bots' sessions stay under them — and also by tag on **Work entries** and by agent
+on **Sessions**, where the agent can be picked once a member is: the list holds that member's
+agents. Each tab shows how many items it lists under its filters.
+When something is empty, the page says why — nothing yet, nothing matches the filter, nothing
+from that member, or nothing in the period, with a link to the 30 days up to the nearest day that
+has some.
 Projects have a name, a color, and a status (active or archived); archived projects are hidden
 from pickers but keep their history.
 

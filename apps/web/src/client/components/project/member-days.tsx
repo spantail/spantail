@@ -251,10 +251,10 @@ export function MemberDays<Row>({
 							className="bg-background sticky z-[5] -mx-2 px-2 pt-1 pb-1"
 							style={{ top: COLUMN_HEADINGS_TOP + HEADINGS_HEIGHT }}
 						>
-							{/* A warm tint, so a band never reads as a selected row. */}
-							<div className="relative overflow-x-clip border-b bg-[oklch(0.975_0.012_85)] py-1.5 dark:bg-[oklch(0.25_0.012_85)]">
+							{/* No fill, only the standard divider under it, so a band never reads as a selected row. */}
+							<div className="relative overflow-x-clip border-b py-1.5">
 								{/* Fades out on its right, over a column's amount sliding under it. */}
-								<h4 className="absolute inset-y-0 left-0 z-[1] flex items-center bg-[linear-gradient(to_right,oklch(0.975_0.012_85)_calc(100%-1.5rem),transparent)] pr-8 pl-2 text-sm font-semibold whitespace-nowrap dark:bg-[linear-gradient(to_right,oklch(0.25_0.012_85)_calc(100%-1.5rem),transparent)]">
+								<h4 className="bg-background after:from-background absolute inset-y-0 left-0 z-[1] flex items-center pr-2 pl-2 text-sm font-semibold whitespace-nowrap after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-gradient-to-r after:to-transparent">
 									{formatDay(day, i18n.language, { now: today })}
 								</h4>
 								<div
