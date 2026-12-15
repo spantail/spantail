@@ -747,16 +747,16 @@
 			"repositories": {
 				"title": "Link repositories to projects",
 				"who": "Workspace admin"
-			},
-			"account": {
-				"title": "Add your GitHub account",
-				"who": "Each person"
 			}
 		},
 		"githubAccount": {
 			"yours": "Your GitHub account",
-			"needsApp": "Available once an instance admin registers the GitHub App (step 1).",
-			"notAdded": "Not added yet.",
+			"noAppTitle": "The GitHub App isn't registered yet",
+			"noAppDescription": "You can add your GitHub account once it's registered. Ask an instance admin.",
+			"noAppAdminDescription": "Register the GitHub App first. Then you can add your GitHub account here.",
+			"goToApp": "Go to GitHub App",
+			"notAddedTitle": "No GitHub account added",
+			"notAddedDescription": "Add it, and your @spantail comments on issues and PRs become your work entries.",
 			"add": "Add on GitHub",
 			"remove": "Remove",
 			"removeTitle": "Remove your GitHub account?",

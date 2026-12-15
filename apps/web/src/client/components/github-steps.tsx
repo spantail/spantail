@@ -7,17 +7,13 @@ import { api } from "@/lib/api";
 import { useSettingsWorkspace } from "@/lib/settings-workspace";
 import { cn } from "@/lib/utils";
 
-type GithubStepPage =
-	| "/settings/github-app"
-	| "/settings/repositories"
-	| "/settings/github-account";
+type GithubStepPage = "/settings/github-app" | "/settings/repositories";
 
 /**
- * The three steps that make GitHub work with Spantail, each on its own
- * settings page and done by a different person: an instance admin registers
- * the App, a workspace admin links repositories to projects, and each person
- * adds their GitHub account. The same strip heads each of those pages, with
- * the current one framed and the others a link away.
+ * The two steps that set GitHub up for a workspace, each on its own settings
+ * page and done by a different person: an instance admin registers the App,
+ * and a workspace admin links repositories to projects. The same strip heads
+ * both pages, with the current one framed and the other a link away.
  */
 export function GithubSteps({ here }: { here: GithubStepPage }) {
 	const { t } = useTranslation();
@@ -31,28 +27,22 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 		queryFn: () => api.listGithubMappings(selected?.id ?? ""),
 		enabled: Boolean(selected),
 	});
-	const identity = useQuery({
-		queryKey: ["github-identity"],
-		queryFn: () => api.getGithubIdentity(),
-	});
-	const appOn = instance.data?.githubAppEnabled === true;
 	const steps: {
 		to: GithubStepPage;
-		key: "app" | "repositories" | "account";
+		key: "app" | "repositories";
 		done: boolean;
 		canOpen: boolean;
 	}[] = [
-		{ to: "/settings/github-app", key: "app", done: appOn, canOpen: isAdmin },
+		{
+			to: "/settings/github-app",
+			key: "app",
+			done: instance.data?.githubAppEnabled === true,
+			canOpen: isAdmin,
+		},
 		{
 			to: "/settings/repositories",
 			key: "repositories",
 			done: (mappings.data?.length ?? 0) > 0,
-			canOpen: true,
-		},
-		{
-			to: "/settings/github-account",
-			key: "account",
-			done: appOn && identity.data?.linked === true,
 			canOpen: true,
 		},
 	];
@@ -62,12 +52,12 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 			aria-label={t("settings.githubSteps.label")}
 			className="border-border bg-muted/30 rounded-xl border p-3"
 		>
-			<ol className="grid gap-2 @2xl:grid-cols-3">
+			<ol className="grid gap-2 @lg:grid-cols-2">
 				{steps.map((step, i) => {
 					const current = step.to === here;
 					const body = (
 						<>
-							<span className="flex items-center gap-2">
+							<span className="flex items-baseline gap-2">
 								<span className="font-mono text-[#3f9ff2] text-xs font-semibold">
 									{String(i + 1).padStart(2, "0")}
 								</span>

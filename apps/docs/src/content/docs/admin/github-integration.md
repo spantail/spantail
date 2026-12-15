@@ -13,9 +13,8 @@ The GitHub integration lets your team log work without leaving GitHub:
 
 Four pieces make this work, in setup order: the **App** (instance admin, once), an
 **installation** (repo owner, once per account/org), **repository links** (workspace admins),
-and each member's **GitHub account** (self-service). The settings pages for the App, the
-repositories, and your GitHub account each open with the same three-step strip, showing which
-steps are done.
+and each member's **GitHub account** (self-service). The settings pages for the App and
+the repositories open with the same two-step strip, showing which of those steps are done.
 
 ## 1. Register the App (instance admin)
 

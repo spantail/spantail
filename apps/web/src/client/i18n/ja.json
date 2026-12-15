@@ -745,16 +745,16 @@
 			"repositories": {
 				"title": "リポジトリをプロジェクトに紐付け",
 				"who": "ワークスペース管理者"
-			},
-			"account": {
-				"title": "自分の GitHub アカウントを追加",
-				"who": "各自"
 			}
 		},
 		"githubAccount": {
 			"yours": "あなたの GitHub アカウント",
-			"needsApp": "インスタンス管理者が GitHub App を登録すると（手順 1）、使えるようになります。",
-			"notAdded": "まだ追加していません。",
+			"noAppTitle": "GitHub App がまだ登録されていません",
+			"noAppDescription": "登録されると、GitHub アカウントを追加できるようになります。インスタンス管理者に相談してください。",
+			"noAppAdminDescription": "GitHub App を登録すると、ここで GitHub アカウントを追加できるようになります。",
+			"goToApp": "GitHub App へ進む",
+			"notAddedTitle": "GitHub アカウントを追加していません",
+			"notAddedDescription": "追加すると、Issue や PR に書いた @spantail コメントが、あなたの作業記録になります。",
 			"add": "GitHub で追加",
 			"remove": "外す",
 			"removeTitle": "GitHub アカウントを外しますか？",

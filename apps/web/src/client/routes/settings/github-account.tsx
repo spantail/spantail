@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { GithubSteps } from "@/components/github-steps";
 import { GitHubIcon } from "@/components/provider-icons";
 import {
 	CardNote,
@@ -15,6 +15,7 @@ import {
 } from "@/components/settings-kit";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { useSettingsWorkspace } from "@/lib/settings-workspace";
 
 export const Route = createFileRoute("/settings/github-account")({
 	component: GithubAccountPage,
@@ -29,6 +30,7 @@ function GithubAccountPage() {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const dates = useSettingsDates();
+	const { isAdmin } = useSettingsWorkspace();
 	const [removing, setRemoving] = useState(false);
 	const instance = useQuery({
 		queryKey: ["instance"],
@@ -70,7 +72,6 @@ function GithubAccountPage() {
 
 	return (
 		<>
-			<GithubSteps here="/settings/github-account" />
 			<SettingsCard title={t("settings.githubAccount.yours")}>
 				{instance.isPending || identity.isPending ? (
 					<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
@@ -96,21 +97,35 @@ function GithubAccountPage() {
 						</Button>
 					</div>
 				) : !appOn ? (
-					<p className="text-muted-foreground text-sm">
-						{t("settings.githubAccount.needsApp")}
-					</p>
+					<BlankState
+						title={t("settings.githubAccount.noAppTitle")}
+						description={t(
+							isAdmin
+								? "settings.githubAccount.noAppAdminDescription"
+								: "settings.githubAccount.noAppDescription",
+						)}
+					>
+						{isAdmin && (
+							<Button asChild size="sm">
+								<Link to="/settings/github-app">
+									{t("settings.githubAccount.goToApp")}
+									<ChevronRightIcon />
+								</Link>
+							</Button>
+						)}
+					</BlankState>
 				) : (
-					<div className="flex items-center justify-between gap-3">
-						<p className="text-muted-foreground text-sm">
-							{t("settings.githubAccount.notAdded")}
-						</p>
+					<BlankState
+						title={t("settings.githubAccount.notAddedTitle")}
+						description={t("settings.githubAccount.notAddedDescription")}
+					>
 						<Button asChild size="sm">
 							<a href="/api/github/connect">
-								<GitHubIcon />
+								<GitHubIcon decorative />
 								{t("settings.githubAccount.add")}
 							</a>
 						</Button>
-					</div>
+					</BlankState>
 				)}
 				<CardNote>
 					{t("settings.githubAccount.signInNoteBefore")}
@@ -130,5 +145,27 @@ function GithubAccountPage() {
 				onConfirm={() => remove.mutate()}
 			/>
 		</>
+	);
+}
+
+/** No account added: why, and the one next step (if the viewer has one). */
+function BlankState({
+	title,
+	description,
+	children,
+}: {
+	title: string;
+	description: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
+			<span className="bg-muted text-muted-foreground mb-2 flex size-10 items-center justify-center rounded-full">
+				<GitHubIcon className="size-[18px]" decorative />
+			</span>
+			<p className="text-sm font-medium">{title}</p>
+			<p className="text-muted-foreground max-w-sm text-sm">{description}</p>
+			{children && <div className="mt-3">{children}</div>}
+		</div>
 	);
 }

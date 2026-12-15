@@ -436,3 +436,80 @@ it("keeps the settings workspace selection across sections", async () => {
 		expect(screen.queryByRole("button", { name: /Beta/ })).toBeNull(),
 	);
 });
+
+it.each([
+	{
+		state: "added, even after the App is gone",
+		isAdmin: false,
+		appOn: false,
+		linked: true,
+		text: "@octocat",
+		action: "Remove",
+	},
+	{
+		state: "no App, not an instance admin",
+		isAdmin: false,
+		appOn: false,
+		linked: false,
+		text: /Ask an instance admin/,
+		action: null,
+	},
+	{
+		state: "no App, instance admin",
+		isAdmin: true,
+		appOn: false,
+		linked: false,
+		text: /Register the GitHub App first/,
+		action: "Go to GitHub App",
+	},
+	{
+		state: "not added",
+		isAdmin: false,
+		appOn: true,
+		linked: false,
+		text: "No GitHub account added",
+		action: "Add on GitHub",
+	},
+])(
+	"shows one next step on the GitHub account page: $state",
+	async ({ isAdmin, appOn, linked, text, action }) => {
+		getSession.mockResolvedValue({ data: sessionPayload });
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: RequestInfo | URL) => {
+				const url = new URL(
+					String(input instanceof Request ? input.url : input),
+				);
+				switch (url.pathname) {
+					case "/api/v2/me":
+						return json({ ...mePayload, user: { ...mePayload.user, isAdmin } });
+					case "/api/v2/instance":
+						return json({ githubAppEnabled: appOn });
+					case "/api/v2/me/github":
+						return json(
+							linked
+								? { linked: true, login: "octocat", linkedAt: NOW }
+								: { linked: false },
+						);
+					default:
+						return json([]);
+				}
+			}),
+		);
+
+		await renderApp("/settings/github-account");
+
+		expect(await screen.findByText(text)).toBeDefined();
+		expect(screen.getByText(/Not used for signing in/)).toBeDefined();
+		// The setup steps head only the GitHub App and GitHub repositories pages.
+		expect(
+			screen.queryByRole("navigation", { name: "GitHub setup" }),
+		).toBeNull();
+		const actions = ["Remove", "Go to GitHub App", "Add on GitHub"].filter(
+			(name) =>
+				screen.queryByRole("button", { name }) ??
+				screen.queryByRole("link", { name }),
+		);
+		expect(actions).toEqual(action ? [action] : []);
+	},
+);
