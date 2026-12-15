@@ -206,6 +206,25 @@ export type GithubItemSource =
 	| { projectId: string }
 	| { workspaceId: string; projectId?: string; userId: string };
 
+/** An issue's or pull request's work entries and sessions in the source. */
+export function useGithubItemDetail(
+	source: GithubItemSource,
+	repo: string,
+	number: number,
+) {
+	return useQuery({
+		queryKey: ["github-item", source, repo, number],
+		queryFn: () =>
+			"workspaceId" in source
+				? api.getWorkspaceGithubItem(
+						source.workspaceId,
+						{ repo, number },
+						{ projectId: source.projectId, userId: source.userId },
+					)
+				: api.getProjectGithubItem(source.projectId, { repo, number }),
+	});
+}
+
 // Rows a list shows before "Show all".
 const FEW = 5;
 
@@ -235,17 +254,7 @@ export function GithubItemBody({
 	const { t } = useTranslation();
 	const timezone = useUserTimezone();
 	const [tab, setTab] = useState<"entries" | "sessions">("entries");
-	const detail = useQuery({
-		queryKey: ["github-item", source, repo, number],
-		queryFn: () =>
-			"workspaceId" in source
-				? api.getWorkspaceGithubItem(
-						source.workspaceId,
-						{ repo, number },
-						{ projectId: source.projectId, userId: source.userId },
-					)
-				: api.getProjectGithubItem(source.projectId, { repo, number }),
-	});
+	const detail = useGithubItemDetail(source, repo, number);
 	const entries = detail.data?.workEntries ?? [];
 	const sessions = detail.data?.agentSessions ?? [];
 	const minutes = entries.reduce((sum, e) => sum + e.durationMinutes, 0);

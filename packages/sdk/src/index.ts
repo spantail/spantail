@@ -86,6 +86,7 @@ import type {
 	SendReportInput,
 	SendReportResult,
 	StartConnectInput,
+	UnlinkGithubItemResult,
 	UnreadCount,
 	UpdateAccountPreferencesInput,
 	UpdateAiAgentInput,
@@ -1089,6 +1090,21 @@ export class SpantailClient {
 			"GET",
 			`/workspaces/${workspaceId}/github-items/${ref.repo}/${ref.number}`,
 			{ query },
+		);
+	}
+
+	/**
+	 * Removes the caller's own link to one issue or pull request anywhere in a
+	 * workspace — from their work entries and agent sessions there. The item
+	 * and everyone else's links stay.
+	 */
+	unlinkWorkspaceGithubItem(
+		workspaceId: string,
+		ref: { repo: string; number: number },
+	): Promise<UnlinkGithubItemResult> {
+		return this.request(
+			"POST",
+			`/workspaces/${workspaceId}/github-items/${ref.repo}/${ref.number}/unlink`,
 		);
 	}
 
