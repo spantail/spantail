@@ -68,7 +68,7 @@ wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --name spantail
 
 **3. アプリ内でプロバイダを有効化する。** これはアプリ内の管理者操作です。
 [セットアップウィザード](/ja/self-hosting/setup-wizard/)の途中、または後から管理者ガイドの
-[システム設定](/ja/admin/system-settings/#ソーシャルログイン)で行います。プロバイダのトグルは、
+[システム設定](/ja/admin/system-settings/#サインインの方法)で行います。プロバイダのトグルは、
 資格情報が設定されて初めて有効化できるようになります。
 
 ## バインディング

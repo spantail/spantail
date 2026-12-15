@@ -9,8 +9,8 @@ see the roster read-only.
 A workspace's members are the users who can see it and log work in it. Each member has one of
 three roles.
 
-![The Members table listing each member's name, email, and role, with the add-member
-form above it.](../../../assets/admin/members.png)
+![The Members list with each member's name, email, and role, under the Add a member
+card.](../../../assets/admin/members.png)
 
 ## Roles
 
@@ -34,8 +34,9 @@ in [User management](/admin/users). Once they have an account, add them here.
 
 ## Remove a member
 
-Use the member's row action to remove them. The owner cannot be removed. Removing a member
-revokes their access to the workspace; their authored entries stay in the workspace.
+Choose **Remove from workspace…** in the member's ⋯ menu. The owner and you yourself cannot be
+removed here. Removing a member revokes their access to the workspace; their work entries and
+agent activity stay in it. Roles are shown, not changed, on this page.
 
 Membership is per workspace — a person can be an admin in one workspace and a plain member in
 another.

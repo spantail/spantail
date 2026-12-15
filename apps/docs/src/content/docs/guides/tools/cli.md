@@ -53,8 +53,7 @@ credentials:
   as you, with the permissions and access you approved. It stays with the CLI:
   it is never written into the agents' settings, returned by the header
   helper, or sent by the hooks. It cannot manage your signed-in devices.
-  Change its access later under **Settings → Signed-in devices**
-  (**Configure**).
+  Change its access later under **Settings → Devices & apps**.
 
 If you belong to several workspaces, `signin` also asks which one commands
 use by default (`--workspace` names it). For Codex it also adds hooks to `hooks.json`; run `/hooks`
@@ -71,7 +70,7 @@ what is written and what happens when OpenTelemetry is already configured.
 
 Both credentials and the default workspace are saved in one file,
 `~/.config/spantail/signin.json`, readable only by you (mode `0600`). The
-machine is listed once under **Settings → Signed-in devices**; revoking it
+machine is listed once under **Settings → Devices & apps**; revoking it
 there, or `spantail signout`, stops both credentials at once.
 
 ## Common commands

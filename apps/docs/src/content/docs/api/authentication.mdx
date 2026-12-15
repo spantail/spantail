@@ -63,7 +63,7 @@ token or a connected app has it only when the person ticks it when approving it.
 
 A device API token and an OAuth access token also carry the **access** of the signed-in device
 or connected app they belong to, which the person chooses when approving it and can change
-later in **Settings → Signed-in devices**:
+later in **Settings → Devices & apps**:
 
 - **All** (the default) — everything the person can reach.
 - **Only selected** — only the workspaces and projects the person chose. A whole workspace
@@ -116,7 +116,7 @@ client on the consent screen; the client exchanges the code (with PKCE) at
     -H "Authorization: Bearer spantail_oat_yourtoken"
   ```
 - **Revocation is immediate** — a token is accepted only while the user's approval of that client
-  stands and the user is enabled. Revoking the app in **Settings → Signed-in devices** (see
+  stands and the user is enabled. Revoking the app in **Settings → Devices & apps** (see
   [Connected apps](/api/connect/#connected-apps)) removes the approval and every token issued under
   it at once.
 
@@ -140,7 +140,7 @@ authorization and token request. A token issued without it, or for `/mcp`, is re
 
 <Badge text="session only" variant="default" /> <Badge text="instance admin" variant="danger" />
 
-Registration is an interactive admin task, done in **Settings → System → OAuth apps** or with these
+Registration is an interactive admin task, done in **Settings → OAuth apps** or with these
 endpoints from a signed-in admin session (a token, even with `admin`, cannot register apps):
 
 | Endpoint | Does |
@@ -244,7 +244,7 @@ Only a registered script app can start a device authorization. It is separate fr
 
 An app's tokens stop at once, not when they expire, when:
 
-- the person revokes the app in **Settings → Signed-in devices** (see
+- the person revokes the app in **Settings → Devices & apps** (see
   [Connected apps](/api/connect/#connected-apps)), which removes their approval and every token
   issued under it;
 - an instance admin deletes the app, which removes every approval and token of it;

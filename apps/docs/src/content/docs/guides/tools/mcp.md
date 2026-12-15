@@ -44,10 +44,10 @@ opens your browser:
 3. The browser returns to the client, which now works as you, within the scopes
    and access you allowed and never beyond your own permissions.
 
-Nobody copies a token. The client is listed as a **connected app** under
-[Settings → Signed-in devices](/guides/account-preferences/#signed-in-devices),
-with when it was last used and its access; **Configure** changes the access,
-and **Revoke** stops it at once, and it has to ask for approval again.
+Nobody copies a token. The client is listed as an **approved app** under
+[Settings → Devices & apps](/guides/account-preferences/#devices--apps),
+with when it was last used and its access. Its ⋯ menu changes the access or
+revokes it; revoking stops it at once, and it has to ask for approval again.
 
 The client receives its own credential: an access token that lasts an hour and,
 when the client asks for it, a refresh token that keeps it signed in for up to

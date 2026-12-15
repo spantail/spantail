@@ -3,15 +3,15 @@ title: Managing templates
 description: Manage the instance-wide report templates — the list, the starter catalog, and the default.
 ---
 
-**Settings → Report → Report templates.** Open to **instance admins** and users with the
+**Settings → Report templates.** Open to **instance admins** and users with the
 **template-author** capability.
 
 A template is a **presentation format** — nothing more. It is independent of any workspace,
 project, user, or period: when someone composes a report they freely pair any template with any
 scope and date range. Templates are instance-wide, so every workspace draws from the same list.
 
-![The Report templates list: each template's name, its default badge, and its default date
-range.](../../../assets/admin/templates-list.png)
+![The Report templates list: each template's name, its default badge, its default period, and
+whether it is in use.](../../../assets/admin/templates-list.png)
 
 ## Starter templates
 
@@ -32,20 +32,22 @@ period-agnostic, so any template still renders any date range.
 ## The default template
 
 One template can be marked the **default** — the one the report composer preselects for a new
-report. Use **Set as default** on a template to move the flag to it; at most one template holds
+report. Use **Make default** on a template to move the flag to it; at most one template holds
 it at a time, and it shows a **Default** badge in the list. The default template cannot be
-deleted or disabled while it holds the flag — set another template as default first to release
-it. The seeded **Daily report** starts out as the default, so a fresh instance always has one.
+deleted or hidden while it holds the flag — make another template the default first. The seeded **Daily report** starts out as the default, so a fresh instance always has one.
 
 ## Managing templates
 
-- **Create** a template with a name, an optional description, and a body.
-- **Edit** its name, description, or body at any time.
-- **Enable / disable** a template — disabled templates stay in the list but are hidden from the
-  report-composer's picker.
-- **Set as default** — make this the template the report composer opens with (see
+Each template's ⋯ menu offers:
+
+- **Edit** — its name, description, body, and what a new report starts with. **New template**
+  opens the same editor empty.
+- **Duplicate** — a copy named "(copy)".
+- **Make default** — make this the template the report composer opens with (see
   [The default template](#the-default-template)).
-- **Delete** a template you no longer need.
+- **Hide from new reports / Use again** — a hidden template stays in the list but leaves the
+  report composer's picker.
+- **Delete…** — a template you no longer need. Reports already made with it stay as they are.
 
 Writing the body itself — the Markdown, the Liquid data and filters, date formatting, and a
 template's report defaults — is covered in [Editing templates](/admin/editing-templates).
