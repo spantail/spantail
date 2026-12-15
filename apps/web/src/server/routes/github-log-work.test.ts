@@ -370,7 +370,7 @@ it("rejects unmapped repos with a settings pointer", async () => {
 	expect(res.status).toBe(404);
 	const { error } = (await res.json()) as { error: { message: string } };
 	expect(error.message).toContain("acme/unmapped");
-	expect(error.message).toContain("/settings/integrations");
+	expect(error.message).toContain("/settings/repositories");
 });
 
 it("rejects remote lists without a github.com repo", async () => {
@@ -780,6 +780,7 @@ it("exposes and clears the caller's github identity", async () => {
 	expect(await (await apiGet("/api/v2/me/github", ctx.member)).json()).toEqual({
 		linked: true,
 		login: "octocat",
+		linkedAt: expect.any(String),
 	});
 
 	const res = await apiJson(

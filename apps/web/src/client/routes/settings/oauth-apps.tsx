@@ -4,39 +4,30 @@ import {
 	type OAuthAppKind,
 	TOKEN_SCOPES,
 	type TokenScope,
-	todayInTimezone,
 } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { AppWindowIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { SettingsSection } from "@/components/settings-section";
 import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-	Card,
-	CardAction,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+	CardNote,
+	ConfirmDialog,
+	EmptyRow,
+	Field,
+	RowIcon,
+	RowMenu,
+	SettingsCard,
+	SettingsList,
+	StatusPill,
+	useSettingsDates,
+} from "@/components/settings-kit";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
 	Dialog,
-	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -45,65 +36,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
-import { formatInstantDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/settings/oauth-apps")({
-	component: OAuthAppsSection,
+	component: OAuthAppsPage,
 });
-
-/**
- * Settings → System → OAuth apps: the apps an instance admin registers so
- * integrations and scripts can call the REST API as the people who approve
- * them.
- */
-function OAuthAppsSection() {
-	const { t } = useTranslation();
-	return (
-		<SettingsSection title={t("settings.nav.oauthApps")}>
-			<OAuthAppsContent />
-		</SettingsSection>
-	);
-}
-
-function OAuthAppsContent() {
-	const { t } = useTranslation();
-	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
-
-	if (me.isPending) {
-		return <p className="text-muted-foreground text-sm">{t("app.loading")}</p>;
-	}
-	if (!me.data?.user.isAdmin) {
-		return (
-			<Card>
-				<CardHeader>
-					<CardTitle className="font-heading text-base">
-						{t("settings.nav.oauthApps")}
-					</CardTitle>
-					<CardDescription>{t("settings.systemAdminOnly")}</CardDescription>
-				</CardHeader>
-			</Card>
-		);
-	}
-	return <OAuthAppsCard />;
-}
 
 /** The credentials shown once: a new app's client ID and secret, or a new secret. */
 interface ShownCredentials {
@@ -112,13 +51,17 @@ interface ShownCredentials {
 	clientSecret: string | null;
 }
 
-function OAuthAppsCard() {
-	const { t, i18n } = useTranslation();
-	const timezone = useUserTimezone();
-	const today = todayInTimezone(timezone);
+/**
+ * The apps an instance admin registers so integrations and scripts can call
+ * the REST API as the people who approve them.
+ */
+function OAuthAppsPage() {
+	const { t } = useTranslation();
 	const queryClient = useQueryClient();
+	const dates = useSettingsDates();
+	const [registering, setRegistering] = useState(false);
 	const [shown, setShown] = useState<ShownCredentials | null>(null);
-	const [pendingDelete, setPendingDelete] = useState<OAuthApp | null>(null);
+	const [deleting, setDeleting] = useState<OAuthApp | null>(null);
 
 	const apps = useQuery({
 		queryKey: ["oauth-apps"],
@@ -128,215 +71,162 @@ function OAuthAppsCard() {
 		mutationFn: (app: OAuthApp) => api.rotateOAuthAppSecret(app.clientId),
 		onSuccess: ({ clientSecret }, app) =>
 			setShown({ name: app.name, clientId: app.clientId, clientSecret }),
+		onError: (err: Error) => toast.error(err.message),
 	});
 	const remove = useMutation({
 		mutationFn: (clientId: string) => api.deleteOAuthApp(clientId),
 		onSuccess: async () => {
-			setPendingDelete(null);
+			setDeleting(null);
 			await queryClient.invalidateQueries({ queryKey: ["oauth-apps"] });
+			toast.success(t("settings.oauthApps.deleted"));
 		},
 	});
 
+	const rows = apps.data ?? [];
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle className="font-heading text-base">
-					{t("settings.oauthApps.title")}
-				</CardTitle>
-				<CardDescription>{t("settings.oauthApps.description")}</CardDescription>
-				<CardAction>
-					<RegisterAppDialog
-						onRegistered={(app) =>
-							setShown({
-								name: app.name,
-								clientId: app.clientId,
-								clientSecret: app.clientSecret,
-							})
-						}
-					/>
-				</CardAction>
-			</CardHeader>
-			<CardContent>
-				{apps.data?.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						{t("settings.oauthApps.empty")}
-					</p>
-				) : (
-					<Table className="[&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3">
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t("settings.oauthApps.name")}</TableHead>
-								<TableHead>{t("settings.oauthApps.kind")}</TableHead>
-								<TableHead>{t("settings.oauthApps.scopes")}</TableHead>
-								<TableHead>{t("settings.oauthApps.registered")}</TableHead>
-								<TableHead className="text-right">
-									{t("settings.oauthApps.approvals")}
-								</TableHead>
-								<TableHead />
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{(apps.data ?? []).map((app) => (
-								<TableRow key={app.clientId}>
-									<TableCell>
-										<span className="flex min-w-0 flex-col">
-											<span>{app.name}</span>
-											<code className="text-muted-foreground text-xs">
-												{app.clientId}
-											</code>
-										</span>
-									</TableCell>
-									<TableCell>
-										<Badge variant="outline">
-											{t(`settings.oauthApps.kinds.${app.kind}.title`)}
-										</Badge>
-									</TableCell>
-									<TableCell className="text-muted-foreground">
-										{app.scopes
-											.map((scope) => t(`consent.scopes.${scope}.title`))
-											.join(", ")}
-									</TableCell>
-									<TableCell className="text-muted-foreground">
-										{formatInstantDate(app.createdAt, i18n.language, timezone, {
-											now: today,
-										})}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
-										{app.approvalCount}
-									</TableCell>
-									<TableCell className="text-right whitespace-nowrap">
-										{app.kind === "server" && (
-											<Button
-												variant="ghost"
-												size="sm"
-												disabled={rotate.isPending}
-												onClick={() => rotate.mutate(app)}
-											>
-												{t("settings.oauthApps.newSecretAction")}
-											</Button>
-										)}
-										<Button
-											variant="ghost"
-											size="sm"
-											className="text-destructive hover:text-destructive"
-											onClick={() => setPendingDelete(app)}
-										>
-											{t("settings.oauthApps.deleteAction")}
-										</Button>
-									</TableCell>
-								</TableRow>
+		<SettingsCard
+			title={t("settings.oauthApps.apps")}
+			action={
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => setRegistering(true)}
+				>
+					<PlusIcon />
+					{t("settings.oauthApps.registerAction")}
+				</Button>
+			}
+		>
+			<SettingsList>
+				{apps.isSuccess && rows.length === 0 && (
+					<EmptyRow>{t("settings.oauthApps.empty")}</EmptyRow>
+				)}
+				{rows.map((app) => (
+					<li key={app.clientId} className="flex items-center gap-3 py-3">
+						<RowIcon>
+							<AppWindowIcon />
+						</RowIcon>
+						<span className="min-w-0 flex-1">
+							<span className="block truncate text-sm font-medium">
+								{app.name}
+							</span>
+							<span
+								className="text-muted-foreground block truncate text-xs"
+								title={app.clientId}
+							>
+								{t(`settings.oauthApps.kinds.${app.kind}.title`)} ·{" "}
+								{t("settings.oauthApps.registeredOn", {
+									date: dates.date(app.createdAt),
+								})}{" "}
+								·{" "}
+								{t("settings.oauthApps.approvals", {
+									count: app.approvalCount,
+								})}
+							</span>
+						</span>
+						<span className="flex gap-1">
+							{app.scopes.map((scope) => (
+								<StatusPill key={scope} tone="muted">
+									{t(`consent.scopes.${scope}.title`)}
+								</StatusPill>
 							))}
-						</TableBody>
-					</Table>
-				)}
-				{rotate.error && (
-					<p className="text-destructive mt-2 text-sm">
-						{rotate.error.message}
-					</p>
-				)}
-			</CardContent>
+						</span>
+						<RowMenu
+							items={[
+								app.kind === "server" && {
+									label: t("settings.oauthApps.newSecretAction"),
+									disabled: rotate.isPending,
+									onSelect: () => rotate.mutate(app),
+								},
+								app.kind === "server" && "-",
+								{
+									label: t("settings.oauthApps.deleteAction"),
+									danger: true,
+									onSelect: () => setDeleting(app),
+								},
+							]}
+						/>
+					</li>
+				))}
+			</SettingsList>
+			<CardNote>{t("settings.oauthApps.note")}</CardNote>
+			{registering && (
+				<RegisterAppDialog
+					onClose={() => setRegistering(false)}
+					onRegistered={(app) => {
+						setRegistering(false);
+						setShown({
+							name: app.name,
+							clientId: app.clientId,
+							clientSecret: app.clientSecret,
+						});
+					}}
+				/>
+			)}
 			<CredentialsDialog shown={shown} onClose={() => setShown(null)} />
-			<AlertDialog
-				open={pendingDelete !== null}
-				onOpenChange={(open) => {
-					if (!open) setPendingDelete(null);
-				}}
-			>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>
-							{t("settings.oauthApps.deleteTitle", {
-								name: pendingDelete?.name ?? "",
-							})}
-						</AlertDialogTitle>
-						<AlertDialogDescription>
-							{t("settings.oauthApps.deleteDescription", {
-								count: pendingDelete?.approvalCount ?? 0,
-							})}
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					{remove.error && (
-						<p className="text-destructive text-sm">{remove.error.message}</p>
-					)}
-					<AlertDialogFooter>
-						<AlertDialogCancel>{t("settings.cancelAction")}</AlertDialogCancel>
-						<AlertDialogAction
-							className={buttonVariants({ variant: "destructive" })}
-							disabled={remove.isPending}
-							onClick={(e) => {
-								e.preventDefault();
-								if (pendingDelete) remove.mutate(pendingDelete.clientId);
-							}}
-						>
-							{t("settings.oauthApps.deleteConfirm")}
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</Card>
+			<ConfirmDialog
+				open={Boolean(deleting)}
+				onOpenChange={(open) => !open && setDeleting(null)}
+				title={t("settings.oauthApps.deleteTitle", { name: deleting?.name })}
+				description={t("settings.oauthApps.deleteDescription")}
+				confirmLabel={t("settings.oauthApps.deleteConfirm")}
+				pending={remove.isPending}
+				error={remove.error?.message}
+				onConfirm={() => deleting && remove.mutate(deleting.clientId)}
+			/>
+		</SettingsCard>
 	);
 }
 
 const DEFAULT_SCOPES: TokenScope[] = ["read", "write"];
 
 function RegisterAppDialog({
+	onClose,
 	onRegistered,
 }: {
+	onClose: () => void;
 	onRegistered: (app: CreatedOAuthApp) => void;
 }) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
-	const [open, setOpen] = useState(false);
 	const [name, setName] = useState("");
 	const [kind, setKind] = useState<OAuthAppKind>("server");
 	const [redirectUris, setRedirectUris] = useState("");
 	const [scopes, setScopes] = useState<Set<TokenScope>>(
 		() => new Set(DEFAULT_SCOPES),
 	);
+	const uris = redirectUris
+		.split("\n")
+		.map((uri) => uri.trim())
+		.filter(Boolean);
 
 	const create = useMutation({
 		mutationFn: () =>
 			api.createOAuthApp({
-				name,
+				name: name.trim(),
 				kind,
-				redirectUris:
-					kind === "server"
-						? redirectUris
-								.split("\n")
-								.map((uri) => uri.trim())
-								.filter(Boolean)
-						: [],
+				redirectUris: kind === "server" ? uris : [],
 				scopes: TOKEN_SCOPES.filter((scope) => scopes.has(scope)),
 			}),
 		onSuccess: async (app) => {
 			await queryClient.invalidateQueries({ queryKey: ["oauth-apps"] });
-			onOpenChange(false);
 			onRegistered(app);
 		},
 	});
 
-	function onOpenChange(next: boolean) {
-		setOpen(next);
-		if (!next) {
-			setName("");
-			setKind("server");
-			setRedirectUris("");
-			setScopes(new Set(DEFAULT_SCOPES));
-			create.reset();
-		}
-	}
+	const valid =
+		name.trim().length > 0 &&
+		scopes.size > 0 &&
+		(kind === "script" || uris.length > 0);
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-				{t("settings.oauthApps.registerAction")}
-			</Button>
+		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent size="lg">
 				<form
 					className="flex flex-col gap-4"
 					onSubmit={(e) => {
 						e.preventDefault();
-						create.mutate();
+						if (valid) create.mutate();
 					}}
 				>
 					<DialogHeader>
@@ -345,85 +235,87 @@ function RegisterAppDialog({
 							{t("settings.oauthApps.registerDescription")}
 						</DialogDescription>
 					</DialogHeader>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="oauth-app-name">
-							{t("settings.oauthApps.name")}
-						</Label>
+					<Field id="oa-name" label={t("settings.oauthApps.name")}>
 						<Input
-							id="oauth-app-name"
+							id="oa-name"
+							autoFocus
 							value={name}
 							maxLength={100}
 							onChange={(e) => setName(e.target.value)}
-							required
 						/>
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label>{t("settings.oauthApps.kind")}</Label>
-						<Select
-							value={kind}
-							onValueChange={(value) => setKind(value as OAuthAppKind)}
-						>
-							<SelectTrigger>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{(["server", "script"] as const).map((value) => (
-									<SelectItem key={value} value={value}>
+					</Field>
+					<div
+						className="flex flex-col gap-1.5"
+						role="radiogroup"
+						aria-label={t("settings.oauthApps.kind")}
+					>
+						<span className="text-sm font-medium">
+							{t("settings.oauthApps.kind")}
+						</span>
+						{(["server", "script"] as const).map((value) => (
+							<label
+								key={value}
+								className={cn(
+									"flex cursor-pointer items-start gap-2.5 rounded-lg border p-3",
+									kind === value ? "border-foreground" : "border-border",
+								)}
+							>
+								<input
+									type="radio"
+									name="oa-kind"
+									className="mt-1"
+									checked={kind === value}
+									onChange={() => setKind(value)}
+								/>
+								<span>
+									<span className="block text-sm font-medium">
 										{t(`settings.oauthApps.kinds.${value}.title`)}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						<p className="text-muted-foreground text-xs">
-							{t(`settings.oauthApps.kinds.${kind}.description`)}
-						</p>
+									</span>
+									<span className="text-muted-foreground block text-xs">
+										{t(`settings.oauthApps.kinds.${value}.description`)}
+									</span>
+								</span>
+							</label>
+						))}
 					</div>
 					{kind === "server" && (
-						<div className="flex flex-col gap-2">
-							<Label htmlFor="oauth-app-redirects">
-								{t("settings.oauthApps.redirectUris")}
-							</Label>
+						<Field
+							id="oa-url"
+							label={t("settings.oauthApps.redirectUris")}
+							hint={t("settings.oauthApps.redirectUrisHint")}
+						>
 							<Textarea
-								id="oauth-app-redirects"
+								id="oa-url"
+								rows={2}
+								className="font-mono"
+								placeholder="https://example.com/callback"
 								value={redirectUris}
 								onChange={(e) => setRedirectUris(e.target.value)}
-								placeholder="https://app.example.com/oauth/callback"
-								required
 							/>
-							<p className="text-muted-foreground text-xs">
-								{t("settings.oauthApps.redirectUrisHint")}
-							</p>
-						</div>
+						</Field>
 					)}
-					<div className="flex flex-col gap-3">
-						<Label>{t("settings.oauthApps.scopes")}</Label>
-						{TOKEN_SCOPES.map((scope) => (
-							<div key={scope} className="flex items-start gap-2">
-								<Checkbox
-									id={`oauth-app-scope-${scope}`}
-									checked={scopes.has(scope)}
-									onCheckedChange={(checked) =>
-										setScopes((current) => {
-											const next = new Set(current);
-											if (checked === true) next.add(scope);
-											else next.delete(scope);
-											return next;
-										})
-									}
-								/>
-								<Label
-									htmlFor={`oauth-app-scope-${scope}`}
-									className="flex flex-col items-start gap-0.5 font-normal"
-								>
-									<span className="font-medium">
-										{t(`consent.scopes.${scope}.title`)}
-									</span>
-									<span className="text-muted-foreground text-xs">
-										{t(`consent.scopes.${scope}.description`)}
-									</span>
+					<div className="flex flex-col gap-1.5">
+						<span className="text-sm font-medium">
+							{t("settings.oauthApps.scopes")}
+						</span>
+						<div className="flex gap-4 text-sm">
+							{TOKEN_SCOPES.map((scope) => (
+								<Label key={scope} className="font-normal">
+									<Checkbox
+										checked={scopes.has(scope)}
+										onCheckedChange={(checked) =>
+											setScopes((current) => {
+												const next = new Set(current);
+												if (checked === true) next.add(scope);
+												else next.delete(scope);
+												return next;
+											})
+										}
+									/>
+									{t(`consent.scopes.${scope}.title`)}
 								</Label>
-							</div>
-						))}
+							))}
+						</div>
 						<p className="text-muted-foreground text-xs">
 							{t("settings.oauthApps.scopesHint")}
 						</p>
@@ -432,15 +324,10 @@ function RegisterAppDialog({
 						<p className="text-destructive text-sm">{create.error.message}</p>
 					)}
 					<DialogFooter>
-						<DialogClose asChild>
-							<Button type="button" variant="outline">
-								{t("settings.cancelAction")}
-							</Button>
-						</DialogClose>
-						<Button
-							type="submit"
-							disabled={create.isPending || scopes.size === 0}
-						>
+						<Button type="button" variant="outline" onClick={onClose}>
+							{t("settings.cancel")}
+						</Button>
+						<Button type="submit" disabled={!valid || create.isPending}>
 							{t("settings.oauthApps.registerSubmit")}
 						</Button>
 					</DialogFooter>
@@ -460,12 +347,7 @@ function CredentialsDialog({
 }) {
 	const { t } = useTranslation();
 	return (
-		<Dialog
-			open={shown !== null}
-			onOpenChange={(open) => {
-				if (!open) onClose();
-			}}
-		>
+		<Dialog open={shown !== null} onOpenChange={(open) => !open && onClose()}>
 			<DialogContent size="lg">
 				<DialogHeader>
 					<DialogTitle>
@@ -494,9 +376,7 @@ function CredentialsDialog({
 					</div>
 				)}
 				<DialogFooter>
-					<DialogClose asChild>
-						<Button>{t("settings.oauthApps.doneAction")}</Button>
-					</DialogClose>
+					<Button onClick={onClose}>{t("settings.done")}</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
@@ -505,24 +385,22 @@ function CredentialsDialog({
 
 function CopyField({ label, value }: { label: string; value: string }) {
 	const { t } = useTranslation();
-	const [copied, setCopied] = useState(false);
 	return (
 		<div className="flex flex-col gap-1.5">
 			<Label>{label}</Label>
 			<div className="flex items-center gap-2">
-				<code className="bg-muted flex-1 overflow-x-auto rounded-md p-2 text-xs">
+				<code className="border-border bg-muted/40 flex-1 overflow-x-auto rounded-lg border px-3 py-2 font-mono text-xs">
 					{value}
 				</code>
 				<Button
 					variant="outline"
-					size="icon"
-					aria-label={t("settings.oauthApps.copyAction")}
+					size="sm"
 					onClick={async () => {
 						await navigator.clipboard.writeText(value);
-						setCopied(true);
+						toast.success(t("settings.copied"));
 					}}
 				>
-					{copied ? <CheckIcon /> : <CopyIcon />}
+					{t("settings.copy")}
 				</Button>
 			</div>
 		</div>

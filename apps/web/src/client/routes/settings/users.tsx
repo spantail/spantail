@@ -1,133 +1,75 @@
-import { todayInTimezone } from "@spantail/core";
+import type { ManagedUser } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-	BanIcon,
-	CheckIcon,
-	CircleCheckIcon,
-	CopyIcon,
-	FileTextIcon,
-	MoreHorizontalIcon,
-	ShieldIcon,
-	ShieldOffIcon,
-	Trash2Icon,
-} from "lucide-react";
+import { KeyRoundIcon, MailIcon, ShieldIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { AdminBanner } from "@/components/admin-banner";
 import { PersonAvatar } from "@/components/person-avatar";
 import { GitHubIcon, GoogleIcon } from "@/components/provider-icons";
-import { SettingsSection } from "@/components/settings-section";
 import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+	ConfirmDialog,
+	Field,
+	GridRow,
+	RowMenu,
+	SettingsCard,
+	SettingsLink,
+	SettingsList,
+	StatusPill,
+	useSettingsDates,
+} from "@/components/settings-kit";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@/components/ui/table";
-import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";
-import { formatInstantDate } from "@/lib/format";
 
 export const Route = createFileRoute("/settings/users")({
-	component: UsersSection,
+	component: UsersPage,
 });
 
-function UsersSection() {
-	const { t } = useTranslation();
+const COLS = "minmax(0,1.3fr) minmax(0,0.9fr) minmax(0,1.2fr) 2.5rem";
+
+function UsersPage() {
+	const emailSettings = useQuery({
+		queryKey: ["emailSettings"],
+		queryFn: () => api.getEmailSettings(),
+	});
+	if (!emailSettings.data) return null;
 	return (
-		<SettingsSection title={t("settings.nav.systemUsers")}>
-			<UsersContent />
-		</SettingsSection>
+		<>
+			<AddUserCard emailOn={emailSettings.data.emailEnabled} />
+			<InvitationsCard />
+			<UsersCard />
+		</>
 	);
 }
 
-function UsersContent() {
+/**
+ * With email on, an invitation lets the person pick their own name and
+ * password; with it off, the account is created here and its password shown
+ * once to hand over.
+ */
+function AddUserCard({ emailOn }: { emailOn: boolean }) {
 	const { t } = useTranslation();
-	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
-
-	if (me.isPending) {
-		return <p className="text-muted-foreground text-sm">{t("app.loading")}</p>;
-	}
-	if (!me.data?.user.isAdmin) {
-		return (
-			<Card>
-				<CardHeader>
-					<CardTitle className="font-heading text-base">
-						{t("settings.users.title")}
-					</CardTitle>
-					<CardDescription>{t("settings.systemAdminOnly")}</CardDescription>
-				</CardHeader>
-			</Card>
-		);
-	}
-	return <UsersManager currentUserId={me.data.user.id} />;
-}
-
-function UsersManager({ currentUserId }: { currentUserId: string }) {
-	const { t, i18n } = useTranslation();
-	const timezone = useUserTimezone();
-	const today = todayInTimezone(timezone);
 	const queryClient = useQueryClient();
-
 	const [email, setEmail] = useState("");
 	const [name, setName] = useState("");
 	const [grantAdmin, setGrantAdmin] = useState(false);
 	const [grantTemplateAuthor, setGrantTemplateAuthor] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [generatedPassword, setGeneratedPassword] = useState<string | null>(
-		null,
-	);
-	const [copied, setCopied] = useState(false);
+	const [password, setPassword] = useState<string | null>(null);
 
-	const emailSettings = useQuery({
-		queryKey: ["emailSettings"],
-		queryFn: () => api.getEmailSettings(),
-	});
-	const emailEnabled = emailSettings.data?.emailEnabled ?? false;
-
-	const users = useQuery({
-		queryKey: ["users"],
-		queryFn: () => api.listUsers(),
-	});
-	const invitations = useQuery({
-		queryKey: ["invitations"],
-		queryFn: () => api.listInvitations(),
-		enabled: emailEnabled,
-	});
-
-	function resetForm() {
+	function reset() {
 		setEmail("");
 		setName("");
 		setGrantAdmin(false);
@@ -135,29 +77,194 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
 		setError(null);
 	}
 
-	const createMutation = useMutation({
+	const create = useMutation({
 		mutationFn: () =>
 			api.createUser({ email, name, grantAdmin, grantTemplateAuthor }),
 		onSuccess: async (created) => {
 			await queryClient.invalidateQueries({ queryKey: ["users"] });
-			setGeneratedPassword(created.generatedPassword ?? null);
-			setCopied(false);
-			resetForm();
+			setPassword(created.generatedPassword ?? null);
+			reset();
 		},
 		onError: (err: Error) => setError(err.message),
 	});
-
-	const inviteMutation = useMutation({
+	const invite = useMutation({
 		mutationFn: () =>
 			api.createInvitation({ email, grantAdmin, grantTemplateAuthor }),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: ["invitations"] });
-			resetForm();
+			reset();
+			toast.success(t("settings.users.invited"));
 		},
 		onError: (err: Error) => setError(err.message),
 	});
+	const pending = create.isPending || invite.isPending;
 
-	const updateMutation = useMutation({
+	return (
+		<SettingsCard
+			title={
+				emailOn ? t("settings.users.inviteTitle") : t("settings.users.addTitle")
+			}
+			description={
+				emailOn ? (
+					t("settings.users.inviteDescription")
+				) : (
+					<>
+						{t("settings.users.addDescription")}{" "}
+						<SettingsLink to="/settings/email-sign-in">
+							{t("settings.pages.emailSignIn.title")}
+						</SettingsLink>
+					</>
+				)
+			}
+			onSubmit={() => (emailOn ? invite.mutate() : create.mutate())}
+		>
+			<div className="flex flex-wrap items-end gap-3">
+				<div className="min-w-56 flex-1">
+					<Field id="user-email" label={t("settings.users.email")}>
+						<Input
+							id="user-email"
+							type="email"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							required
+						/>
+					</Field>
+				</div>
+				{/* Creating an account directly needs a name; an invitee picks their own. */}
+				{!emailOn && (
+					<div className="min-w-44 flex-1">
+						<Field id="user-name" label={t("settings.users.name")}>
+							<Input
+								id="user-name"
+								value={name}
+								onChange={(e) => setName(e.target.value)}
+								required
+							/>
+						</Field>
+					</div>
+				)}
+				<Button
+					type="submit"
+					disabled={
+						!email.includes("@") || (!emailOn && !name.trim()) || pending
+					}
+				>
+					{emailOn ? t("settings.users.invite") : t("settings.users.add")}
+				</Button>
+			</div>
+			<div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+				<Label className="font-normal">
+					<Checkbox
+						checked={grantAdmin}
+						onCheckedChange={(v) => setGrantAdmin(v === true)}
+					/>
+					{t("settings.users.grantAdmin")}
+				</Label>
+				<Label className="font-normal">
+					<Checkbox
+						checked={grantTemplateAuthor}
+						onCheckedChange={(v) => setGrantTemplateAuthor(v === true)}
+					/>
+					{t("settings.users.grantTemplateAuthor")}
+				</Label>
+			</div>
+			{error && <p className="text-destructive mt-2 text-sm">{error}</p>}
+			<Dialog
+				open={Boolean(password)}
+				onOpenChange={(open) => !open && setPassword(null)}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>{t("settings.users.generatedTitle")}</DialogTitle>
+						<DialogDescription>
+							{t("settings.users.generatedDescription")}
+						</DialogDescription>
+					</DialogHeader>
+					<div className="flex items-center gap-2">
+						<code className="border-border bg-muted/40 flex-1 overflow-x-auto rounded-lg border px-3 py-2 font-mono text-sm">
+							{password}
+						</code>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={async () => {
+								await navigator.clipboard.writeText(password ?? "");
+								toast.success(t("settings.copied"));
+							}}
+						>
+							{t("settings.copy")}
+						</Button>
+					</div>
+					<DialogFooter>
+						<Button size="sm" onClick={() => setPassword(null)}>
+							{t("settings.done")}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		</SettingsCard>
+	);
+}
+
+function InvitationsCard() {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const dates = useSettingsDates();
+	const invitations = useQuery({
+		queryKey: ["invitations"],
+		queryFn: () => api.listInvitations(),
+	});
+	const revoke = useMutation({
+		mutationFn: (id: string) => api.revokeInvitation(id),
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: ["invitations"] }),
+		onError: (err: Error) => toast.error(err.message),
+	});
+	const rows = invitations.data ?? [];
+	if (rows.length === 0) return null;
+	return (
+		<SettingsCard title={t("settings.users.pendingTitle")}>
+			<SettingsList>
+				{rows.map((invitation) => (
+					<li
+						key={invitation.id}
+						className="flex items-center gap-3 py-2.5 text-sm"
+					>
+						<MailIcon className="text-muted-foreground size-[15px] shrink-0" />
+						<span className="min-w-0 flex-1 truncate">{invitation.email}</span>
+						<span className="text-muted-foreground text-xs">
+							{t("settings.users.sentOn", {
+								date: dates.date(invitation.createdAt),
+							})}
+						</span>
+						<Button
+							variant="ghost"
+							size="sm"
+							disabled={revoke.isPending}
+							onClick={() => revoke.mutate(invitation.id)}
+						>
+							{t("settings.users.revokeInvite")}
+						</Button>
+					</li>
+				))}
+			</SettingsList>
+		</SettingsCard>
+	);
+}
+
+type Confirming = { kind: "disable" | "delete"; user: ManagedUser } | null;
+
+function UsersCard() {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
+	const users = useQuery({
+		queryKey: ["users"],
+		queryFn: () => api.listUsers(),
+	});
+	const [confirming, setConfirming] = useState<Confirming>(null);
+
+	const update = useMutation({
 		mutationFn: (vars: {
 			id: string;
 			patch: {
@@ -166,439 +273,198 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
 				disabled?: boolean;
 			};
 		}) => api.updateUser(vars.id, vars.patch),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
-		onError: (err: Error) => setError(err.message),
+		onSuccess: async () => {
+			await queryClient.invalidateQueries({ queryKey: ["users"] });
+			setConfirming(null);
+			toast.success(t("settings.saved"));
+		},
+		onError: (err: Error) => toast.error(err.message),
 	});
-
-	const deleteMutation = useMutation({
+	const remove = useMutation({
 		mutationFn: (id: string) => api.deleteUser(id),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
-		onError: (err: Error) => setError(err.message),
+		onSuccess: async () => {
+			await queryClient.invalidateQueries({ queryKey: ["users"] });
+			setConfirming(null);
+			toast.success(t("settings.users.deleted"));
+		},
+		onError: (err: Error) => toast.error(err.message),
 	});
 
-	const revokeMutation = useMutation({
-		mutationFn: (id: string) => api.revokeInvitation(id),
-		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: ["invitations"] }),
-		onError: (err: Error) => setError(err.message),
-	});
-
-	const submitting = createMutation.isPending || inviteMutation.isPending;
-
+	const rows = users.data ?? [];
+	const target = confirming?.user;
 	return (
-		<div className="flex flex-col gap-4">
-			<AdminBanner body={t("settings.users.adminBanner")} />
-			<Card>
-				<CardHeader>
-					<CardTitle className="font-heading text-base">
-						{emailEnabled
-							? t("settings.users.inviteTitle")
-							: t("settings.users.createTitle")}
-					</CardTitle>
-					<CardDescription>
-						{emailEnabled
-							? t("settings.users.inviteDescription")
-							: t("settings.users.createDescription")}
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<form
-						className="flex flex-col gap-4"
-						onSubmit={(e) => {
-							e.preventDefault();
-							setError(null);
-							if (emailEnabled) inviteMutation.mutate();
-							else createMutation.mutate();
-						}}
-					>
-						<div className="grid gap-4 sm:grid-cols-2">
-							<div className="flex flex-col gap-2">
-								<Label htmlFor="user-email">{t("auth.email")}</Label>
-								<Input
-									id="user-email"
-									type="email"
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
-									required
-								/>
-							</div>
-							{!emailEnabled && (
-								<div className="flex flex-col gap-2">
-									<Label htmlFor="user-name">{t("auth.name")}</Label>
-									<Input
-										id="user-name"
-										value={name}
-										onChange={(e) => setName(e.target.value)}
-										required
-									/>
-								</div>
-							)}
-						</div>
-						<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-							<div className="flex items-center gap-2 text-sm">
-								<Checkbox
-									id="user-grant-admin"
-									checked={grantAdmin}
-									onCheckedChange={(v) => setGrantAdmin(v === true)}
-								/>
-								<Label htmlFor="user-grant-admin">
-									{t("settings.users.grantAdmin")}
-								</Label>
-							</div>
-							<div className="flex items-center gap-2 text-sm">
-								<Checkbox
-									id="user-grant-template-author"
-									checked={grantTemplateAuthor}
-									onCheckedChange={(v) => setGrantTemplateAuthor(v === true)}
-								/>
-								<Label htmlFor="user-grant-template-author">
-									{t("settings.users.grantTemplateAuthor")}
-								</Label>
-							</div>
-						</div>
-						<div>
-							<Button type="submit" disabled={submitting}>
-								{emailEnabled
-									? t("settings.users.inviteAction")
-									: t("settings.users.createAction")}
-							</Button>
-						</div>
-						{error && <p className="text-destructive text-sm">{error}</p>}
-					</form>
-
-					{generatedPassword && (
-						<div className="border-border bg-muted/50 mt-4 flex flex-col gap-2 rounded-lg border p-4">
-							<p className="text-sm font-medium">
-								{t("settings.users.generatedTitle")}
-							</p>
-							<p className="text-muted-foreground text-sm">
-								{t("settings.users.generatedDescription")}
-							</p>
-							<div className="flex items-center gap-2">
-								<code className="bg-background flex-1 overflow-x-auto rounded-md px-3 py-2 font-mono text-xs">
-									{generatedPassword}
-								</code>
-								<Button
-									variant="outline"
-									size="icon"
-									aria-label={t("settings.users.copyAction")}
-									onClick={async () => {
-										await navigator.clipboard.writeText(generatedPassword);
-										setCopied(true);
-									}}
-								>
-									{copied ? <CheckIcon /> : <CopyIcon />}
-								</Button>
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-muted-foreground"
-									onClick={() => setGeneratedPassword(null)}
-								>
-									{t("settings.users.dismissAction")}
-								</Button>
-							</div>
-						</div>
-					)}
-				</CardContent>
-			</Card>
-
-			<Card>
-				<CardHeader>
-					<CardTitle className="font-heading text-base">
-						{t("settings.users.title")}
-					</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<Table className="[&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3">
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t("auth.name")}</TableHead>
-								<TableHead>{t("auth.email")}</TableHead>
-								<TableHead>{t("settings.users.authentication")}</TableHead>
-								<TableHead>{t("settings.users.role")}</TableHead>
-								<TableHead />
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{(users.data ?? []).map((user) => {
-								const isSelf = user.id === currentUserId;
-								return (
-									<TableRow
-										key={user.id}
-										className={user.disabled ? "opacity-60" : undefined}
-									>
-										<TableCell>
-											<span className="flex items-center gap-2.5">
-												<PersonAvatar name={user.name} size={26} />
-												<span>
-													{user.name}
-													{isSelf && (
-														<span className="text-muted-foreground">
-															{" "}
-															{t("settings.users.you")}
-														</span>
-													)}
-												</span>
+		<SettingsCard title={t("settings.users.listTitle", { count: rows.length })}>
+			<SettingsList
+				cols={COLS}
+				labels={[
+					t("settings.users.name"),
+					t("settings.users.signIn"),
+					t("settings.users.permissions"),
+					"",
+				]}
+			>
+				{rows.map((user) => {
+					const isSelf = user.id === me.data?.user.id;
+					return (
+						<GridRow key={user.id} cols={COLS} muted={user.disabled}>
+							<span className="flex min-w-0 items-center gap-2.5">
+								<PersonAvatar name={user.name} size={26} />
+								<span className="min-w-0">
+									<span className="block truncate font-medium">
+										{user.name}
+										{isSelf && (
+											<span className="text-muted-foreground ml-1 font-normal">
+												{t("settings.users.you")}
 											</span>
-										</TableCell>
-										<TableCell className="text-muted-foreground">
-											{user.email}
-										</TableCell>
-										<TableCell>
-											{user.providers.length > 0 ? (
-												<span className="flex items-center gap-1.5">
-													{user.providers.includes("google") && (
-														<GoogleIcon className="size-4" />
-													)}
-													{user.providers.includes("github") && (
-														<GitHubIcon className="size-4" />
-													)}
-												</span>
-											) : (
-												<span className="text-muted-foreground">—</span>
-											)}
-										</TableCell>
-										<TableCell>
-											<span className="flex flex-wrap items-center gap-1.5">
-												{user.isAdmin ? (
-													<Badge variant="secondary">
-														{t("settings.users.admin")}
-													</Badge>
-												) : (
-													<Badge variant="outline">
-														{t("settings.users.member")}
-													</Badge>
-												)}
-												{/* Admins manage templates implicitly, so only surface the
-												    capability badge for non-admins. */}
-												{!user.isAdmin && user.canManageTemplates && (
-													<Badge variant="outline">
-														{t("settings.users.templateAuthor")}
-													</Badge>
-												)}
-												{user.disabled && (
-													<Badge variant="destructive">
-														{t("settings.users.disabled")}
-													</Badge>
-												)}
-											</span>
-										</TableCell>
-										<TableCell className="text-right">
-											<UserRowActions
-												isAdmin={user.isAdmin}
-												canManageTemplates={user.canManageTemplates}
-												isDisabled={user.disabled}
-												isSelf={isSelf}
-												disabled={updateMutation.isPending}
-												onToggleAdmin={() => {
-													setError(null);
-													updateMutation.mutate({
+										)}
+									</span>
+									<span className="text-muted-foreground block truncate text-xs">
+										{user.email}
+										{user.workspaces.length > 0 &&
+											` · ${user.workspaces.map((w) => w.name).join(", ")}`}
+									</span>
+								</span>
+							</span>
+							<SignInMethods user={user} />
+							<span className="flex flex-wrap gap-1.5">
+								{user.disabled && (
+									<StatusPill tone="off">
+										{t("settings.users.disabled")}
+									</StatusPill>
+								)}
+								{user.isAdmin && (
+									<StatusPill tone="muted" icon={<ShieldIcon />}>
+										{t("settings.users.admin")}
+									</StatusPill>
+								)}
+								{/* Admins manage templates anyway, so the capability shows for others only. */}
+								{!user.isAdmin && user.canManageTemplates && (
+									<StatusPill tone="muted">
+										{t("settings.users.templateAuthor")}
+									</StatusPill>
+								)}
+								{!user.isAdmin &&
+									!user.canManageTemplates &&
+									!user.disabled && (
+										<span className="text-muted-foreground text-xs">
+											{t("settings.users.noPermissions")}
+										</span>
+									)}
+							</span>
+							<span className="text-right">
+								{/* Your own admin role, sign-in and account stay yours. */}
+								{!isSelf && (
+									<RowMenu
+										items={[
+											{
+												label: user.isAdmin
+													? t("settings.users.revokeAdmin")
+													: t("settings.users.makeAdmin"),
+												onSelect: () =>
+													update.mutate({
 														id: user.id,
 														patch: { isAdmin: !user.isAdmin },
-													});
-												}}
-												onToggleTemplateAuthor={() => {
-													setError(null);
-													updateMutation.mutate({
+													}),
+											},
+											!user.isAdmin && {
+												label: user.canManageTemplates
+													? t("settings.users.revokeTemplateAuthor")
+													: t("settings.users.makeTemplateAuthor"),
+												onSelect: () =>
+													update.mutate({
 														id: user.id,
 														patch: {
 															canManageTemplates: !user.canManageTemplates,
 														},
-													});
-												}}
-												onToggleDisabled={() => {
-													setError(null);
-													updateMutation.mutate({
-														id: user.id,
-														patch: { disabled: !user.disabled },
-													});
-												}}
-												onDelete={() => {
-													setError(null);
-													deleteMutation.mutate(user.id);
-												}}
-											/>
-										</TableCell>
-									</TableRow>
-								);
-							})}
-						</TableBody>
-					</Table>
-				</CardContent>
-			</Card>
-
-			{emailEnabled && (invitations.data ?? []).length > 0 && (
-				<Card>
-					<CardHeader>
-						<CardTitle className="font-heading text-base">
-							{t("settings.users.pendingTitle")}
-						</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<Table className="[&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3">
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t("auth.email")}</TableHead>
-									<TableHead>{t("settings.users.role")}</TableHead>
-									<TableHead>{t("settings.users.expires")}</TableHead>
-									<TableHead />
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{(invitations.data ?? []).map((invitation) => (
-									<TableRow key={invitation.id}>
-										<TableCell>{invitation.email}</TableCell>
-										<TableCell>
-											<span className="flex flex-wrap items-center gap-1.5">
-												{invitation.grantAdmin
-													? t("settings.users.admin")
-													: t("settings.users.member")}
-												{!invitation.grantAdmin &&
-													invitation.grantTemplateAuthor && (
-														<Badge variant="outline">
-															{t("settings.users.templateAuthor")}
-														</Badge>
-													)}
-											</span>
-										</TableCell>
-										<TableCell className="text-muted-foreground">
-											{formatInstantDate(
-												invitation.expiresAt,
-												i18n.language,
-												timezone,
-												{ now: today },
-											)}
-										</TableCell>
-										<TableCell className="text-right">
-											<Button
-												variant="ghost"
-												size="sm"
-												onClick={() => revokeMutation.mutate(invitation.id)}
-											>
-												{t("settings.users.revokeInvite")}
-											</Button>
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</CardContent>
-				</Card>
-			)}
-		</div>
+													}),
+											},
+											"-",
+											user.disabled
+												? {
+														label: t("settings.users.enable"),
+														onSelect: () =>
+															update.mutate({
+																id: user.id,
+																patch: { disabled: false },
+															}),
+													}
+												: {
+														label: t("settings.users.disable"),
+														onSelect: () =>
+															setConfirming({ kind: "disable", user }),
+													},
+											{
+												label: t("settings.users.delete"),
+												danger: true,
+												onSelect: () => setConfirming({ kind: "delete", user }),
+											},
+										]}
+									/>
+								)}
+							</span>
+						</GridRow>
+					);
+				})}
+			</SettingsList>
+			<ConfirmDialog
+				open={confirming?.kind === "disable"}
+				onOpenChange={(open) => !open && setConfirming(null)}
+				title={t("settings.users.disableTitle")}
+				description={t("settings.users.disableDescription")}
+				confirmLabel={t("settings.users.disableConfirm")}
+				pending={update.isPending}
+				onConfirm={() =>
+					target && update.mutate({ id: target.id, patch: { disabled: true } })
+				}
+			/>
+			<ConfirmDialog
+				open={confirming?.kind === "delete"}
+				onOpenChange={(open) => !open && setConfirming(null)}
+				title={t("settings.users.deleteTitle")}
+				description={t("settings.users.deleteDescription")}
+				confirmLabel={t("settings.users.deleteConfirm")}
+				pending={remove.isPending}
+				onConfirm={() => target && remove.mutate(target.id)}
+			/>
+		</SettingsCard>
 	);
 }
 
-function UserRowActions({
-	isAdmin,
-	canManageTemplates,
-	isDisabled,
-	isSelf,
-	disabled,
-	onToggleAdmin,
-	onToggleTemplateAuthor,
-	onToggleDisabled,
-	onDelete,
-}: {
-	isAdmin: boolean;
-	canManageTemplates: boolean;
-	isDisabled: boolean;
-	isSelf: boolean;
-	disabled: boolean;
-	onToggleAdmin: () => void;
-	onToggleTemplateAuthor: () => void;
-	onToggleDisabled: () => void;
-	onDelete: () => void;
-}) {
+function SignInMethods({ user }: { user: ManagedUser }) {
 	const { t } = useTranslation();
-	const [deleting, setDeleting] = useState(false);
-	// You cannot revoke your own admin role, nor delete your own account.
-	const cannotToggle = isSelf && isAdmin;
-
+	const methods: Array<[string, React.ReactNode, string]> = [];
+	if (user.hasPassword) {
+		methods.push([
+			"password",
+			<KeyRoundIcon key="i" className="size-[13px]" />,
+			t("settings.users.password"),
+		]);
+	}
+	if (user.providers.includes("google")) {
+		methods.push([
+			"google",
+			<GoogleIcon key="i" decorative className="size-[13px]" />,
+			"Google",
+		]);
+	}
+	if (user.providers.includes("github")) {
+		methods.push([
+			"github",
+			<GitHubIcon key="i" decorative className="size-[13px]" />,
+			"GitHub",
+		]);
+	}
 	return (
-		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						variant="ghost"
-						size="icon"
-						className="text-muted-foreground size-7"
-						aria-label={t("settings.users.actionsMenu")}
-					>
-						<MoreHorizontalIcon />
-					</Button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem
-						disabled={cannotToggle || disabled}
-						onClick={onToggleAdmin}
-					>
-						{isAdmin ? <ShieldOffIcon /> : <ShieldIcon />}
-						{isAdmin
-							? t("settings.users.revokeAdmin")
-							: t("settings.users.makeAdmin")}
-					</DropdownMenuItem>
-					{/* Admins already manage templates, so the capability toggle only
-					    applies to non-admins. */}
-					{!isAdmin && (
-						<DropdownMenuItem
-							disabled={disabled}
-							onClick={onToggleTemplateAuthor}
-						>
-							<FileTextIcon />
-							{canManageTemplates
-								? t("settings.users.revokeTemplateAuthor")
-								: t("settings.users.makeTemplateAuthor")}
-						</DropdownMenuItem>
-					)}
-					{/* Disabling locks the account out of sign-in; not offered for self. */}
-					{!isSelf && (
-						<DropdownMenuItem disabled={disabled} onClick={onToggleDisabled}>
-							{isDisabled ? <CircleCheckIcon /> : <BanIcon />}
-							{isDisabled
-								? t("settings.users.enableUser")
-								: t("settings.users.disableUser")}
-						</DropdownMenuItem>
-					)}
-					{!isSelf && (
-						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								variant="destructive"
-								onSelect={() => setDeleting(true)}
-							>
-								<Trash2Icon />
-								{t("settings.users.deleteAction")}
-							</DropdownMenuItem>
-						</>
-					)}
-				</DropdownMenuContent>
-			</DropdownMenu>
-
-			<AlertDialog open={deleting} onOpenChange={setDeleting}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>
-							{t("settings.users.delete.title")}
-						</AlertDialogTitle>
-						<AlertDialogDescription>
-							{t("settings.users.delete.description")}
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>
-							{t("settings.users.delete.cancel")}
-						</AlertDialogCancel>
-						<AlertDialogAction
-							className={buttonVariants({ variant: "destructive" })}
-							onClick={onDelete}
-						>
-							{t("settings.users.delete.confirm")}
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</>
+		<span className="flex flex-wrap gap-1.5">
+			{methods.map(([key, icon, label]) => (
+				<span
+					key={key}
+					className="border-border text-muted-foreground inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px]"
+				>
+					{icon}
+					{label}
+				</span>
+			))}
+		</span>
 	);
 }

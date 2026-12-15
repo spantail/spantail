@@ -153,6 +153,9 @@ export function CredentialAccessPicker({
 											>
 												{workspace.name}
 											</Label>
+											<span className="text-muted-foreground text-xs">
+												{t("credentialAccess.wholeWorkspace")}
+											</span>
 										</div>
 										{workspace.projects.length > 0 && (
 											<ul className="flex flex-col gap-1.5 pl-6">

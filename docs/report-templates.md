@@ -8,7 +8,7 @@ scope and date range when it is created.
 The **starter catalog** (from `@spantail/templates`) is seeded once at instance bootstrap, when the
 first user — the instance admin — signs up, in that admin's language, so reports can always be
 composed. Beyond that, instance admins and
-[template authors](permissions.md) author their own under **Settings → Reporting → Report
+[template authors](permissions.md) author their own under **Settings → Report
 templates**. The samples below are starting points — copy one in and adapt it.
 
 > Period is **not** a template attribute. The date range (today, this week, last month, a custom

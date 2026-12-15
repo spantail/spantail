@@ -3,8 +3,6 @@ import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-
-import { isArchivedWorkspaceRefusal } from "@/components/machines-card";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -17,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { isArchivedWorkspaceRefusal } from "@/lib/archived-refusal";
 import { invalidateProjectGithub } from "@/lib/query";
 
 /**

@@ -15,6 +15,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { authClient } from "@/lib/auth-client";
+import { docsUrl } from "@/lib/docs";
 import { queryClient } from "@/lib/query";
 
 // User-scoped menu in the header's top-right corner — deliberately outside
@@ -23,9 +24,7 @@ export function NavUser({ user }: { user: AuthUser }) {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 
-	const guideUrl = i18n.language.startsWith("ja")
-		? "https://docs.spantail.com/ja/guides/"
-		: "https://docs.spantail.com/guides/";
+	const guideUrl = docsUrl(i18n.language, "guides/");
 
 	return (
 		<DropdownMenu>
@@ -56,7 +55,7 @@ export function NavUser({ user }: { user: AuthUser }) {
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuItem asChild>
-						<Link to="/settings/preferences">
+						<Link to="/settings/profile">
 							<UserIcon />
 							{t("nav.account")}
 						</Link>

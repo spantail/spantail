@@ -33,18 +33,28 @@ import { Route as ReportsIndexRouteImport } from './routes/reports/index'
 import { Route as ReportsTabRouteImport } from './routes/reports/$tab'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as SettingsWorkspaceRouteImport } from './routes/settings/_workspace'
+import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as SettingsAgentsRouteImport } from './routes/settings/agents'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
 import { Route as SettingsAuthenticationRouteImport } from './routes/settings/authentication'
+import { Route as SettingsDevicesRouteImport } from './routes/settings/devices'
 import { Route as SettingsEmailRouteImport } from './routes/settings/email'
+import { Route as SettingsEmailSignInRouteImport } from './routes/settings/email-sign-in'
 import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
+import { Route as SettingsGeneralRouteImport } from './routes/settings/general'
 import { Route as SettingsGithubRouteImport } from './routes/settings/github'
+import { Route as SettingsGithubAccountRouteImport } from './routes/settings/github-account'
+import { Route as SettingsGithubAppRouteImport } from './routes/settings/github-app'
+import { Route as SettingsIntegrationsRouteImport } from './routes/settings/integrations'
 import { Route as SettingsMachinesRouteImport } from './routes/settings/machines'
+import { Route as SettingsMembersRouteImport } from './routes/settings/members'
 import { Route as SettingsOauthRouteImport } from './routes/settings/oauth'
 import { Route as SettingsOauthAppsRouteImport } from './routes/settings/oauth-apps'
 import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as SettingsProjectsRouteImport } from './routes/settings/projects'
+import { Route as SettingsRepositoriesRouteImport } from './routes/settings/repositories'
+import { Route as SettingsSignInRouteImport } from './routes/settings/sign-in'
 import { Route as SettingsSystemRouteImport } from './routes/settings/system'
 import { Route as SettingsTemplatesRouteImport } from './routes/settings/templates'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
@@ -55,10 +65,6 @@ import { Route as MessagesFolderIndexRouteImport } from './routes/messages/$fold
 import { Route as MessagesFolderMessageIdRouteImport } from './routes/messages/$folder/$messageId'
 import { Route as ReportsTabIndexRouteImport } from './routes/reports/$tab/index'
 import { Route as ReportsTabReportIdRouteImport } from './routes/reports/$tab/$reportId'
-import { Route as SettingsWorkspaceGeneralRouteImport } from './routes/settings/_workspace/general'
-import { Route as SettingsWorkspaceIntegrationsRouteImport } from './routes/settings/_workspace/integrations'
-import { Route as SettingsWorkspaceMembersRouteImport } from './routes/settings/_workspace/members'
-import { Route as SettingsWorkspaceProjectsRouteImport } from './routes/settings/_workspace/projects'
 import { Route as AuthedWWsSlugIndexRouteImport } from './routes/_authed/w.$wsSlug.index'
 import { Route as ActivityWWorkspaceIdIndexRouteImport } from './routes/activity/w.$workspaceId.index'
 import { Route as ActivityWWorkspaceIdNoProjectRouteImport } from './routes/activity/w.$workspaceId.no-project'
@@ -184,8 +190,9 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SettingsRoute,
 } as any)
-const SettingsWorkspaceRoute = SettingsWorkspaceRouteImport.update({
-  id: '/_workspace',
+const SettingsAboutRoute = SettingsAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsAgentsRoute = SettingsAgentsRouteImport.update({
@@ -203,9 +210,19 @@ const SettingsAuthenticationRoute = SettingsAuthenticationRouteImport.update({
   path: '/authentication',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsDevicesRoute = SettingsDevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsEmailRoute = SettingsEmailRouteImport.update({
   id: '/email',
   path: '/email',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsEmailSignInRoute = SettingsEmailSignInRouteImport.update({
+  id: '/email-sign-in',
+  path: '/email-sign-in',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsFeaturesRoute = SettingsFeaturesRouteImport.update({
@@ -213,14 +230,39 @@ const SettingsFeaturesRoute = SettingsFeaturesRouteImport.update({
   path: '/features',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsGeneralRoute = SettingsGeneralRouteImport.update({
+  id: '/general',
+  path: '/general',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsGithubRoute = SettingsGithubRouteImport.update({
   id: '/github',
   path: '/github',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsGithubAccountRoute = SettingsGithubAccountRouteImport.update({
+  id: '/github-account',
+  path: '/github-account',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsGithubAppRoute = SettingsGithubAppRouteImport.update({
+  id: '/github-app',
+  path: '/github-app',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsIntegrationsRoute = SettingsIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsMachinesRoute = SettingsMachinesRouteImport.update({
   id: '/machines',
   path: '/machines',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsMembersRoute = SettingsMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsOauthRoute = SettingsOauthRouteImport.update({
@@ -241,6 +283,21 @@ const SettingsPreferencesRoute = SettingsPreferencesRouteImport.update({
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsProjectsRoute = SettingsProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsRepositoriesRoute = SettingsRepositoriesRouteImport.update({
+  id: '/repositories',
+  path: '/repositories',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSignInRoute = SettingsSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsSystemRoute = SettingsSystemRouteImport.update({
@@ -293,30 +350,6 @@ const ReportsTabReportIdRoute = ReportsTabReportIdRouteImport.update({
   path: '/$reportId',
   getParentRoute: () => ReportsTabRoute,
 } as any)
-const SettingsWorkspaceGeneralRoute =
-  SettingsWorkspaceGeneralRouteImport.update({
-    id: '/general',
-    path: '/general',
-    getParentRoute: () => SettingsWorkspaceRoute,
-  } as any)
-const SettingsWorkspaceIntegrationsRoute =
-  SettingsWorkspaceIntegrationsRouteImport.update({
-    id: '/integrations',
-    path: '/integrations',
-    getParentRoute: () => SettingsWorkspaceRoute,
-  } as any)
-const SettingsWorkspaceMembersRoute =
-  SettingsWorkspaceMembersRouteImport.update({
-    id: '/members',
-    path: '/members',
-    getParentRoute: () => SettingsWorkspaceRoute,
-  } as any)
-const SettingsWorkspaceProjectsRoute =
-  SettingsWorkspaceProjectsRouteImport.update({
-    id: '/projects',
-    path: '/projects',
-    getParentRoute: () => SettingsWorkspaceRoute,
-  } as any)
 const AuthedWWsSlugIndexRoute = AuthedWWsSlugIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -367,17 +400,28 @@ export interface FileRoutesByFullPath {
   '/messages/$folder': typeof MessagesFolderRouteWithChildren
   '/reports/$tab': typeof ReportsTabRouteWithChildren
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/agents': typeof SettingsAgentsRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
+  '/settings/devices': typeof SettingsDevicesRoute
   '/settings/email': typeof SettingsEmailRoute
+  '/settings/email-sign-in': typeof SettingsEmailSignInRoute
   '/settings/features': typeof SettingsFeaturesRoute
+  '/settings/general': typeof SettingsGeneralRoute
   '/settings/github': typeof SettingsGithubRoute
+  '/settings/github-account': typeof SettingsGithubAccountRoute
+  '/settings/github-app': typeof SettingsGithubAppRoute
+  '/settings/integrations': typeof SettingsIntegrationsRoute
   '/settings/machines': typeof SettingsMachinesRoute
+  '/settings/members': typeof SettingsMembersRoute
   '/settings/oauth': typeof SettingsOauthRoute
   '/settings/oauth-apps': typeof SettingsOauthAppsRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/settings/projects': typeof SettingsProjectsRoute
+  '/settings/repositories': typeof SettingsRepositoriesRoute
+  '/settings/sign-in': typeof SettingsSignInRoute
   '/settings/system': typeof SettingsSystemRoute
   '/settings/templates': typeof SettingsTemplatesRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -390,10 +434,6 @@ export interface FileRoutesByFullPath {
   '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
-  '/settings/general': typeof SettingsWorkspaceGeneralRoute
-  '/settings/integrations': typeof SettingsWorkspaceIntegrationsRoute
-  '/settings/members': typeof SettingsWorkspaceMembersRoute
-  '/settings/projects': typeof SettingsWorkspaceProjectsRoute
   '/messages/$folder/': typeof MessagesFolderIndexRoute
   '/reports/$tab/': typeof ReportsTabIndexRoute
   '/activity/w/$workspaceId/no-project': typeof ActivityWWorkspaceIdNoProjectRoute
@@ -415,18 +455,28 @@ export interface FileRoutesByTo {
   '/activity/other': typeof ActivityOtherRoute
   '/invite/$token': typeof InviteTokenRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
-  '/settings': typeof SettingsIndexRoute
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/agents': typeof SettingsAgentsRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
+  '/settings/devices': typeof SettingsDevicesRoute
   '/settings/email': typeof SettingsEmailRoute
+  '/settings/email-sign-in': typeof SettingsEmailSignInRoute
   '/settings/features': typeof SettingsFeaturesRoute
+  '/settings/general': typeof SettingsGeneralRoute
   '/settings/github': typeof SettingsGithubRoute
+  '/settings/github-account': typeof SettingsGithubAccountRoute
+  '/settings/github-app': typeof SettingsGithubAppRoute
+  '/settings/integrations': typeof SettingsIntegrationsRoute
   '/settings/machines': typeof SettingsMachinesRoute
+  '/settings/members': typeof SettingsMembersRoute
   '/settings/oauth': typeof SettingsOauthRoute
   '/settings/oauth-apps': typeof SettingsOauthAppsRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/settings/projects': typeof SettingsProjectsRoute
+  '/settings/repositories': typeof SettingsRepositoriesRoute
+  '/settings/sign-in': typeof SettingsSignInRoute
   '/settings/system': typeof SettingsSystemRoute
   '/settings/templates': typeof SettingsTemplatesRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -434,14 +484,11 @@ export interface FileRoutesByTo {
   '/activity': typeof ActivityIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/reports': typeof ReportsIndexRoute
+  '/settings': typeof SettingsIndexRoute
   '/activity/agents/$agentId': typeof ActivityAgentsAgentIdRoute
   '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
-  '/settings/general': typeof SettingsWorkspaceGeneralRoute
-  '/settings/integrations': typeof SettingsWorkspaceIntegrationsRoute
-  '/settings/members': typeof SettingsWorkspaceMembersRoute
-  '/settings/projects': typeof SettingsWorkspaceProjectsRoute
   '/messages/$folder': typeof MessagesFolderIndexRoute
   '/reports/$tab': typeof ReportsTabIndexRoute
   '/activity/w/$workspaceId/no-project': typeof ActivityWWorkspaceIdNoProjectRoute
@@ -471,18 +518,28 @@ export interface FileRoutesById {
   '/messages/$folder': typeof MessagesFolderRouteWithChildren
   '/reports/$tab': typeof ReportsTabRouteWithChildren
   '/reset-password/$token': typeof ResetPasswordTokenRoute
-  '/settings/_workspace': typeof SettingsWorkspaceRouteWithChildren
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/agents': typeof SettingsAgentsRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/authentication': typeof SettingsAuthenticationRoute
+  '/settings/devices': typeof SettingsDevicesRoute
   '/settings/email': typeof SettingsEmailRoute
+  '/settings/email-sign-in': typeof SettingsEmailSignInRoute
   '/settings/features': typeof SettingsFeaturesRoute
+  '/settings/general': typeof SettingsGeneralRoute
   '/settings/github': typeof SettingsGithubRoute
+  '/settings/github-account': typeof SettingsGithubAccountRoute
+  '/settings/github-app': typeof SettingsGithubAppRoute
+  '/settings/integrations': typeof SettingsIntegrationsRoute
   '/settings/machines': typeof SettingsMachinesRoute
+  '/settings/members': typeof SettingsMembersRoute
   '/settings/oauth': typeof SettingsOauthRoute
   '/settings/oauth-apps': typeof SettingsOauthAppsRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/settings/projects': typeof SettingsProjectsRoute
+  '/settings/repositories': typeof SettingsRepositoriesRoute
+  '/settings/sign-in': typeof SettingsSignInRoute
   '/settings/system': typeof SettingsSystemRoute
   '/settings/templates': typeof SettingsTemplatesRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -496,10 +553,6 @@ export interface FileRoutesById {
   '/activity/bots/$botName': typeof ActivityBotsBotNameRoute
   '/messages/$folder/$messageId': typeof MessagesFolderMessageIdRoute
   '/reports/$tab/$reportId': typeof ReportsTabReportIdRoute
-  '/settings/_workspace/general': typeof SettingsWorkspaceGeneralRoute
-  '/settings/_workspace/integrations': typeof SettingsWorkspaceIntegrationsRoute
-  '/settings/_workspace/members': typeof SettingsWorkspaceMembersRoute
-  '/settings/_workspace/projects': typeof SettingsWorkspaceProjectsRoute
   '/messages/$folder/': typeof MessagesFolderIndexRoute
   '/reports/$tab/': typeof ReportsTabIndexRoute
   '/activity/w/$workspaceId/no-project': typeof ActivityWWorkspaceIdNoProjectRoute
@@ -530,17 +583,28 @@ export interface FileRouteTypes {
     | '/messages/$folder'
     | '/reports/$tab'
     | '/reset-password/$token'
+    | '/settings/about'
     | '/settings/agents'
     | '/settings/appearance'
     | '/settings/authentication'
+    | '/settings/devices'
     | '/settings/email'
+    | '/settings/email-sign-in'
     | '/settings/features'
+    | '/settings/general'
     | '/settings/github'
+    | '/settings/github-account'
+    | '/settings/github-app'
+    | '/settings/integrations'
     | '/settings/machines'
+    | '/settings/members'
     | '/settings/oauth'
     | '/settings/oauth-apps'
     | '/settings/preferences'
     | '/settings/profile'
+    | '/settings/projects'
+    | '/settings/repositories'
+    | '/settings/sign-in'
     | '/settings/system'
     | '/settings/templates'
     | '/settings/users'
@@ -553,10 +617,6 @@ export interface FileRouteTypes {
     | '/activity/bots/$botName'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
-    | '/settings/general'
-    | '/settings/integrations'
-    | '/settings/members'
-    | '/settings/projects'
     | '/messages/$folder/'
     | '/reports/$tab/'
     | '/activity/w/$workspaceId/no-project'
@@ -578,18 +638,28 @@ export interface FileRouteTypes {
     | '/activity/other'
     | '/invite/$token'
     | '/reset-password/$token'
-    | '/settings'
+    | '/settings/about'
     | '/settings/agents'
     | '/settings/appearance'
     | '/settings/authentication'
+    | '/settings/devices'
     | '/settings/email'
+    | '/settings/email-sign-in'
     | '/settings/features'
+    | '/settings/general'
     | '/settings/github'
+    | '/settings/github-account'
+    | '/settings/github-app'
+    | '/settings/integrations'
     | '/settings/machines'
+    | '/settings/members'
     | '/settings/oauth'
     | '/settings/oauth-apps'
     | '/settings/preferences'
     | '/settings/profile'
+    | '/settings/projects'
+    | '/settings/repositories'
+    | '/settings/sign-in'
     | '/settings/system'
     | '/settings/templates'
     | '/settings/users'
@@ -597,14 +667,11 @@ export interface FileRouteTypes {
     | '/activity'
     | '/messages'
     | '/reports'
+    | '/settings'
     | '/activity/agents/$agentId'
     | '/activity/bots/$botName'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
-    | '/settings/general'
-    | '/settings/integrations'
-    | '/settings/members'
-    | '/settings/projects'
     | '/messages/$folder'
     | '/reports/$tab'
     | '/activity/w/$workspaceId/no-project'
@@ -633,18 +700,28 @@ export interface FileRouteTypes {
     | '/messages/$folder'
     | '/reports/$tab'
     | '/reset-password/$token'
-    | '/settings/_workspace'
+    | '/settings/about'
     | '/settings/agents'
     | '/settings/appearance'
     | '/settings/authentication'
+    | '/settings/devices'
     | '/settings/email'
+    | '/settings/email-sign-in'
     | '/settings/features'
+    | '/settings/general'
     | '/settings/github'
+    | '/settings/github-account'
+    | '/settings/github-app'
+    | '/settings/integrations'
     | '/settings/machines'
+    | '/settings/members'
     | '/settings/oauth'
     | '/settings/oauth-apps'
     | '/settings/preferences'
     | '/settings/profile'
+    | '/settings/projects'
+    | '/settings/repositories'
+    | '/settings/sign-in'
     | '/settings/system'
     | '/settings/templates'
     | '/settings/users'
@@ -658,10 +735,6 @@ export interface FileRouteTypes {
     | '/activity/bots/$botName'
     | '/messages/$folder/$messageId'
     | '/reports/$tab/$reportId'
-    | '/settings/_workspace/general'
-    | '/settings/_workspace/integrations'
-    | '/settings/_workspace/members'
-    | '/settings/_workspace/projects'
     | '/messages/$folder/'
     | '/reports/$tab/'
     | '/activity/w/$workspaceId/no-project'
@@ -857,11 +930,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof SettingsRoute
     }
-    '/settings/_workspace': {
-      id: '/settings/_workspace'
-      path: ''
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsWorkspaceRouteImport
+    '/settings/about': {
+      id: '/settings/about'
+      path: '/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/agents': {
@@ -885,11 +958,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAuthenticationRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/devices': {
+      id: '/settings/devices'
+      path: '/devices'
+      fullPath: '/settings/devices'
+      preLoaderRoute: typeof SettingsDevicesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/email': {
       id: '/settings/email'
       path: '/email'
       fullPath: '/settings/email'
       preLoaderRoute: typeof SettingsEmailRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/email-sign-in': {
+      id: '/settings/email-sign-in'
+      path: '/email-sign-in'
+      fullPath: '/settings/email-sign-in'
+      preLoaderRoute: typeof SettingsEmailSignInRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/features': {
@@ -899,6 +986,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsFeaturesRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/general': {
+      id: '/settings/general'
+      path: '/general'
+      fullPath: '/settings/general'
+      preLoaderRoute: typeof SettingsGeneralRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/github': {
       id: '/settings/github'
       path: '/github'
@@ -906,11 +1000,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsGithubRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/github-account': {
+      id: '/settings/github-account'
+      path: '/github-account'
+      fullPath: '/settings/github-account'
+      preLoaderRoute: typeof SettingsGithubAccountRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/github-app': {
+      id: '/settings/github-app'
+      path: '/github-app'
+      fullPath: '/settings/github-app'
+      preLoaderRoute: typeof SettingsGithubAppRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/integrations': {
+      id: '/settings/integrations'
+      path: '/integrations'
+      fullPath: '/settings/integrations'
+      preLoaderRoute: typeof SettingsIntegrationsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/machines': {
       id: '/settings/machines'
       path: '/machines'
       fullPath: '/settings/machines'
       preLoaderRoute: typeof SettingsMachinesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/members': {
+      id: '/settings/members'
+      path: '/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof SettingsMembersRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/oauth': {
@@ -939,6 +1061,27 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/projects': {
+      id: '/settings/projects'
+      path: '/projects'
+      fullPath: '/settings/projects'
+      preLoaderRoute: typeof SettingsProjectsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/repositories': {
+      id: '/settings/repositories'
+      path: '/repositories'
+      fullPath: '/settings/repositories'
+      preLoaderRoute: typeof SettingsRepositoriesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/sign-in': {
+      id: '/settings/sign-in'
+      path: '/sign-in'
+      fullPath: '/settings/sign-in'
+      preLoaderRoute: typeof SettingsSignInRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/system': {
@@ -1010,34 +1153,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/reports/$tab/$reportId'
       preLoaderRoute: typeof ReportsTabReportIdRouteImport
       parentRoute: typeof ReportsTabRoute
-    }
-    '/settings/_workspace/general': {
-      id: '/settings/_workspace/general'
-      path: '/general'
-      fullPath: '/settings/general'
-      preLoaderRoute: typeof SettingsWorkspaceGeneralRouteImport
-      parentRoute: typeof SettingsWorkspaceRoute
-    }
-    '/settings/_workspace/integrations': {
-      id: '/settings/_workspace/integrations'
-      path: '/integrations'
-      fullPath: '/settings/integrations'
-      preLoaderRoute: typeof SettingsWorkspaceIntegrationsRouteImport
-      parentRoute: typeof SettingsWorkspaceRoute
-    }
-    '/settings/_workspace/members': {
-      id: '/settings/_workspace/members'
-      path: '/members'
-      fullPath: '/settings/members'
-      preLoaderRoute: typeof SettingsWorkspaceMembersRouteImport
-      parentRoute: typeof SettingsWorkspaceRoute
-    }
-    '/settings/_workspace/projects': {
-      id: '/settings/_workspace/projects'
-      path: '/projects'
-      fullPath: '/settings/projects'
-      preLoaderRoute: typeof SettingsWorkspaceProjectsRouteImport
-      parentRoute: typeof SettingsWorkspaceRoute
     }
     '/_authed/w/$wsSlug/': {
       id: '/_authed/w/$wsSlug/'
@@ -1189,36 +1304,29 @@ const ReportsRouteChildren: ReportsRouteChildren = {
 const ReportsRouteWithChildren =
   ReportsRoute._addFileChildren(ReportsRouteChildren)
 
-interface SettingsWorkspaceRouteChildren {
-  SettingsWorkspaceGeneralRoute: typeof SettingsWorkspaceGeneralRoute
-  SettingsWorkspaceIntegrationsRoute: typeof SettingsWorkspaceIntegrationsRoute
-  SettingsWorkspaceMembersRoute: typeof SettingsWorkspaceMembersRoute
-  SettingsWorkspaceProjectsRoute: typeof SettingsWorkspaceProjectsRoute
-}
-
-const SettingsWorkspaceRouteChildren: SettingsWorkspaceRouteChildren = {
-  SettingsWorkspaceGeneralRoute: SettingsWorkspaceGeneralRoute,
-  SettingsWorkspaceIntegrationsRoute: SettingsWorkspaceIntegrationsRoute,
-  SettingsWorkspaceMembersRoute: SettingsWorkspaceMembersRoute,
-  SettingsWorkspaceProjectsRoute: SettingsWorkspaceProjectsRoute,
-}
-
-const SettingsWorkspaceRouteWithChildren =
-  SettingsWorkspaceRoute._addFileChildren(SettingsWorkspaceRouteChildren)
-
 interface SettingsRouteChildren {
-  SettingsWorkspaceRoute: typeof SettingsWorkspaceRouteWithChildren
+  SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsAgentsRoute: typeof SettingsAgentsRoute
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsAuthenticationRoute: typeof SettingsAuthenticationRoute
+  SettingsDevicesRoute: typeof SettingsDevicesRoute
   SettingsEmailRoute: typeof SettingsEmailRoute
+  SettingsEmailSignInRoute: typeof SettingsEmailSignInRoute
   SettingsFeaturesRoute: typeof SettingsFeaturesRoute
+  SettingsGeneralRoute: typeof SettingsGeneralRoute
   SettingsGithubRoute: typeof SettingsGithubRoute
+  SettingsGithubAccountRoute: typeof SettingsGithubAccountRoute
+  SettingsGithubAppRoute: typeof SettingsGithubAppRoute
+  SettingsIntegrationsRoute: typeof SettingsIntegrationsRoute
   SettingsMachinesRoute: typeof SettingsMachinesRoute
+  SettingsMembersRoute: typeof SettingsMembersRoute
   SettingsOauthRoute: typeof SettingsOauthRoute
   SettingsOauthAppsRoute: typeof SettingsOauthAppsRoute
   SettingsPreferencesRoute: typeof SettingsPreferencesRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
+  SettingsProjectsRoute: typeof SettingsProjectsRoute
+  SettingsRepositoriesRoute: typeof SettingsRepositoriesRoute
+  SettingsSignInRoute: typeof SettingsSignInRoute
   SettingsSystemRoute: typeof SettingsSystemRoute
   SettingsTemplatesRoute: typeof SettingsTemplatesRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
@@ -1226,18 +1334,28 @@ interface SettingsRouteChildren {
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
-  SettingsWorkspaceRoute: SettingsWorkspaceRouteWithChildren,
+  SettingsAboutRoute: SettingsAboutRoute,
   SettingsAgentsRoute: SettingsAgentsRoute,
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsAuthenticationRoute: SettingsAuthenticationRoute,
+  SettingsDevicesRoute: SettingsDevicesRoute,
   SettingsEmailRoute: SettingsEmailRoute,
+  SettingsEmailSignInRoute: SettingsEmailSignInRoute,
   SettingsFeaturesRoute: SettingsFeaturesRoute,
+  SettingsGeneralRoute: SettingsGeneralRoute,
   SettingsGithubRoute: SettingsGithubRoute,
+  SettingsGithubAccountRoute: SettingsGithubAccountRoute,
+  SettingsGithubAppRoute: SettingsGithubAppRoute,
+  SettingsIntegrationsRoute: SettingsIntegrationsRoute,
   SettingsMachinesRoute: SettingsMachinesRoute,
+  SettingsMembersRoute: SettingsMembersRoute,
   SettingsOauthRoute: SettingsOauthRoute,
   SettingsOauthAppsRoute: SettingsOauthAppsRoute,
   SettingsPreferencesRoute: SettingsPreferencesRoute,
   SettingsProfileRoute: SettingsProfileRoute,
+  SettingsProjectsRoute: SettingsProjectsRoute,
+  SettingsRepositoriesRoute: SettingsRepositoriesRoute,
+  SettingsSignInRoute: SettingsSignInRoute,
   SettingsSystemRoute: SettingsSystemRoute,
   SettingsTemplatesRoute: SettingsTemplatesRoute,
   SettingsUsersRoute: SettingsUsersRoute,

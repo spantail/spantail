@@ -1,18 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { MachinesCard } from "@/components/machines-card";
-import { SettingsSection } from "@/components/settings-section";
-
+// Signed-in devices became Devices & apps; keep stale bookmarks working.
 export const Route = createFileRoute("/settings/machines")({
-	component: MachinesSection,
+	beforeLoad: () => {
+		throw redirect({ to: "/settings/devices" });
+	},
 });
-
-function MachinesSection() {
-	const { t } = useTranslation();
-	return (
-		<SettingsSection title={t("settings.nav.machines")}>
-			<MachinesCard />
-		</SettingsSection>
-	);
-}

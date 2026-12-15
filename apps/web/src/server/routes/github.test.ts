@@ -866,7 +866,7 @@ it("connects a GitHub identity via the App user-authorization flow", async () =>
 	);
 	expect(callback.status).toBe(302);
 	expect(callback.headers.get("location")).toBe(
-		"/settings/authentication?github=linked",
+		"/settings/github-account?github=linked",
 	);
 	// The token endpoint takes form-encoded parameters, not JSON.
 	const exchange = recorded.find((call) =>
@@ -894,7 +894,7 @@ it("connects a GitHub identity via the App user-authorization flow", async () =>
 		{ headers: { cookie: `${other}; ${otherCookie}` }, redirect: "manual" },
 	);
 	expect(otherCallback.headers.get("location")).toBe(
-		"/settings/authentication?github=already_linked",
+		"/settings/github-account?github=already_linked",
 	);
 });
 

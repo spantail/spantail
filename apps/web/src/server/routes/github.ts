@@ -81,7 +81,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 				"not_found",
 				unmappedRepoReply(
 					fullNames[0] ?? "",
-					`${origin}/settings/integrations`,
+					`${origin}/settings/repositories`,
 				),
 			);
 		}
