@@ -62,7 +62,7 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 			aria-label={t("settings.githubSteps.label")}
 			className="border-border bg-muted/30 rounded-xl border p-3"
 		>
-			<ol className="grid gap-2 sm:grid-cols-3">
+			<ol className="grid gap-2 @2xl:grid-cols-3">
 				{steps.map((step, i) => {
 					const current = step.to === here;
 					const body = (

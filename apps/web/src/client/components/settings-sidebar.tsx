@@ -2,7 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
 	AppWindowIcon,
 	BotIcon,
-	ChevronsUpDownIcon,
 	FileTextIcon,
 	FolderIcon,
 	InfoIcon,
@@ -19,12 +18,6 @@ import { useTranslation } from "react-i18next";
 import { GitHubIcon } from "@/components/provider-icons";
 import { RailHeader } from "@/components/rail-header";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
 	Sidebar,
 	SidebarContent,
 	SidebarFooter,
@@ -36,13 +29,7 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { WorkspaceAvatar } from "@/components/workspace-avatar";
 import type { DocsAnchor } from "@/lib/docs";
-import {
-	useSettingsWorkspace,
-	workspaceRoleKey,
-} from "@/lib/settings-workspace";
-import { cn } from "@/lib/utils";
 
 export type SettingsGroup = "account" | "workspace" | "instance";
 
@@ -80,7 +67,7 @@ export interface SettingsPage {
 }
 
 // Every page of the Settings takeover, in rail order: Account (yours), the
-// workspace picked in the rail's switcher, the Instance (admins), then About.
+// workspace picked in the workspaces column, the Instance (admins), then About.
 const SETTINGS_PAGES: SettingsPage[] = [
 	{
 		to: "/settings/profile",
@@ -267,10 +254,7 @@ export function SettingsSidebar({
 					<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
 						{t("settings.groups.workspace")}
 					</SidebarGroupLabel>
-					<SidebarMenu>
-						<WorkspaceSwitcher />
-						{pages("workspace").map(item)}
-					</SidebarMenu>
+					<SidebarMenu>{pages("workspace").map(item)}</SidebarMenu>
 				</SidebarGroup>
 				{instancePages.length > 0 && (
 					<SidebarGroup>
@@ -292,83 +276,5 @@ export function SettingsSidebar({
 			</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
-	);
-}
-
-/**
- * Picks the workspace the Workspace pages edit. Settings-local: the app's
- * open workspace stays as it is. An instance admin also sees the workspaces
- * they are not a member of, marked as such.
- */
-function WorkspaceSwitcher() {
-	const { t } = useTranslation();
-	const { workspaces, selected, selectId } = useSettingsWorkspace();
-	if (!selected) return null;
-	const role = (workspace: (typeof workspaces)[number]) =>
-		t(workspaceRoleKey(workspace.role));
-
-	return (
-		<SidebarMenuItem className="mb-1">
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<SidebarMenuButton
-						size="lg"
-						tooltip={selected.name}
-						className="bg-background h-11 border shadow-xs"
-					>
-						<WorkspaceAvatar
-							name={selected.name}
-							logoUrl={selected.logoUrl}
-							className="size-6 rounded-md text-[10px]"
-						/>
-						<span className="flex min-w-0 flex-1 flex-col leading-tight">
-							<span className="truncate font-medium">{selected.name}</span>
-							<span className="text-muted-foreground truncate text-[11px]">
-								{role(selected)}
-							</span>
-						</span>
-						<ChevronsUpDownIcon className="text-muted-foreground ml-auto size-3.5" />
-					</SidebarMenuButton>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent
-					align="start"
-					aria-label={t("settings.switcher.label")}
-					className="w-(--radix-dropdown-menu-trigger-width) min-w-64"
-				>
-					{workspaces.map((workspace) => (
-						<DropdownMenuItem
-							key={workspace.id}
-							onSelect={() => selectId(workspace.id)}
-							className={cn(workspace.id === selected.id && "bg-secondary")}
-						>
-							<WorkspaceAvatar
-								name={workspace.name}
-								logoUrl={workspace.logoUrl}
-								className="size-5 rounded-md text-[9px]"
-							/>
-							<span className="min-w-0 flex-1 truncate">
-								{workspace.archivedAt
-									? t("workspace.archivedOption", { name: workspace.name })
-									: workspace.name}
-							</span>
-							<span
-								className={cn(
-									"inline-flex shrink-0 items-center gap-1 text-[11px]",
-									workspace.role
-										? "text-muted-foreground"
-										: "text-amber-700 dark:text-amber-300",
-								)}
-							>
-								{!workspace.role && <ShieldIcon className="size-3" />}
-								{role(workspace)}
-							</span>
-						</DropdownMenuItem>
-					))}
-					<p className="text-muted-foreground px-2 pt-1.5 pb-1 text-[11px]">
-						{t("settings.switcher.note")}
-					</p>
-				</DropdownMenuContent>
-			</DropdownMenu>
-		</SidebarMenuItem>
 	);
 }

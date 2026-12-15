@@ -96,8 +96,8 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   projects, members, GitHub repositories), and Instance (users, email & sign-in, GitHub App, OAuth
   apps — instance admin only — and report templates, instance-scoped and gated to instance admins
   and users with the template-author capability), with About pinned at the rail's foot and public
-  — each a deep-linkable flat child route (`/settings/<page>`). The Workspace group opens with a
-  switcher that picks the workspace its pages edit (settings-local, defaulting to the active
+  — each a deep-linkable flat child route (`/settings/<page>`). The Workspace pages carry a middle
+  workspaces column that picks the workspace they edit (settings-local, defaulting to the active
   workspace), so admins can manage any workspace without switching the app.
   User-scoped surfaces — Agent activity, reports, and the user menu (account, logout) — live in
   the header's top-right corner, never in the sidebar. **Agent activity** is a per-user page that

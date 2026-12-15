@@ -26,7 +26,7 @@ const SettingsWorkspaceContext = createContext<SettingsWorkspaceValue | null>(
 
 /** The i18n key for the user's role in a workspace (null: not a member). */
 export function workspaceRoleKey(role: WorkspaceRole | null): string {
-	return role ? `roles.${role}` : "settings.switcher.notMember";
+	return role ? `roles.${role}` : "settings.workspacePane.notMember";
 }
 
 /**

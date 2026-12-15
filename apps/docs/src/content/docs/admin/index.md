@@ -34,8 +34,9 @@ Open the **Settings** cog pinned at the bottom of the sidebar. Settings groups e
 left rail:
 
 - **Account** — Profile, Sign-in, GitHub account, Agents, Devices & apps (self-service)
-- **Workspace** — General, Projects, Members, GitHub repositories. The switcher at the top of the
-  group picks which workspace these pages edit; it does not change the workspace open in the app.
+- **Workspace** — General, Projects, Members, GitHub repositories. The **Workspaces**
+  column beside these pages picks which workspace they edit; it does not change the workspace open
+  in the app.
   Members see them read-only; an instance admin can pick any workspace.
 - **Instance** — Users, Email & sign-in, GitHub App, OAuth apps (instance admin only), and Report
   templates (instance admin or template author)
@@ -43,8 +44,8 @@ left rail:
 
 Each page's header says who can change it.
 
-![Settings with its left rail grouping every page; the workspace switcher at the top of the
-Workspace group.](../../../assets/admin/general.png)
+![Settings with its left rail grouping every page, and the Workspaces column beside the General
+page.](../../../assets/admin/general.png)
 
 ## What this guide covers
 

@@ -308,14 +308,15 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 	await waitFor(() => expect(router.state.location.pathname).toBe("/w/beta"));
 });
 
-it("renders the settings takeover with the rail and workspace switcher", async () => {
+it("renders the settings takeover with the rail and workspaces column", async () => {
 	getSession.mockResolvedValue({ data: sessionPayload });
 	const router = await renderApp("/settings/general");
 
 	// The rail replaces the workspace nav: it carries a Close link back to the
-	// workspace, and the Workspace group's switcher shows the edited workspace.
+	// workspace, and the workspaces column marks the edited workspace.
 	expect(await screen.findByRole("link", { name: "Close" })).toBeDefined();
-	expect(await screen.findByRole("button", { name: /Acme/ })).toBeDefined();
+	const row = await screen.findByRole("button", { name: /Acme/ });
+	expect(row.getAttribute("aria-current")).toBe("true");
 	// The page edits the selected workspace (the sole membership).
 	expect(await screen.findByDisplayValue("Acme")).toBeDefined();
 	expect(router.state.location.pathname).toBe("/settings/general");
@@ -413,12 +414,12 @@ it("keeps the settings workspace selection across sections", async () => {
 	const router = await renderApp("/settings/general");
 	expect(await screen.findByDisplayValue("Acme")).toBeDefined();
 
-	// Pick the other workspace in the switcher; the page reseeds to it.
-	fireEvent.keyDown(await screen.findByRole("button", { name: /Acme/ }), {
-		key: "Enter",
-	});
-	fireEvent.click(await screen.findByRole("menuitem", { name: /Beta/ }));
+	// One click in the workspaces column shows the same page for the other
+	// workspace; the app's own open workspace stays as it is.
+	fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
 	expect(await screen.findByDisplayValue("Beta")).toBeDefined();
+	expect(router.state.location.pathname).toBe("/settings/general");
+	expect(localStorage.getItem("spantail.ws")).toBe("ws1");
 
 	// The selection is held by the settings shell, so it survives switching
 	// pages (it is not part of the route).
@@ -428,4 +429,10 @@ it("keeps the settings workspace selection across sections", async () => {
 	);
 	router.navigate({ to: "/settings/general" });
 	expect(await screen.findByDisplayValue("Beta")).toBeDefined();
+
+	// The column belongs to the Workspace pages only.
+	router.navigate({ to: "/settings/profile" });
+	await waitFor(() =>
+		expect(screen.queryByRole("button", { name: /Beta/ })).toBeNull(),
+	);
 });

@@ -126,7 +126,7 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceWithRole }) {
 				)
 			}
 		>
-			<div className="grid gap-5 sm:grid-cols-[auto_1fr]">
+			<div className="grid grid-cols-1 gap-5 @lg:grid-cols-[auto_1fr]">
 				<div className="flex flex-col items-start gap-2">
 					<WorkspaceAvatar
 						name={workspace.name}
@@ -262,10 +262,10 @@ function ColorCard({ workspace }: { workspace: WorkspaceWithRole }) {
 			title={t("settings.general.color")}
 			description={t("settings.general.colorDescription")}
 		>
-			<div className="grid gap-5 sm:grid-cols-[1fr_15rem]">
+			<div className="grid gap-5 @3xl:grid-cols-[1fr_15rem]">
 				<fieldset
 					aria-label={t("settings.general.color")}
-					className="grid grid-cols-2 gap-2 lg:grid-cols-3"
+					className="grid grid-cols-1 gap-2 @xs:grid-cols-2 @lg:grid-cols-3"
 				>
 					{ACCENTS.map((accent) => {
 						const on = selected === accent.id;

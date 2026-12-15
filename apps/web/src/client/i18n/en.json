@@ -599,10 +599,9 @@
 			"instanceAdmins": "Admins",
 			"instanceTemplates": "Templates"
 		},
-		"switcher": {
-			"label": "Workspace to edit",
-			"notMember": "Not a member",
-			"note": "This doesn't switch the workspace you have open in the app."
+		"workspacePane": {
+			"title": "Workspaces",
+			"notMember": "Not a member"
 		},
 		"learnMore": "Learn more",
 		"access": {

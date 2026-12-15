@@ -247,7 +247,7 @@ export function SettingsList({
 	// narrow screen, so the first column never collapses.
 	return (
 		<div className={cn(cols && "-mx-5 overflow-x-auto px-5")}>
-			<div className={cn(cols && "min-w-[32rem]")}>
+			<div className={cn(cols && "min-w-[28rem]")}>
 				{cols && labels && (
 					<div
 						className="border-border text-muted-foreground grid gap-x-3 border-b pb-2 text-xs font-medium"

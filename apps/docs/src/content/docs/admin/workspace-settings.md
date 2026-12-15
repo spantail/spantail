@@ -7,11 +7,11 @@ description: Rename a workspace, change its URL, set its logo, and archive or de
 it read-only.
 
 Each workspace has its own identity — a name, a URL slug, a logo, and a theme color — shared by
-everyone in it. The switcher at the top of the rail's **Workspace** group picks which workspace
-these pages edit.
+everyone in it. The **Workspaces** column beside these pages picks which workspace they
+edit.
 
 ![The General page: the workspace card with the logo, and the theme
-color.](../../../assets/admin/general.png)
+color, beside the Workspaces column.](../../../assets/admin/general.png)
 
 ## Name and URL
 
@@ -45,7 +45,7 @@ The **Archive** card archives the workspace, and the **Restore** card brings it 
 settings until it is restored. Existing data stays readable, and reports can still cover it.
 
 Archived workspaces disappear from the workspace switcher in the sidebar. To restore one, pick it
-in the Settings switcher — it stays listed there marked archived — and choose **Restore**.
+in the **Workspaces** column in Settings — it stays listed there marked archived — and choose **Restore**.
 
 ## Delete workspace
 

@@ -597,10 +597,9 @@
 			"instanceAdmins": "管理者",
 			"instanceTemplates": "テンプレート"
 		},
-		"switcher": {
-			"label": "設定するワークスペース",
-			"notMember": "メンバーではない",
-			"note": "ここで選んでも、アプリで開いているワークスペースは変わりません。"
+		"workspacePane": {
+			"title": "ワークスペース",
+			"notMember": "メンバーではない"
 		},
 		"learnMore": "詳しく",
 		"access": {

@@ -22,6 +22,10 @@ import {
 	settingsPageFor,
 } from "@/components/settings-sidebar";
 import {
+	SettingsWorkspacePane,
+	SettingsWorkspacePicker,
+} from "@/components/settings-workspace-pane";
+import {
 	SidebarInset,
 	SidebarProvider,
 	SidebarTrigger,
@@ -38,8 +42,8 @@ import { cn } from "@/lib/utils";
 
 // Settings is a full-screen takeover, a sibling shell to /reports and
 // /messages: the rail replaces the workspace navigation, grouped into Account,
-// Workspace (with the switcher that picks the workspace those pages edit) and
-// Instance, with About at its foot. Every page shares one header — where it
+// Workspace and Instance, with About at its foot. The Workspace pages carry a
+// workspaces column that picks the workspace they edit. Every page shares one header — where it
 // is, its name, one sentence with a docs link, and who can change it — so a
 // page never explains its own access. Its own auth guard mirrors `_authed`.
 export const Route = createFileRoute("/settings")({
@@ -80,23 +84,28 @@ function SettingsLayout() {
 									{t("settings.title")}
 								</span>
 							</header>
-							<main className="min-h-0 flex-1 overflow-y-auto">
-								{page && !canOpenSettingsPage(page, me.user) ? (
-									// Instance pages are not offered to others; a stale link
-									// lands on the first page instead.
-									<Navigate to="/settings/profile" replace />
-								) : (
-									<>
-										{page && (
-											<PageHeader page={page} isAdmin={me.user.isAdmin} />
-										)}
-										<div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pt-6 pb-16 md:px-6">
-											{page?.group === "workspace" && <WorkspaceNotices />}
-											<Outlet />
-										</div>
-									</>
-								)}
-							</main>
+							<div className="flex min-h-0 flex-1">
+								{page?.group === "workspace" && <SettingsWorkspacePane />}
+								{/* A container, so pages lay out by the width the workspaces
+							    column leaves them, not by the window's. */}
+								<main className="@container min-w-0 flex-1 overflow-y-auto">
+									{page && !canOpenSettingsPage(page, me.user) ? (
+										// Instance pages are not offered to others; a stale link
+										// lands on the first page instead.
+										<Navigate to="/settings/profile" replace />
+									) : (
+										<>
+											{page && (
+												<PageHeader page={page} isAdmin={me.user.isAdmin} />
+											)}
+											<div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pt-6 pb-16 md:px-6">
+												{page?.group === "workspace" && <WorkspaceNotices />}
+												<Outlet />
+											</div>
+										</>
+									)}
+								</main>
+							</div>
 						</SidebarInset>
 					</SidebarProvider>
 				</SettingsWorkspaceProvider>
@@ -141,12 +150,14 @@ function PageHeader({
 
 	return (
 		<div className="bg-background/90 sticky top-0 z-20 border-b backdrop-blur">
-			<div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-3 px-4 pt-6 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 md:px-6">
+			<div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-3 px-4 pt-6 pb-4 @lg:flex-row @lg:items-end @lg:justify-between @lg:gap-4 md:px-6">
 				<div className="min-w-0">
 					<div className="text-muted-foreground mb-1 flex min-h-4 items-center gap-1.5 text-xs">
 						{page.group === "workspace" && selected ? (
 							<>
-								<span>{t("settings.groups.workspace")}</span>
+								<span className="shrink-0">
+									{t("settings.groups.workspace")}
+								</span>
 								<span aria-hidden="true">·</span>
 								<WorkspaceAvatar
 									name={selected.name}
@@ -178,6 +189,7 @@ function PageHeader({
 						</p>
 					)}
 				</div>
+				{page.group === "workspace" && <SettingsWorkspacePicker />}
 				{access && (
 					<span className="border-border text-muted-foreground mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs [&_svg]:size-3">
 						{access.icon}
