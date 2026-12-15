@@ -141,7 +141,7 @@ function PageHeader({
 
 	return (
 		<div className="bg-background/90 sticky top-0 z-20 border-b backdrop-blur">
-			<div className="mx-auto flex w-full max-w-3xl items-end justify-between gap-4 px-4 pt-6 pb-4 md:px-6">
+			<div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-3 px-4 pt-6 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 md:px-6">
 				<div className="min-w-0">
 					<div className="text-muted-foreground mb-1 flex min-h-4 items-center gap-1.5 text-xs">
 						{page.group === "workspace" && selected ? (

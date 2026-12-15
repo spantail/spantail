@@ -243,20 +243,24 @@ export function SettingsList({
 	labels?: string[];
 	children: React.ReactNode;
 }) {
+	// A list with columns keeps a minimum width and scrolls sideways on a
+	// narrow screen, so the first column never collapses.
 	return (
-		<div>
-			{cols && labels && (
-				<div
-					className="border-border text-muted-foreground grid gap-x-3 border-b pb-2 text-xs font-medium"
-					style={{ gridTemplateColumns: cols }}
-				>
-					{labels.map((label, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: column headers are positional
-						<span key={i}>{label}</span>
-					))}
-				</div>
-			)}
-			<ul className="divide-border divide-y">{children}</ul>
+		<div className={cn(cols && "-mx-5 overflow-x-auto px-5")}>
+			<div className={cn(cols && "min-w-[32rem]")}>
+				{cols && labels && (
+					<div
+						className="border-border text-muted-foreground grid gap-x-3 border-b pb-2 text-xs font-medium"
+						style={{ gridTemplateColumns: cols }}
+					>
+						{labels.map((label, i) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: column headers are positional
+							<span key={i}>{label}</span>
+						))}
+					</div>
+				)}
+				<ul className="divide-border divide-y">{children}</ul>
+			</div>
 		</div>
 	);
 }
