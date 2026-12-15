@@ -232,6 +232,21 @@ function SignInMethodsCard({ saved }: { saved: OauthSettings }) {
 		<SettingsCard
 			title={t("settings.emailSignIn.methods")}
 			description={t("settings.emailSignIn.methodsDescription")}
+			onSubmit={
+				googleOn
+					? () =>
+							mutation.mutate({ googleAllowedDomains: parseDomains(domains) })
+					: undefined
+			}
+			footer={
+				googleOn && (
+					<SaveRow
+						dirty={domains !== savedDomains}
+						pending={mutation.isPending}
+						onDiscard={() => setDomains(savedDomains)}
+					/>
+				)
+			}
 		>
 			<SettingsList>
 				<li className="flex items-center gap-3 py-3">
@@ -278,13 +293,7 @@ function SignInMethodsCard({ saved }: { saved: OauthSettings }) {
 				})}
 			</SettingsList>
 			{googleOn && (
-				<form
-					className="border-border mt-4 max-w-md border-t pt-4"
-					onSubmit={(e) => {
-						e.preventDefault();
-						mutation.mutate({ googleAllowedDomains: parseDomains(domains) });
-					}}
-				>
+				<div className="border-border mt-4 max-w-md border-t pt-4">
 					<Field
 						id="g-domains"
 						label={t("settings.emailSignIn.domains")}
@@ -299,14 +308,7 @@ function SignInMethodsCard({ saved }: { saved: OauthSettings }) {
 							onChange={(e) => setDomains(e.target.value)}
 						/>
 					</Field>
-					<div className="mt-3">
-						<SaveRow
-							dirty={domains !== savedDomains}
-							pending={mutation.isPending}
-							onDiscard={() => setDomains(savedDomains)}
-						/>
-					</div>
-				</form>
+				</div>
 			)}
 		</SettingsCard>
 	);
