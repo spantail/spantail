@@ -118,7 +118,7 @@ export async function touchOAuthGrant(db: Database, id: string): Promise<void> {
 		.where(eq(oauthConsent.id, id));
 }
 
-/** One client a person approved, as Signed-in devices lists it. */
+/** One client a person approved, as Devices & apps lists it. */
 export interface OAuthGrantRow {
 	id: string;
 	clientId: string;

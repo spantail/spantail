@@ -1265,7 +1265,7 @@
 				"description": "Manage workspaces, members, and the instance where you are an admin."
 			}
 		},
-		"hint": "Allow only apps you trust. You can revoke it at any time in Settings → Signed-in devices.",
+		"hint": "Allow only apps you trust. You can revoke it at any time in Settings → Devices & apps.",
 		"approveAction": "Allow",
 		"denyAction": "Deny",
 		"failed": "Something went wrong. Start again from the app.",

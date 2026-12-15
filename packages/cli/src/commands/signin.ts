@@ -54,7 +54,7 @@ only by you:
     from this CLI, so the token is never written there.
   - an API token, which this CLI's other commands and \`spantail mcp\` use
     to read and write as you. It never goes to the agents.
-Both are listed as one device under Settings → Signed-in devices and revoked
+Both are listed as one device under Settings → Devices & apps and revoked
 together. Signing in again replaces the machine's earlier sign-in.
 
 Options:
@@ -409,7 +409,7 @@ export async function signoutCommand(
 			// Already revoked: nothing left to stop.
 			if (!(error instanceof SpantailApiError && error.status === 401)) {
 				ctx.stderr.write(
-					`warning: could not revoke the sign-in (${error instanceof Error ? error.message : String(error)}); revoke "${signin.machineName}" under Settings → Signed-in devices\n`,
+					`warning: could not revoke the sign-in (${error instanceof Error ? error.message : String(error)}); revoke "${signin.machineName}" under Settings → Devices & apps\n`,
 				);
 			}
 		}
