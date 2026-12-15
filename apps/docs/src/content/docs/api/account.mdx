@@ -143,11 +143,11 @@ callback in the browser; these endpoints read and remove it.
 
 `GET /api/v2/me/github` <Badge text="scope: read" variant="note" />
 
-Returns whether the caller's account is linked to a GitHub identity, and the linked login when it
-is.
+Returns whether the caller's account is linked to a GitHub identity, and the linked login and when
+it was linked when it is.
 
 ```json
-{ "linked": true, "login": "octocat" }
+{ "linked": true, "login": "octocat", "linkedAt": "2026-07-01T09:30:00.000Z" }
 ```
 
 When not linked, the response is `{ "linked": false }`.

@@ -38,6 +38,10 @@ export const managedUserSchema = z.object({
 	// Social login providers linked to this account (empty for password-only
 	// users). Lets the admin see at a glance how each user signs in.
 	providers: z.array(oauthProviderSchema),
+	// Whether the account has a password to sign in with.
+	hasPassword: z.boolean(),
+	// The workspaces the user belongs to, by name.
+	workspaces: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 export type ManagedUser = z.infer<typeof managedUserSchema>;
 

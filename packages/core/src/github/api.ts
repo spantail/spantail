@@ -123,5 +123,5 @@ export interface GithubUnmappedRepo {
 }
 
 export type GithubIdentityStatus =
-	| { linked: true; login: string }
+	| { linked: true; login: string; linkedAt: string }
 	| { linked: false };

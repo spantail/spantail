@@ -29,6 +29,8 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `disabled` | boolean | 無効化アカウントはサインインできないが、管理者には引き続き表示される。 |
 | `createdAt` | string | ISO 8601 の作成時刻。 |
 | `providers` | string[] | 連携済みのソーシャルログインプロバイダ（`google`、`github`）。パスワードのみのユーザーは空。 |
+| `hasPassword` | boolean | パスワードでサインインできるかどうか。 |
+| `workspaces` | object[] | 所属するワークスペース。各要素は `{ id, name }`。 |
 
 ## ユーザーの一覧
 
