@@ -41,7 +41,7 @@ has its own steps, including a dry run for very large instances (see
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
 
 The V2 documentation is published from [`spantail/docs`](https://github.com/spantail/docs) at
-docs-v2.spantail.com until then, while docs.spantail.com keeps serving the V1 docs from `apps/docs`
+v2docs.spantail.com until then, while docs.spantail.com keeps serving the V1 docs from `apps/docs`
 on `main`. Two things are switched to docs.spantail.com at the release:
 
 - The documentation site's domain, as described in the
