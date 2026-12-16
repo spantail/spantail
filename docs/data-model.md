@@ -410,9 +410,9 @@ repository; its sessions are sent and resolved like any other.
 ### Quantities, title, and references
 
 - **Tokens** per model and per kind (input, output, cache read, cache write), as in V1.
-- **Agent time**: the total time the agent was responding or running tools, excluding time spent
-  waiting for a person's input or approval. It replaces V1's active time (consecutive gaps of
-  ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
+- **Agent time**: the total time the agent was responding or running tools. Time spent waiting for a
+  person is excluded, except a Codex turn's wait for approval (below). It replaces V1's active time
+  (consecutive gaps of ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
   `claude_code.active_time.total` metric with `type=cli` (tool execution and model responses;
   `type=user` is keyboard time and is not counted). Codex: the sum of turn durations, from hooks
   or the re-read of its session files — Codex's export has no per-session time. A Codex turn's
