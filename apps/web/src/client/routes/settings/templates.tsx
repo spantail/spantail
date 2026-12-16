@@ -37,6 +37,13 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { docsUrl } from "@/lib/docs";
+import {
+	BODY_DATA,
+	BODY_FILTERS,
+	filterText,
+	START_FILTERS,
+	startData,
+} from "@/lib/template-insert";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/settings/templates")({
@@ -289,29 +296,9 @@ function TemplateList({
 	);
 }
 
-// What the "Insert data" menus offer: the report engine's own variable and
-// filter names (see the docs' editing-templates page for the full list).
-// Each pairs the name with its label key: `user` is who made the report in
-// the body, and who is making it in the starting content.
-const BODY_DATA: Array<[string, string]> = [
-	["report", "report"],
-	["user", "user"],
-	["period", "period"],
-	["entries", "entries"],
-	["groups", "groups"],
-	["totals", "totals"],
-];
-const START_DATA: Array<[string, string]> = [
-	["user", "maker"],
-	["period", "period"],
-	["workspaces", "workspaces"],
-	["projects", "projects"],
-	["users", "users"],
-];
-const BODY_FILTERS = ["format_date", "format_duration", "sum", "group_by"];
-const START_FILTERS = ["format_date"];
-
 type TextField = "body" | "nameTemplate" | "noteTemplate";
+/** What to put in, given the field's value and where its cursor is. */
+type InsertText = (value: string, cursor: number) => string;
 
 function TemplateEditor({
 	template,
@@ -330,6 +317,10 @@ function TemplateEditor({
 		nameTemplate: useRef<HTMLInputElement>(null),
 		noteTemplate: useRef<HTMLTextAreaElement>(null),
 	};
+	// Puts the cursor after what was inserted, once the menu has closed: until
+	// then the menu takes the focus back.
+	const restoreCursor = useRef<(() => void) | null>(null);
+	const startItems = startData(t("reports.filter.allProjects"));
 	const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
 	const mutation = useMutation({
@@ -345,20 +336,26 @@ function TemplateEditor({
 		onError: (err: Error) => setError(err.message),
 	});
 
-	/** Puts `text` at the field's cursor, replacing any selection. */
-	function insert(field: TextField, text: string) {
+	/** Puts an item's text at the field's cursor, replacing any selection. */
+	function insert(field: TextField, textAt: InsertText) {
 		const el = refs[field].current;
 		const value = draft[field];
 		const start = el?.selectionStart ?? value.length;
 		const end = el?.selectionEnd ?? value.length;
+		const text = textAt(value, start);
 		setDraft({
 			...draft,
 			[field]: value.slice(0, start) + text + value.slice(end),
 		});
-		requestAnimationFrame(() => {
+		restoreCursor.current = () => {
 			el?.focus();
 			el?.setSelectionRange(start + text.length, start + text.length);
-		});
+		};
+	}
+
+	function onMenuClosed() {
+		restoreCursor.current?.();
+		restoreCursor.current = null;
 	}
 
 	return (
@@ -422,7 +419,8 @@ function TemplateEditor({
 						label={t("settings.templates.template")}
 						data={BODY_DATA}
 						filters={BODY_FILTERS}
-						onPick={(text) => insert("body", text)}
+						onPick={(textAt) => insert("body", textAt)}
+						onClosed={onMenuClosed}
 					/>
 					<Textarea
 						id="tpl-body"
@@ -444,9 +442,10 @@ function TemplateEditor({
 						<FieldHead
 							htmlFor="tpl-name-template"
 							label={t("settings.templates.reportName")}
-							data={START_DATA}
+							data={startItems}
 							filters={START_FILTERS}
-							onPick={(text) => insert("nameTemplate", text)}
+							onPick={(textAt) => insert("nameTemplate", textAt)}
+							onClosed={onMenuClosed}
 						/>
 						<Input
 							id="tpl-name-template"
@@ -465,9 +464,10 @@ function TemplateEditor({
 						<FieldHead
 							htmlFor="tpl-note-template"
 							label={t("settings.templates.note")}
-							data={START_DATA}
+							data={startItems}
 							filters={START_FILTERS}
-							onPick={(text) => insert("noteTemplate", text)}
+							onPick={(textAt) => insert("noteTemplate", textAt)}
+							onClosed={onMenuClosed}
 						/>
 						<Textarea
 							id="tpl-note-template"
@@ -573,12 +573,14 @@ function FieldHead({
 	data,
 	filters,
 	onPick,
+	onClosed,
 }: {
 	htmlFor: string;
 	label: string;
-	data: Array<[string, string]>;
-	filters: string[];
-	onPick: (text: string) => void;
+	data: typeof BODY_DATA;
+	filters: typeof BODY_FILTERS;
+	onPick: (textAt: InsertText) => void;
+	onClosed: () => void;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -594,21 +596,24 @@ function FieldHead({
 				{/* Returning focus to the trigger would move the cursor out of the field. */}
 				<DropdownMenuContent
 					align="end"
-					className="w-72"
-					onCloseAutoFocus={(e) => e.preventDefault()}
+					className="w-80"
+					onCloseAutoFocus={(e) => {
+						e.preventDefault();
+						onClosed();
+					}}
 				>
 					<DropdownMenuLabel className="text-muted-foreground text-xs">
 						{t("settings.templates.data")}
 					</DropdownMenuLabel>
-					{data.map(([name, labelKey]) => (
+					{data.map(({ labelKey, code, text }) => (
 						<DropdownMenuItem
-							key={name}
+							key={labelKey}
 							className="justify-between gap-4"
-							onSelect={() => onPick(`{{ ${name} }}`)}
+							onSelect={() => onPick(() => text)}
 						>
 							<span>{t(`settings.templates.dataNames.${labelKey}`)}</span>
 							<code className="text-muted-foreground font-mono text-xs">
-								{name}
+								{code}
 							</code>
 						</DropdownMenuItem>
 					))}
@@ -616,15 +621,17 @@ function FieldHead({
 					<DropdownMenuLabel className="text-muted-foreground text-xs">
 						{t("settings.templates.filters")}
 					</DropdownMenuLabel>
-					{filters.map((name) => (
+					{filters.map((filter) => (
 						<DropdownMenuItem
-							key={name}
+							key={filter.name}
 							className="justify-between gap-4"
-							onSelect={() => onPick(` | ${name}`)}
+							onSelect={() =>
+								onPick((value, cursor) => filterText(filter, value, cursor))
+							}
 						>
-							<span>{t(`settings.templates.filterNames.${name}`)}</span>
+							<span>{t(`settings.templates.filterNames.${filter.name}`)}</span>
 							<code className="text-muted-foreground font-mono text-xs">
-								| {name}
+								| {filter.name}
 							</code>
 						</DropdownMenuItem>
 					))}
