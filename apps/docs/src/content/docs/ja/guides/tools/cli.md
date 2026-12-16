@@ -16,11 +16,11 @@ npm install --global spantail
 spantail signin
 ```
 
-サインインのページで、コマンドが自分としてできることを選びます。手順は[エージェント活動を記録する](/ja/guides/capturing-agents/#マシンでサインインする)にあります。複数のワークスペースに所属していると、ふだん使うワークスペースも聞かれます。
+サインインのページで、コマンドが自分としてできることを選びます。手順は[エージェント活動を記録する](/ja/guides/capturing-agents/#パソコンでサインインする)にあります。複数のワークスペースに所属していると、ふだん使うワークスペースも聞かれます。
 
 | コマンド | 説明 |
 |---|---|
-| `spantail signin` | このパソコンでサインインする。オプション: `--server`（アドレス）、`--name`（端末の一覧に出る名前）、`--workspace`（ふだん使うワークスペース）、`--no-claude-code` と `--no-codex`（エージェントを対象から外す）、`--replace-otel`（自分で設定した OpenTelemetry の設定を置き換える）。 |
+| `spantail signin` | このパソコンでサインインする。オプション: `--server`（アドレス）、`--name`（**サインインした端末**に出る名前）、`--workspace`（ふだん使うワークスペース）、`--no-claude-code` と `--no-codex`（エージェントを対象から外す）、`--replace-otel`（自分で設定した OpenTelemetry の設定を置き換える）。 |
 | `spantail status` | 誰としてサインインしているか、所属するワークスペース、各エージェントが活動を送るかを表示する。 |
 | `spantail signout` | サインアウトし、`signin` が設定したものを元に戻す。 |
 
@@ -131,7 +131,7 @@ spantail report send <report-id> --to teammate@example.com --message "確認を�
 | `SPANTAIL_WORKSPACE_ID`、`SPANTAIL_PROJECT_ID` | この変数を付けて起動したエージェントのセッションの行き先。リポジトリの[リンクファイル](/ja/guides/tools/claude-plugin/#リポジトリのセッションの行き先を決める)より優先されます。 |
 | `SPANTAIL_BOT_NAME` | エージェントを起動する[ボット](/ja/self-hosting/agent-telemetry/#ボット)の名前。 |
 
-誰もサインインしないマシンで動くスクリプトは、[REST API](/ja/api/authentication/#oauth-アプリ) を使います。
+サーバーなど、誰もサインインしないところで動くスクリプトは、[REST API](/ja/api/authentication/#oauth-アプリ) を使います。
 
 ## サーバーが古いという警告が出たら
 

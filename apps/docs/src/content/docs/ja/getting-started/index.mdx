@@ -48,7 +48,7 @@ import { Steps } from "@astrojs/starlight/components";
    `BETTER_AUTH_SECRET` は Worker のランタイム **Secret** で、手順 **d** の build variable とは別物です。これが無いと Worker は **fail closed** になり、認証やセッションに触れるリクエストがすべてエラーになります（偽造可能な値で署名しないため）。
    :::
 
-   Spantail はリクエストから origin を導出するため、オリジンの設定は不要です。カスタムドメインの割り当てや、手元のマシンから Wrangler でデプロイする方法は、[Cloudflare へのデプロイ](/ja/self-hosting/deploy/) と[設定](/ja/self-hosting/configuration/) を参照してください。
+   Spantail はリクエストから origin を導出するため、オリジンの設定は不要です。カスタムドメインの割り当てや、手元のパソコンから Wrangler でデプロイする方法は、[Cloudflare へのデプロイ](/ja/self-hosting/deploy/) と[設定](/ja/self-hosting/configuration/) を参照してください。
 
 2. **最初の管理者になる**
 

@@ -7,7 +7,7 @@ description: Claude Code から離れずに、作業を記録し、レポート�
 
 ## インストールする
 
-Claude Code 2.1.143 以降と、[Spantail にサインインした](/ja/guides/capturing-agents/#マシンでサインインする)パソコンが必要です。Claude Code で次を実行します。
+Claude Code 2.1.143 以降と、[Spantail にサインインした](/ja/guides/capturing-agents/#パソコンでサインインする)パソコンが必要です。Claude Code で次を実行します。
 
 ```
 /plugin marketplace add spantail/spantail

@@ -39,7 +39,7 @@ claude mcp add --transport http spantail https://spantail.example.com/mcp
 
 ## クライアントがブラウザを開けないとき
 
-[サインインした](/ja/guides/capturing-agents/#マシンでサインインする)パソコンで、サーバーを動かします。クライアントに次のコマンドを起動させてください。
+[サインインした](/ja/guides/capturing-agents/#パソコンでサインインする)パソコンで、サーバーを動かします。クライアントに次のコマンドを起動させてください。
 
 ```bash
 spantail mcp
