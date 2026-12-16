@@ -18,9 +18,9 @@ import { AppError } from "./errors";
 /**
  * What a credential with `scopes` could reach for `user`
  * (docs/permissions.md, Credentials): the workspaces they belong to — every
- * workspace for an instance admin approving `admin` — each with the projects
+ * workspace for an instance admin allowing `admin` — each with the projects
  * they can read there (all of it as its admin, their own as a member). The
- * approval form and Configure choose a selection from it.
+ * consent form and Configure choose a selection from it.
  */
 export async function listAccessOptions(
 	db: Database,

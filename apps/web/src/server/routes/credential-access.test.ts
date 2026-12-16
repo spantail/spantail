@@ -724,7 +724,7 @@ it("reads the selections of more credentials than D1 binds in one query", async 
 	]);
 });
 
-it("refuses an approval that reaches beyond the person", async () => {
+it("refuses an access that reaches beyond the person", async () => {
 	const s = await setup();
 	const outsider = await signUpUser("Bob", "bob@example.com");
 	await expect(

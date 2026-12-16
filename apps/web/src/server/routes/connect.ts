@@ -41,7 +41,7 @@ import { requireSession } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
 /**
- * The client side of connecting is unauthenticated (the machine has no
+ * The client side of connecting is unauthenticated (the device has no
  * credential yet), so it is rate-limited per client address instead of per
  * credential.
  */
@@ -63,8 +63,8 @@ function requireUserCode(param: string): string {
 }
 
 /**
- * Connecting a machine (device authorization). The client starts a request
- * and shows its user code; the user approves it in the browser at /connect;
+ * Signing in on a device (device authorization). The client starts a request
+ * and shows its user code; the user allows it in the browser at /connect;
  * the client polls and receives the signed-in device's ingest token and API
  * token exactly once.
  */
@@ -74,9 +74,9 @@ export const connectRoutes = new Hono<AppEnv>()
 		const now = new Date();
 		await deleteExpiredConnectRequests(c.var.db, now);
 
-		// A reconnecting machine presents its current ingest token so its
+		// A reconnecting device presents its current ingest token so its
 		// device (both credentials) is replaced.
-		// An unknown or revoked one is ignored: the machine simply connects anew.
+		// An unknown or revoked one is ignored: the device simply signs in anew.
 		let replacesTokenId: string | null = null;
 		if (input.currentToken && isUserIngestTokenFormat(input.currentToken)) {
 			const current = await findUserIngestTokenByHash(
@@ -140,7 +140,7 @@ export const connectRoutes = new Hono<AppEnv>()
 			throw new AppError("forbidden", "The connection was denied");
 		}
 
-		// An approval always records what the user chose for the API
+		// Allowing it always records what the user chose for the API
 		// credential; one without it grants nothing.
 		if (!consumed.scopes?.length || !consumed.access) {
 			throw new AppError("forbidden", "The connection was denied");
@@ -158,7 +158,7 @@ export const connectRoutes = new Hono<AppEnv>()
 			scopes: consumed.scopes,
 			access: consumed.access,
 		});
-		// Scoped to the approving user: a client cannot revoke someone else's
+		// Scoped to the user who allows it: a client cannot revoke someone else's
 		// token by presenting it.
 		if (consumed.replacesTokenId) {
 			await revokeUserIngestToken(c.var.db, user.id, consumed.replacesTokenId);
@@ -172,7 +172,7 @@ export const connectRoutes = new Hono<AppEnv>()
 		};
 		return c.json(body);
 	})
-	// The approval page reads the request it is about to approve.
+	// The consent page reads the request it is about to allow.
 	.get("/requests/:userCode", async (c) => {
 		requireSession(c);
 		const userCode = requireUserCode(c.req.param("userCode"));
@@ -191,7 +191,7 @@ export const connectRoutes = new Hono<AppEnv>()
 		};
 		return c.json(body);
 	})
-	// Approving is interactive consent: a browser session only, never a token.
+	// Allowing is interactive consent: a browser session only, never a token.
 	// The user chooses the API credential's scopes and access; the access
 	// stays within what they can reach with those scopes.
 	.post("/requests/:userCode/approve", async (c) => {

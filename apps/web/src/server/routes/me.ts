@@ -28,7 +28,7 @@ export const meRoutes = new Hono<AppEnv>()
 		const { user } = auth;
 		return c.json({ user, memberships });
 	})
-	// What a credential being approved or configured can be limited to: the
+	// What a credential being allowed or configured can be limited to: the
 	// workspaces and projects the caller can reach, every workspace for an
 	// instance admin when the credential holds `admin` (`?admin=true`).
 	// Credentials are managed in the browser only.

@@ -41,7 +41,7 @@ function safeRedirect(value: unknown): string | undefined {
 		: undefined;
 }
 
-// Signing in to approve an OAuth client: the authorization server sent the
+// Signing in to allow an OAuth client: the authorization server sent the
 // browser here with its signed request. It rides along with the sign-in, whose
 // response sends the browser on to the consent screen (the auth client follows
 // it), so this page does not navigate itself.
@@ -103,7 +103,7 @@ function useOpenApp() {
 		// goes through a full page load, which recreates the cache.
 		queryClient.clear();
 		if (signedOAuthQuery) return;
-		// A same-origin path from the search (e.g. the connect approval page).
+		// A same-origin path from the search (e.g. the `/connect` page).
 		if (redirect) await navigate({ href: redirect });
 		else await navigate({ to: "/" });
 	};

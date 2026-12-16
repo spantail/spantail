@@ -140,7 +140,7 @@ for (const path of [
 const api = new Hono<AppEnv>();
 api.use(loadAuth);
 // An operator can turn agent capture off for the deployment; listing and
-// revoking connected machines stays available.
+// revoking signed-in devices stays available.
 api.use("/connect/*", requireAgentIngestEnabled);
 api.use("/connection/*", requireAgentIngestEnabled);
 api.use("/ingest/*", requireAgentIngestEnabled);
@@ -188,7 +188,7 @@ app.all("/api/v1/*", retiredV1Api);
 
 // OTLP/HTTP: the OpenTelemetry spec decides the /v1/logs and /v1/metrics
 // paths an exporter appends to its endpoint, so it sits outside the API
-// version, where a new API version never moves every machine's settings.
+// version, where a new API version never moves every device's settings.
 const otlp = new Hono<AppEnv>();
 otlp.use(loadAuth);
 otlp.use(requireAgentIngestEnabled);

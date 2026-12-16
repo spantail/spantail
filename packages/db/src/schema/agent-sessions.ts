@@ -53,10 +53,10 @@ export const aiAgents = sqliteTable(
  * V2 agent session: one run of an agent (Claude Code, Codex, ...), subagents
  * rolled in. Without a workspace it is unclassified: visible only to its user.
  *
- * `ingestTokenId` is the user ingest token (connected machine) the session
+ * `ingestTokenId` is the user ingest token (signed-in device) the session
  * first arrived through. The reference deliberately has no ON DELETE action:
  * revoking a token is a soft revoke that keeps its row, and the reference must
- * never be cascaded or nulled, so what a lost machine sent stays findable.
+ * never be cascaded or nulled, so what a lost device sent stays findable.
  */
 export const agentSessions = sqliteTable(
 	"agent_sessions",

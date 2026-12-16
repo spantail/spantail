@@ -50,7 +50,7 @@ allocations:
 # Members who log start and end times; everyone else logs durations only.
 clocked: [u-admin]
 
-# Signed-in devices: machines a member signed in on, and environment tokens
+# Signed-in devices: those a member signed in on, and environment tokens
 # they placed in CI. Members without a line have none.
 devices:
   u-admin:

@@ -3,14 +3,14 @@ import { z } from "zod";
 import { machineNameSchema } from "./token";
 
 /**
- * Connecting a machine is a device-authorization flow: the client starts a
- * request and shows its user code; the user approves that code in the browser
+ * Signing in on a device is a device-authorization flow: the client starts a
+ * request and shows its user code; the user allows the request in the browser
  * at `/connect`; the client polls with its device code and receives, once,
  * the two credentials the signed-in device holds: the write-only ingest token
  * its agents send activity with, and the API token its CLI uses.
  */
 
-/** How long a connect request waits for approval. */
+/** How long a connect request waits to be allowed. */
 export const CONNECT_REQUEST_TTL_SECONDS = 10 * 60;
 /** The minimum polling interval a client is told to keep. */
 export const CONNECT_POLL_INTERVAL_SECONDS = 5;
@@ -48,8 +48,8 @@ export function normalizeConnectUserCode(input: string): string | null {
 export const startConnectInputSchema = z.strictObject({
 	machineName: machineNameSchema,
 	/**
-	 * The machine's current user ingest token, when it is reconnecting. That
-	 * token is revoked once the new one is issued, so the machine is listed
+	 * The device's current user ingest token, when it is reconnecting. That
+	 * token is revoked once the new one is issued, so the device is listed
 	 * once. Without it, an earlier token stays listed until the user revokes it.
 	 */
 	currentToken: z.string().max(200).optional(),
@@ -61,7 +61,7 @@ export const connectStartSchema = z.object({
 	deviceCode: z.string(),
 	/** Short code the user compares in the browser. */
 	userCode: z.string(),
-	/** Where the user approves the request. */
+	/** Where the user allows the request. */
 	verificationUri: z.string(),
 	/** The same page with the user code filled in. */
 	verificationUriComplete: z.string(),
@@ -76,7 +76,7 @@ export const pollConnectInputSchema = z.strictObject({
 export type PollConnectInput = z.infer<typeof pollConnectInputSchema>;
 
 /**
- * A poll answers `pending` until the user approves, then `connected` with the
+ * A poll answers `pending` until the user allows it, then `connected` with the
  * device's credentials exactly once. A denied request answers 403, an unknown or expired one
  * 404.
  */
@@ -100,7 +100,7 @@ export const connectPollResultSchema = z.discriminatedUnion("status", [
 ]);
 export type ConnectPollResult = z.infer<typeof connectPollResultSchema>;
 
-/** What the approval page shows for a pending request. */
+/** What the consent page shows for a pending request. */
 export const connectRequestSchema = z.object({
 	userCode: z.string(),
 	machineName: machineNameSchema,

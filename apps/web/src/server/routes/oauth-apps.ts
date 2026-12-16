@@ -157,7 +157,7 @@ export const oauthAppRoutes = new Hono<AppEnv>()
 		const body: OAuthAppSecret = { clientSecret: rotated.client_secret };
 		return c.json(body);
 	})
-	// Deleting an app revokes every approval of it and every token issued to
+	// Deleting an app revokes every grant to it and every token issued to
 	// it, at once.
 	.delete("/:clientId", async (c) => {
 		requireAdminSession(c);

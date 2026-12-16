@@ -119,10 +119,10 @@ they run (one per AI provider account) and their `bots`:
 
 | Member | Agents | Bots | Devices |
 | --- | --- | --- | --- |
-| Alice | Claude Code; a second seat from Meridian, renamed "Claude Code (Meridian)"; Codex; Claude Code - API for Northwind's CI | `northwind-bot` and `meridian-bot`, one per workspace Alice manages | two machines and the `northwind-ci` environment token |
+| Alice | Claude Code; a second seat from Meridian, renamed "Claude Code (Meridian)"; Codex; Claude Code - API for Northwind's CI | `northwind-bot` and `meridian-bot`, one per workspace Alice manages | two devices and the `northwind-ci` environment token |
 | Bilal | Claude Code; Globex's seat, shown by its default name "Claude Code 2"; Claude Code - API on Acme's Bedrock key; Codex; Claude Code - Unknown (hooks only, Bilal's first two weeks) | `docs-bot`, `triage-bot` (issues) and `review-bot` (pull requests), by role across Bilal's workspaces | a laptop, and an old laptop revoked two weeks in |
-| Carol | Claude Code only | — | one machine |
-| Daichi | Codex only | — | one machine |
+| Carol | Claude Code only | — | one device |
+| Daichi | Codex only | — | one device |
 | Erin, Frank | — | — | — |
 
 Sessions land on the member's projects through the repository links (a bot's
@@ -144,7 +144,7 @@ with it.
 
 ## OAuth apps
 
-`instance.yaml` lists the apps under Settings → OAuth apps and who approved them
+`instance.yaml` lists the apps under Settings → OAuth apps and who allowed them
 (Settings → Devices & apps): a server app, a script, and an MCP client. None has a
 secret or a token, so none can sign in.
 

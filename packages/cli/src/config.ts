@@ -2,7 +2,7 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * Resolves the directory holding the CLI's files (the machine's sign-in):
+ * Resolves the directory holding the CLI's files (the device's sign-in):
  * $SPANTAIL_CONFIG_DIR > $XDG_CONFIG_HOME/spantail > ~/.config/spantail.
  */
 export function resolveConfigDir(

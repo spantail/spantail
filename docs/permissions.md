@@ -326,7 +326,7 @@ Notes:
 - **An ingest token is created only by its user in a browser session**: by allowing a sign-in
   request, or by issuing an environment token in Settings (`POST /api/v2/ingest-tokens`, whose
   plaintext is returned once). The client signing in holds no credential; the user allows its
-  code at `/connect` while signed in, ticking its scopes (`admin` is never ticked by default) and
+  request at `/connect` while signed in, ticking its scopes (`admin` is never ticked by default) and
   choosing its access, and the token goes to the user who allowed it. Allowing,
   denying, issuing, listing, and revoking signed-in devices are session-only — an OAuth access token, a
   device API token, or an ingest token cannot do them — with one exception: signing out,

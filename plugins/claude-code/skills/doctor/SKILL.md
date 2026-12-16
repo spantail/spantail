@@ -1,26 +1,26 @@
 ---
 name: doctor
-description: Diagnose why this machine's Claude Code sessions are not reaching
+description: Diagnose why this device's Claude Code sessions are not reaching
   Spantail, or land in the wrong workspace or project.
 disable-model-invocation: true
 allowed-tools: [Bash]
 ---
 
-Report whether this machine sends its agent activity to Spantail, and what
+Report whether this device sends its agent activity to Spantail, and what
 to fix.
 
 1. Check that the Spantail CLI is installed: `command -v spantail`. If it is
    missing, nothing is sent — the plugin's hooks and the agents' telemetry
    both run it. Tell the user to install it (`npm install --global spantail`)
    and run `spantail signin` in a terminal; stop here.
-2. Run `spantail status`. It prints the machine's sign-in (instance, user,
-   machine name, workspaces) and, for Claude Code and Codex, whether their
+2. Run `spantail status`. It prints the device's sign-in (instance, user,
+   device name, workspaces) and, for Claude Code and Codex, whether their
    settings send to Spantail. Never print a token; the command shows none.
    The same sign-in also runs the plugin's MCP server (`spantail mcp`) that
    the skills and agents use.
 3. Turn each problem into the next step:
    - `Sign-in: not signed in` — run `spantail signin` in a terminal (it shows
-     a code to approve in the browser). A revoked sign-in needs the same.
+     a code; the user allows the sign-in in the browser). A revoked sign-in needs the same.
    - `Claude Code: not set up` — run `spantail signin` again.
    - `Claude Code: sends elsewhere` — OpenTelemetry already goes to another
      destination; the user's organization can send a copy to Spantail from

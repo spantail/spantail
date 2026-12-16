@@ -22,9 +22,9 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * Changes what a signed-in device or an approved app may access, with the
- * same choice as on approval. It applies to the credential's next request;
- * its scopes are not edited here (the person approves it again).
+ * Changes what a signed-in device or an allowed app may access, with the
+ * same choice as when allowing it. It applies to the credential's next request;
+ * its scopes are not edited here (the person allows it again).
  */
 export function CredentialAccessDialog({
 	open,

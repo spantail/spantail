@@ -39,7 +39,7 @@ export function AgentSessionDeleteAction({
 			toast.success(t("agentSessions.delete.deleted"));
 			setOpen(false);
 			// Session lists and counts, the links on work entries, the
-			// sessions an issue lists, and the per-machine session counts.
+			// sessions an issue lists, and the per-device session counts.
 			for (const key of [
 				"agent-sessions",
 				"agent-session-summary",

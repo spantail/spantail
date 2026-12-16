@@ -32,7 +32,7 @@ import type { AppEnv } from "../types";
  * Codex logs only); traces are not accepted.
  * Authenticated by a user ingest token: every session belongs to the token's
  * user, whatever account the export reports. Not gated by the V1 AI agents
- * switch: in V2, connecting a machine is the opt-in. Each agent's own names are mapped
+ * switch: in V2, signing in on a device is the opt-in. Each agent's own names are mapped
  * to Spantail's vocabulary in `@spantail/core`; everything else is dropped.
  */
 

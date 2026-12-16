@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-/** The scopes a space-separated OAuth `scope` asks for that people approve. */
+/** The scopes a space-separated OAuth `scope` asks for that people allow. */
 export function requestedConsentScopes(scope: string | undefined) {
 	const requested = (scope ?? "").split(" ");
 	return TOKEN_SCOPES.filter((s) => requested.includes(s));
@@ -45,8 +45,8 @@ export function ConsentSubject({
 }
 
 /**
- * The approval form shared by every credential a person approves in the
- * browser — a signed-in machine (`/connect`), an MCP client or app on the
+ * The consent form shared by every credential a person allows in the
+ * browser — a signed-in device (`/connect`), an MCP client or app on the
  * consent screen (`/consent`), and a script app (`/device`): what asks
  * (`subject`), the scopes it may have (each can be unticked; `admin` is never
  * ticked by default), what it may access (All by default, or only selected
@@ -65,7 +65,7 @@ export function ConsentForm({
 	deciding: boolean;
 	failed: boolean;
 	hint?: string;
-	/** The approval, or null to deny. */
+	/** What the person allows, or null to deny. */
 	onDecide: (approval: ApproveCredentialInput | null) => void;
 }) {
 	const { t } = useTranslation();

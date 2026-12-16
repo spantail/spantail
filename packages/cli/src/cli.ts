@@ -119,10 +119,10 @@ const USAGE = `spantail ${VERSION} — work logging and agent capture for the co
 Usage: spantail <command> [options]
 
 Commands:
-  signin            Sign this machine in: its Claude Code and Codex activity
+  signin            Sign this device in: its Claude Code and Codex activity
                     is captured as yours, and the commands below act as you
-  signout           Sign this machine out and remove its agent settings
-  status            Show this machine's sign-in, account, and agent settings
+  signout           Sign this device out and remove its agent settings
+  status            Show this device's sign-in, account, and agent settings
   hook              Run by agent hooks: send a session's facts (internal)
   otel-headers      Run by agents: print the OpenTelemetry auth header (internal)
   workspaces list   List the workspaces you belong to
@@ -230,7 +230,7 @@ function formatError(error: unknown): string {
 	if (error instanceof SpantailApiError) {
 		const lines = [`spantail: ${error.message}`];
 		if (error.status === 401) {
-			lines.push("hint: run `spantail signin` to sign this machine in again");
+			lines.push("hint: run `spantail signin` to sign this device in again");
 		} else if (error.code === "insufficient_scope") {
 			lines.push(
 				"hint: the CLI can read and write as you, but not administer; do this in the web app",

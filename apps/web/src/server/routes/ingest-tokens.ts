@@ -48,8 +48,8 @@ function toMeta(
 }
 
 /**
- * Describes each signed-in machine's access for `owner`, within what they
- * can reach with the scopes approved for it. Null for an environment token.
+ * Describes each signed-in device's access for `owner`, within what they
+ * can reach with the scopes allowed for it. Null for an environment token.
  */
 async function deviceAccessDescriber(
 	c: Context<AppEnv>,
@@ -75,14 +75,14 @@ async function deviceAccessDescriber(
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * A user's signed-in devices: one user ingest token per signed-in machine,
+ * A user's signed-in devices: one user ingest token per signed-in device,
  * plus the environment tokens the user issued. Managing them is interactive
  * (session-only), so no token reaches it; an instance admin may read another user's
  * token metadata via ?ownerUserId.
  */
 export const ingestTokenRoutes = new Hono<AppEnv>()
 	// Issues an environment token, for an environment where nobody can sign
-	// in (CI). It is the same write-only kind as a signed-in machine's; the
+	// in (CI). It is the same write-only kind as a signed-in device's; the
 	// plaintext is returned this once.
 	.post("/", async (c) => {
 		const { user } = requireSession(c);
@@ -104,7 +104,7 @@ export const ingestTokenRoutes = new Hono<AppEnv>()
 		return c.json({ ...toMeta({ ...row, sessionCount: 0 }, null), token }, 201);
 	})
 	// `includeRevoked=true` adds revoked tokens that still carry sessions, so a
-	// lost machine's sessions can be found and deleted after its revoke.
+	// lost device's sessions can be found and deleted after its revoke.
 	.get("/", async (c) => {
 		const ownerUserId = c.req.query("ownerUserId");
 		const options = {
@@ -130,9 +130,9 @@ export const ingestTokenRoutes = new Hono<AppEnv>()
 			),
 		);
 	})
-	// Changes what a signed-in machine's API credential reaches, within what
+	// Changes what a signed-in device's API credential reaches, within what
 	// the user can reach with its scopes; the next request it makes follows
-	// it. Its scopes are not changed here: the machine signs in again for that.
+	// it. Its scopes are not changed here: the device signs in again for that.
 	.put("/:id/access", async (c) => {
 		const { user } = requireSession(c);
 		const { access } = validate(
@@ -157,7 +157,7 @@ export const ingestTokenRoutes = new Hono<AppEnv>()
 		}
 		return c.body(null, 204);
 	})
-	// Revoking stops the token at once; the row stays so what the machine sent
+	// Revoking stops the token at once; the row stays so what the device sent
 	// remains attributable to it.
 	.delete("/:id", async (c) => {
 		const { user } = requireSession(c);

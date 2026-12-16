@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 /**
  * The access being chosen: everything, or the selected workspaces, each
  * whole (`projectIds: null`) or some of its projects. "Only selected" may be
- * empty while the person is choosing; it cannot be approved empty.
+ * empty while the person is choosing; it cannot be allowed empty.
  */
 export interface AccessDraft {
 	mode: CredentialAccessMode;
@@ -44,7 +44,7 @@ export function accessInput(draft: AccessDraft): CredentialAccessInput | null {
 }
 
 /**
- * The access choice of the approval form and of Configure: All (everything
+ * The access choice of the consent form and of Configure: All (everything
  * the person can reach, including what is added later) or Only selected, a
  * tree of the workspaces they can reach with `admin` (or without) and their
  * projects. Ticking a workspace selects it whole; ticking some of its

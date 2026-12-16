@@ -12,7 +12,7 @@ export interface Connection {
 }
 
 /**
- * Resolves the API connection: the machine's sign-in, with its device's API
+ * Resolves the API connection: the device's sign-in, with its API
  * token. There is no other credential: a script that needs the API calls it
  * with an OAuth app's token instead of through the CLI.
  */
@@ -25,7 +25,7 @@ export function resolveConnection(ctx: CliContext): Connection | null {
 export function requireConnection(ctx: CliContext): Connection {
 	const connection = resolveConnection(ctx);
 	if (!connection) {
-		throw new CliError("this machine is not signed in; run `spantail signin`");
+		throw new CliError("this device is not signed in; run `spantail signin`");
 	}
 	return connection;
 }

@@ -842,11 +842,11 @@ export class SpantailClient {
 		);
 	}
 
-	// --- Connecting a machine (V2): device authorization + user ingest tokens ---
+	// --- Signing in on a device (V2): device authorization + user ingest tokens ---
 
 	/**
-	 * Starts connecting this machine. Public: sent without the client's token,
-	 * so a machine whose token was revoked can still reconnect.
+	 * Starts signing in on this device. Public: sent without the client's token,
+	 * so a device whose token was revoked can sign in again.
 	 */
 	startConnect(input: StartConnectInput): Promise<ConnectStart> {
 		return this.request("POST", "/connect", {
@@ -855,7 +855,7 @@ export class SpantailClient {
 		});
 	}
 
-	/** Polls a connect request; returns the token once the user approves. */
+	/** Polls a connect request; returns the token once the user allows it. */
 	pollConnect(input: PollConnectInput): Promise<ConnectPollResult> {
 		return this.request("POST", "/connect/token", {
 			body: input,
@@ -863,7 +863,7 @@ export class SpantailClient {
 		});
 	}
 
-	/** A pending connect request, for the approval page (browser session). */
+	/** A pending connect request, for the consent page (browser session). */
 	getConnectRequest(userCode: string): Promise<ConnectRequest> {
 		return this.request(
 			"GET",
@@ -871,7 +871,7 @@ export class SpantailClient {
 		);
 	}
 
-	/** Approves a connect request with the API credential's scopes and access. */
+	/** Allows a connect request with the API credential's scopes and access. */
 	approveConnectRequest(
 		userCode: string,
 		input: ApproveCredentialInput,
@@ -884,7 +884,7 @@ export class SpantailClient {
 	}
 
 	/**
-	 * What a credential being approved or configured can be limited to: the
+	 * What a credential being allowed or configured can be limited to: the
 	 * workspaces and projects the user can reach, with or without `admin`
 	 * (browser session).
 	 */
@@ -906,7 +906,7 @@ export class SpantailClient {
 		return this.request("GET", "/connection");
 	}
 
-	/** Signs this machine out by revoking the client's own user ingest token. */
+	/** Signs this device out by revoking the client's own user ingest token. */
 	revokeIngestConnection(): Promise<void> {
 		return this.request("DELETE", "/connection");
 	}
@@ -921,10 +921,10 @@ export class SpantailClient {
 		});
 	}
 
-	/** Connected machines; an instance admin passes ownerUserId to read a user's. */
+	/** Signed-in devices; an instance admin passes ownerUserId to read a user's. */
 	listIngestTokens(
 		params: Pick<AdminListParams, "ownerUserId"> & {
-			/** Also list revoked machines that still carry sessions. */
+			/** Also list revoked devices that still carry sessions. */
 			includeRevoked?: boolean;
 		} = {},
 	): Promise<UserIngestToken[]> {
@@ -945,7 +945,7 @@ export class SpantailClient {
 		});
 	}
 
-	/** Changes what a signed-in machine's API credential reaches (browser session). */
+	/** Changes what a signed-in device's API credential reaches (browser session). */
 	updateIngestTokenAccess(
 		id: string,
 		input: UpdateCredentialAccessInput,
@@ -955,12 +955,12 @@ export class SpantailClient {
 		});
 	}
 
-	/** Disconnects a machine by revoking its user ingest token. */
+	/** Signs a device out by revoking its user ingest token. */
 	revokeIngestToken(id: string): Promise<void> {
 		return this.request("DELETE", `/ingest-tokens/${id}`);
 	}
 
-	/** The apps the user approved through OAuth (browser session). */
+	/** The apps the user allowed through OAuth (browser session). */
 	listConnectedApps(): Promise<ConnectedApp[]> {
 		return this.request("GET", "/connected-apps");
 	}
@@ -998,7 +998,7 @@ export class SpantailClient {
 		);
 	}
 
-	/** Deletes an OAuth app, revoking every approval and token at once. */
+	/** Deletes an OAuth app, revoking every grant and token at once. */
 	deleteOAuthApp(clientId: string): Promise<void> {
 		return this.request(
 			"DELETE",
@@ -1121,7 +1121,7 @@ export class SpantailClient {
 
 	/**
 	 * Deletes the caller's own sessions: the listed ids (all-or-nothing) or
-	 * everything one of their connected machines sent.
+	 * everything one of their signed-in devices sent.
 	 */
 	deleteAgentSessions(
 		input: DeleteAgentSessionsInput,

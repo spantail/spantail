@@ -34,7 +34,7 @@ function copySignin(from: string, to: string) {
 	saveSignin(to, signin);
 }
 
-/** A machine with Claude Code and Codex installed and `spantail` on PATH. */
+/** A device with Claude Code and Codex installed and `spantail` on PATH. */
 function machine(options: { claude?: boolean; codex?: boolean } = {}) {
 	const home = mkdtempSync(path.join(os.tmpdir(), "spantail-home-"));
 	if (options.claude !== false) mkdirSync(path.join(home, ".claude"));
@@ -301,7 +301,7 @@ it("signs out of settings that still point at the pre-v2.0.0 OTLP path", async (
 	const m = machine({ codex: false });
 	const signedIn = context(m, approved);
 	await runCli(["signin", "--server", SERVER], signedIn.ctx);
-	// A machine signed in during V2 development sent OTLP under /api/v2.
+	// A device signed in during V2 development sent OTLP under /api/v2.
 	const file = path.join(m.home, ".claude", "settings.json");
 	const settings = m.json(".claude/settings.json");
 	settings.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${SERVER}/api/otlp`;
@@ -395,7 +395,7 @@ it("reports the sign-in and each agent's settings", async () => {
 	expect(revoked.stdout.text()).toContain("not signed in");
 });
 
-it("prints the header only for the server the machine is signed in to", async () => {
+it("prints the header only for the server the device is signed in to", async () => {
 	const m = machine();
 	const { ctx, stdout, configDir } = context(m, []);
 	const helper = ["otel-headers", "--server", SERVER];

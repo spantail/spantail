@@ -53,7 +53,7 @@ interface ShownCredentials {
 
 /**
  * The apps an instance admin registers so integrations and scripts can call
- * the REST API as the people who approve them.
+ * the REST API as the people who allow them.
  */
 function OAuthAppsPage() {
 	const { t } = useTranslation();

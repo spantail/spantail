@@ -118,7 +118,7 @@ export async function touchOAuthGrant(db: Database, id: string): Promise<void> {
 		.where(eq(oauthConsent.id, id));
 }
 
-/** One client a person approved, as Devices & apps lists it. */
+/** One client a person allowed, as Devices & apps lists it. */
 export interface OAuthGrantRow {
 	id: string;
 	clientId: string;
@@ -255,7 +255,7 @@ export async function setOAuthAppResource(
 }
 
 /**
- * Deletes an app with every person's approval of it, every token issued to
+ * Deletes an app with every person's grant to it, every token issued to
  * it, and its pending device authorizations, in one batch: the app stops at
  * once. Returns false when no such app exists.
  */
@@ -321,10 +321,10 @@ export async function findDeviceAuthorizationByUserCode(
 }
 
 /**
- * Records a person's approval of a script app's device authorization: the
- * authorization keeps only the scopes they approved, and their grant to the
+ * Records that a person allowed a script app's device authorization: the
+ * authorization keeps only the scopes they allowed, and their grant to the
  * app, with the access they chose, is created (or replaced, like a new
- * approval on the consent screen) in the same batch, so the tokens the app receives are accepted from the start.
+ * consent on the consent screen) in the same batch, so the tokens the app receives are accepted from the start.
  */
 export async function recordDeviceApproval(
 	db: Database,

@@ -162,7 +162,7 @@ function toAuthUser(user: UserRow): UserAuthContext["user"] {
  * bound to `resource`, its client is enabled, the user's grant to that client
  * still exists, and the user is enabled — so revoking the grant or disabling
  * the user stops the client at once, not when the token expires. Its scopes
- * are those the token and the grant both carry: re-approving with fewer
+ * are those the token and the grant both carry: allowing it again with fewer
  * scopes narrows tokens already issued. Its access is the grant's.
  */
 async function resolveOAuthAccessToken(
@@ -257,7 +257,7 @@ async function resolveUserIngestToken(
 
 /**
  * Resolves a signed-in device's API token into its user, with the scopes and
- * access approved for the device. The device must not be revoked, and its user must still be a
+ * access allowed for the device. The device must not be revoked, and its user must still be a
  * live, enabled account: revoking the device or disabling the user stops this
  * token together with the device's ingest token.
  */
@@ -346,7 +346,7 @@ export function requireIngestAuth(c: Context<AppEnv>): IngestAuthContext {
 
 /**
  * Restricts an endpoint to interactive sessions (managing credentials and
- * devices, approving a sign-in): no token, a device's included, reaches it.
+ * devices, allowing a sign-in): no token, a device's included, reaches it.
  */
 export function requireSession(c: Context<AppEnv>): UserAuthContext {
 	const auth = requireAuth(c);

@@ -149,7 +149,7 @@ async function requireOwnOtherSession(
  * Resolves the read scope a list or summary query addresses: a workspace the
  * caller is a member of, filtered by their access there, their own
  * unclassified sessions, or their own sessions sent through one of their
- * connected machines.
+ * signed-in devices.
  */
 async function resolveFilter(
 	c: Context<AppEnv>,
@@ -261,7 +261,7 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 		);
 	})
 	// Deletes the caller's own sessions: the listed ids, or everything one of
-	// their connected machines sent (revoked or not). Owner-only — admins never
+	// their signed-in devices sent (revoked or not). Owner-only — admins never
 	// delete a user's sessions. POST with a body, like V1's bulk delete. A list
 	// of ids is all-or-nothing and answers 404 when any is missing or foreign,
 	// so other users' session ids are never confirmed. A session in an archived
