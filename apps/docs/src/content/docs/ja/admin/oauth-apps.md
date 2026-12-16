@@ -53,6 +53,6 @@ description: 承認した人として REST API を呼び出す連携やスクリ
 ## 利用者がアプリを使う流れ
 
 利用者は、ほかのアプリと同じ同意画面でアプリを承認し、**設定 → 端末とアプリ**で
-確認・失効させます。ユーザーガイドの[アプリを承認する](/ja/guides/account-preferences/#oauth-アプリ)
+確認・失効させます。ユーザーガイドの[アプリを承認する](/ja/guides/account-preferences/#アプリを許可する)
 を参照してください。アプリの開発者が実装するフローは、API リファレンスの
 [OAuth アプリ](/ja/api/authentication/#oauth-アプリ)を参照してください。

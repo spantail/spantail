@@ -1,86 +1,57 @@
 ---
-title: GitHub Integration
-description: Log work from a GitHub issue or pull request by commenting @spantail, and from Claude Code with an issue number.
+title: Logging work from GitHub
+description: Comment @spantail on an issue or pull request to log the time you spent on it.
 ---
 
-The **GitHub integration** logs work where it happens. Comment `@spantail 2h` on
-an issue or a pull request and Spantail records a work entry against the project
-that repository is linked to — with the issue title as the description, its
-labels as tags, and a link back to the issue.
+After this page you can log work by commenting on a GitHub issue or pull request, such as
+`@spantail 2h`.
 
-Setting it up is an administrator's job: an instance admin registers the GitHub
-App and a workspace admin links repositories to projects. See
-[GitHub integration](/admin/github-integration/) for that side, or
-[Setup GitHub Integration](/getting-started/github/) for the hands-on
-walkthrough. This page is what you need once it is wired up.
+An admin of your Spantail has to connect GitHub and link the repository to a project first. If you are
+that admin, see [GitHub integration](/admin/github-integration/).
 
 ## Add your GitHub account
 
-Spantail logs the entry against *you*, so it has to know which Spantail user a
-GitHub login belongs to. Open **Settings → GitHub account** and click
-**Add on GitHub**.
+Do this once, so Spantail knows which comments are yours.
 
-The authorization only proves you own the account. It grants no repository
-access and is never a way to sign in. Comment before adding it and the bot
-replies with the link to add it instead of logging anything.
+1. Open **Settings → GitHub account** and choose **Add on GitHub**.
+2. Approve it on GitHub. This only confirms that the account is yours. Spantail gets no access to your
+   repositories, and the account is not used for signing in.
 
-## Log work from a comment
+![The GitHub account page, with the "Add on GitHub" button.](../../../../assets/github/03-connect-github.png)
 
-On any issue or pull request of a linked repository:
+## Log work with a comment
+
+Comment on an issue or pull request, starting with `@spantail`:
 
 ```text
-@spantail <duration> [date]
+@spantail 2h
+@spantail 1h30m yesterday
 ```
 
-- **Duration** — `30m`, `2h`, `1h30m`, `3.5h`, or plain minutes (`90`).
-- **Date** *(optional)* — `today`, `yesterday`, `2026-07-05` (ISO), or `7/5`
-  (month/day; the year completes to the most recent match at or before today).
-  Omitted means today, in the timezone from your
-  [account preferences](/guides/account-preferences/).
+- **Time** — `30m`, `2h`, `1h30m`, `3.5h`, or minutes as a number (`90`).
+- **Date** — leave it out for today, or add `yesterday`, `2026-07-05`, or `7/5` (month/day).
 
-Spantail reacts with 👍 and replies with the running total for that issue:
+Spantail adds a 👍 and replies with the total logged on that issue:
 
 ```text
 ✅ Logged 2h on 2026-07-05 (total on this issue: 3.5h)
 ```
 
-Recent [agent activity](/guides/capturing-agents/) on that repository whose
-branch or pull request points at the issue are attached to the entry
-automatically, and the titles of the attached sessions — when they have
-one — are appended to the entry's note.
+The entry goes to the project the repository is linked to, with the issue's title as its description and
+its labels as tags. Your recent agent activity on the issue is linked to it. You can
+[edit the entry](/guides/logging-work/#edit-or-delete-an-entry) in Spantail afterwards.
 
-The issue or pull request you commented on becomes one of the entry's GitHub
-issues and pull requests. The running total covers every entry in the repository's
-workspace that carries it — logged from GitHub or added by hand in the
-[entry dialog](/guides/logging-work/#create-an-entry), where you can also add
-more issues and pull requests, and change the linked agent activity, later.
+In Claude Code, `/spantail:log-work #123 2h` does the same. See
+[Claude plugin](/guides/tools/claude-plugin/#log-work).
 
-Get the grammar wrong and the bot says how to fix it. On a public repository it
-deliberately stays silent for anyone who is not an owner, member, or
-collaborator of the repository.
+## If it does not work
 
-## Log work from Claude Code
+When something is missing, Spantail replies with the reason and nothing is logged:
 
-With the [Claude Plugin](/guides/tools/claude-plugin/):
+- **Your GitHub account is not added** — open the link in the reply, then post the comment again.
+- **You are not a member of the project or its workspace**, or **the repository is not linked** — ask your
+  workspace admin.
+- **The time or the date could not be read** — the reply shows the right form.
 
-```text
-/spantail:log-work #123 2h
-```
-
-The server resolves the project from the repository's link, fills in the
-issue title and labels, and links matching agent activity — the same entry you
-would get from a comment, with one addition: the Claude Code session you run
-the command from is linked too, even when no branch or pull request points at
-the issue (it must have completed a turn, so its telemetry exists). This form
-works even when the instance has no GitHub App registered; the entry then carries just the issue link, without the title
-and labels.
-
-## When it stops working
-
-- **Nothing happens on your comment** — your GitHub account is not added, or
-  you are not a member of the workspace the repository is linked to.
-- **The bot never replies** — the repository is not linked to a project, or the App is not
-  installed on it. Ask a workspace admin to check
-  **Settings → GitHub repositories**.
-- **You remove your GitHub account** — your comments stop logging until you add it again.
-  Entries you already logged stay.
+If nothing happens at all, the GitHub App is not installed on the repository; ask your admin. On a public
+repository, Spantail replies only to its owners, members, and collaborators.

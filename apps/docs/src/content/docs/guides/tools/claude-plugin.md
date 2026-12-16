@@ -1,104 +1,76 @@
 ---
-title: Claude Plugin
-description: Complete each captured Claude Code session and work with Spantail from Claude Code.
+title: Claude plugin
+description: Log work and create reports without leaving Claude Code.
 ---
 
-The **Spantail plugin for Claude Code** adds hooks that complete each Claude Code session
-Spantail captures, and skills and agents for logging work and building reports from inside
-Claude Code.
-
-Capturing starts with the [CLI](/guides/tools/cli/), not with the plugin: sign each machine in
-once with `spantail signin` (see [Capturing agent activity](/guides/capturing-agents/)). Claude
-Code then sends its activity over OpenTelemetry. The plugin's hooks add what OpenTelemetry does
-not carry.
+After this page you can log work and create reports by asking Claude Code, and your Claude Code
+sessions show their title, branch, and pull requests in Spantail.
 
 ## Install
 
-First install the CLI and sign the machine in:
-
-```bash
-npm install --global spantail
-spantail signin
-```
-
-Then install the plugin in Claude Code:
+You need Claude Code 2.1.143 or later, and a computer where you have
+[signed in to Spantail](/guides/capturing-agents/#sign-in-on-a-machine). In Claude Code, run:
 
 ```
 /plugin marketplace add spantail/spantail
 /plugin install spantail@spantail
 ```
 
-The plugin has no settings: its hooks and its skills and agents all use the machine's sign-in.
-Pick **user scope** when the installer asks: one install covers every repository.
+When asked for a scope, choose **user**, so the plugin works in every repository. Then restart Claude
+Code. There is nothing to configure: the plugin uses the computer's sign-in.
 
-## What the hooks add
+## Log work
 
-When a turn ends (in the background) and when a session ends, the hooks run the CLI
-(`spantail hook claude-code`). It re-reads the session's local transcript and sends:
+```
+/spantail:log-work
+```
 
-- **The title**: the session's name, or the title of its plan (see
-  [Session titles](/guides/capturing-agents/#session-titles)).
-- **The branch** the session worked on, and **the pull requests** it touched.
-- **The end**, when the session closes.
-- **The account** the session ran on, which tells which of your
-  [agents](/guides/#the-vocabulary) ran it.
-- **The model calls** in the transcript, which complete a session whose OpenTelemetry export was
-  lost while Spantail was unreachable. A call that arrived both ways is counted once.
-- **The bot name**, when a bot runs Claude Code with `SPANTAIL_BOT_NAME` set.
+Claude Code sums up the session you are in, suggests an entry, and asks you before saving it. The
+session is linked to the entry. You can also say what to record:
 
-Prompts, responses, tool input and output, and source code are never sent. The hooks never
-delay a turn or fail a session: on a machine without the CLI, or one that is not signed in, they
-do nothing — `/spantail:doctor` tells you why.
+```
+/spantail:log-work fixed the login bug, 2h
+/spantail:log-work #123 2h yesterday
+```
+
+With an issue or pull request number, the entry goes to the project its repository is
+[linked to](/admin/github-integration/), with the issue's title and labels.
+
+## Create a report
+
+```
+/spantail:create-report weekly report for last week
+```
+
+Claude Code shows you the report before saving it. It can also send it to your teammates or to your own
+inbox.
+
+## Ask about your work
+
+Ask in your own words, such as "Where did my time go last month?" or "How many tokens did my agents use
+this week?". Two agents that come with the plugin look through your records: `spantail-work-analyst` for
+your work entries, and `spantail-agent-activity-analyst` for your agents' activity. They only read.
 
 ## Choose where a repository's sessions go
 
-Spantail places each session from its repository: a repository your workspace admin
-[linked to a project](/admin/github-integration/) sends its sessions there, for everyone. To name
-the workspace and project for a repository yourself, run in it:
+To send a repository's sessions to a workspace and project of your choice, run this in it:
 
 ```
 /spantail:link
 ```
 
-It asks for the workspace and project ids (copy them with the copy buttons in the sidebar:
-workspace switcher and project list) and writes them to `.spantail/config.local.json` —
-personal; keep it out of git (the skill reminds you if it is not ignored yet). For a team-shared
-link, `/spantail:link --shared` writes `.spantail/config.json` instead; commit it once and every
-collaborator inherits it. A personal file replaces the shared one entirely while it exists, and
-the environment variables `SPANTAIL_WORKSPACE_ID` and `SPANTAIL_PROJECT_ID` win over both.
+It asks for the IDs of the workspace and the project; copy them with the copy buttons in Spantail's
+sidebar. The choice is saved in the repository as a **link file** and applies to you.
+`/spantail:link --shared` makes a file you can commit, so it applies to everyone who works in the
+repository. Your own file wins over the shared one.
 
-These files may carry only `workspaceId` and `projectId`: a cloned repository is untrusted, so
-the hooks never take a server address or a token from it. A session is placed only in a
-workspace you are a member of; otherwise it goes to
-[Other](/guides/capturing-agents/#other).
+Without a link file, the repository's [usual destination](/guides/capturing-agents/#where-sessions-go)
+applies.
 
-## Keep a repository out
+## When something is missing
 
-See [Stop sending from one repository](/guides/capturing-agents/#stop-sending-from-one-repository):
-the setting that turns a repository's exporters off also stops the hooks.
+```
+/spantail:doctor
+```
 
-## Skills and agents
-
-| What | Purpose |
-|---|---|
-| `/spantail:log-work` | Log a work entry — from your words or from the current session's work. |
-| `/spantail:log-work #N <duration> [date]` | Log against a GitHub issue: the server resolves the project from its repository's link (see [GitHub integration](/admin/github-integration/)) and fills in the issue title and labels. |
-| `/spantail:create-report` | Compose a report; always previews before saving, and can send it to teammates or your own inbox. |
-| `/spantail:link [--shared]` | Name the workspace and project for the current repository (see [above](#choose-where-a-repositorys-sessions-go)). |
-| `/spantail:doctor` | Check why sessions do not arrive, or land in the wrong place, and what to fix. |
-| `spantail-work-analyst` (agent) | Retrospectives over your work entries. |
-| `spantail-agent-activity-analyst` (agent) | Analysis of your agent activity. |
-
-The skills and analysis agents act **as you** through the [Spantail MCP](/guides/tools/mcp/)
-tools. The plugin bundles this MCP server as `spantail mcp` (stdio), which uses the API token the
-machine received when it signed in — so after `spantail signin` there is nothing else to set up.
-Restart Claude Code after signing in. `/spantail:link` and `/spantail:doctor` work without it.
-
-To use the MCP from another client, or without the plugin, register it manually — see
-[MCP](/guides/tools/mcp/).
-
-## Without the plugin
-
-Signing in alone captures Claude Code's activity over OpenTelemetry. Without the plugin's hooks,
-sessions have no title, branch, or pull requests, and what OpenTelemetry lost while Spantail was
-unreachable is not filled in.
+It checks why sessions do not arrive, or land in the wrong place, and tells you what to fix.

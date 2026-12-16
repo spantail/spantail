@@ -204,7 +204,7 @@ these additions.
   its agent section out until it is changed. Saved and sent reports keep their content.
 - **Tell your users to sign in again.** The V1 Claude Code plugin stops sending the moment the
   instance is upgraded. Each user updates the plugin and signs in on each machine (see
-  [Upgrading from V1](https://docs.spantail.com/guides/capturing-agents/#upgrading-from-v1)).
+  [Upgrading from V1 to V2](https://docs.spantail.com/self-hosting/deploy/#upgrading-from-v1-to-v2)).
 - **Rolling back** to `v1.x` restores the database (below), so activity captured by V2 since the
   upgrade is lost.
 

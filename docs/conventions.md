@@ -17,7 +17,7 @@ pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoin
 - All user-facing UI strings go through i18n catalogs (`en`, `ja`). Never hardcode UI text.
   A feature is not done until both locales are provided.
 - User-facing terminology — in the UI, the docs, and the marketing site — follows the glossary
-  in [`apps/docs/src/content/docs/guides/index.md`](../apps/docs/src/content/docs/guides/index.md).
+  in [`apps/docs/src/content/docs/guides/glossary.md`](../apps/docs/src/content/docs/guides/glossary.md).
   It is the single source of truth for what a thing is called in `en` and `ja`. When you name a
   new concept, add it there first. Code, the API, MCP, and the CLI follow it too: an agent is
   `agent`, and the AI coding tool it runs (Claude Code, Codex) is `product`.

@@ -155,7 +155,7 @@ Session-only. The apps the user approved on the consent screen — MCP clients a
 `POST /api/v2/ingest-tokens` <Badge text="session only" variant="default" />
 
 Issues an ingest token to place in an environment where nobody can sign in, such as CI (see
-[Capturing agent activity in CI](/guides/capturing-ci/)). It is the same write-only kind as a
+[Capturing agent activity in CI](/self-hosting/agent-telemetry/#claude-code-in-github-actions)). It is the same write-only kind as a
 signed-in machine's ingest token and is listed with the signed-in devices, but it has no device
 API token: it can only send. Session-only.
 

@@ -1,100 +1,75 @@
 ---
 title: Account & preferences
-description: Your profile, sign-in, GitHub account, agents, and devices and apps.
+description: Set your language and time zone, change how you sign in, and control which computers and apps act as you.
 ---
 
-Your own settings live in **Settings**. Open it with the **Settings** cog at the
-bottom of the sidebar. Its left rail groups the pages into **Account**,
-**Workspace**, and **Instance**; this page covers the **Account** ones, which
-are yours alone.
+After this page you can change your own settings, and stop any computer or app that acts as you.
 
-![Settings with the Account group of its left rail; the Profile page
-open.](../../../assets/account/01-settings-hub.png)
+Open **Settings** at the bottom of the sidebar. The pages under **Account** are yours alone.
+
+![Settings, open at the Profile page.](../../../assets/account/01-settings-hub.png)
 
 ## Profile
 
-- **Profile photo** — shown wherever your work appears.
-- **Language** — English or Japanese.
-- **Theme** — system, light, or dark.
-- **Timezone** — for example `Asia/Tokyo`. Work-entry dates are frozen in your
-  timezone when you write them, and reports resolve relative date ranges in it.
-  Unset means UTC.
-
-A choice saves at once.
-
-![The Profile page with the profile photo, display, and timezone
-cards.](../../../assets/account/02-preferences.png)
+- **Photo** — shown next to your work.
+- **Language** and **Theme** — apply only in the browser you are using.
+- **Time zone** — decides which day your work lands on and what "today" means in reports. It is taken
+  from your browser the first time.
 
 ## Sign-in
 
-Add a **Google** or **GitHub** account to sign in with — we recommend one of
-them — and change your **password** (other browsers are signed out). What is
-offered depends on your instance: if it has password sign-in off, there is no
-password here.
+Add a **Google** or **GitHub** account to sign in with, or change your password. Changing it signs you out in
+other browsers. You see only the ways your Spantail offers.
 
-You can remove an added account as long as you have another way to sign in. One
-your instance no longer offers can always be removed.
+You can remove an account as long as another way to sign in is left.
 
 ## GitHub account
 
-The GitHub account Spantail uses to know that an `@spantail` comment is yours.
-It is separate from signing in with GitHub. See
-[Setup GitHub Integration](/getting-started/github/).
+Tells Spantail which `@spantail` comments on GitHub are yours. It is not used for signing in. See
+[Logging work from GitHub](/guides/tools/github-integration/).
 
 ## Agents
 
-Your **agents** are registered automatically from the AI provider account your
-activity reports; there is nothing to add.
+Lists the AI agents that have sent activity as you. They are added on their own: one for each
+subscription of a product, and one for all its API-key use. An agent whose account is not known is shown as
+"Unknown".
 
-- Each **subscription seat** is its own agent per product, named after the
-  product — "Claude Code", "Codex". Later seats of one product are numbered
-  ("Claude Code 2").
-- **API-key use**, Bedrock and Vertex included, is one agent per product —
-  "Claude Code - API".
-- Your **unknown agent** for a product — "Claude Code - Unknown" — takes
-  activity whose account is not known. A session moves to its real agent once
-  its account becomes known.
+- **Rename** gives an agent a name you recognize. Everyone who can see its activity sees the name.
+- **Record session titles** turns [titles](/guides/capturing-agents/#session-titles) on or off.
 
-**Rename** gives an agent your own name; clear it to go back to the built name
-(in English in every language). Everyone who can see an agent's activity sees
-its name and product. The account details — kind, plan, and account id — are
-shown here, to you only.
-
-**Record session titles** is on by default. Turn it off to stop recording the
-titles of your [sessions](/guides/capturing-agents/#session-titles); titles
-already recorded are kept.
+The plan and account of an agent are visible only to you.
 
 ## Devices & apps
 
-- **Signed-in devices** — the machines you have signed in on, with when each was
-  signed in and last used and how many sessions it sent. Each holds two tokens:
-  the ingest token its agents send with and the device API token its CLI uses.
-- **Environment tokens** — ingest tokens you issue with **Add token** for places
-  where nobody can sign in, such as CI. See
-  [Signed-in devices](/guides/capturing-agents/#signed-in-devices).
-- **Approved apps** — apps you allowed to use Spantail as you on the consent
-  screen, such as an [MCP client](/guides/tools/mcp/#authenticate) or an
-  [OAuth app](#oauth-apps).
+Everything that can act as you, in one place.
 
-Each row shows its [access](/api/authentication/#access). Its ⋯ menu changes
-the access (from the next request on), deletes the sessions a device sent, or
-revokes it. Revoking stops it at once; an app has to ask for your approval
-again.
+![The Devices & apps page: signed-in devices, environment tokens, and approved
+apps.](../../../assets/account/03-devices-apps.png)
 
-## OAuth apps
+- **Signed-in devices** — computers where you ran `spantail signin`. See
+  [Capturing agent activity](/guides/capturing-agents/).
+- **Environment tokens** — for places where nobody can sign in, such as CI. They can only send activity.
+  See [Sending from CI, bots, and collectors](/self-hosting/agent-telemetry/).
+- **Approved apps** — apps you allowed to use Spantail as you, such as Claude.
 
-An instance admin can register **OAuth apps**: integrations and scripts that
-call Spantail as the person who approves them (see
-[OAuth apps](/admin/oauth-apps/)). You approve one on the consent screen, which
-names the app and the scopes it asks for — **Read**, **Write**, **Administer**.
-Untick any you do not want to give; **Administer** is never ticked for you.
-Under **Access**, keep **All** or limit the app to some workspaces or projects.
+The ⋯ menu of each row can:
 
-- A **web app (server)** sends you to Spantail to sign in and approve, then back to
-  the app.
-- A **script / CLI** app shows a code and a URL. Open the URL (`/device` on your
-  Spantail instance), enter the code, sign in, and approve. Enter a code only
-  when you started the app yourself and the code matches the one it shows.
+- **Change access…** — limit it to some of your workspaces or projects.
+- **Delete its sessions…** — delete everything a device or a token sent, from every workspace. It cannot
+  be undone.
+- **Revoke** — stop it at once. Do this when a computer is lost or a token may have leaked. What it sent
+  stays.
 
-An approved app is listed under **Settings → Devices & apps**. If an admin
-deletes the app, it stops for everyone and leaves the list.
+## Allow an app to act as you
+
+An [AI client](/guides/tools/mcp/) or a tool your administrator registered asks for your permission
+before it can use Spantail as you.
+
+1. Sign in if asked. The page names the app.
+2. Under **Allow it to**, untick what you do not want to give: **Read**, **Write**, or **Administer**.
+   **Administer** is never ticked for you.
+3. Under **Access**, keep **All workspaces and projects**, or choose some.
+4. Choose **Allow**. Allow only apps you trust.
+
+An app can never do more than you can. If it shows a code instead of opening this page, open the address
+it shows and enter the code. Do this only for an app you started yourself.

@@ -188,7 +188,7 @@ erDiagram
 ## Domain: Agent activity
 
 > **V2 target state** (see the note at the top of this page). This section fixes the core
-> concepts only; the vocabulary is the [glossary](../apps/docs/src/content/docs/guides/index.md).
+> concepts only; the vocabulary is the [glossary](../apps/docs/src/content/docs/guides/glossary.md).
 > Screen and storage details are decided as each feature is developed, and the issue that decides
 > each one is named where it comes up (see [Open points (V2)](#open-points-v2)).
 

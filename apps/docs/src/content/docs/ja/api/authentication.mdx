@@ -11,7 +11,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | 方法 | 資格情報 | 利用者 | スコープ |
 | --- | --- | --- | --- |
 | Session cookie | サインイン時に発行される Better Auth セッション | Web アプリ（ブラウザ） | 制限なし |
-| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した連携アプリ — `/mcp` の [MCP クライアント](/ja/guides/tools/mcp/#認証)か、`/api/v2` の [OAuth アプリ](#oauth-アプリ)（連携やスクリプト）。発行先のリソースでだけ使える | ユーザーが許可したスコープ |
+| OAuth アクセストークン | `spantail_oat_…`（Bearer トークン） | ユーザーがブラウザで承認した連携アプリ — `/mcp` の [MCP クライアント](/ja/guides/tools/mcp/#つなぐ)か、`/api/v2` の [OAuth アプリ](#oauth-アプリ)（連携やスクリプト）。発行先のリソースでだけ使える | ユーザーが許可したスコープ |
 | 端末 API トークン | `spantail_dat_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンの [CLI](/ja/guides/tools/cli/) とその stdio MCP サーバー 承認時にユーザーが許可したスコープ |
 | 取り込み用トークン | `spantail_uit_…`（Bearer トークン） | [サインイン](/ja/api/connect/)したマシンや、[環境用トークン](/ja/api/connect/#環境用トークンを発行する)を置いた環境のエージェント、取り込み専用（`/api/v2`） | なし（取り込み専用） |
 

@@ -11,7 +11,7 @@ There are four ways to authenticate, and the right one depends on who is calling
 | Method | Credential | Used by | Scopes |
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
-| OAuth access token | `spantail_oat_…` as a Bearer token | A connected app the user approved in the browser — an [MCP client](/guides/tools/mcp/#authenticate) on `/mcp`, or an [OAuth app](#oauth-apps) (an integration or a script) on `/api/v2` — on the resource it was issued for | The scopes the user approved |
+| OAuth access token | `spantail_oat_…` as a Bearer token | A connected app the user approved in the browser — an [MCP client](/guides/tools/mcp/#connect) on `/mcp`, or an [OAuth app](#oauth-apps) (an integration or a script) on `/api/v2` — on the resource it was issued for | The scopes the user approved |
 | Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in machine](/api/connect/) The scopes the user approved |
 | Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
 
