@@ -34,6 +34,10 @@ The render context exposes:
 | `agent_groups.by_date`, `agent_groups.by_project`, `agent_groups.by_user`, `agent_groups.by_bot` | Sessions grouped by day (oldest first), project, member, or bot (a bot is its user and the name it claimed; sessions without a bot are left out). Each group has `key`, `name`, `sessions`, `session_count`, `agent_time_minutes`, `unknown_agent_time_count`, and `tokens_by_agent` — one entry per agent with `agent_name`, `product`, `session_count`, `input_tokens`, `output_tokens`, and `unknown_tokens_count`. |
 | `totals.agents` | `sessions` (how many), `agent_time_minutes` (summed over the sessions that reported it), `unknown_agent_time_count`, and `unknown_tokens_count`. There is no token total. |
 
+Entries run oldest day first. Within a day, entries with a time come first, by when the work ended
+(the end time, or the start plus the duration), earliest first; entries with no time follow. Each
+group's `entries` keep this order.
+
 Agent-activity notes: a quantity an agent did not report is `nil`, never `0` — a session's tokens
 or agent time, and a group's when no session in it reported them; the `unknown_*_count` fields say
 how many sessions did not. Tokens are per agent: no field adds them up across agents, so a group on

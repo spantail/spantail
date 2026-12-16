@@ -67,6 +67,11 @@ These are the variables in scope in a template body.
 
 ### The entry object
 
+Entries run oldest day first. Within a day, entries with a time come first, by when the work ended,
+earliest first: the end time, or the start time plus the duration for an entry with a start only.
+Entries with neither time follow. Ties go to the entry created first. A group's `entries` keep this
+order.
+
 Each item in `entries` (and in a group's `entries`):
 
 | Field | Type | Description |

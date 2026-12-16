@@ -563,6 +563,12 @@ function workEntryConditions(query: WorkEntryFilter) {
 	return conditions;
 }
 
+/**
+ * When an entry's work ended: its end time, or start + duration for an entry
+ * with a start only. Null for an entry with no time.
+ */
+const effectiveEndTime = sql`coalesce(${workEntries.endedAt}, ${workEntries.startedAt} + ${workEntries.durationMinutes} * 60000)`;
+
 export async function listWorkEntries(
 	db: Database,
 	query: WorkEntryFilter & {
@@ -578,10 +584,9 @@ export async function listWorkEntries(
 		.where(and(...conditions))
 		.orderBy(
 			desc(workEntries.entryDate),
-			// Within a day, by when the work ended, latest first: the end time, or
-			// start + duration for an entry with a start only. Entries with no time
-			// follow as one block.
-			sql`coalesce(${workEntries.endedAt}, ${workEntries.startedAt} + ${workEntries.durationMinutes} * 60000) desc nulls last`,
+			// Within a day, by when the work ended, latest first. Entries with no
+			// time follow as one block.
+			sql`${effectiveEndTime} desc nulls last`,
 			desc(workEntries.createdAt),
 			// A total order, so offset pages never repeat or skip an entry.
 			desc(workEntries.id),
@@ -682,7 +687,10 @@ export async function listWorkEntryTags(
 	return rows.map((row) => row.value);
 }
 
-/** Fetches entries for a resolved report scope; tags are filtered in core. */
+/**
+ * Fetches entries for a resolved report scope, in the order reports render
+ * them; tags are filtered in core.
+ */
 export async function listWorkEntriesForReport(
 	db: Database,
 	query: {
@@ -720,7 +728,14 @@ export async function listWorkEntriesForReport(
 		.select()
 		.from(workEntries)
 		.where(and(...conditions))
-		.orderBy(asc(workEntries.entryDate), asc(workEntries.createdAt));
+		.orderBy(
+			asc(workEntries.entryDate),
+			// The rule of `listWorkEntries`, read oldest first like the days. Entries
+			// with no time still come last.
+			sql`${effectiveEndTime} asc nulls last`,
+			asc(workEntries.createdAt),
+			asc(workEntries.id),
+		);
 }
 
 /**

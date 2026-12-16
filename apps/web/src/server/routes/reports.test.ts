@@ -228,6 +228,114 @@ it("previews a report without persisting it", async () => {
 	expect(await (await apiGet("/api/v2/reports", admin)).json()).toEqual([]);
 });
 
+it("orders entries oldest first, by when the work ended within a day", async () => {
+	const { admin, ws, project } = await setup();
+	const second = (await (
+		await apiJson(
+			"POST",
+			`/api/v2/workspaces/${ws.id}/projects`,
+			{ slug: "website", name: "Website" },
+			admin,
+		)
+	).json()) as { id: string };
+	const adminId = (
+		(await (await apiGet("/api/v2/me", admin)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	const template = (await (
+		await apiJson(
+			"POST",
+			"/api/v2/report-templates",
+			{
+				name: "Order",
+				body: `all:{% for e in entries %} {{ e.id }}{% endfor %}
+{% for g in groups.by_date %}{{ g.key }}:{% for e in g.entries %} {{ e.id }}{% endfor %}
+{% endfor %}{% for g in groups.by_project %}{{ g.name }}:{% for e in g.entries %} {{ e.id }}{% endfor %}
+{% endfor %}{% for g in groups.by_user %}{{ g.name }}:{% for e in g.entries %} {{ e.id }}{% endfor %}
+{% endfor %}{% assign by_ws = entries | group_by: "workspace_name" %}{% for g in by_ws %}{{ g.key }}:{% for e in g.items %} {{ e.id }}{% endfor %}
+{% endfor %}`,
+			},
+			admin,
+		)
+	).json()) as { id: string };
+
+	const row = (
+		id: string,
+		day: string,
+		times: { start?: string; end?: string },
+		createdAt: string,
+		projectId = project.id,
+	) => ({
+		id,
+		workspaceId: ws.id,
+		projectId,
+		userId: adminId,
+		entryDate: day,
+		durationMinutes: 60,
+		startedAt: times.start ? new Date(`${day}T${times.start}:00Z`) : null,
+		endedAt: times.end ? new Date(`${day}T${times.end}:00Z`) : null,
+		description: id,
+		createdAt: new Date(`2026-07-03T${createdAt}:00Z`),
+		updatedAt: new Date(`2026-07-03T${createdAt}:00Z`),
+	});
+	const [day1, day2, day3] = ["2026-07-01", "2026-07-02", "2026-07-03"];
+	// Inserted, and created, out of order on purpose.
+	const rows = [
+		row("day3-none", day3, {}, "08:00"),
+		row("none-new", day2, {}, "09:05", second.id),
+		row("none-old", day2, {}, "09:00"),
+		// Start only: ends at start + duration (12:00).
+		row("start-only", day2, { start: "11:00" }, "09:01", second.id),
+		// Three end at 11:30: by createdAt, then by id.
+		row("tie-b", day2, { start: "10:30", end: "11:30" }, "09:04"),
+		row("tie-a", day2, { start: "10:30" }, "09:04", second.id),
+		row("end-only", day2, { end: "11:30" }, "09:03"),
+		row("both", day2, { start: "09:00", end: "10:00" }, "09:06"),
+		row("day1-late", day1, { end: "20:00" }, "10:00"),
+	];
+	// One insert each: together they pass D1's bound-parameter cap.
+	const db = createDb(env.DB);
+	for (const values of rows) await db.insert(schema.workEntries).values(values);
+
+	const day2Order = [
+		"both",
+		"end-only",
+		"tie-a",
+		"tie-b",
+		"start-only",
+		"none-old",
+		"none-new",
+	].join(" ");
+	const all = `day1-late ${day2Order} day3-none`;
+	const expected = [
+		`all: ${all}`,
+		`${day1}: day1-late`,
+		`${day2}: ${day2Order}`,
+		`${day3}: day3-none`,
+		"Spantail: day1-late both end-only tie-b none-old day3-none",
+		"Website: tie-a start-only none-new",
+		`Admin: ${all}`,
+		`Acme: ${all}`,
+	];
+	const body = {
+		name: "Order",
+		templateId: template.id,
+		filters: { workspaceIds: [ws.id], dateRange: { from: day1, to: day3 } },
+	};
+	const lines = (content: string) =>
+		splitFrontMatter(content).body.trim().split("\n");
+
+	const preview = (await (
+		await apiJson("POST", "/api/v2/reports/preview", body, admin)
+	).json()) as { content: string };
+	expect(lines(preview.content)).toEqual(expected);
+	const saved = (await (
+		await apiJson("POST", "/api/v2/reports", body, admin)
+	).json()) as { renderedMarkdown: string };
+	expect(lines(saved.renderedMarkdown)).toEqual(expected);
+});
+
 it("scopes report entries to the owner's own work, even for a workspace admin", async () => {
 	const { admin, other, ws, project } = await setup();
 	await createEntry(admin, ws.id, project.id, "Admin work", ["api"]);
