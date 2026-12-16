@@ -13,11 +13,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
+import {
+	publicInstanceQuery,
+	requirePasswordSignIn,
+} from "@/lib/public-instance";
 
 export const Route = createFileRoute("/forgot-password")({
+	beforeLoad: requirePasswordSignIn,
 	component: ForgotPasswordPage,
 });
 
@@ -25,13 +29,7 @@ function ForgotPasswordPage() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 
-	const emailEnabled = useQuery({
-		// Signed out: a key of its own, so these fields never stand in for the
-		// signed-in response, which carries more.
-		queryKey: ["instance", "public"],
-		queryFn: () => api.getInstance(),
-		retry: false,
-	});
+	const instance = useQuery(publicInstanceQuery);
 
 	const [email, setEmail] = useState("");
 	const [sent, setSent] = useState(false);
@@ -54,21 +52,21 @@ function ForgotPasswordPage() {
 			<Card className="w-full max-w-sm">
 				<CardHeader>
 					<CardTitle className="font-heading text-xl">
-						{emailEnabled.data?.emailEnabled === false
+						{instance.data?.emailEnabled === false
 							? t("auth.recoveryUnavailableTitle")
 							: t("auth.forgotPasswordTitle")}
 					</CardTitle>
 					<CardDescription>
-						{emailEnabled.data?.emailEnabled === false
+						{instance.data?.emailEnabled === false
 							? t("auth.recoveryUnavailableDescription")
 							: t("auth.forgotPasswordDescription")}
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-4">
-					{emailEnabled.isPending && (
+					{instance.isPending && (
 						<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
 					)}
-					{emailEnabled.data?.emailEnabled &&
+					{instance.data?.emailEnabled &&
 						(sent ? (
 							<p className="text-muted-foreground text-sm">
 								{t("auth.resetSentNotice")}
@@ -95,7 +93,7 @@ function ForgotPasswordPage() {
 						variant="secondary"
 						onClick={() => navigate({ to: "/login" })}
 					>
-						{t("auth.backToLogin")}
+						{t("auth.backToSignIn")}
 					</Button>
 				</CardContent>
 			</Card>

@@ -169,8 +169,8 @@ needs the local [requirements](/self-hosting/) (Node, pnpm, Wrangler).
 
 By default the app derives its origin from each request, so links and OAuth callbacks work on the
 `*.workers.dev` URL with no extra configuration. To pin a canonical origin — a custom domain, or a
-proxy that rewrites the host — set **`BETTER_AUTH_URL`**. This and the optional social-login and
-email secrets are covered on the [Configuration](/self-hosting/configuration/) page.
+proxy that rewrites the host — set **`BETTER_AUTH_URL`**. This and the optional secrets for
+email and for signing in with Google or GitHub are covered on the [Configuration](/self-hosting/configuration/) page.
 
 If a proxy in front of the instance applies path-scoped rules — for example a Cloudflare Access
 policy that bypasses SSO for `/api` and `/mcp` — make those path matchers tolerate a doubled
@@ -178,8 +178,8 @@ slash (`//api/…`), or match on a prefix that covers it. A client configured wi
 trailing-slash base URL can emit such a path (the plugin's MCP endpoint URL is one it cannot
 normalize itself), and the Worker collapses doubled slashes only once the request reaches it.
 
-![The deployed instance loaded at its Workers URL, showing the sign-up
-screen.](../../../assets/getting-started/01-signup.png)
+![The deployed instance loaded at its Workers URL, showing the "Create the first admin"
+page.](../../../assets/getting-started/01-signup.png)
 
 With the Worker live, the first person to sign up becomes the instance administrator. Continue
 to the [Initial setup wizard](/self-hosting/setup-wizard/).

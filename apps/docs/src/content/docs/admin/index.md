@@ -18,7 +18,7 @@ hold both.
 
 | Role | Where it comes from | What it manages |
 |---|---|---|
-| **Instance admin** | The first signed-up user, plus anyone later granted the flag | Users, email, social login, and any workspace's settings/projects/members. Instance-scoped. |
+| **Instance admin** | The first signed-up user, plus anyone later granted the flag | Users, email, sign-in methods, and any workspace's settings/projects/members. Instance-scoped. |
 | **Template author** | A per-user capability | Instance-wide report templates, without being an instance admin. |
 | **Workspace owner** | The user who created the workspace | Everything an admin can, and cannot be removed or demoted below the last admin. |
 | **Workspace admin** | A workspace role | That workspace's settings, projects, and members. |

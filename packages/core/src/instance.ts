@@ -47,13 +47,16 @@ export const oauthProviderStatusSchema = z.object({
 export type OauthProviderStatus = z.infer<typeof oauthProviderStatusSchema>;
 
 /**
- * Admin-only projection of the instance's social login configuration. Secrets
+ * Admin-only projection of the instance's sign-in methods. Secrets
  * never leave the environment; this only reports toggles, whether the runtime
  * has credentials, and the Google domain allowlist.
  */
 export const oauthSettingsSchema = z.object({
 	google: oauthProviderStatusSchema,
 	github: oauthProviderStatusSchema,
+	// Whether people can sign in with a password. Reads true while neither
+	// provider is usable, even if an admin turned it off (see usableSignIn).
+	passwordEnabled: z.boolean(),
 	// Google Workspace domains whose users may self-join (auto-provision) via
 	// Google sign-in without an invitation. Empty = no self-join: every member
 	// must be invited. Out-of-domain Google users can still join by invitation.
@@ -64,6 +67,7 @@ export type OauthSettings = z.infer<typeof oauthSettingsSchema>;
 export const updateOauthSettingsInputSchema = z.strictObject({
 	googleOAuthEnabled: z.boolean().optional(),
 	githubOAuthEnabled: z.boolean().optional(),
+	passwordEnabled: z.boolean().optional(),
 	googleAllowedDomains: z.array(z.string().max(253)).max(100).optional(),
 });
 export type UpdateOauthSettingsInput = z.infer<
@@ -84,6 +88,8 @@ export const instanceSchema = z.object({
 	 * it and the runtime has its credentials.
 	 */
 	authProviders: z.object({ google: z.boolean(), github: z.boolean() }),
+	/** Whether people can sign in with a password (on by default). */
+	passwordEnabled: z.boolean(),
 	// True only before the instance is claimed (no users yet). The login screen
 	// shows the one-time sign-up form to bootstrap the first super-admin; once a
 	// user exists, public sign-up is closed and the form is hidden.

@@ -64,9 +64,9 @@ pnpm dev                     # Vite + Worker on http://localhost:5173
 - **Everything else**: use the seeded demo data. Of the seeded users, the
   first (Alice) is the instance admin and the second (Bilal) carries the
   template-author capability; the rest are plain members.
-- **Instance feature flags** (email and social login) live in
+- **Instance feature flags** (email and sign-in methods) live in
   the `instance_settings` singleton row: flip them at `/settings/email-sign-in` as
-  the instance admin, or directly in D1 (see below). Social-login buttons
+  the instance admin, or directly in D1 (see below). Google and GitHub buttons
   render only when the flag is on AND the provider's client id/secret are set
   in `apps/web/.dev.vars` (blank in `.dev.vars.example`) — dummy values are
   enough to show the buttons, though not to complete a sign-in.

@@ -17,10 +17,19 @@ permissions.](../../../assets/admin/users.png)
 How you add a user depends on whether [email](/admin/system-settings#email) is configured:
 
 - **Email on — Invite someone.** Enter the person's email and **Send invitation**. They receive
-  a link (valid for 7 days), open it, set a name and password, and their account is ready.
+  a link (valid for 7 days), open it, join with Google or GitHub or set a name and
+  password, and their account is ready.
 - **Email off — Add someone.** Enter an email and name and Spantail creates the account
   immediately, showing a **password once**. Pass it to the person through a secure channel — it
   is never shown again.
+
+While [password sign-in is off](/admin/system-settings#turn-off-password-sign-in), nobody gets a
+password:
+
+- **Email on** — the invitation link opens a page with only the Google and GitHub buttons. They join
+  with the account of the invited email, and their name comes from that account.
+- **Email off** — Spantail creates the account and no invitation is sent. Tell the person they can
+  sign in with the Google or GitHub account of the same email.
 
 You can also grant capabilities up front with the **Instance admin** and **Template author**
 checkboxes (see below).
@@ -38,7 +47,8 @@ Two capabilities can be granted to any user, on creation or later:
 ## Managing existing users
 
 The list shows each user's email and workspaces, how they sign in (password, Google, GitHub), and
-their permissions. Each other user's ⋯ menu lets you:
+their permissions. While password sign-in is off, passwords are not listed, and someone who has not
+signed in with either provider shows **No Google or GitHub yet**. Each other user's ⋯ menu lets you:
 
 - **Grant or revoke instance admin.** You cannot revoke your own admin, and the **last** instance
   admin cannot be removed — the instance always keeps at least one.

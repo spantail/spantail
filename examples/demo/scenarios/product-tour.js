@@ -51,7 +51,7 @@ async (page) => {
 	await pw.click();
 	await pw.pressSequentially(PASSWORD, { delay: 30 });
 	await page.waitForTimeout(350);
-	await page.getByRole("button", { name: "Log in" }).click();
+	await page.getByRole("button", { name: "Sign in" }).click();
 	await page.waitForURL("**/w/northwind");
 	await page.waitForTimeout(1500);
 

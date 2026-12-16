@@ -44,10 +44,11 @@ export async function upsertInstanceOauthSettings(
 	settings: {
 		googleOAuthEnabled: boolean;
 		githubOAuthEnabled: boolean;
+		passwordEnabled: boolean;
 		googleAllowedDomains: string[];
 	},
 ): Promise<InstanceSettingsRow> {
-	// Touches only the OAuth columns; the email columns keep their values (on
+	// Touches only the sign-in columns; the email columns keep their values (on
 	// insert they fall back to their schema defaults).
 	const rows = await db
 		.insert(instanceSettings)

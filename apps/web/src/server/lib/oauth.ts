@@ -1,5 +1,13 @@
-import type { OauthProvider } from "@spantail/core";
-import { type Database, getInstanceSettings } from "@spantail/db";
+import {
+	type OauthProvider,
+	type UsableSignIn,
+	usableSignIn,
+} from "@spantail/core";
+import {
+	type Database,
+	getInstanceSettings,
+	type InstanceSettingsRow,
+} from "@spantail/db";
 
 import type { SocialConfig } from "../auth";
 
@@ -33,17 +41,31 @@ export function oauthProviderConfigured(
 	return oauthCredentials(env, provider) !== null;
 }
 
+/** How people sign in to this instance right now. */
+export interface SignInConfig {
+	social: SocialConfig;
+	usable: UsableSignIn;
+}
+
 /**
- * Resolves the social providers to actually enable for this instance: a
- * provider is live only when an admin enabled it AND its credentials are
- * configured. Used both to build the Better Auth instance and to tell the login
- * screen which buttons to show.
+ * Resolves the sign-in methods from the instance settings and environment
+ * credentials: a provider is live only when an admin enabled it AND its
+ * credentials are configured, and password sign-in follows `usableSignIn`.
+ * The one place this is decided: the server's checks and what the pages show
+ * both read it.
  */
-export async function resolveSocialConfig(
+export function signInConfig(
 	env: Env,
-	db: Database,
-): Promise<SocialConfig> {
-	const settings = await getInstanceSettings(db);
+	settings:
+		| Pick<
+				InstanceSettingsRow,
+				| "googleOAuthEnabled"
+				| "githubOAuthEnabled"
+				| "passwordEnabled"
+				| "googleAllowedDomains"
+		  >
+		| undefined,
+): SignInConfig {
 	const social: SocialConfig = {};
 	if (settings?.googleOAuthEnabled) {
 		const creds = oauthCredentials(env, "google");
@@ -58,5 +80,18 @@ export async function resolveSocialConfig(
 		const creds = oauthCredentials(env, "github");
 		if (creds) social.github = creds;
 	}
-	return social;
+	return {
+		social,
+		usable: usableSignIn(settings?.passwordEnabled ?? true, {
+			google: social.google !== undefined,
+			github: social.github !== undefined,
+		}),
+	};
+}
+
+export async function resolveSignIn(
+	env: Env,
+	db: Database,
+): Promise<SignInConfig> {
+	return signInConfig(env, await getInstanceSettings(db));
 }

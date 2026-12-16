@@ -1,12 +1,12 @@
 ---
 title: Instance settings
-description: Read and manage instance-wide settings — email delivery and social login — and check the running version.
+description: Read and manage instance-wide settings — email delivery and sign-in methods — and check the running version.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 These endpoints read and manage instance-wide configuration. Most are **instance admin
-only**; a few public projections expose just enough for unauthenticated screens (the login
+only**; a few public projections expose just enough for unauthenticated screens (the sign-in
 and forgot-password pages) to branch correctly. Secrets — OAuth client credentials — live in
 the environment and never leave it; these endpoints report only toggles and whether the
 runtime has credentials.
@@ -15,7 +15,7 @@ runtime has credentials.
 
 `GET /api/v2/instance` <Badge text="public" variant="tip" />
 
-Public, so the login, invitation, and forgot-password screens can read it signed out. A
+Public, so the sign-in, invitation, and forgot-password screens can read it signed out. A
 signed-in caller also gets the GitHub App flag and the update check; an anonymous caller never
 triggers the update check, which reaches out to GitHub, so this endpoint is no open proxy.
 
@@ -25,8 +25,9 @@ triggers the update check, which reaches out to GitHub, so this endpoint is no o
 | --- | --- | --- |
 | `version` | string | The version this instance runs. A release build reports its tag (e.g. `v0.5.1`); any other build reports a non-release value — the tag plus a suffix (`v0.5.1-7-gfe9cc5b`), a bare commit SHA when no tag is reachable, or `unknown` when the build had no git history. |
 | `emailEnabled` | boolean | Whether the instance can deliver email. Only the boolean, never the from address: the forgot-password screen uses it to choose between self-service recovery and telling the user to contact an admin. |
-| `authProviders` | object | `google` and `github`: which social sign-in buttons to show. A provider is `true` only when an admin enabled it **and** the runtime has its credentials. |
-| `selfSignupAvailable` | boolean | `true` only before the instance is claimed (no users yet), when the login screen offers a one-time sign-up form to bootstrap the first super-admin. |
+| `authProviders` | object | `google` and `github`: which sign-in buttons to show. A provider is `true` only when an admin enabled it **and** the runtime has its credentials. |
+| `passwordEnabled` | boolean | Whether people can sign in with a password. `true` by default, and always `true` while no provider is. |
+| `selfSignupAvailable` | boolean | `true` only before the instance is claimed (no users yet), when the sign-in page offers a one-time form to create the first admin. |
 | `githubAppEnabled` | boolean | Signed-in callers only. Whether a GitHub App is configured; gates the "Connect GitHub" card. |
 | `latestVersion` | string \| null | Signed-in callers only. The newest published Spantail release tag. `null` when the check could not run (outbound traffic blocked, GitHub unreachable, or an unexpected reply). Best-effort and cached. |
 | `updateAvailable` | boolean | Signed-in callers only. Whether `latestVersion` is newer than `version`. Only clean `vX.Y.Z` versions are compared, so it is always `false` when `latestVersion` is `null` or `version` is a non-release value. |
@@ -44,6 +45,7 @@ curl "https://<your-instance>/api/v2/instance" \
   "version": "v0.5.1",
   "emailEnabled": true,
   "authProviders": { "google": true, "github": false },
+  "passwordEnabled": true,
   "selfSignupAvailable": false,
   "githubAppEnabled": true,
   "latestVersion": "v0.6.0",
@@ -104,17 +106,20 @@ curl -X PATCH "https://<your-instance>/api/v2/instance/settings/email" \
   -d '{ "emailEnabled": true, "emailFromAddress": "noreply@example.com", "emailFromName": "Spantail" }'
 ```
 
-## Social login
+## Sign-in methods
 
-Google and GitHub sign-in. A provider can only be enabled when its client id and secret are
-configured in the environment; enabling an unconfigured provider returns `400`.
+Google, GitHub, and password sign-in. A provider can only be enabled when its client id and secret
+are configured in the environment; enabling an unconfigured provider returns `400`. A provider is
+usable when it is both enabled and configured.
 
 ### Get OAuth settings
 
 `GET /api/v2/instance/settings/oauth` <Badge text="instance admin" variant="danger" />
 
 Instance admin only. Reports each provider's enabled toggle and whether the runtime has its
-credentials (`configured`), plus the Google domain allowlist. Secrets never leave the
+credentials (`configured`), whether password sign-in is on, and the Google domain allowlist.
+`passwordEnabled` reads `true` while neither provider is usable, even if it was turned off:
+password sign-in then works so the instance can be recovered. Secrets never leave the
 environment.
 
 <Tabs>
@@ -129,6 +134,7 @@ curl "https://<your-instance>/api/v2/instance/settings/oauth" \
 {
   "google": { "enabled": true, "configured": true },
   "github": { "enabled": false, "configured": false },
+  "passwordEnabled": true,
   "googleAllowedDomains": ["example.com"]
 }
 ```
@@ -142,12 +148,20 @@ curl "https://<your-instance>/api/v2/instance/settings/oauth" \
 Instance admin only. Omitted fields keep their current values. Enabling a provider whose
 credentials are not configured returns `400`.
 
+A change that could lock someone out returns `409`:
+
+- Turning password sign-in off, unless a provider is usable and the caller has one of the usable ones
+  added to their own account.
+- Turning a provider off while password sign-in is off, if it is the last usable one or the only
+  usable one the caller has added.
+
 **Request body**
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `googleOAuthEnabled` | boolean | no | Enable or disable Google sign-in. |
 | `githubOAuthEnabled` | boolean | no | Enable or disable GitHub sign-in. |
+| `passwordEnabled` | boolean | no | Turn password sign-in on or off. Passwords already set are kept. |
 | `googleAllowedDomains` | string[] | no | Google Workspace domains whose users may self-join via Google sign-in without an invitation (≤ 100 entries). Empty = invitation required for everyone. |
 
 <Aside type="note">

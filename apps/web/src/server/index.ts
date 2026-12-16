@@ -4,7 +4,7 @@ import { type Context, Hono } from "hono";
 import { createAuth } from "./auth";
 import { appBaseUrl } from "./lib/app-base-url";
 import { errorResponse } from "./lib/errors";
-import { resolveSocialConfig } from "./lib/oauth";
+import { resolveSignIn } from "./lib/oauth";
 import { retiredV1Api } from "./lib/retired";
 import { pickRequestLocale } from "./lib/share-page";
 import { registerMcpRoute } from "./mcp";
@@ -97,14 +97,14 @@ const authHandler = async (c: Context<AppEnv>) => {
 			403,
 		);
 	}
-	const social = await resolveSocialConfig(c.env, c.var.db);
+	const signIn = await resolveSignIn(c.env, c.var.db);
 	// Pass the request locale so a bootstrap sign-up seeds the starter catalog in
 	// the first admin's language.
 	return createAuth(
 		c.env,
 		c.var.db,
 		c.executionCtx,
-		social,
+		signIn,
 		pickRequestLocale(c),
 		appBaseUrl(c.env, c.req.raw),
 	).handler(c.req.raw);

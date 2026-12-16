@@ -23,19 +23,19 @@ Start from `apps/web/.dev.vars.example` for local development.
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | **Yes** | Signs session tokens. Must be **≥ 32 characters** — a missing or too-short value makes the Worker fail closed. Generate with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | Optional | The canonical origin for email links, OAuth callbacks, and the OAuth authorization server that remote MCP clients sign in through (its issuer and the `/mcp` resource its tokens are bound to). Leave it unset to derive the origin from each request (enough for `*.workers.dev` and local dev); set it to pin a canonical origin behind a custom domain or a proxy that rewrites the host. |
-| `GOOGLE_OAUTH_CLIENT_ID` | Optional | Enables Google as an available login provider. An admin still turns it on in the app. |
+| `GOOGLE_OAUTH_CLIENT_ID` | Optional | Makes sign-in with Google available. An admin still turns it on in the app. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Optional | Paired with the Google client ID. |
-| `GITHUB_OAUTH_CLIENT_ID` | Optional | Enables GitHub as an available login provider. |
+| `GITHUB_OAUTH_CLIENT_ID` | Optional | Makes sign-in with GitHub available. |
 | `GITHUB_OAUTH_CLIENT_SECRET` | Optional | Paired with the GitHub client ID. |
 | `AGENT_INGEST_ENABLED` | Optional | Set to `false` to turn agent capture off for the whole deployment: signing in on a machine and sending agent activity are refused (`403`), and nothing is stored. Meant for an instance where anyone can sign up, such as a public demo. Unset, or any other value, keeps capture on. Set it like the secrets above (`wrangler secret put AGENT_INGEST_ENABLED`), so it survives redeploys. |
 | `APP_ENV` | — | `development` / `production`, set in `wrangler.jsonc`. In any non-production value the mailer routes to an in-memory dev outbox instead of the real email service. |
 
-Leaving a provider's credentials blank keeps it unavailable — there is no half-configured login
-surface.
+Leaving a provider's credentials blank keeps it unavailable — there is no half-configured
+sign-in.
 
-## Social login
+## Sign in with Google or GitHub
 
-Google and GitHub sign-in each take three steps: register an OAuth app with the provider, set
+We recommend that people sign in with Google or GitHub rather than a password. Each takes three steps: register an OAuth app with the provider, set
 its client ID and secret on the Worker, then enable the provider in the app. You can configure
 either provider or both.
 
@@ -70,6 +70,11 @@ For local development, set the same names in `apps/web/.dev.vars` instead.
 [setup wizard](/self-hosting/setup-wizard/) or later from
 [System settings](/admin/system-settings/#sign-in-methods) in the Admin guide. A provider's toggle
 unlocks only once its credentials are present.
+
+Once Google or GitHub is in use, an admin can also
+[turn off password sign-in](/admin/system-settings/#turn-off-password-sign-in). Keep the credentials
+in place after that: if neither provider has them any more, password sign-in comes back so the
+instance can be recovered.
 
 ## Bindings
 

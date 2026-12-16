@@ -1,0 +1,1 @@
+ALTER TABLE `instance_settings` ADD `password_enabled` integer DEFAULT true NOT NULL;

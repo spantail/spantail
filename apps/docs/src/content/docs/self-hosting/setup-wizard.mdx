@@ -15,17 +15,16 @@ On a fresh instance, **public sign-up is open until the first account is created
 - The **first email + password sign-up becomes the instance administrator** and is marked
   email-verified automatically.
 - Public sign-up then **closes** — by default, everyone else joins by invitation. (If you enable
-  Google login with a self-join domain allowlist, users with a matching Google email can join
+  Google sign-in with a self-join domain allowlist, users with a matching Google email can join
   without one.)
-- **Social login stays unavailable until an administrator exists**, so there is no window to
+- **Google and GitHub sign-in stay unavailable until an administrator exists**, so there is no window to
   claim admin on a fresh instance.
 
-![The sign-up screen of a fresh instance, before the first account
-exists.](../../../assets/getting-started/01-signup.png)
+![The "Create the first admin" page of a fresh instance.](../../../assets/getting-started/01-signup.png)
 
 ## The setup wizard
 
-On first login the administrator is taken to `/setup`. It has five steps; the optional ones can
+On first sign-in the administrator is taken to `/setup`. It has five steps; the optional ones can
 be skipped and configured later from Settings.
 
 <Steps>
@@ -48,19 +47,20 @@ be skipped and configured later from Settings.
    - **Email delivery** — production email needs Cloudflare Email Service (a Workers Paid plan
      and a verified sending domain; see [System settings → Email](/admin/system-settings/#email)
      for the Cloudflare-side setup). Until then, leave it off and add members directly.
-   - **Social login** — toggle Google and GitHub. A provider appears here only when its client
+   - **Sign in with Google or GitHub** — recommended over passwords. Toggle Google and GitHub. A provider appears here only when its client
      ID and secret are set in the environment (see [Configuration](/self-hosting/configuration/)).
 
    Each section saves on its own with its **Save** button.
 
-   ![Wizard step 3 — "Instance settings" with email and social-login
-   sections.](../../../assets/setup-wizard/03-instance-settings.png)
+   ![Wizard step 3 — "Instance settings" with the email and Google /
+   GitHub sections.](../../../assets/setup-wizard/03-instance-settings.png)
 
 4. **Invite your team** _(optional)._ How members join depends on whether email delivery is on.
 
    <Tabs>
      <TabItem label="Email on">
-       Send an invitation email. Each person joins with their own password. Tick **Grant
+       Send an invitation email. Each person joins with Google, GitHub, or their own
+       password. Tick **Grant
        instance admin** to make the invitee an administrator.
      </TabItem>
      <TabItem label="Email off">
@@ -82,6 +82,6 @@ be skipped and configured later from Settings.
 ## After the wizard
 
 The wizard only covers the first run. Ongoing management lives in Settings and is covered
-in the Admin guide: [System settings](/admin/system-settings/) (email and social login),
+in the Admin guide: [System settings](/admin/system-settings/) (email and sign-in methods),
 [User management](/admin/users/) (accounts and admin grants), and
 [Report templates](/admin/report-templates/).

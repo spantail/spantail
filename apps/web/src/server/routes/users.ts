@@ -22,8 +22,12 @@ import {
 import { Hono } from "hono";
 
 import { avatarObjectKey } from "../lib/avatar";
-import { createAccount } from "../lib/create-account";
+import {
+	createAccount,
+	createPasswordlessAccount,
+} from "../lib/create-account";
 import { AppError } from "../lib/errors";
+import { signInConfig } from "../lib/oauth";
 import { generateTempPassword } from "../lib/password";
 import { requireInstanceAdmin } from "../lib/permissions";
 import { validate } from "../lib/validate";
@@ -84,15 +88,17 @@ export const userRoutes = new Hono<AppEnv>()
 		}
 
 		// Email delivery off path: create immediately with a generated password
-		// that is returned exactly once for the admin to convey out of band.
-		const password = generateTempPassword();
-		const userId = await createAccount(c, {
-			email: input.email,
-			name: input.name,
-			password,
-		});
-		// Admin-created accounts are vouched: mark verified so the user can later
-		// link a Google account, and grant admin when requested.
+		// that is returned exactly once for the admin to convey out of band. With
+		// password sign-in off there is no password to hand over.
+		const password = signInConfig(c.env, settings).usable.password
+			? generateTempPassword()
+			: undefined;
+		const account = { email: input.email, name: input.name };
+		const userId = password
+			? await createAccount(c, { ...account, password })
+			: await createPasswordlessAccount(c, account);
+		// Admin-created accounts are vouched: mark verified so the user can link a
+		// Google or GitHub account, and grant admin when requested.
 		await updateUser(c.var.db, userId, {
 			emailVerified: true,
 			...(input.grantAdmin ? { isAdmin: true } : {}),
@@ -103,8 +109,11 @@ export const userRoutes = new Hono<AppEnv>()
 		if (!created) throw new AppError("internal", "User creation failed");
 		return c.json(
 			{
-				...toManagedUser(created, { providers: [], hasPassword: true }),
-				generatedPassword: password,
+				...toManagedUser(created, {
+					providers: [],
+					hasPassword: password !== undefined,
+				}),
+				...(password ? { generatedPassword: password } : {}),
 			},
 			201,
 		);
