@@ -40,6 +40,15 @@ the V2 model (see [`data-model.md`](./data-model.md#migration-from-v1)). Upgradi
 has its own steps, including a dry run for very large instances (see
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
 
+The V2 documentation is published from [`spantail/docs`](https://github.com/spantail/docs) at
+v2docs.spantail.com until then, while docs.spantail.com keeps serving the V1 docs from `apps/docs`
+on `main`. Two things are switched to docs.spantail.com at the release:
+
+- The documentation site's domain, as described in the
+  [README of `spantail/docs`](https://github.com/spantail/docs#switch-to-docsspantailcom-at-the-v20-release).
+- The app's help links: `DOCS_ORIGIN` in `apps/web/src/client/lib/docs.ts`, on `v2` before it is
+  merged into `main`.
+
 `main` keeps V1 maintenance only — bug fixes, security fixes and dependency updates — and avoids
 schema changes, whose migration numbers would collide with `v2`'s. Nothing flows from `v2` to `main`
 until the release.
@@ -63,7 +72,8 @@ and the next sync starts from it. This is the one pull request into `v2` that is
    git push -u origin sync/main-into-v2
    gh pr create --base v2 --title "chore: sync main into v2"
    ```
-   If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top
+   `apps/docs` exists only on `main`: keep it deleted, and bring a fix that also applies to V2 to
+   `spantail/docs`. If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top
    of it with `pnpm db:generate` rather than renumbering files by hand.
 3. Merge with **Create a merge commit**, never squash:
    ```bash
@@ -119,11 +129,8 @@ blocks) when it is pointed at a server older than that.
 A tag (a release) and a deploy are **independent** steps; the repository is instance-agnostic.
 
 - **App (`apps/web`)** — deploying to your own Cloudflare account is a self-hosting task. See the
-  Setup guide in the [documentation](../apps/docs). The project does not deploy any specific
-  instance from this repository. For the hands-on commands — including the **migration-bearing
+  [self-hosting guide](https://docs.spantail.com/self-hosting/). The project does not deploy any
+  specific instance from this repository. For the hands-on commands — including the **migration-bearing
   upgrade** flow and backup/rollback — see [`deploy.md`](./deploy.md).
-- **Docs (`apps/docs`)** — a **separate lifecycle**: not part of `v*` version tags. Every change to
-  `apps/docs/**` on `main` deploys automatically to docs.spantail.com via the
-  [`Deploy docs` workflow](../.github/workflows/docs-deploy.yml) (needs the `CLOUDFLARE_API_TOKEN`
-  and `CLOUDFLARE_ACCOUNT_ID` repository secrets; the optional `CF_BEACON_TOKEN` secret enables
-  Cloudflare Web Analytics).
+- **Docs** — the documentation site is released from its own repository,
+  [`spantail/docs`](https://github.com/spantail/docs), independent of `v*` version tags.
