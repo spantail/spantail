@@ -81,7 +81,8 @@ tooling that checks both (Biome, Knip, dependency-cruiser) and the scripts above
   and `sdk` from the web app, through `packages/cli/src/web` only. `pnpm quality` checks both rules,
   and CI builds a copy of `apps/web` taken out of the repository.
 - **One API.** Web, CLI, and MCP are all clients of the same REST API. Business logic never
-  lives in a client; it lives in `core` (`apps/web/src/core`). Route handlers: validate → call core/db → respond.
+  lives in a client; it lives in `core` (`apps/web/src/core`). Route handlers: validate → call
+  core/db → respond.
 - **Web is minimal; the API is complete.** The web app shows what users need, as usable as it can
   be — nothing more. The API (and the CLI and MCP on it) provides the whole spec: a capability is
   never cut from the API because the web app has no screen for it. Add a screen only when users

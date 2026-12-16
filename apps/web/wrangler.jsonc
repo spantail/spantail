@@ -28,8 +28,8 @@
 		}
 	],
 	// User-uploaded media (avatars now; workspace logos later) keyed by prefix.
-	// Local dev uses Miniflare's emulated R2; a by-hand deploy creates
-	// the remote bucket first (`wrangler r2 bucket create spantail-uploads`).
+	// Local dev uses Miniflare's emulated R2; a by-hand deploy creates the
+	// remote bucket first (`wrangler r2 bucket create spantail-uploads`).
 	"r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "spantail-uploads" }],
 	// Per-credential rate limit for the untrusted write path (ingestion). A
 	// leaked, long-lived Agent Access Token must not be able to flood D1. The
@@ -56,8 +56,9 @@
 	},
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserHub"] }],
 	// Defaults to "development"; deploys override it to "production" with
-	// `wrangler deploy --var APP_ENV:production` (see the deploy script). There is no named `production` environment: a single top-level
-	// config is the source of truth, and the deploy-time flag flips the mode.
+	// `wrangler deploy --var APP_ENV:production` (see the deploy script).
+	// There is no named `production` environment: a single top-level config is
+	// the source of truth, and the deploy-time flag flips the mode.
 	"vars": {
 		"APP_ENV": "development"
 	}

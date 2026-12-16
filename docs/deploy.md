@@ -10,8 +10,8 @@ There are three ways to run an instance:
   the settings they have: path `apps/web`, deploy command `pnpm run deploy:ci`, and the build
   variable `D1_DATABASE_ID`. Upgrade with **Sync fork**.
 
-This is the operational runbook for **deploying and upgrading a self-hosted Spantail instance by hand**, from a
-git checkout, using Wrangler. It is the engineer-facing companion to the user-facing
+This is the operational runbook for **deploying and upgrading a self-hosted Spantail instance by
+hand**, from a git checkout, using Wrangler. It is the engineer-facing companion to the user-facing
 [self-hosting guide](https://docs.spantail.com/self-hosting/) (concepts, first-time setup, and the
 configuration reference) and to [`releasing.md`](./releasing.md) (how the product is versioned).
 
@@ -139,8 +139,8 @@ are avoided), so the standard flow is **back up → deploy**; the deploy command
    ```
 
    It builds, applies the new migrations (`pnpm db:migrate:remote` runs that step alone), and deploys
-   the new Worker. **Order matters: migrate before deploy.** The new code expects the new schema, and additive
-   migrations (new columns or indexes) are invisible to the still-running old Worker, so the brief
+   the new Worker. **Order matters: migrate before deploy.** The new code expects the new schema, and
+   additive migrations (new columns or indexes) are invisible to the still-running old Worker, so the brief
    window between the two steps is safe. A genuinely breaking schema change would need a maintenance
    window and a different sequence; the release notes call that out when it happens.
 

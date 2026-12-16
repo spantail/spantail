@@ -77,8 +77,8 @@ and the next sync starts from it. This is the one pull request into `v2` that is
    ```
    `apps/docs` exists only on `main`: keep it deleted, and bring a fix that also applies to V2 to
    `spantail/docs`. `main` is still a pnpm workspace: git follows the moved files, but a dependency
-   update has to be made again in the project that uses it (the root, `apps/web`, or `packages/cli`). If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top
-   of it with `pnpm db:generate` rather than renumbering files by hand.
+   update has to be made again in the project that uses it (the root, `apps/web`, or `packages/cli`).
+   If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top of it with `pnpm db:generate` rather than renumbering files by hand.
 3. Merge with **Create a merge commit**, never squash:
    ```bash
    gh pr merge <number> --merge
