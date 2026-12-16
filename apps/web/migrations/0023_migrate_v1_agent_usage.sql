@@ -1,4 +1,4 @@
--- V1 agent migration, step 4 of 4 (see 0019_migrate_v1_agent_sessions.sql).
+-- V1 agent migration, step 4 of 4 (see 0020_migrate_v1_agent_sessions.sql).
 
 -- Tokens per model: from the carried-over calls, exactly as V2 ingest
 -- recomputes them, or, for a summary-path session without calls, from its V1

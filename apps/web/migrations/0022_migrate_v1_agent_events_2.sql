@@ -1,5 +1,5 @@
 -- V1 agent migration, step 3 of 4: model calls, second half of the V1 session ids
--- (see 0019_migrate_v1_agent_sessions.sql; split so each file stays under
+-- (see 0020_migrate_v1_agent_sessions.sql; split so each file stays under
 -- D1's 100 KB statement limit).
 
 INSERT INTO `agent_session_events` (

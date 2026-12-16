@@ -1,5 +1,5 @@
 -- V1 agent migration, step 2 of 4: model calls, first half of the V1 session ids
--- (see 0019_migrate_v1_agent_sessions.sql; split so each file stays under
+-- (see 0020_migrate_v1_agent_sessions.sql; split so each file stays under
 -- D1's 100 KB statement limit).
 
 -- Model calls, so a session's tokens survive V2 recomputing them from its

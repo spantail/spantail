@@ -149,8 +149,8 @@ Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). 
 reports are never lost in the upgrade; back up first all the same. The flow above applies, with
 these additions.
 
-- **What the migrations do.** `0019`–`0022` copy every V1 session and its model calls into the V2
-  tables and add up each session's tokens; `0023` drops the agent-token table and the instance's
+- **What the migrations do.** `0020`–`0023` copy every V1 session and its model calls into the V2
+  tables and add up each session's tokens; `0024` drops the agent-token table and the instance's
   agents switch. `0034` then drops the V1 agent tables (`agents`, `agent_entries`,
   `agent_events`); nothing references them, so work entries and reports are untouched.
 - **How long it takes.** The copy is split into many statements, each bounded by an id range, so
