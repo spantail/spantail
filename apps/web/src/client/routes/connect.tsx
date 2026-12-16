@@ -6,7 +6,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { LaptopIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConsentForm } from "@/components/consent-form";
@@ -51,24 +51,45 @@ function ConnectPage() {
 		<div className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
 			<SpantailMark size={44} />
 			<Card className="w-full max-w-sm">
-				<CardHeader>
-					<CardTitle className="font-heading text-xl">
-						{t("connect.title")}
-					</CardTitle>
-					<CardDescription>{t("connect.description")}</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{userCode ? (
-						<ApproveRequest key={userCode} userCode={userCode} />
-					) : (
+				{userCode ? (
+					<ApproveRequest key={userCode} userCode={userCode} />
+				) : (
+					<CardBody described>
 						<EnterCode
 							invalid={code !== undefined}
 							onSubmit={(value) => navigate({ search: { code: value } })}
 						/>
-					)}
-				</CardContent>
+					</CardBody>
+				)}
 			</Card>
 		</div>
+	);
+}
+
+/**
+ * The card's title and content. The description asks for a decision, so only
+ * the states that still need one are `described`.
+ */
+function CardBody({
+	described = false,
+	children,
+}: {
+	described?: boolean;
+	children: ReactNode;
+}) {
+	const { t } = useTranslation();
+	return (
+		<>
+			<CardHeader>
+				<CardTitle className="font-heading text-xl">
+					{t("connect.title")}
+				</CardTitle>
+				{described && (
+					<CardDescription>{t("connect.description")}</CardDescription>
+				)}
+			</CardHeader>
+			<CardContent>{children}</CardContent>
+		</>
 	);
 }
 
@@ -128,45 +149,57 @@ function ApproveRequest({ userCode }: { userCode: string }) {
 
 	if (decide.isSuccess) {
 		return (
-			<p className="text-sm">
-				{decide.variables ? t("connect.approved") : t("connect.denied")}
-			</p>
+			<CardBody>
+				<p className="text-sm">
+					{decide.variables ? t("connect.approved") : t("connect.denied")}
+				</p>
+			</CardBody>
 		);
 	}
 	if (request.isPending || me.isPending) {
-		return <p className="text-muted-foreground text-sm">{t("app.loading")}</p>;
+		return (
+			<CardBody>
+				<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
+			</CardBody>
+		);
 	}
 	if (request.isError || me.isError) {
-		return <p className="text-destructive text-sm">{t("connect.notFound")}</p>;
+		return (
+			<CardBody>
+				<p className="text-destructive text-sm">{t("connect.notFound")}</p>
+			</CardBody>
+		);
 	}
 	const offersAdmin =
 		me.data.user.isAdmin ||
 		me.data.memberships.some((m) => m.role === "owner" || m.role === "admin");
 
 	return (
-		<ConsentForm
-			subject={
-				<div className="flex flex-col gap-3">
-					<div className="bg-muted flex items-center gap-3 rounded-md p-3">
-						<LaptopIcon className="text-muted-foreground size-5 shrink-0" />
-						<div className="min-w-0">
-							<p className="truncate text-sm font-medium">
-								{request.data.machineName}
-							</p>
-							<p className="text-muted-foreground font-mono text-xs tracking-widest">
-								{request.data.userCode}
-							</p>
+		<CardBody described>
+			<ConsentForm
+				subject={
+					<div className="flex flex-col gap-3">
+						<div className="bg-muted flex items-center gap-3 rounded-md p-3">
+							<LaptopIcon className="text-muted-foreground size-5 shrink-0" />
+							<div className="min-w-0">
+								<p className="truncate text-sm font-medium">
+									{request.data.machineName}
+								</p>
+								<p className="text-muted-foreground font-mono text-xs tracking-widest">
+									{request.data.userCode}
+								</p>
+							</div>
 						</div>
+						<p className="text-sm">{t("connect.grantActivity")}</p>
+						<p className="text-sm">{t("connect.grantCli")}</p>
 					</div>
-					<p className="text-sm">{t("connect.grantActivity")}</p>
-					<p className="text-sm">{t("connect.grantCli")}</p>
-				</div>
-			}
-			scopes={offersAdmin ? TOKEN_SCOPES : ["read", "write"]}
-			deciding={decide.isPending}
-			failed={decide.isError}
-			hint={t("connect.confirmHint")}
-			onDecide={(approval) => decide.mutate(approval)}
-		/>
+				}
+				scopes={offersAdmin ? TOKEN_SCOPES : ["read", "write"]}
+				deciding={decide.isPending}
+				failed={decide.isError}
+				hint={t("connect.confirmHint")}
+				onDecide={(approval) => decide.mutate(approval)}
+			/>
+		</CardBody>
 	);
 }
