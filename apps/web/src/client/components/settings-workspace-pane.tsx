@@ -1,22 +1,37 @@
+import { ShieldIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Badge } from "@/components/ui/badge";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { WorkspaceAvatar } from "@/components/workspace-avatar";
-import { useSettingsWorkspace } from "@/lib/settings-workspace";
+import {
+	useSettingsWorkspace,
+	workspaceRoleKey,
+} from "@/lib/settings-workspace";
 import { cn } from "@/lib/utils";
 
 /**
- * Middle pane of the workspace-scoped settings sections: the workspaces the
- * user can see, with the one the section is editing highlighted. Hidden on
- * mobile, where the section header offers a picker instead.
+ * The column beside the Workspace pages: every workspace the user can see,
+ * with the one the page edits highlighted. One click shows the same page for
+ * another workspace; the app's open workspace stays as it is. An instance
+ * admin also sees the workspaces they are not a member of, marked as such.
+ * Hidden on mobile, where the page header offers a picker instead.
  */
 export function SettingsWorkspacePane() {
 	const { t } = useTranslation();
 	const { workspaces, selected, selectId } = useSettingsWorkspace();
 
 	return (
-		<div className="border-border hidden w-[248px] shrink-0 flex-col border-r md:flex">
-			<div className="border-border flex h-14 shrink-0 items-center gap-2 border-b px-4">
+		<nav
+			aria-label={t("settings.workspacePane.title")}
+			className="border-border hidden w-56 shrink-0 flex-col border-r md:flex"
+		>
+			<div className="border-border flex h-[72px] shrink-0 items-center gap-2 border-b px-4">
 				<span className="text-sm font-semibold">
 					{t("settings.workspacePane.title")}
 				</span>
@@ -24,47 +39,86 @@ export function SettingsWorkspacePane() {
 					{workspaces.length}
 				</span>
 			</div>
-			<div className="min-h-0 flex-1 overflow-y-auto">
+			<ul className="min-h-0 flex-1 overflow-y-auto">
 				{workspaces.map((workspace) => {
 					const active = workspace.id === selected?.id;
 					return (
-						<button
-							key={workspace.id}
-							type="button"
-							aria-pressed={active}
-							onClick={() => selectId(workspace.id)}
-							className={cn(
-								"border-border/60 relative flex w-full items-center gap-3 border-b px-4 py-3 text-left transition-colors",
-								active ? "bg-secondary" : "hover:bg-muted/50",
-							)}
-						>
-							{active && (
-								<span className="bg-brand absolute inset-y-1 left-0 w-[3px] rounded-r-full" />
-							)}
-							<WorkspaceAvatar
-								name={workspace.name}
-								logoUrl={workspace.logoUrl}
-								className="size-8 text-[11px]"
-							/>
-							<div className="min-w-0 flex-1">
-								<div className="flex items-center gap-1.5">
-									<span className="truncate text-sm font-medium">
+						<li key={workspace.id}>
+							<button
+								type="button"
+								aria-current={active ? "true" : undefined}
+								onClick={() => selectId(workspace.id)}
+								className={cn(
+									"border-border relative flex w-full items-center gap-3 border-b px-4 py-3 text-left transition-colors",
+									active ? "bg-secondary" : "hover:bg-accent",
+								)}
+							>
+								{active && (
+									<span
+										aria-hidden="true"
+										className="bg-foreground absolute inset-y-0 left-0 w-[3px]"
+									/>
+								)}
+								<WorkspaceAvatar
+									name={workspace.name}
+									logoUrl={workspace.logoUrl}
+									className="size-8 text-[11px]"
+								/>
+								<span className="min-w-0 flex-1">
+									<span
+										className={cn(
+											"block truncate text-sm",
+											active ? "font-semibold" : "font-medium",
+										)}
+									>
 										{workspace.name}
 									</span>
-									{workspace.archivedAt && (
-										<Badge variant="outline" className="shrink-0">
-											{t("workspace.archivedBadge")}
-										</Badge>
-									)}
-								</div>
-								<div className="text-muted-foreground truncate text-xs">
-									{workspace.slug}
-								</div>
-							</div>
-						</button>
+									<span className="text-muted-foreground flex flex-wrap items-center gap-x-1 text-xs">
+										<span
+											className={cn(
+												"inline-flex items-center gap-1",
+												!workspace.role && "text-amber-700 dark:text-amber-300",
+											)}
+										>
+											{!workspace.role && <ShieldIcon className="size-3" />}
+											{t(workspaceRoleKey(workspace.role))}
+										</span>
+										{workspace.archivedAt && (
+											<span>· {t("workspace.archivedBadge")}</span>
+										)}
+									</span>
+								</span>
+							</button>
+						</li>
 					);
 				})}
-			</div>
+			</ul>
+		</nav>
+	);
+}
+
+/** Replaces the column on mobile, where it is hidden. */
+export function SettingsWorkspacePicker() {
+	const { t } = useTranslation();
+	const { workspaces, selected, selectId } = useSettingsWorkspace();
+	if (workspaces.length < 2) return null;
+
+	return (
+		<div className="md:hidden">
+			<Select value={selected?.id ?? ""} onValueChange={selectId}>
+				<SelectTrigger size="sm" aria-label={t("settings.workspacePane.title")}>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					{workspaces.map((workspace) => (
+						<SelectItem key={workspace.id} value={workspace.id}>
+							{workspace.archivedAt
+								? t("workspace.archivedOption", { name: workspace.name })
+								: workspace.name}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
 		</div>
 	);
 }

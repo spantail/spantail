@@ -14,15 +14,15 @@ App and a workspace admin links repositories to projects. See
 [Setup GitHub Integration](/getting-started/github/) for the hands-on
 walkthrough. This page is what you need once it is wired up.
 
-## Connect your GitHub account
+## Add your GitHub account
 
 Spantail logs the entry against *you*, so it has to know which Spantail user a
-GitHub login belongs to. Open **Settings → Account → Authentication**, find
-**GitHub for work logging**, and click **Connect GitHub**.
+GitHub login belongs to. Open **Settings → GitHub account** and click
+**Add on GitHub**.
 
 The authorization only proves you own the account. It grants no repository
-access and is never a way to sign in. Comment before connecting and the bot
-replies with the connect link instead of logging anything.
+access and is never a way to sign in. Comment before adding it and the bot
+replies with the link to add it instead of logging anything.
 
 ## Log work from a comment
 
@@ -77,10 +77,10 @@ and labels.
 
 ## When it stops working
 
-- **Nothing happens on your comment** — your GitHub account is not connected, or
+- **Nothing happens on your comment** — your GitHub account is not added, or
   you are not a member of the workspace the repository is linked to.
 - **The bot never replies** — the repository is not linked to a project, or the App is not
   installed on it. Ask a workspace admin to check
-  **Settings → Workspace → Integrations**.
-- **You disconnect GitHub** — your comments stop logging until you reconnect.
+  **Settings → GitHub repositories**.
+- **You remove your GitHub account** — your comments stop logging until you add it again.
   Entries you already logged stay.

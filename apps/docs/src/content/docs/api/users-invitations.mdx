@@ -30,6 +30,8 @@ See [Instance settings](/api/instance/) for the email toggle.
 | `disabled` | boolean | Disabled accounts cannot sign in, but remain visible to admins. |
 | `createdAt` | string | ISO 8601 creation instant. |
 | `providers` | string[] | Linked social login providers (`google`, `github`); empty for password-only users. |
+| `hasPassword` | boolean | Whether the user has a password to sign in with. |
+| `workspaces` | object[] | The workspaces the user belongs to, each `{ id, name }`. |
 
 ## List users
 

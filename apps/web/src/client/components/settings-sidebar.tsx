@@ -3,16 +3,15 @@ import {
 	AppWindowIcon,
 	BotIcon,
 	FileTextIcon,
-	FingerprintIcon,
 	FolderIcon,
 	InfoIcon,
+	KeyRoundIcon,
 	LaptopIcon,
-	LayersIcon,
-	PlugIcon,
+	MailIcon,
 	SettingsIcon,
 	ShieldIcon,
-	SlidersHorizontalIcon,
-	ZapIcon,
+	UserIcon,
+	UsersIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -21,6 +20,7 @@ import { RailHeader } from "@/components/rail-header";
 import {
 	Sidebar,
 	SidebarContent,
+	SidebarFooter,
 	SidebarGroup,
 	SidebarGroupLabel,
 	SidebarMenu,
@@ -29,150 +29,178 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import type { DocsAnchor } from "@/lib/docs";
 
-// Sections of the Settings takeover, grouped by scope: workspace-scoped
-// settings, report templates, the user-scoped account section, then an
-// instance-admin-only system section.
-interface SettingsNavItem {
-	to:
-		| "/settings/general"
-		| "/settings/projects"
-		| "/settings/members"
-		| "/settings/integrations"
-		| "/settings/templates"
-		| "/settings/agents"
-		| "/settings/machines"
-		| "/settings/preferences"
-		| "/settings/authentication"
-		| "/settings/users"
-		| "/settings/features"
-		| "/settings/github"
-		| "/settings/oauth-apps"
-		| "/settings/system";
-	labelKey: string;
+export type SettingsGroup = "account" | "workspace" | "instance";
+
+type SettingsPath =
+	| "/settings/profile"
+	| "/settings/sign-in"
+	| "/settings/github-account"
+	| "/settings/agents"
+	| "/settings/devices"
+	| "/settings/general"
+	| "/settings/projects"
+	| "/settings/members"
+	| "/settings/repositories"
+	| "/settings/users"
+	| "/settings/email-sign-in"
+	| "/settings/github-app"
+	| "/settings/oauth-apps"
+	| "/settings/templates"
+	| "/settings/about";
+
+export interface SettingsPage {
+	to: SettingsPath;
+	/** i18n key under `settings.pages`: its `title` and `description`. */
+	key: string;
 	icon: React.ComponentType<{ className?: string }>;
+	/** The rail group; null for About, pinned at the rail's foot. */
+	group: SettingsGroup | null;
 	/**
-	 * Overrides the group's visibility for this item. "public" shows it to
-	 * everyone even inside an admin-only group (e.g. system info under System).
+	 * Who may open an Instance page: instance admins, or also template
+	 * authors (report templates).
 	 */
-	visibility?: "admin" | "public";
+	access?: "admin" | "templates";
+	/** The docs page the header's "Learn more" opens. */
+	docs?: { path: string; anchor?: DocsAnchor };
 }
 
-interface SettingsNavGroup {
-	labelKey: string;
-	items: SettingsNavItem[];
-	/**
-	 * Default visibility gate for the group's items. "admin" shows only to
-	 * instance admins; "templateManager" shows to instance admins or users with
-	 * the template-author capability. An item may override this.
-	 */
-	visibility?: "admin" | "templateManager";
-}
-
-const GROUPS: SettingsNavGroup[] = [
+// Every page of the Settings takeover, in rail order: Account (yours), the
+// workspace picked in the workspaces column, the Instance (admins), then About.
+const SETTINGS_PAGES: SettingsPage[] = [
 	{
-		labelKey: "settings.nav.workspace",
-		items: [
-			{
-				to: "/settings/general",
-				labelKey: "settings.nav.general",
-				icon: SettingsIcon,
-			},
-			{
-				to: "/settings/projects",
-				labelKey: "settings.nav.projects",
-				icon: FolderIcon,
-			},
-			{
-				to: "/settings/members",
-				labelKey: "settings.nav.members",
-				icon: LayersIcon,
-			},
-			{
-				to: "/settings/integrations",
-				labelKey: "settings.nav.integrations",
-				icon: PlugIcon,
-			},
-		],
+		to: "/settings/profile",
+		key: "profile",
+		icon: UserIcon,
+		group: "account",
+		docs: {
+			path: "guides/account-preferences/",
+			anchor: { en: "profile", ja: "プロフィール" },
+		},
 	},
 	{
-		labelKey: "settings.nav.reporting",
-		visibility: "templateManager",
-		items: [
-			{
-				to: "/settings/templates",
-				labelKey: "settings.nav.templates",
-				icon: FileTextIcon,
-			},
-		],
+		to: "/settings/sign-in",
+		key: "signIn",
+		icon: KeyRoundIcon,
+		group: "account",
+		docs: {
+			path: "guides/account-preferences/",
+			anchor: { en: "sign-in", ja: "サインイン" },
+		},
 	},
 	{
-		labelKey: "settings.nav.account",
-		items: [
-			{
-				to: "/settings/preferences",
-				labelKey: "settings.nav.preferences",
-				icon: SlidersHorizontalIcon,
-			},
-			{
-				to: "/settings/authentication",
-				labelKey: "settings.nav.authentication",
-				icon: FingerprintIcon,
-			},
-			{
-				to: "/settings/agents",
-				labelKey: "settings.nav.aiAgents",
-				icon: BotIcon,
-			},
-			{
-				to: "/settings/machines",
-				labelKey: "settings.nav.machines",
-				icon: LaptopIcon,
-			},
-		],
+		to: "/settings/github-account",
+		key: "githubAccount",
+		icon: GitHubIcon,
+		group: "account",
+		docs: { path: "getting-started/github/" },
 	},
 	{
-		labelKey: "settings.nav.system",
-		visibility: "admin",
-		items: [
-			{
-				to: "/settings/users",
-				labelKey: "settings.nav.systemUsers",
-				icon: ShieldIcon,
-			},
-			{
-				to: "/settings/features",
-				labelKey: "settings.nav.features",
-				icon: ZapIcon,
-			},
-			{
-				to: "/settings/github",
-				labelKey: "settings.nav.github",
-				icon: GitHubIcon,
-			},
-			{
-				to: "/settings/oauth-apps",
-				labelKey: "settings.nav.oauthApps",
-				icon: AppWindowIcon,
-			},
-			{
-				to: "/settings/system",
-				labelKey: "settings.nav.systemAbout",
-				icon: InfoIcon,
-				visibility: "public",
-			},
-		],
+		to: "/settings/agents",
+		key: "agents",
+		icon: BotIcon,
+		group: "account",
+		docs: {
+			path: "guides/account-preferences/",
+			anchor: { en: "agents", ja: "エージェント" },
+		},
 	},
+	{
+		to: "/settings/devices",
+		key: "devices",
+		icon: LaptopIcon,
+		group: "account",
+		docs: {
+			path: "guides/account-preferences/",
+			anchor: { en: "devices--apps", ja: "端末とアプリ" },
+		},
+	},
+	{
+		to: "/settings/general",
+		key: "general",
+		icon: SettingsIcon,
+		group: "workspace",
+		docs: { path: "admin/workspace-settings/" },
+	},
+	{
+		to: "/settings/projects",
+		key: "projects",
+		icon: FolderIcon,
+		group: "workspace",
+		docs: { path: "admin/projects/" },
+	},
+	{
+		to: "/settings/members",
+		key: "members",
+		icon: UsersIcon,
+		group: "workspace",
+		docs: { path: "admin/members/" },
+	},
+	{
+		to: "/settings/repositories",
+		key: "repositories",
+		icon: GitHubIcon,
+		group: "workspace",
+		docs: { path: "admin/github-integration/" },
+	},
+	{
+		to: "/settings/users",
+		key: "users",
+		icon: UsersIcon,
+		group: "instance",
+		access: "admin",
+		docs: { path: "admin/users/" },
+	},
+	{
+		to: "/settings/email-sign-in",
+		key: "emailSignIn",
+		icon: MailIcon,
+		group: "instance",
+		access: "admin",
+		docs: { path: "admin/system-settings/" },
+	},
+	{
+		to: "/settings/github-app",
+		key: "githubApp",
+		icon: GitHubIcon,
+		group: "instance",
+		access: "admin",
+		docs: { path: "admin/github-integration/" },
+	},
+	{
+		to: "/settings/oauth-apps",
+		key: "oauthApps",
+		icon: AppWindowIcon,
+		group: "instance",
+		access: "admin",
+		docs: { path: "admin/oauth-apps/" },
+	},
+	{
+		to: "/settings/templates",
+		key: "templates",
+		icon: FileTextIcon,
+		group: "instance",
+		access: "templates",
+		docs: { path: "admin/report-templates/" },
+	},
+	{ to: "/settings/about", key: "about", icon: InfoIcon, group: null },
 ];
 
-/** The i18n label key for the settings section a pathname belongs to, if any. */
-export function settingsSectionLabelKey(pathname: string): string | undefined {
-	for (const group of GROUPS) {
-		for (const item of group.items) {
-			if (item.to === pathname) return item.labelKey;
-		}
-	}
-	return undefined;
+/** The settings page a pathname shows, if any. */
+export function settingsPageFor(pathname: string): SettingsPage | undefined {
+	return SETTINGS_PAGES.find((page) => page.to === pathname);
+}
+
+/** Whether the signed-in user may open a page (Instance pages are gated). */
+export function canOpenSettingsPage(
+	page: SettingsPage,
+	user: { isAdmin: boolean; canManageTemplates: boolean },
+): boolean {
+	if (page.access === "admin") return user.isAdmin;
+	if (page.access === "templates")
+		return user.isAdmin || user.canManageTemplates;
+	return true;
 }
 
 export function SettingsSidebar({
@@ -185,20 +213,29 @@ export function SettingsSidebar({
 	const { t } = useTranslation();
 	const { setOpenMobile } = useSidebar();
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
-
-	const itemVisible = (
-		item: SettingsNavItem,
-		group: SettingsNavGroup,
-	): boolean => {
-		// An item's own visibility overrides the group's default.
-		const visibility = item.visibility ?? group.visibility;
-		if (visibility === "admin") return isAdmin;
-		if (visibility === "templateManager") return isAdmin || canManageTemplates;
-		return true;
-	};
-
-	const visibleItems = (group: SettingsNavGroup): SettingsNavItem[] =>
-		group.items.filter((item) => itemVisible(item, group));
+	const pages = (group: SettingsGroup | null) =>
+		SETTINGS_PAGES.filter(
+			(page) =>
+				page.group === group &&
+				canOpenSettingsPage(page, { isAdmin, canManageTemplates }),
+		);
+	const item = (page: SettingsPage) => (
+		<SidebarMenuItem key={page.to}>
+			<SidebarMenuButton
+				asChild
+				isActive={pathname === page.to}
+				tooltip={t(`settings.pages.${page.key}.title`)}
+				className="h-9"
+				onClick={() => setOpenMobile(false)}
+			>
+				<Link to={page.to}>
+					<page.icon />
+					<span>{t(`settings.pages.${page.key}.title`)}</span>
+				</Link>
+			</SidebarMenuButton>
+		</SidebarMenuItem>
+	);
+	const instancePages = pages("instance");
 
 	return (
 		<Sidebar collapsible="icon">
@@ -207,34 +244,36 @@ export function SettingsSidebar({
 				closeLabel={t("settings.rail.close")}
 			/>
 			<SidebarContent>
-				{GROUPS.filter((group) => visibleItems(group).length > 0).map(
-					(group) => (
-						<SidebarGroup key={group.labelKey}>
-							<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
-								{t(group.labelKey)}
-							</SidebarGroupLabel>
-							<SidebarMenu>
-								{visibleItems(group).map((item) => (
-									<SidebarMenuItem key={item.to}>
-										<SidebarMenuButton
-											asChild
-											isActive={pathname === item.to}
-											tooltip={t(item.labelKey)}
-											className="h-9"
-											onClick={() => setOpenMobile(false)}
-										>
-											<Link to={item.to}>
-												<item.icon />
-												<span>{t(item.labelKey)}</span>
-											</Link>
-										</SidebarMenuButton>
-									</SidebarMenuItem>
-								))}
-							</SidebarMenu>
-						</SidebarGroup>
-					),
+				<SidebarGroup>
+					<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
+						{t("settings.groups.account")}
+					</SidebarGroupLabel>
+					<SidebarMenu>{pages("account").map(item)}</SidebarMenu>
+				</SidebarGroup>
+				<SidebarGroup>
+					<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
+						{t("settings.groups.workspace")}
+					</SidebarGroupLabel>
+					<SidebarMenu>{pages("workspace").map(item)}</SidebarMenu>
+				</SidebarGroup>
+				{instancePages.length > 0 && (
+					<SidebarGroup>
+						<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
+							{t("settings.groups.instance")}
+							<span className="ml-auto inline-flex items-center gap-1 tracking-normal normal-case">
+								<ShieldIcon className="size-3" />
+								{isAdmin
+									? t("settings.groups.instanceAdmins")
+									: t("settings.groups.instanceTemplates")}
+							</span>
+						</SidebarGroupLabel>
+						<SidebarMenu>{instancePages.map(item)}</SidebarMenu>
+					</SidebarGroup>
 				)}
 			</SidebarContent>
+			<SidebarFooter className="border-t">
+				<SidebarMenu>{pages(null).map(item)}</SidebarMenu>
+			</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
 	);

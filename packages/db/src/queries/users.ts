@@ -3,6 +3,7 @@ import { count, eq, inArray } from "drizzle-orm";
 
 import type { Database } from "../index";
 import { account, session, user } from "../schema/auth";
+import { workspaceMembers, workspaces } from "../schema/domain";
 
 export type UserRow = typeof user.$inferSelect;
 
@@ -46,44 +47,83 @@ export async function listUsers(db: Database): Promise<UserRow[]> {
 	return db.select().from(user).orderBy(user.createdAt);
 }
 
+/** How a user signs in: the social providers linked, and whether a password is set. */
+export interface SignInMethods {
+	providers: OauthProvider[];
+	hasPassword: boolean;
+}
+
+// Better Auth's provider id for an email + password account.
+const PASSWORD_PROVIDER_ID = "credential";
+
+function signInMethodsOf(providerIds: string[]): SignInMethods {
+	const providers: OauthProvider[] = [];
+	for (const providerId of providerIds) {
+		const parsed = oauthProviderSchema.safeParse(providerId);
+		if (parsed.success) providers.push(parsed.data);
+	}
+	return {
+		providers,
+		hasPassword: providerIds.includes(PASSWORD_PROVIDER_ID),
+	};
+}
+
 /**
- * Social login providers linked per user, keyed by user id. Only OAuth
- * providers are reported (the `credential`/password account is ignored), so a
- * password-only user is simply absent from the map. Used by the admin user
- * list to show how each user signs in.
+ * Sign-in methods per user, keyed by user id, from their auth accounts. Used
+ * by the admin user list to show how each user signs in.
  */
-export async function listOauthProvidersByUser(
+export async function listSignInMethodsByUser(
 	db: Database,
-): Promise<Map<string, OauthProvider[]>> {
+): Promise<Map<string, SignInMethods>> {
 	const rows = await db
 		.select({ userId: account.userId, providerId: account.providerId })
 		.from(account);
-	const byUser = new Map<string, OauthProvider[]>();
+	const idsByUser = new Map<string, string[]>();
 	for (const row of rows) {
-		const parsed = oauthProviderSchema.safeParse(row.providerId);
-		if (!parsed.success) continue;
-		const list = byUser.get(row.userId);
-		if (list) list.push(parsed.data);
-		else byUser.set(row.userId, [parsed.data]);
+		const list = idsByUser.get(row.userId);
+		if (list) list.push(row.providerId);
+		else idsByUser.set(row.userId, [row.providerId]);
 	}
-	return byUser;
+	return new Map(
+		[...idsByUser].map(([userId, ids]) => [userId, signInMethodsOf(ids)]),
+	);
 }
 
-/** Social login providers linked to a single user (empty if password-only). */
-export async function getOauthProvidersForUser(
+/** A single user's sign-in methods. */
+export async function getSignInMethodsForUser(
 	db: Database,
 	userId: string,
-): Promise<OauthProvider[]> {
+): Promise<SignInMethods> {
 	const rows = await db
 		.select({ providerId: account.providerId })
 		.from(account)
 		.where(eq(account.userId, userId));
-	const providers: OauthProvider[] = [];
-	for (const row of rows) {
-		const parsed = oauthProviderSchema.safeParse(row.providerId);
-		if (parsed.success) providers.push(parsed.data);
+	return signInMethodsOf(rows.map((row) => row.providerId));
+}
+
+/**
+ * The workspaces each user belongs to (id and name, by name), keyed by user
+ * id. Used by the admin user list.
+ */
+export async function listWorkspacesByUser(
+	db: Database,
+): Promise<Map<string, Array<{ id: string; name: string }>>> {
+	const rows = await db
+		.select({
+			userId: workspaceMembers.userId,
+			id: workspaces.id,
+			name: workspaces.name,
+		})
+		.from(workspaceMembers)
+		.innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+		.orderBy(workspaces.name);
+	const byUser = new Map<string, Array<{ id: string; name: string }>>();
+	for (const { userId, id, name } of rows) {
+		const list = byUser.get(userId);
+		if (list) list.push({ id, name });
+		else byUser.set(userId, [{ id, name }]);
 	}
-	return providers;
+	return byUser;
 }
 
 export async function updateUser(

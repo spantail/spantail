@@ -36,11 +36,11 @@ the entry you log from its issues.
    Every Spantail instance registers its **own** GitHub App: the webhook has to
    point at your instance's URL, so there is no shared App to install.
 
-   Open **Settings → System → GitHub**, choose the owner — your personal account
+   Open **Settings → GitHub App**, choose the owner — your personal account
    or an organization you belong to — and click **Register on GitHub**. GitHub
    shows you the App it is about to create; approve it.
 
-   ![The GitHub settings page with the register form and its owner
+   ![The GitHub App page: the two-step strip and the register card with its owner
    choice.](../../../assets/github/01-register-app.png)
 
    GitHub sends the new App's credentials — private key, webhook secret, client
@@ -53,40 +53,40 @@ the entry you log from its issues.
 
    Right after registration GitHub asks where to **install** the App. Pick the
    account or organization that owns the repository, and select the repositories
-   Spantail may act on. Later installs start from the App's GitHub page, linked
-   from the same settings screen.
+   Spantail may act on. Later installs start from the App's GitHub page
+   (**Open on GitHub**).
 
-   Installations appear back on **Settings → System → GitHub** as their webhooks
+   Installations appear back on **Settings → GitHub App** as their webhooks
    arrive.
 
 3. **Link the repository to your project.**
 
    A link says: *work logged from this repository belongs to this project.*
 
-   Open **Settings → Workspace → Integrations**. Repositories the App can reach
-   show up under **Unlinked repositories** — pick the project you created in
+   Open **Settings → GitHub repositories**. Repositories the App can reach
+   show up under **Repositories the GitHub App can reach** — pick the project you created in
    [Quick start](/getting-started/) for the one you want, and click **Link**.
 
-   ![The workspace integrations page: one repository linked to a project, and
-   the form for linking a repository by hand.](../../../assets/github/02-link-repo.png)
+   ![The GitHub repositories page: one repository linked to a project, and
+   the row for linking a repository by hand.](../../../assets/github/02-link-repo.png)
 
    One repository is linked to one project across the whole instance. You can also
-   link any `owner/repo` by hand with **Link repository**, which works even
+   link any `owner/repo` by hand, which works even
    without the App — see [GitHub integration](/admin/github-integration/) for
    what that degrades.
 
-4. **Connect your GitHub account.**
+4. **Add your GitHub account.**
 
    Spantail logs the entry against *you*, so it has to know which Spantail user a
-   GitHub login belongs to. Open **Settings → Account → Authentication**, find
-   **GitHub for work logging**, and click **Connect GitHub**.
+   GitHub login belongs to. Open **Settings → GitHub account** and click
+   **Add on GitHub**.
 
-   ![The authentication settings with the "GitHub for work logging" card and its
-   connect button.](../../../assets/github/03-connect-github.png)
+   ![The GitHub account page with its "Add on GitHub"
+   button.](../../../assets/github/03-connect-github.png)
 
    The authorization only proves you own the account. It grants no repository
    access and is never a way to sign in. Every member who wants to log work from
-   GitHub connects once, themselves.
+   GitHub adds theirs once, themselves.
 
 5. **Log work from an issue.**
 

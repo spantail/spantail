@@ -1,4 +1,4 @@
-import type { WorkspaceWithRole } from "@spantail/core";
+import type { WorkspaceRole, WorkspaceWithRole } from "@spantail/core";
 import { createContext, useContext, useState } from "react";
 
 import { useWorkspace } from "@/lib/workspace";
@@ -11,19 +11,30 @@ interface SettingsWorkspaceValue {
 	canManage: boolean;
 	/** Whether the signed-in user can delete the selected workspace (owner only). */
 	canDelete: boolean;
+	/**
+	 * Whether the Workspace pages are read-only: the user cannot manage the
+	 * workspace, or it is archived until someone restores it.
+	 */
+	readOnly: boolean;
+	/** Whether the signed-in user is an instance admin. */
+	isAdmin: boolean;
 }
 
 const SettingsWorkspaceContext = createContext<SettingsWorkspaceValue | null>(
 	null,
 );
 
+/** The i18n key for the user's role in a workspace (null: not a member). */
+export function workspaceRoleKey(role: WorkspaceRole | null): string {
+	return role ? `roles.${role}` : "settings.workspacePane.notMember";
+}
+
 /**
- * Which workspace the workspace-scoped settings sections (General, Projects,
- * Members) operate on. The selection is settings-local: it defaults to the
- * app-wide active workspace and survives switching between sections, but it
- * never changes the active workspace itself. Instance admins see every
- * workspace on the instance (with `role: null`), so they can administer
- * workspaces they are not a member of.
+ * Which workspace the Workspace pages of Settings operate on. The selection
+ * is settings-local: it defaults to the app-wide active workspace and
+ * survives switching between pages, but it never changes the active
+ * workspace itself. Instance admins see every workspace on the instance (with
+ * `role: null`), so they can administer workspaces they are not a member of.
  */
 export function SettingsWorkspaceProvider({
 	isAdmin,
@@ -54,6 +65,8 @@ export function SettingsWorkspaceProvider({
 				selectId: setSelectedId,
 				canManage,
 				canDelete,
+				readOnly: !canManage || Boolean(selected?.archivedAt),
+				isAdmin,
 			}}
 		>
 			{children}

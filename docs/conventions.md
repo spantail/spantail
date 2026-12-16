@@ -92,13 +92,13 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   navigation, and a single Settings cog pinned at the bottom that opens Settings.
   Settings (`/settings`) is a full-screen takeover, a sibling shell to `/reports` and `/messages`:
   its rail replaces the workspace navigation (title + Close back to the workspace) and groups every
-  management section — Workspace (general, projects, members), Report (report templates —
-  instance-scoped, gated to instance admins and users with the template-author capability),
-  Account (preferences — profile photo, language, theme, timezone — plus authentication, signed-in devices),
-  and System (instance admin only: user management, features; About is public) — each a
-  deep-linkable child route (`/settings/<section>`). The workspace-scoped sections carry a middle
-  workspaces pane: the sections edit the workspace selected there (settings-local, defaulting to
-  the active workspace), so admins can manage any workspace without switching the app.
+  page — Account (profile, sign-in, GitHub account, agents, devices & apps), Workspace (general,
+  projects, members, GitHub repositories), and Instance (users, email & sign-in, GitHub App, OAuth
+  apps — instance admin only — and report templates, instance-scoped and gated to instance admins
+  and users with the template-author capability), with About pinned at the rail's foot and public
+  — each a deep-linkable flat child route (`/settings/<page>`). The Workspace pages carry a middle
+  workspaces column that picks the workspace they edit (settings-local, defaulting to the active
+  workspace), so admins can manage any workspace without switching the app.
   User-scoped surfaces — Agent activity, reports, and the user menu (account, logout) — live in
   the header's top-right corner, never in the sidebar. **Agent activity** is a per-user page that
   spans workspaces (Other included), a sibling shell to `/reports` with a way back to the

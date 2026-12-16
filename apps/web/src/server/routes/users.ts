@@ -1,7 +1,6 @@
 import {
 	createUserInputSchema,
 	type ManagedUser,
-	type OauthProvider,
 	updateUserInputSchema,
 } from "@spantail/core";
 import {
@@ -10,10 +9,12 @@ import {
 	deleteUserSessions,
 	findUserByEmail,
 	getInstanceSettings,
-	getOauthProvidersForUser,
+	getSignInMethodsForUser,
 	getUserById,
-	listOauthProvidersByUser,
+	listSignInMethodsByUser,
 	listUsers,
+	listWorkspacesByUser,
+	type SignInMethods,
 	type UserRow,
 	updateUser,
 	userOwnsAnyWorkspace,
@@ -30,7 +31,8 @@ import type { AppEnv } from "../types";
 
 function toManagedUser(
 	row: UserRow,
-	providers: OauthProvider[] = [],
+	signIn: SignInMethods,
+	workspaces: ManagedUser["workspaces"] = [],
 ): ManagedUser {
 	return {
 		id: row.id,
@@ -40,19 +42,28 @@ function toManagedUser(
 		canManageTemplates: row.canManageTemplates ?? false,
 		disabled: row.disabled ?? false,
 		createdAt: row.createdAt.toISOString(),
-		providers,
+		providers: signIn.providers,
+		hasPassword: signIn.hasPassword,
+		workspaces,
 	};
 }
 
 export const userRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
 		requireInstanceAdmin(c);
-		const [rows, providersByUser] = await Promise.all([
+		const [rows, signInByUser, workspacesByUser] = await Promise.all([
 			listUsers(c.var.db),
-			listOauthProvidersByUser(c.var.db),
+			listSignInMethodsByUser(c.var.db),
+			listWorkspacesByUser(c.var.db),
 		]);
 		return c.json(
-			rows.map((row) => toManagedUser(row, providersByUser.get(row.id) ?? [])),
+			rows.map((row) =>
+				toManagedUser(
+					row,
+					signInByUser.get(row.id) ?? { providers: [], hasPassword: false },
+					workspacesByUser.get(row.id),
+				),
+			),
 		);
 	})
 	.post("/", async (c) => {
@@ -91,7 +102,10 @@ export const userRoutes = new Hono<AppEnv>()
 		const created = await getUserById(c.var.db, userId);
 		if (!created) throw new AppError("internal", "User creation failed");
 		return c.json(
-			{ ...toManagedUser(created), generatedPassword: password },
+			{
+				...toManagedUser(created, { providers: [], hasPassword: true }),
+				generatedPassword: password,
+			},
 			201,
 		);
 	})
@@ -147,8 +161,13 @@ export const userRoutes = new Hono<AppEnv>()
 		// Disabling must lock the account out immediately, including Better Auth's
 		// own session endpoints the SPA route guards call, so drop its sessions.
 		if (input.disabled === true) await deleteUserSessions(c.var.db, id);
-		const providers = await getOauthProvidersForUser(c.var.db, updated.id);
-		return c.json(toManagedUser(updated, providers));
+		const [signIn, workspacesByUser] = await Promise.all([
+			getSignInMethodsForUser(c.var.db, updated.id),
+			listWorkspacesByUser(c.var.db),
+		]);
+		return c.json(
+			toManagedUser(updated, signIn, workspacesByUser.get(updated.id)),
+		);
 	})
 	.delete("/:id", async (c) => {
 		const { user: actor } = requireInstanceAdmin(c);

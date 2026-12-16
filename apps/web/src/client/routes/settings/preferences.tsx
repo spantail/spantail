@@ -1,18 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { PreferencesCard } from "@/components/preferences-card";
-import { SettingsSection } from "@/components/settings-section";
-
+// Preferences became Profile; keep stale bookmarks working.
 export const Route = createFileRoute("/settings/preferences")({
-	component: PreferencesSection,
+	beforeLoad: () => {
+		throw redirect({ to: "/settings/profile" });
+	},
 });
-
-function PreferencesSection() {
-	const { t } = useTranslation();
-	return (
-		<SettingsSection title={t("settings.nav.preferences")}>
-			<PreferencesCard />
-		</SettingsSection>
-	);
-}

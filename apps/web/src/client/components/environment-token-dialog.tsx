@@ -1,9 +1,11 @@
 import { ENVIRONMENT_TOKEN_EXPIRY_DAYS } from "@spantail/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
+import { Field } from "@/components/settings-kit";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -15,7 +17,6 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
 	Select,
 	SelectContent,
@@ -29,22 +30,26 @@ import { api } from "@/lib/api";
 const NO_EXPIRY = "none";
 
 /**
- * Issues an environment token — an ingest token to place in an environment
- * where nobody can sign in, such as CI — and shows its plaintext once.
+ * Issues an environment token — a token to place where nobody can sign in,
+ * such as CI, that can only send activity — and shows it once.
  */
-export function EnvironmentTokenDialog() {
+export function EnvironmentTokenDialog({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
-	const [open, setOpen] = useState(false);
 	const [name, setName] = useState("");
 	const [expiry, setExpiry] = useState("90");
 	const [createdToken, setCreatedToken] = useState<string | null>(null);
-	const [copied, setCopied] = useState(false);
 
 	const create = useMutation({
 		mutationFn: () =>
 			api.createEnvironmentToken({
-				name,
+				name: name.trim(),
 				expiresInDays:
 					expiry === NO_EXPIRY
 						? null
@@ -58,23 +63,19 @@ export function EnvironmentTokenDialog() {
 		},
 	});
 
-	function onOpenChange(next: boolean) {
-		setOpen(next);
+	function close(next: boolean) {
+		onOpenChange(next);
 		if (!next) {
 			setName("");
 			setExpiry("90");
 			setCreatedToken(null);
-			setCopied(false);
 			create.reset();
 		}
 	}
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-				{t("settings.machines.environment.addAction")}
-			</Button>
-			<DialogContent size="lg">
+		<Dialog open={open} onOpenChange={close}>
+			<DialogContent>
 				{createdToken === null ? (
 					<form
 						className="flex flex-col gap-4"
@@ -84,55 +85,56 @@ export function EnvironmentTokenDialog() {
 						}}
 					>
 						<DialogHeader>
-							<DialogTitle>
-								{t("settings.machines.environment.title")}
-							</DialogTitle>
+							<DialogTitle>{t("settings.devices.token.title")}</DialogTitle>
 							<DialogDescription>
-								{t("settings.machines.environment.description")}
+								{t("settings.devices.token.description")}
 							</DialogDescription>
 						</DialogHeader>
-						<div className="flex flex-col gap-2">
-							<Label htmlFor="environment-token-name">
-								{t("settings.machines.environment.name")}
-							</Label>
+						<Field
+							id="environment-token-name"
+							label={t("settings.devices.token.label")}
+						>
 							<Input
 								id="environment-token-name"
+								autoFocus
 								value={name}
 								maxLength={100}
 								onChange={(e) => setName(e.target.value)}
-								placeholder={t("settings.machines.environment.namePlaceholder")}
+								placeholder={t("settings.devices.token.labelPlaceholder")}
 								required
 							/>
-						</div>
-						<div className="flex flex-col gap-2">
-							<Label>{t("settings.machines.environment.expiry")}</Label>
+						</Field>
+						<Field
+							id="environment-token-expiry"
+							label={t("settings.devices.token.expiry")}
+						>
 							<Select value={expiry} onValueChange={setExpiry}>
-								<SelectTrigger>
+								<SelectTrigger id="environment-token-expiry" className="w-40">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
 									{ENVIRONMENT_TOKEN_EXPIRY_DAYS.map((days) => (
 										<SelectItem key={days} value={String(days)}>
-											{t("settings.machines.environment.days", { count: days })}
+											{t("settings.devices.token.days", { count: days })}
 										</SelectItem>
 									))}
 									<SelectItem value={NO_EXPIRY}>
-										{t("settings.machines.environment.noExpiry")}
+										{t("settings.devices.noExpiry")}
 									</SelectItem>
 								</SelectContent>
 							</Select>
-						</div>
+						</Field>
 						{create.error && (
 							<p className="text-destructive text-sm">{create.error.message}</p>
 						)}
 						<DialogFooter>
 							<DialogClose asChild>
 								<Button type="button" variant="outline">
-									{t("settings.machines.cancel")}
+									{t("settings.cancel")}
 								</Button>
 							</DialogClose>
-							<Button type="submit" disabled={create.isPending}>
-								{t("settings.machines.environment.createAction")}
+							<Button type="submit" disabled={!name.trim() || create.isPending}>
+								{t("settings.devices.token.create")}
 							</Button>
 						</DialogFooter>
 					</form>
@@ -140,31 +142,31 @@ export function EnvironmentTokenDialog() {
 					<>
 						<DialogHeader>
 							<DialogTitle>
-								{t("settings.machines.environment.createdTitle")}
+								{t("settings.devices.token.createdTitle")}
 							</DialogTitle>
 							<DialogDescription>
-								{t("settings.machines.environment.createdDescription")}
+								{t("settings.devices.token.createdDescription")}
 							</DialogDescription>
 						</DialogHeader>
-						<div className="flex items-center gap-2">
-							<code className="bg-muted flex-1 overflow-x-auto rounded-md p-2 text-xs">
+						<div className="border-border bg-muted/40 flex items-center gap-2 rounded-lg border px-3 py-2">
+							<code className="min-w-0 flex-1 truncate font-mono text-xs">
 								{createdToken}
 							</code>
 							<Button
-								variant="outline"
-								size="icon"
-								aria-label={t("settings.machines.environment.copyAction")}
+								variant="ghost"
+								size="sm"
 								onClick={async () => {
 									await navigator.clipboard.writeText(createdToken);
-									setCopied(true);
+									toast.success(t("settings.copied"));
 								}}
 							>
-								{copied ? <CheckIcon /> : <CopyIcon />}
+								<CopyIcon />
+								{t("settings.copy")}
 							</Button>
 						</div>
 						<DialogFooter>
 							<DialogClose asChild>
-								<Button>{t("settings.machines.environment.doneAction")}</Button>
+								<Button>{t("settings.done")}</Button>
 							</DialogClose>
 						</DialogFooter>
 					</>

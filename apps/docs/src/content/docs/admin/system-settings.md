@@ -1,22 +1,21 @@
 ---
 title: System settings
-description: Configure email delivery and social login.
+description: Configure email delivery and sign-in methods, and see the version.
 ---
 
-The **System** group in Settings holds the instance-wide administration. **Users** and **GitHub**
-have their own pages ([User management](/admin/users), [GitHub integration](/admin/github-integration));
-this page covers the two that remain: the **Features** page, where the instance-wide switches live,
-and the **System** page, which shows the version.
+The **Instance** group in Settings holds the instance-wide administration, for **instance admins
+only**. **Users**, **GitHub App**, **OAuth apps**, and **Report templates** have their own pages
+([Users](/admin/users), [GitHub integration](/admin/github-integration),
+[OAuth apps](/admin/oauth-apps), [Report templates](/admin/report-templates)); this page covers
+**Email & sign-in**, and **About Spantail** at the foot of the rail.
 
-The credentials these features depend on — SMTP/email routing and OAuth client secrets — are set
-once at deploy time as environment secrets, not in this UI. See
-[Configuration](/self-hosting/configuration) in the Setup Guide.
+The credentials these depend on — the Email Service binding and OAuth client secrets — are set once
+at deploy time, not in this UI. See [Configuration](/self-hosting/configuration) in the Setup Guide.
 
-## Features
+## Email & sign-in
 
-**Settings → System → Features.** One page, **instance admin only**, gathering every instance-wide
-feature switch: email and social login. Each is a card you toggle and
-**Save** independently.
+**Settings → Email & sign-in.** Each card shows its state in one word: **On**, **Needs setup**, or
+**Off**. A switch applies at once; typed fields save with the card's **Save**.
 
 ### AI agents
 
@@ -43,27 +42,25 @@ and DKIM DNS records) or with `npx wrangler email sending enable <domain>`. The 
 below must use the onboarded domain. See the
 [Email Service getting-started guide](https://developers.cloudflare.com/email-service/get-started/).
 
-- **Enable email delivery** — turn delivery on or off.
-- **From address** — the sender address (required to enable delivery).
-- **From name** — an optional friendly sender name.
-
-You cannot enable email without a From address — that guard prevents invitations from failing at
-send time. When email is **off**, user onboarding switches to direct account creation with a
+- **Send email** — turn delivery on or off.
+- **Sender address** — required for delivery. Turning email on without a saved one shows
+  **Needs setup** until you save it.
+- **Sender name** — an optional friendly name. When email is **off**, user onboarding switches to direct account creation with a
 one-time temporary password instead of emailed invitations (see
 [User management](/admin/users#adding-users)).
 
-![The Features page scrolled to the Email card: the enable toggle and the From
-address field.](../../../assets/admin/features-email.png)
+![The Email & sign-in page: the Email card with its switch and sender
+fields.](../../../assets/admin/features-email.png)
 
-### Social login
+### Sign-in methods
 
-Lets users sign in with **Google** or **GitHub** in addition to email and password.
+Password sign-in is always on. Users can also sign in with **Google** or **GitHub**.
 
-- **Per-provider toggle** — enable Google and GitHub independently. A provider can only be enabled
-  once its OAuth credentials are present in the environment; until then it stays disabled with a
-  hint. Registering the OAuth app with the provider and setting the client ID and secret on the
+- **Per-provider switch** — turn Google and GitHub on independently. A provider shows
+  **Needs setup**, with its switch off, until its OAuth credentials are present in the
+  environment. Registering the OAuth app with the provider and setting the client ID and secret on the
   Worker is covered in [Configuration → Social login](/self-hosting/configuration/#social-login).
-- **Google self-join domains** — one domain per line. Google users in these domains can join
+- **Google: who can join without an invitation** — shown while Google is on; one domain per line. Google users in these domains can join
   **without an invitation**. Leave it empty to require an invitation for everyone; out-of-domain
   users can still be invited.
 
@@ -71,15 +68,14 @@ Social login stays unavailable until the instance has its first admin — a deli
 nobody can claim the instance through social sign-in before it is set up. See
 [Security](/self-hosting/security) for the bootstrap rules.
 
-![The Features page scrolled to the Social login card: the Google and GitHub toggles and the
-self-join domains field.](../../../assets/admin/features-social.png)
+![The Sign-in methods card: password, Google, and GitHub, and the self-join
+domains.](../../../assets/admin/features-social.png)
 
-## System
+## About Spantail
 
-**Settings → System → System.** Unlike the rest of System, this page is **visible to every user**,
-not just instance admins — so anyone can see which version the instance runs.
+**Settings → About Spantail**, at the foot of the rail, is **visible to every user** — so anyone can
+see which version the instance runs. It shows the running **Version**, a notice when a newer release
+is out, links to the release notes and the docs, and the **Copyright**. There is nothing to
+configure here.
 
-It shows the product name, the running **Version** (linked to the matching GitHub release), and the
-**Copyright**. There is nothing to configure here.
-
-![The System page showing the product name, version, and copyright.](../../../assets/admin/system.png)
+![The About Spantail page showing the version, docs link, and copyright.](../../../assets/admin/system.png)

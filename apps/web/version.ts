@@ -23,8 +23,10 @@ function git(args: string[]): string {
 	return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
 
+// Only product tags count: the CLI ships on its own `cli-vX.Y.Z` tags, which
+// would otherwise win whenever one is newer.
 function describe(): string {
-	return git(["describe", "--tags", "--always"]);
+	return git(["describe", "--tags", "--match", "v[0-9]*", "--always"]);
 }
 
 function isDirty(): boolean {

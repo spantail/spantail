@@ -3,27 +3,27 @@ title: User management
 description: Create or invite users, grant capabilities, and disable or delete accounts.
 ---
 
-**Settings → System → User management.** Instance admin only.
+**Settings → Users.** Instance admin only.
 
 This is the instance-wide list of every user. From here you onboard new people, grant or revoke
 capabilities, and lock or remove accounts. (Workspace membership is separate — see
 [Members & roles](/admin/members).)
 
-![The User management page: the invite/create form above the user list, with each user's
-role.](../../../assets/admin/users.png)
+![The Users page: the invite card above the user list, with each user's sign-in methods and
+permissions.](../../../assets/admin/users.png)
 
 ## Adding users
 
 How you add a user depends on whether [email](/admin/system-settings#email) is configured:
 
-- **Email enabled — invite.** Enter the person's email and send an **invitation**. They receive
+- **Email on — Invite someone.** Enter the person's email and **Send invitation**. They receive
   a link (valid for 7 days), open it, set a name and password, and their account is ready.
-- **Email disabled — create directly.** Enter an email and name and Spantail creates the account
-  immediately, showing a **temporary password once**. Copy it and pass it to the person through a
-  secure channel — it is never shown again.
+- **Email off — Add someone.** Enter an email and name and Spantail creates the account
+  immediately, showing a **password once**. Pass it to the person through a secure channel — it
+  is never shown again.
 
-When adding a user you can also grant capabilities up front with the **Grant instance admin** and
-**Grant template author** checkboxes (see below).
+You can also grant capabilities up front with the **Instance admin** and **Template author**
+checkboxes (see below).
 
 ## Capabilities
 
@@ -37,24 +37,26 @@ Two capabilities can be granted to any user, on creation or later:
 
 ## Managing existing users
 
-Each user's row menu lets you:
+The list shows each user's email and workspaces, how they sign in (password, Google, GitHub), and
+their permissions. Each other user's ⋯ menu lets you:
 
 - **Grant or revoke instance admin.** You cannot revoke your own admin, and the **last** instance
   admin cannot be removed — the instance always keeps at least one.
 - **Grant or revoke template author** (non-admins only).
-- **Disable or enable.** Disabling locks the user out of every path — web session, signed-in
-  devices (their ingest and device API tokens), connected apps, and MCP — and drops their active sessions immediately. It is reversible; re-enable
-  to restore access. You cannot disable yourself or the last admin.
+- **Stop or allow sign-in.** Stopping locks the user out of every path — web session, signed-in
+  devices (their ingest and device API tokens), approved apps, and MCP — and drops their active
+  sessions immediately. It is reversible: **Allow sign-in** restores access. You cannot stop
+  yourself or the last admin.
 - **Delete.** Permanent. You cannot delete yourself or the last admin, and a user who **owns a
   workspace** cannot be deleted until ownership is resolved.
 
-Reach for **disable** to off-board someone while preserving their data; reserve **delete** for
+Reach for **Stop sign-in** to off-board someone while preserving their data; reserve **delete** for
 accounts created in error.
 
 ## Pending invitations
 
-When email is enabled, sent-but-not-yet-accepted invitations are listed with their email and
-expiry. **Revoke** an invitation to invalidate its link before it is accepted.
+Sent-but-not-yet-accepted invitations are listed with their email and when they were sent.
+**Cancel invitation** invalidates its link before it is accepted.
 
 For how the very first admin account comes to exist on a new instance, see
 [Initial setup wizard](/self-hosting/setup-wizard/) in the Setup Guide.

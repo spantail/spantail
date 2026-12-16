@@ -85,7 +85,7 @@ signed-in machine's: the activity it sends is yours, its [agent](/guides/#the-vo
 decided by the AI provider account the agent reports, and it goes where any other activity
 would (see [Where sessions go](#where-sessions-go)).
 
-1. Under **Settings → Signed-in devices**, choose **Add environment token**.
+1. Under **Settings → Devices & apps**, choose **Add token**.
 2. Give it a label that tells you where it is placed, such as `GitHub Actions: my-repo`, and
    choose when it expires: after 30, 90 (the default), or 365 days, or never. An expired token
    stops working, as if revoked.
@@ -101,12 +101,12 @@ shows through the [GitHub integration](/guides/tools/github-integration/).
 
 ### Signed-in devices
 
-Your **signed-in devices** — the machines you have signed in on and the environment tokens you
-have issued, marked **Environment** — are listed under **Settings → Signed-in devices** with their
-expiry, so you can revoke them. Choose **Revoke** to stop a device at once — for a signed-in
+Your **signed-in devices** — the machines you have signed in on — and the **environment tokens**
+you have issued are listed under **Settings → Devices & apps**, so you can revoke them. Choose
+**Revoke** in a row's ⋯ menu to stop it at once — for a signed-in
 machine, both its ingest token and the CLI's API token; a device's name is only a label. If a machine is lost or stolen, or an environment token may have leaked, revoke it
 right away. What a device sent — revoked, expired, or not — can be found and deleted, in every
-workspace and in Other, with **Delete sessions**, and only you can delete it.
+workspace and in Other, with **Delete its sessions…**, and only you can delete it.
 
 ## What is captured from Claude Code
 
@@ -146,7 +146,7 @@ from the name the session was given or its plan's title — Spantail infers noth
 multi-line text is not recorded at all, rather than cut. The title is visible wherever the
 session is: while a session is in **Other**, only you see it.
 
-To stop recording titles, turn off **Record session titles** in **Settings → Preferences**.
+To stop recording titles, turn off **Record session titles** in **Settings → Agents**.
 Sessions from then on are recorded without a title; titles already recorded are kept.
 
 ### When Spantail was unreachable

@@ -7,8 +7,8 @@ import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 これらのエンドポイントは、呼び出し元自身のアカウントを扱います。すなわち、本人が誰か、見える
 ワークスペース、設定とアバター、そして GitHub の連携です。これらを呼び出す資格情報とスコープについては
-[認証](/ja/api/authentication/)、サインイン中の端末と連携アプリについては
-[サインイン中の端末](/ja/api/connect/)を参照してください。
+[認証](/ja/api/authentication/)、サインインした端末と連携アプリについては
+[サインインした端末](/ja/api/connect/)を参照してください。
 
 ## 現在のユーザーの取得
 
@@ -71,7 +71,7 @@ curl "https://<your-instance>/api/v2/me" \
 
 `GET /api/v2/me/access-options` <Badge text="session only" variant="default" />
 
-サインイン中の端末や連携アプリを承認するとき、またはその[アクセス範囲](/ja/api/authentication/#アクセス範囲)を
+サインインした端末や連携アプリを承認するとき、またはその[アクセス範囲](/ja/api/authentication/#アクセス範囲)を
 変更するときに選べるワークスペースとプロジェクトです: `[{ "id", "name", "projects": [{ "id", "name" }] }]`。
 メンバーであるワークスペースと、それぞれで読めるプロジェクト（ワークスペース管理者ならすべて、それ以外は
 所属するプロジェクト）を返します。`?admin=true` は `admin` スコープを持つ資格情報が届く範囲を返し、
@@ -141,10 +141,10 @@ GitHub アカウントを接続すると、GitHub の Issue から作業を記�
 `GET /api/v2/me/github` <Badge text="scope: read" variant="note" />
 
 呼び出し元のアカウントが GitHub アイデンティティに接続されているか、接続されている場合はその
-ログイン名を返します。
+ログイン名と接続した日時を返します。
 
 ```json
-{ "linked": true, "login": "octocat" }
+{ "linked": true, "login": "octocat", "linkedAt": "2026-07-01T09:30:00.000Z" }
 ```
 
 未接続の場合のレスポンスは `{ "linked": false }` です。

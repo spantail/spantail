@@ -11,6 +11,8 @@ type ManagedUser = {
 	canManageTemplates: boolean;
 	disabled: boolean;
 	providers: string[];
+	hasPassword: boolean;
+	workspaces: Array<{ id: string; name: string }>;
 	generatedPassword?: string;
 };
 
@@ -64,6 +66,26 @@ it("lists, creates, and grants admin (instance admin only)", async () => {
 	expect(list.find((u) => u.email === "bob@example.com")?.providers).toEqual(
 		[],
 	);
+	// Each user reports whether a password is set and their workspaces.
+	expect(list.find((u) => u.email === "bob@example.com")?.hasPassword).toBe(
+		true,
+	);
+	expect(list.find((u) => u.email === "bob@example.com")?.workspaces).toEqual(
+		[],
+	);
+	const ws = await apiJson(
+		"POST",
+		"/api/v2/workspaces",
+		{ name: "Acme", slug: "acme" },
+		admin,
+	);
+	expect(ws.status).toBe(201);
+	const relisted = (await (
+		await apiGet("/api/v2/users", admin)
+	).json()) as ManagedUser[];
+	expect(
+		relisted.find((u) => u.email === "admin@example.com")?.workspaces,
+	).toEqual([{ id: expect.any(String), name: "Acme" }]);
 
 	// A non-admin cannot manage users.
 	const eveCookie = await signUpUser("Eve", "eve@example.com");

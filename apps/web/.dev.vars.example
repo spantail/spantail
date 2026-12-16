@@ -12,7 +12,7 @@ BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=http://localhost:5173
 
 # Social login (optional). Set a provider's client id + secret to let an
-# instance admin enable it under Settings > Social login. Leave blank to keep
+# instance admin enable it under Settings > Email & sign-in. Leave blank to keep
 # the provider unavailable. Register the callback URL with the provider as
 # ${BETTER_AUTH_URL}/api/auth/callback/google and .../callback/github.
 GOOGLE_OAUTH_CLIENT_ID=

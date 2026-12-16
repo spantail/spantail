@@ -22,7 +22,7 @@ one **signed-in device** that holds two credentials, kept by the CLI:
 - an **API token** the CLI uses for everything else, including `spantail mcp`, the MCP server the
   plugin's skills and agents use. It never goes to the agents, their settings, or the hooks.
 
-Revoking the machine under **Settings → Signed-in devices** (or `spantail signout`) stops both. See
+Revoking the machine under **Settings → Devices & apps** (or `spantail signout`) stops both. See
 [Capturing agent activity](https://docs.spantail.com/guides/capturing-agents/).
 
 ## What the plugin adds

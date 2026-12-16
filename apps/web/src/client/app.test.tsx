@@ -308,39 +308,42 @@ it("keeps the URL-selected workspace active after leaving the scoped route", asy
 	await waitFor(() => expect(router.state.location.pathname).toBe("/w/beta"));
 });
 
-it("renders the settings takeover with the rail and workspaces pane", async () => {
+it("renders the settings takeover with the rail and workspaces column", async () => {
 	getSession.mockResolvedValue({ data: sessionPayload });
 	const router = await renderApp("/settings/general");
 
 	// The rail replaces the workspace nav: it carries a Close link back to the
-	// workspace, and the workspace-scoped sections get the workspaces pane.
+	// workspace, and the workspaces column marks the edited workspace.
 	expect(await screen.findByRole("link", { name: "Close" })).toBeDefined();
-	expect(await screen.findByText("Workspaces")).toBeDefined();
-	// The section edits the selected workspace (the sole membership).
+	const row = await screen.findByRole("button", { name: /Acme/ });
+	expect(row.getAttribute("aria-current")).toBe("true");
+	// The page edits the selected workspace (the sole membership).
 	expect(await screen.findByDisplayValue("Acme")).toBeDefined();
 	expect(router.state.location.pathname).toBe("/settings/general");
 });
 
-it("redirects the bare settings path to the general section", async () => {
+it("redirects the bare settings path to the profile page", async () => {
 	getSession.mockResolvedValue({ data: sessionPayload });
 	// The sidebar cog links to /settings (no trailing slash); it must land on
-	// the first section, not a blank pane.
+	// the first page, not a blank pane.
 	const router = await renderApp("/settings");
 
 	await waitFor(() =>
-		expect(router.state.location.pathname).toBe("/settings/general"),
+		expect(router.state.location.pathname).toBe("/settings/profile"),
 	);
-	expect(await screen.findByDisplayValue("Acme")).toBeDefined();
+	expect((await screen.findAllByText("Profile")).length).toBeGreaterThan(0);
 });
 
-it("redirects the renamed profile section to preferences", async () => {
+it("redirects a moved settings path to its new page", async () => {
 	getSession.mockResolvedValue({ data: sessionPayload });
-	const router = await renderApp("/settings/profile");
+	const router = await renderApp("/settings/machines");
 
 	await waitFor(() =>
-		expect(router.state.location.pathname).toBe("/settings/preferences"),
+		expect(router.state.location.pathname).toBe("/settings/devices"),
 	);
-	expect((await screen.findAllByText("Preferences")).length).toBeGreaterThan(0);
+	expect((await screen.findAllByText("Devices & apps")).length).toBeGreaterThan(
+		0,
+	);
 });
 
 it("hides admin-only settings sections from non-admins", async () => {
@@ -362,15 +365,17 @@ it("hides admin-only settings sections from non-admins", async () => {
 		}),
 	);
 
-	await renderApp("/settings/system");
+	await renderApp("/settings/about");
 
-	// The System (about) item stays public inside the admin-only System group.
-	expect((await screen.findAllByText("System")).length).toBeGreaterThan(0);
+	// About is everyone's; the Instance group is instance admins' only.
+	expect((await screen.findAllByText("About Spantail")).length).toBeGreaterThan(
+		0,
+	);
 	expect(screen.queryByText("Users")).toBeNull();
-	expect(screen.queryByText("Features")).toBeNull();
+	expect(screen.queryByText("Email & sign-in")).toBeNull();
 	// Templates need the template-author capability.
 	expect(screen.queryByText("Report templates")).toBeNull();
-	// Agents are the user's own, so the section is everyone's.
+	// Agents are the user's own, so the page is everyone's.
 	expect(screen.getByText("Agents")).toBeTruthy();
 });
 
@@ -409,16 +414,102 @@ it("keeps the settings workspace selection across sections", async () => {
 	const router = await renderApp("/settings/general");
 	expect(await screen.findByDisplayValue("Acme")).toBeDefined();
 
-	// Pick the other workspace in the pane; the section reseeds to it.
+	// One click in the workspaces column shows the same page for the other
+	// workspace; the app's own open workspace stays as it is.
 	fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
 	expect(await screen.findByDisplayValue("Beta")).toBeDefined();
+	expect(router.state.location.pathname).toBe("/settings/general");
+	expect(localStorage.getItem("spantail.ws")).toBe("ws1");
 
 	// The selection is held by the settings shell, so it survives switching
-	// sections (it is not part of the route).
+	// pages (it is not part of the route).
 	router.navigate({ to: "/settings/members" });
 	await waitFor(() =>
 		expect(router.state.location.pathname).toBe("/settings/members"),
 	);
 	router.navigate({ to: "/settings/general" });
 	expect(await screen.findByDisplayValue("Beta")).toBeDefined();
+
+	// The column belongs to the Workspace pages only.
+	router.navigate({ to: "/settings/profile" });
+	await waitFor(() =>
+		expect(screen.queryByRole("button", { name: /Beta/ })).toBeNull(),
+	);
 });
+
+it.each([
+	{
+		state: "added, even after the App is gone",
+		isAdmin: false,
+		appOn: false,
+		linked: true,
+		text: "@octocat",
+		action: "Remove",
+	},
+	{
+		state: "no App, not an instance admin",
+		isAdmin: false,
+		appOn: false,
+		linked: false,
+		text: /Ask an instance admin/,
+		action: null,
+	},
+	{
+		state: "no App, instance admin",
+		isAdmin: true,
+		appOn: false,
+		linked: false,
+		text: /Register the GitHub App first/,
+		action: "Go to GitHub App",
+	},
+	{
+		state: "not added",
+		isAdmin: false,
+		appOn: true,
+		linked: false,
+		text: "No GitHub account added",
+		action: "Add on GitHub",
+	},
+])(
+	"shows one next step on the GitHub account page: $state",
+	async ({ isAdmin, appOn, linked, text, action }) => {
+		getSession.mockResolvedValue({ data: sessionPayload });
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: RequestInfo | URL) => {
+				const url = new URL(
+					String(input instanceof Request ? input.url : input),
+				);
+				switch (url.pathname) {
+					case "/api/v2/me":
+						return json({ ...mePayload, user: { ...mePayload.user, isAdmin } });
+					case "/api/v2/instance":
+						return json({ githubAppEnabled: appOn });
+					case "/api/v2/me/github":
+						return json(
+							linked
+								? { linked: true, login: "octocat", linkedAt: NOW }
+								: { linked: false },
+						);
+					default:
+						return json([]);
+				}
+			}),
+		);
+
+		await renderApp("/settings/github-account");
+
+		expect(await screen.findByText(text)).toBeDefined();
+		expect(screen.getByText(/Not used for signing in/)).toBeDefined();
+		// The setup steps head only the GitHub App and GitHub repositories pages.
+		expect(
+			screen.queryByRole("navigation", { name: "GitHub setup" }),
+		).toBeNull();
+		const actions = ["Remove", "Go to GitHub App", "Add on GitHub"].filter(
+			(name) =>
+				screen.queryByRole("button", { name }) ??
+				screen.queryByRole("link", { name }),
+		);
+		expect(actions).toEqual(action ? [action] : []);
+	},
+);

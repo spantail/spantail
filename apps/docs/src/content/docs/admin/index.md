@@ -7,7 +7,7 @@ This guide is for the people who run a Spantail instance and its workspaces: **i
 admins** who manage the whole deployment, and **workspace owners and admins** who manage a
 single workspace and its projects and members.
 
-Everything here is done from the **Settings** hub. Day-to-day usage — logging work, viewing
+Everything here is done from **Settings**. Day-to-day usage — logging work, viewing
 Home and project pages, and composing reports — lives in the [User Guide](/guides/). Installing and
 deploying the instance lives in the [Setup Guide](/self-hosting/).
 
@@ -30,16 +30,22 @@ an instance admin cannot edit another user's reports or revoke their devices. Se
 
 ## Reaching the settings
 
-Open the **Settings** cog pinned at the bottom of the sidebar. The Settings hub groups every
-management section in a left sub-nav:
+Open the **Settings** cog pinned at the bottom of the sidebar. Settings groups every page in its
+left rail:
 
-- **Workspace** — General, Projects, Members, Integrations (workspace owner/admin)
-- **Account** — your own preferences, authentication, agents, signed-in devices (self-service)
-- **Report** — Report templates (instance admin or template author)
-- **System** — Users, Features, GitHub (instance admin only), and System (its About info is visible to everyone)
+- **Account** — Profile, Sign-in, GitHub account, Agents, Devices & apps (self-service)
+- **Workspace** — General, Projects, Members, GitHub repositories. The **Workspaces**
+  column beside these pages picks which workspace they edit; it does not change the workspace open
+  in the app.
+  Members see them read-only; an instance admin can pick any workspace.
+- **Instance** — Users, Email & sign-in, GitHub App, OAuth apps (instance admin only), and Report
+  templates (instance admin or template author)
+- **About Spantail** — at the foot of the rail, visible to everyone
 
-![The Settings hub with the left sub-nav grouping every management
-section.](../../../assets/admin/general.png)
+Each page's header says who can change it.
+
+![Settings with its left rail grouping every page, and the Workspaces column beside the General
+page.](../../../assets/admin/general.png)
 
 ## What this guide covers
 
@@ -57,7 +63,7 @@ section.](../../../assets/admin/general.png)
 **Instance administration** — manage the whole deployment (instance admin):
 
 - [User management](/admin/users) — create or invite users and grant capabilities
-- [System settings](/admin/system-settings) — the Features page (email and social login) and the System info page
+- [System settings](/admin/system-settings) — Email & sign-in, and About Spantail
 
 First-time deployment — provisioning Cloudflare, configuring secrets, and creating the first
 admin — is covered separately in the [Setup Guide](/self-hosting/).

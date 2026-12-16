@@ -68,7 +68,7 @@ For local development, set the same names in `apps/web/.dev.vars` instead.
 
 **3. Enable the provider in the app.** This is an in-app admin action — during the
 [setup wizard](/self-hosting/setup-wizard/) or later from
-[System settings](/admin/system-settings/#social-login) in the Admin guide. A provider's toggle
+[System settings](/admin/system-settings/#sign-in-methods) in the Admin guide. A provider's toggle
 unlocks only once its credentials are present.
 
 ## Bindings

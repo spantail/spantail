@@ -1,24 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { ConnectedAccountsCard } from "@/components/connected-accounts-card";
-import { GithubConnectCard } from "@/components/github-connect-card";
-import { PasswordCard } from "@/components/password-card";
-import { SettingsSection } from "@/components/settings-section";
-
+// Authentication became Sign-in; keep stale bookmarks working.
 export const Route = createFileRoute("/settings/authentication")({
-	component: AuthenticationSection,
+	beforeLoad: () => {
+		throw redirect({ to: "/settings/sign-in" });
+	},
 });
-
-function AuthenticationSection() {
-	const { t } = useTranslation();
-	return (
-		<SettingsSection title={t("settings.nav.authentication")}>
-			<div className="flex flex-col gap-4">
-				<PasswordCard />
-				<ConnectedAccountsCard />
-				<GithubConnectCard />
-			</div>
-		</SettingsSection>
-	);
-}

@@ -1,9 +1,7 @@
 import { SpantailApiError } from "@spantail/sdk";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
-import { isArchivedWorkspaceRefusal } from "./machines-card";
-
-vi.mock("@/lib/api", () => ({ api: {} }));
+import { isArchivedWorkspaceRefusal } from "./archived-refusal";
 
 it("recognizes the archived-workspace refusal by its status and code", () => {
 	expect(

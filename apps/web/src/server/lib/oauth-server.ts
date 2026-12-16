@@ -303,7 +303,7 @@ function consentAccess(db: Database) {
  * - approving it is a consent: the person may approve fewer scopes than the
  *   app asked for and chooses its access, and their grant to the app is
  *   recorded before the authorization turns approved, so the app's tokens are accepted (and
- *   listed in Signed-in devices) like those of any approved client.
+ *   listed in Devices & apps) like those of any approved client.
  */
 function oauthAppDeviceGrant(db: Database) {
 	return {

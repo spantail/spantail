@@ -540,7 +540,7 @@ function ProjectView({
 										text: t("projectPage.blank.linkRepo"),
 										action: {
 											label: t("projectPage.blank.linkRepoAction"),
-											onClick: () => navigate({ to: "/settings/integrations" }),
+											onClick: () => navigate({ to: "/settings/repositories" }),
 										},
 									}
 								: {

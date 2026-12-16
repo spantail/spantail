@@ -14,7 +14,7 @@ not set up in CI, and its hooks are not meant to run there.
 
 ## 1. Issue an environment token
 
-1. In Spantail, open **Settings → Signed-in devices** and choose **Add environment token**.
+1. In Spantail, open **Settings → Devices & apps** and choose **Add token**.
 2. Give it a label that tells you where it is placed, such as `GitHub Actions: my-repo`, and
    choose when it expires: after 30, 90 (the default), or 365 days, or never.
 3. Copy the token. It is shown only once.
@@ -93,8 +93,8 @@ tokens per model and kind, agent time, start and end, and the repository.
 
 ## Revoke or clean up
 
-The token is listed under **Settings → Signed-in devices**, marked **Environment**, with its
-expiry. Revoke it there to stop it at once — when you stop using it, or if it may have leaked —
-and remove the secret from the repository. **Delete sessions** on the same row deletes what it
+The token is listed under **Environment tokens** on **Settings → Devices & apps**, with its
+expiry. Revoke it from its ⋯ menu to stop it at once — when you stop using it, or if it may have leaked —
+and remove the secret from the repository. **Delete its sessions…** in the same menu deletes what it
 sent, in every workspace and in Other. Before it expires, issue a new token and replace the
 secret.

@@ -4,8 +4,9 @@ description: Reference for the Liquid syntax, variables, and filters available w
 ---
 
 Open a template from [Managing templates](/admin/report-templates) to edit it. The editor has the
-template's name, an optional description, and its **body** — the Markdown + Liquid that defines
-what a report rendered with it looks like.
+template's name and an optional description, its **body** — the Markdown + Liquid that defines
+what a report rendered with it looks like — and what a new report starts with. **Insert data**
+beside a field puts a variable or filter in at the cursor.
 
 ![The template editor showing the name, description, and the Markdown + Liquid
 body.](../../../assets/admin/template-editor.png)
@@ -182,15 +183,16 @@ built-in `groups` / `agent_groups` don't already provide (for example, by tag af
 
 ## Report defaults from a template
 
-Besides the body, a template can pre-fill how a new report composed with it starts out:
+Besides the body, a template can pre-fill how a new report composed with it starts out
+(**When a report is made**):
 
-- **Default report name** and **Default report note** — Liquid that generates the report's initial
+- **Report name** and **Note** — Liquid that generates the report's initial
   name and note. The report form adopts them and keeps them in sync until the author edits the
   field by hand. These render with the **same variables** as the body, except that the report has
   no entries yet: `entries`, `agent_entries`, `groups`, `agent_groups`, and `agents` are empty and
   `totals` are zero. What's useful here is `user`, `workspaces`, `projects`, `users`, and `period`
   (including `period.label`).
-- **Default date range** — the range a new report starts with: Today, Yesterday, This Week, Last
+- **Period** — the range a new report starts with: Today, Yesterday, This Week, Last
   Week, This Month, or Last Month. Leave it unset to fall back to Today.
 
 ## Safety

@@ -50,7 +50,7 @@ mint new ones.
 ## Credential access
 
 Every signed-in device and connected app carries an **access**, chosen when it is approved and
-changed later in Settings → Signed-in devices (`PUT /api/v2/ingest-tokens/:id/access`,
+changed later in Settings → Devices & apps (`PUT /api/v2/ingest-tokens/:id/access`,
 `PUT /api/v2/connected-apps/:id/access`; session only, effective on the next request). A browser
 session has no access limit.
 

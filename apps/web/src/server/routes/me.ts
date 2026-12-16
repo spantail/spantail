@@ -106,7 +106,13 @@ export const meRoutes = new Hono<AppEnv>()
 		const { user } = requireScope(c, "read");
 		const identity = await getGithubIdentityByUserId(c.var.db, user.id);
 		return c.json(
-			identity ? { linked: true, login: identity.login } : { linked: false },
+			identity
+				? {
+						linked: true,
+						login: identity.login,
+						linkedAt: identity.createdAt.toISOString(),
+					}
+				: { linked: false },
 		);
 	})
 	.delete("/github", async (c) => {

@@ -152,7 +152,7 @@ export function GithubTab({
 										text: t("projectPage.blank.connectApp"),
 										action: {
 											label: t("projectPage.blank.connectAppAction"),
-											onClick: () => navigate({ to: "/settings/github" }),
+											onClick: () => navigate({ to: "/settings/github-app" }),
 										},
 									}
 								: {

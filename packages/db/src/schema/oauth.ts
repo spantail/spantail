@@ -11,7 +11,7 @@ import { session, user } from "./auth";
  * how the Drizzle adapter finds them; the columns mirror the plugin's schema.
  * Spantail reads them only to check an OAuth access token
  * (apps/web/src/server/middleware/auth.ts) and to list and revoke a person's
- * approved clients (Settings → Signed-in devices).
+ * approved clients (Settings → Devices & apps).
  *
  * The plugin stores array fields (`scopes`, `resources`, `redirectUris`, …)
  * as JSON text and `json` fields as JSON text; it reads and writes them itself.
@@ -204,7 +204,7 @@ export const oauthAccessToken = sqliteTable(
 /**
  * A person's grant to a client: the scopes they approved on the consent
  * screen. A token is accepted only while its grant exists, so deleting the
- * grant (revoking it in Signed-in devices) stops the client at once.
+ * grant (revoking it in Devices & apps) stops the client at once.
  */
 export const oauthConsent = sqliteTable(
 	"oauth_consent",
@@ -223,7 +223,7 @@ export const oauthConsent = sqliteTable(
 		createdAt: createdAt(),
 		updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
 		// Spantail's own column, outside the plugin's schema: when a token issued
-		// under this grant was last accepted, shown in Signed-in devices.
+		// under this grant was last accepted, shown in Devices & apps.
 		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
 		// Spantail's own column: whether the grant reaches everything its person
 		// can (`all`) or only its selection (`oauth_consent_access`). The plugin

@@ -122,7 +122,7 @@ export async function handleIssueCommentCreated(opts: {
 				await reply(
 					unmappedRepoReply(
 						repository.full_name,
-						`${origin}/settings/integrations`,
+						`${origin}/settings/repositories`,
 					),
 				);
 			}

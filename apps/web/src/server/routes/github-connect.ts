@@ -80,7 +80,7 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 			auth.via !== "session" ||
 			!auth.user.isAdmin
 		) {
-			return c.redirect("/settings/github?github_error=forbidden", 302);
+			return c.redirect("/settings/github-app?github_error=forbidden", 302);
 		}
 		const ok = await consumeStateCookie(
 			c,
@@ -88,10 +88,10 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 			"manifest",
 			c.req.query("state"),
 		);
-		if (!ok) return c.redirect("/settings/github?github_error=state", 302);
+		if (!ok) return c.redirect("/settings/github-app?github_error=state", 302);
 
 		const code = c.req.query("code");
-		if (!code) return c.redirect("/settings/github?github_error=code", 302);
+		if (!code) return c.redirect("/settings/github-app?github_error=code", 302);
 
 		try {
 			const conversion = await convertManifest(code);
@@ -119,7 +119,7 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 			);
 		} catch (error) {
 			console.error("github manifest conversion failed", error);
-			return c.redirect("/settings/github?github_error=conversion", 302);
+			return c.redirect("/settings/github-app?github_error=conversion", 302);
 		}
 	})
 	// Connect GitHub: sends the signed-in member to the App's user
@@ -132,7 +132,7 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 		}
 		const config = await getGithubAppConfig(c.var.db);
 		if (!config) {
-			return c.redirect("/settings/authentication?github=no_app", 302);
+			return c.redirect("/settings/github-account?github=no_app", 302);
 		}
 		const state = await setStateCookie(c, c.env.BETTER_AUTH_SECRET, "connect");
 		const origin = new URL(c.req.url).origin;
@@ -157,12 +157,12 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 			c.req.query("state"),
 		);
 		if (!ok) {
-			return c.redirect("/settings/authentication?github=state", 302);
+			return c.redirect("/settings/github-account?github=state", 302);
 		}
 		const code = c.req.query("code");
 		const config = await getGithubAppConfig(c.var.db);
 		if (!code || !config) {
-			return c.redirect("/settings/authentication?github=error", 302);
+			return c.redirect("/settings/github-account?github=error", 302);
 		}
 		try {
 			const clientSecret = await decryptSecret(
@@ -183,7 +183,7 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 			const { user } = requireAuth(c);
 			if (existing && existing.userId !== user.id) {
 				return c.redirect(
-					"/settings/authentication?github=already_linked",
+					"/settings/github-account?github=already_linked",
 					302,
 				);
 			}
@@ -192,9 +192,9 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 				userId: user.id,
 				login: ghUser.login,
 			});
-			return c.redirect("/settings/authentication?github=linked", 302);
+			return c.redirect("/settings/github-account?github=linked", 302);
 		} catch (error) {
 			console.error("github connect failed", error);
-			return c.redirect("/settings/authentication?github=error", 302);
+			return c.redirect("/settings/github-account?github=error", 302);
 		}
 	});

@@ -13,11 +13,12 @@ The GitHub integration lets your team log work without leaving GitHub:
 
 Four pieces make this work, in setup order: the **App** (instance admin, once), an
 **installation** (repo owner, once per account/org), **repository links** (workspace admins),
-and each member's **GitHub connection** (self-service).
+and each member's **GitHub account** (self-service). The settings pages for the App and
+the repositories open with the same two-step strip, showing which of those steps are done.
 
 ## 1. Register the App (instance admin)
 
-**Settings → System → GitHub.** Every Spantail instance registers its **own** GitHub App —
+**Settings → GitHub App.** Every Spantail instance registers its **own** GitHub App —
 webhooks must point at your instance's URL, so there is no shared central App to install.
 
 1. Choose the **owner**: your personal account, or an organization you belong to. The owner
@@ -36,19 +37,18 @@ needs (issue/PR read-write, metadata read), and its webhook is pinned to your in
 
 After registration GitHub immediately asks where to **install** the App — pick the account
 or organization whose repositories you want to log work from, and select repositories.
-Later installs are done from the App's GitHub page (linked from the settings screen).
-Installations appear on **Settings → System → GitHub** as webhooks arrive.
+Later installs are done from the App's GitHub page (**Open on GitHub**). Installations appear
+under **Installed on** on **Settings → GitHub App** as webhooks arrive.
 
 ## 3. Link repositories to projects (workspace admin)
 
-**Settings → Workspace → Integrations.** Linking a repository to a project says "work logged
+**Settings → GitHub repositories.** Linking a repository to a project says "work logged
 from this repository belongs to this project". These links are the single source of truth —
 the Claude Code plugin never stores a project id.
 
-- **From an installation** — repositories the App can reach appear under *Unlinked
-  repositories*; pick a project for each one you want and click **Link**.
-- **Manually** — enter any `owner/repo` by name, pick its project, and click **Link
-  repository**. This works
+- **From an installation** — repositories the App can reach appear under *Repositories the
+  GitHub App can reach*; pick a project for each one you want and click **Link**.
+- **By hand** — enter any `owner/repo` by name, pick its project, and click **Link**. This works
   **without the App**: the `#N` log-work form keeps working (entries then carry just the issue
   link, without title and labels), while comment commands need the App.
 
@@ -71,11 +71,11 @@ repository land in the linked project, in every clone and worktree, with no setu
 Instance admins and workspace admins link and unlink repositories; members can see the links. See
 [Where sessions go](/guides/capturing-agents/#where-sessions-go) for the full rules.
 
-## 4. Connect your GitHub account (every member)
+## 4. Add your GitHub account (every member)
 
-**Settings → Account → Authentication → GitHub for work logging.** Commenting
+**Settings → GitHub account.** Commenting
 `@spantail …` only logs work when Spantail knows *which user* the GitHub account belongs
-to. Each member clicks **Connect GitHub** once and approves on GitHub — the authorization
+to. Each member clicks **Add on GitHub** once and approves on GitHub — the authorization
 only proves account ownership; it grants no repository access and is never a sign-in
 method. The first time an unconnected repo member posts a command, the bot replies with
 this connect link.
@@ -104,6 +104,7 @@ bot deliberately ignores everyone else — no replies to outsiders.
 
 - **Uninstall / suspend** (on GitHub) — comment commands stop for those repos; links
   and history stay.
-- **Remove the App configuration** (Settings → System → GitHub) — links survive, so
+- **Remove the App** (Settings → GitHub App) — links survive, so
   `#N` log-work keeps working in the degraded, link-only form.
-- **Disconnect GitHub** (member) — their comments stop logging until reconnected.
+- **Remove your GitHub account** (member) — their comments stop logging until it is added
+  again.

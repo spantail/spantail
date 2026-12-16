@@ -28,7 +28,7 @@ import type { AppEnv } from "../types";
 
 /**
  * The OAuth apps an instance admin registers for the REST API (Settings →
- * System → OAuth apps). Instance admins only, in an interactive session: the
+ * OAuth apps). Instance admins only, in an interactive session: the
  * provider's client endpoints authorize by the signed-in person, and no token
  * registers an app.
  */

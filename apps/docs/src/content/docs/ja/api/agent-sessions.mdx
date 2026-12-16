@@ -60,7 +60,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `workspaceId` | string | そのワークスペースの、自分が読めるセッション。 |
 | `destination` | `other` | 自分のその他のセッション。`projectId` とは一緒に使えません。 |
 | `scope` | `mine` | 自分のすべてのセッション（その他と、メンバーになっているすべてのワークスペース）。`projectId` とは一緒に使えません。 |
-| `ingestTokenId` | string | 自分のサインイン中の端末（[サインイン中の端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
+| `ingestTokenId` | string | 自分のサインインした端末（[サインインした端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `noProject` | `true`、任意 | ワークスペースのセッションのうち、プロジェクトのないものだけ。`workspaceId` が必要で、`projectId` とは一緒に使えません。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
