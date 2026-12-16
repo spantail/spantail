@@ -58,7 +58,7 @@ and a signed-in device (`spantail signin`), and use that sign-in.
 
 ## Where sessions go
 
-Spantail decides each session's workspace and project on the server: a repository mapped to a
+Spantail decides each session's workspace and project on the server: a repository linked to a
 project sends its sessions there, for the whole team. To name a destination yourself, the hooks
 read, in this order:
 

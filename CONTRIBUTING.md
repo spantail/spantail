@@ -26,8 +26,8 @@ When in doubt, start a Discussion. It's cheaper to realign there than after code
 ## Core vs Enterprise Edition
 
 Spantail is open core: this repository is MIT licensed in full, and a few areas — enterprise
-SSO, audit, advanced analytics, content governance, and built-in automation — are planned as a
-separately distributed, commercial Enterprise Edition.
+SSO, audit, advanced analytics, money, content governance, and built-in automation — are planned as
+a separately distributed, commercial Enterprise Edition.
 [`docs/open-core.md`](docs/open-core.md) explains the principle we use to draw that line, what
 stays free in each of those areas, and the promises we make about never moving a feature out of
 the core.
@@ -86,7 +86,9 @@ the way, and a stalled issue is fine; an issue nobody else can take is not.
 
 ## Pull requests
 
-Open a PR against `main`. Keep **one PR = one logical change** — don't mix unrelated work.
+Until `v2.0.0` is released, open a PR against `v2`; `main` takes V1 maintenance only (see
+[`docs/releasing.md`](docs/releasing.md#v200)). Keep **one PR = one logical change** — don't mix
+unrelated work.
 
 **Title:** use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`,
 `docs:`, `refactor:`, …), matching the convention in [`docs/conventions.md`](docs/conventions.md).
@@ -117,15 +119,16 @@ The `DCO` status check fails a pull request if **any** commit on it is missing t
 you forgot:
 
 ```bash
-git commit --amend -s --no-edit    # the last commit
-git rebase --signoff origin/main   # every commit on the branch
+git commit --amend -s --no-edit      # the last commit
+git rebase --signoff origin/<base>   # every commit on the branch; <base> is your PR's base branch
 ```
 
 Then `git push --force-with-lease`. Merge commits are exempt.
 
 Before requesting review, make sure the change meets the **Definition of Done** in
-[`docs/conventions.md`](docs/conventions.md) — including `pnpm typecheck && pnpm lint && pnpm test`
-passing, generated migrations if the schema changed, and UI strings present in both `en` and `ja`.
+[`docs/conventions.md`](docs/conventions.md) — including
+`pnpm typecheck && pnpm lint && pnpm test && pnpm quality` passing, generated migrations if the
+schema changed, and UI strings present in both `en` and `ja`.
 
 Reviewers triage with labels; maintainers may adjust labels and scope during review.
 

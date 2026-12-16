@@ -575,8 +575,8 @@ export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
 		);
 	}
 	// The access predicate's `self` branch has no workspace of its own, so the
-	// workspace is always pinned too. Like V1 agent activity, a session without
-	// a project is private to its user (and the workspace's admins).
+	// workspace is always pinned too. A session without a project is
+	// private to its user (and the workspace's admins).
 	return and(
 		eq(agentSessions.workspaceId, scope.workspaceId),
 		entryAccessCondition(

@@ -27,9 +27,9 @@ spantail signin
 It shows a code, and you allow the sign-in in the browser. That makes the device one
 of your signed-in devices and gives the CLI its two credentials: a write-only
 ingest token the agents send their activity with, and an API token every
-other command and `spantail mcp` use to read and write as you (never `admin`,
-and never able to manage devices). Both, with your default workspace, are kept
-in `~/.config/spantail/signin.json` (mode 0600). `spantail status` shows the
+other command and `spantail mcp` use to act as you, with the permissions you
+choose when you allow the sign-in (it can never manage devices). Both, with
+your default workspace, are kept in `~/.config/spantail/signin.json` (mode 0600). `spantail status` shows the
 sign-in; `spantail signout` revokes both credentials and removes what `signin`
 wrote.
 
@@ -55,7 +55,7 @@ Once the device is signed in, log work and look at it:
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
 spantail log "Reviewed the fix" --project website --duration 45m --github acme/website#316 --github acme/website#352
 spantail entries list
-spantail report create --template default --range last-week   # prints the new report's id
+spantail report create --template weekly --range last-week   # prints the new report's id
 spantail report view <report-id> > weekly.md
 ```
 

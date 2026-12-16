@@ -107,7 +107,7 @@ export async function updateWorkspace(
 
 /**
  * Deletes the workspace row; FK cascades remove members, projects, entries,
- * agent telemetry, and agent tokens bound to the workspace.
+ * and AI agent sessions in the workspace.
  */
 export async function deleteWorkspace(db: Database, id: string): Promise<void> {
 	await db.delete(workspaces).where(eq(workspaces.id, id));

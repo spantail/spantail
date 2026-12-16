@@ -27,12 +27,12 @@
 			"migrations_dir": "migrations"
 		}
 	],
-	// User-uploaded media (avatars now; workspace logos later) keyed by prefix.
+	// User-uploaded media (avatars, workspace logos, project icons) keyed by prefix.
 	// Local dev uses Miniflare's emulated R2; a by-hand deploy creates the
 	// remote bucket first (`wrangler r2 bucket create spantail-uploads`).
 	"r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "spantail-uploads" }],
 	// Per-credential rate limit for the untrusted write path (ingestion). A
-	// leaked, long-lived Agent Access Token must not be able to flood D1. The
+	// leaked, long-lived ingest token must not be able to flood D1. The
 	// limit is generous for legitimate bursty agent ingest yet caps abuse;
 	// keyed per token/user in the middleware. Rate Limiting is local-only
 	// simulated, so it is exercised in tests and active in production alike.

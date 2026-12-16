@@ -31,8 +31,8 @@ import type { AppEnv } from "../types";
  * signals land on `/v1/logs` and `/v1/metrics` (Claude Code exports both,
  * Codex logs only); traces are not accepted.
  * Authenticated by a user ingest token: every session belongs to the token's
- * user, whatever account the export reports. Not gated by the V1 AI agents
- * switch: in V2, signing in on a device is the opt-in. Each agent's own names are mapped
+ * user, whatever account the export reports. Signing in on a device, or issuing
+ * an environment token, is the user's opt-in. Each agent's own names are mapped
  * to Spantail's vocabulary in `#core`; everything else is dropped.
  */
 
