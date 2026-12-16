@@ -23,11 +23,12 @@ Your copy shares no history with spantail/spantail, so **Sync fork** and `git me
 Replace its files with those of the release instead, and keep your `wrangler.jsonc`.
 
 1. Read the [release notes](https://github.com/spantail/spantail/releases) for anything to do by
-   hand, and back up the database:
+   hand, and back up the database, as one file for the tables and one for the data:
 
    ```bash
    pnpm install
-   pnpm exec wrangler d1 export DB --remote --output=../spantail-backup.sql
+   pnpm exec wrangler d1 export DB --remote --no-data --output=../spantail-schema.sql
+   pnpm exec wrangler d1 export DB --remote --no-schema --output=../spantail-data.sql
    ```
 
 2. In a clean checkout of your repository, take the release (`v2.1.0` here):
@@ -55,6 +56,34 @@ Replace its files with those of the release instead, and keep your `wrangler.jso
    git push
    ```
 
-To go back, restore the database (from the backup, or with
-[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)), then revert the
-commit and push.
+### Going back
+
+What was recorded after the upgrade is lost.
+
+1. Restore the database to a time just before the upgrade, with
+   [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). It reaches back
+   7 days on the Workers Free plan and 30 days on the Workers Paid plan.
+
+   ```bash
+   pnpm exec wrangler d1 time-travel restore DB --timestamp=2026-12-17T09:00:00Z
+   ```
+
+2. Revert the upgrade commit and push.
+
+   ```bash
+   git revert --no-edit <upgrade commit>
+   git push
+   ```
+
+If the upgrade is too long ago for Time Travel, use the backup. It loads only into a new, empty
+database, not into the one that still has its tables. In place of step 1, create a database and load
+the two files in this order. If Wrangler offers to add the database to your configuration, answer no.
+
+```bash
+pnpm exec wrangler d1 create spantail-restored
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-schema.sql
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data.sql
+```
+
+In step 2, before you push, set `database_name` and `database_id` in `wrangler.jsonc` to the new
+database's name and ID, and commit.
