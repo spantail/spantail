@@ -52,7 +52,8 @@ const userNameSchema = z.string().min(1).max(100);
 
 /** Instance admin creates a user directly (email delivery off path). */
 export const createUserInputSchema = z.strictObject({
-	email: z.email(),
+	// Lowercased like an invitation's, to match what Better Auth records.
+	email: z.email().toLowerCase(),
 	name: userNameSchema,
 	grantAdmin: z.boolean().default(false),
 	// Grant the template-author capability on creation.
@@ -61,7 +62,10 @@ export const createUserInputSchema = z.strictObject({
 export type CreateUserInput = z.infer<typeof createUserInputSchema>;
 export type CreateUserInputData = z.input<typeof createUserInputSchema>;
 
-/** A created user, plus the one-time generated password when email is off. */
+/**
+ * A created user, plus their one-time generated password. While password
+ * sign-in is off there is none: they sign in with Google or GitHub.
+ */
 export const createdUserSchema = managedUserSchema.extend({
 	generatedPassword: z.string().optional(),
 });

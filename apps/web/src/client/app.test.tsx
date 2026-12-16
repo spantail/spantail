@@ -87,6 +87,14 @@ beforeEach(() => {
 			switch (url.pathname) {
 				case "/api/v2/me":
 					return json(mePayload);
+				case "/api/v2/instance":
+					return json({
+						version: "v0.0.0-test",
+						emailEnabled: false,
+						authProviders: { google: false, github: false },
+						passwordEnabled: true,
+						selfSignupAvailable: false,
+					});
 				case "/api/v2/work-entries/summary":
 					return json(zeroStats);
 				case "/api/v2/agent-sessions/summary":
@@ -132,7 +140,7 @@ it("redirects anonymous visitors to the login screen", async () => {
 	getSession.mockResolvedValue({ data: null });
 	const router = await renderApp("/");
 
-	expect(await screen.findByRole("button", { name: "Log in" })).toBeDefined();
+	expect(await screen.findByRole("button", { name: "Sign in" })).toBeDefined();
 	expect(await screen.findByLabelText("Email")).toBeDefined();
 	expect(router.state.location.pathname).toBe("/login");
 });

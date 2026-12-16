@@ -31,3 +31,20 @@ export async function createAccount(
 		throw error;
 	}
 }
+
+/**
+ * Creates a user account without a password, for while password sign-in is off.
+ * Its email is marked verified (an admin vouched for it), which is what lets
+ * Better Auth link the Google or GitHub account of that email on first sign-in.
+ */
+export async function createPasswordlessAccount(
+	c: Context<AppEnv>,
+	input: { email: string; name: string },
+): Promise<string> {
+	const { internalAdapter } = await createAuth(c.env, c.var.db).$context;
+	const user = await internalAdapter.createUser(
+		{ ...input, emailVerified: true },
+		{ method: "admin" },
+	);
+	return user.id;
+}

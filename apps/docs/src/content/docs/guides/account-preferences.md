@@ -27,9 +27,13 @@ cards.](../../../assets/account/02-preferences.png)
 
 ## Sign-in
 
-Change your **password** (other browsers are signed out), and add or remove a
-**Google** or **GitHub** account to sign in with instead. Which ones are offered
-depends on what your instance enabled.
+Add a **Google** or **GitHub** account to sign in with — we recommend one of
+them — and change your **password** (other browsers are signed out). What is
+offered depends on your instance: if it has password sign-in off, there is no
+password here.
+
+You can remove an added account as long as you have another way to sign in. One
+your instance no longer offers can always be removed.
 
 ## GitHub account
 

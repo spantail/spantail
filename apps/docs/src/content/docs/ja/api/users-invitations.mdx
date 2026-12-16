@@ -12,10 +12,12 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 オンボーディングには、インスタンスがメールを送信できるかで分かれる、相互排他な 2 つの経路があります。
 
 - **メール配信オフ** → 管理者がユーザーを直接作成する（`POST /api/v2/users`）。一度きりの生成パスワードが
-  返るので、別経路で本人へ伝える。
-- **メール配信オン** → 管理者が招待を送る（`POST /api/v2/invitations`）。受諾時に本人がパスワードを設定する。
+  返るので、別経路で本人へ伝える。パスワードでのサインインがオフの間はパスワードを作らず、本人は同じ
+  メールアドレスの Google か GitHub のアカウントでサインインする。
+- **メール配信オン** → 管理者が招待を送る（`POST /api/v2/invitations`）。本人は、招待された
+  メールアドレスの Google か GitHub のアカウントで参加するか、受諾時にパスワードを設定する。
 
-メールの切り替えは [Instance settings](/ja/api/instance/) を参照してください。
+メールとパスワードの切り替えは [Instance settings](/ja/api/instance/) を参照してください。
 
 ## マネージドユーザーオブジェクト
 
@@ -28,15 +30,15 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `canManageTemplates` | boolean | テンプレート作成者権限（フル管理者でなくてもインスタンス全体のレポートテンプレートを管理できる）。 |
 | `disabled` | boolean | 無効化アカウントはサインインできないが、管理者には引き続き表示される。 |
 | `createdAt` | string | ISO 8601 の作成時刻。 |
-| `providers` | string[] | 連携済みのソーシャルログインプロバイダ（`google`、`github`）。パスワードのみのユーザーは空。 |
-| `hasPassword` | boolean | パスワードでサインインできるかどうか。 |
+| `providers` | string[] | 連携済みのサインイン用プロバイダ（`google`、`github`）。パスワードのみのユーザーは空。 |
+| `hasPassword` | boolean | パスワードが設定されているかどうか。使えるのは、パスワードでのサインインがオンの間だけ。 |
 | `workspaces` | object[] | 所属するワークスペース。各要素は `{ id, name }`。 |
 
 ## ユーザーの一覧
 
 `GET /api/v2/users` <Badge text="instance admin" variant="danger" />
 
-インスタンス管理者のみ。インスタンスの全ユーザーを、連携済みのソーシャルプロバイダ付きで返します。
+インスタンス管理者のみ。インスタンスの全ユーザーを、連携済みのサインイン用プロバイダ付きで返します。
 
 <Tabs>
 <TabItem label="curl">
@@ -73,7 +75,8 @@ curl "https://<your-instance>/api/v2/users" \
 
 アカウントは生成された一時パスワード付きで作成され、それは `generatedPassword` として一度だけ返ります。
 管理者が別経路で本人へ伝えます。管理者が作成したアカウントは検証済みとしてマークされるため、ユーザーは
-後で Google アカウントを連携できます。
+同じメールアドレスの Google か GitHub のアカウントでサインインできます。パスワードでのサインインがオフの
+間は、パスワードなしで作成し、`generatedPassword` は返しません。
 
 **リクエストボディ**
 
@@ -253,9 +256,13 @@ curl "https://<your-instance>/api/v2/invitations/accept/tok_secret"
 `POST /api/v2/invitations/accept/:token` <Badge text="public" variant="tip" />
 
 公開。招待からアカウントを作成します。招待された人は自分の名前とパスワードを設定します。アカウントは
-検証済みとしてマークされ（後で Google アカウントを連携できる）、招待が持つ `grantAdmin` /
+検証済みとしてマークされ（後で Google か GitHub のアカウントを連携できる）、招待が持つ `grantAdmin` /
 `grantTemplateAuthor` が適用され、招待は受諾済みになります。無効・期限切れのトークンや、すでに
 アカウントのあるメールは、それぞれ `404` / `409` を返します。
+
+パスワードでのサインインがオフの間は `403` を返します。招待された人は代わりに
+[Google か GitHub でサインイン](/ja/api/authentication/#google-か-github-でのサインイン)し、プロバイダで
+検証済みのメールが招待と一致すれば、招待を受諾したことになります。
 
 **リクエストボディ**
 

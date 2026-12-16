@@ -33,6 +33,7 @@ export * from "./report-frontmatter";
 export * from "./report-period";
 export * from "./search";
 export * from "./share";
+export * from "./sign-in";
 export * from "./token";
 export * from "./user";
 export * from "./version";

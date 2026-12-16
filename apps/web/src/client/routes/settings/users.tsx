@@ -44,12 +44,20 @@ function UsersPage() {
 		queryKey: ["emailSettings"],
 		queryFn: () => api.getEmailSettings(),
 	});
-	if (!emailSettings.data) return null;
+	const oauthSettings = useQuery({
+		queryKey: ["oauthSettings"],
+		queryFn: () => api.getOauthSettings(),
+	});
+	if (!emailSettings.data || !oauthSettings.data) return null;
+	const passwordOn = oauthSettings.data.passwordEnabled;
 	return (
 		<>
-			<AddUserCard emailOn={emailSettings.data.emailEnabled} />
+			<AddUserCard
+				emailOn={emailSettings.data.emailEnabled}
+				passwordOn={passwordOn}
+			/>
 			<InvitationsCard />
-			<UsersCard />
+			<UsersCard passwordOn={passwordOn} />
 		</>
 	);
 }
@@ -57,9 +65,16 @@ function UsersPage() {
 /**
  * With email on, an invitation lets the person pick their own name and
  * password; with it off, the account is created here and its password shown
- * once to hand over.
+ * once to hand over. While password sign-in is off neither has a password:
+ * they join, or sign in, with Google or GitHub.
  */
-function AddUserCard({ emailOn }: { emailOn: boolean }) {
+function AddUserCard({
+	emailOn,
+	passwordOn,
+}: {
+	emailOn: boolean;
+	passwordOn: boolean;
+}) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const [email, setEmail] = useState("");
@@ -83,6 +98,7 @@ function AddUserCard({ emailOn }: { emailOn: boolean }) {
 		onSuccess: async (created) => {
 			await queryClient.invalidateQueries({ queryKey: ["users"] });
 			setPassword(created.generatedPassword ?? null);
+			if (!created.generatedPassword) toast.success(t("settings.users.added"));
 			reset();
 		},
 		onError: (err: Error) => setError(err.message),
@@ -106,10 +122,16 @@ function AddUserCard({ emailOn }: { emailOn: boolean }) {
 			}
 			description={
 				emailOn ? (
-					t("settings.users.inviteDescription")
+					passwordOn ? (
+						t("settings.users.inviteDescription")
+					) : (
+						t("settings.users.inviteDescriptionPasswordOff")
+					)
 				) : (
 					<>
-						{t("settings.users.addDescription")}{" "}
+						{passwordOn
+							? t("settings.users.addDescription")
+							: t("settings.users.addDescriptionPasswordOff")}{" "}
 						<SettingsLink to="/settings/email-sign-in">
 							{t("settings.pages.emailSignIn.title")}
 						</SettingsLink>
@@ -254,7 +276,7 @@ function InvitationsCard() {
 
 type Confirming = { kind: "disable" | "delete"; user: ManagedUser } | null;
 
-function UsersCard() {
+function UsersCard({ passwordOn }: { passwordOn: boolean }) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
@@ -325,7 +347,7 @@ function UsersCard() {
 									</span>
 								</span>
 							</span>
-							<SignInMethods user={user} />
+							<SignInMethods user={user} passwordOn={passwordOn} />
 							<span className="flex flex-wrap gap-1.5">
 								{user.disabled && (
 									<StatusPill tone="off">
@@ -430,10 +452,17 @@ function UsersCard() {
 	);
 }
 
-function SignInMethods({ user }: { user: ManagedUser }) {
+function SignInMethods({
+	user,
+	passwordOn,
+}: {
+	user: ManagedUser;
+	passwordOn: boolean;
+}) {
 	const { t } = useTranslation();
 	const methods: Array<[string, React.ReactNode, string]> = [];
-	if (user.hasPassword) {
+	// A stored password is no way in while password sign-in is off.
+	if (passwordOn && user.hasPassword) {
 		methods.push([
 			"password",
 			<KeyRoundIcon key="i" className="size-[13px]" />,
@@ -453,6 +482,13 @@ function SignInMethods({ user }: { user: ManagedUser }) {
 			<GitHubIcon key="i" decorative className="size-[13px]" />,
 			"GitHub",
 		]);
+	}
+	if (!passwordOn && methods.length === 0) {
+		return (
+			<span className="text-muted-foreground text-xs">
+				{t("settings.users.noProvider")}
+			</span>
+		);
 	}
 	return (
 		<span className="flex flex-wrap gap-1.5">

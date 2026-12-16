@@ -24,6 +24,7 @@ import { createAccount } from "../lib/create-account";
 import { AppError } from "../lib/errors";
 import { getMailer } from "../lib/mail/mailer";
 import { generateInviteToken, hashInviteToken } from "../lib/mail/token";
+import { resolveSignIn } from "../lib/oauth";
 import { requireInstanceAdmin } from "../lib/permissions";
 import { validate } from "../lib/validate";
 import type { AppEnv } from "../types";
@@ -129,6 +130,14 @@ export const invitationRoutes = new Hono<AppEnv>()
 	})
 	.post("/accept/:token", async (c) => {
 		const input = validate(acceptInvitationInputSchema, await c.req.json());
+		// Without passwords an invitation is accepted by signing in with the
+		// Google or GitHub account of the invited email (see auth.ts).
+		if (!(await resolveSignIn(c.env, c.var.db)).usable.password) {
+			throw new AppError(
+				"forbidden",
+				"Password sign-in is off; join with Google or GitHub",
+			);
+		}
 		const invitation = await getValidInvitation(c, c.req.param("token"));
 
 		if (await findUserByEmail(c.var.db, invitation.email)) {

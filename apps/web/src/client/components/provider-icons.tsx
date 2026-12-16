@@ -1,6 +1,8 @@
-// Brand marks for the social login providers, sized via `className` (defaults
-// to size-4). Used by the sign-in settings, the admin user list, and the login
-// screen; kept here as the single source so they all render the same icon.
+import type { OauthProvider } from "@spantail/core";
+
+// Brand marks for the sign-in providers, sized via `className` (defaults
+// to size-4). Used by the sign-in settings, the admin user list, and the sign-in
+// page; kept here as the single source so they all render the same icon.
 // Pass `decorative` to render as `aria-hidden` (e.g. inside an already-labeled
 // button, where the icon's own label would be redundant).
 
@@ -61,3 +63,13 @@ export function GitHubIcon({
 		</svg>
 	);
 }
+
+/** The providers people can sign in with, in the order they show. */
+export const PROVIDERS: {
+	id: OauthProvider;
+	name: string;
+	Icon: typeof GoogleIcon;
+}[] = [
+	{ id: "google", name: "Google", Icon: GoogleIcon },
+	{ id: "github", name: "GitHub", Icon: GitHubIcon },
+];

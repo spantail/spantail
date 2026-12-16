@@ -1,4 +1,8 @@
-import { type OauthProvider, oauthProviderSchema } from "@spantail/core";
+import {
+	type OauthProvider,
+	oauthProviderSchema,
+	PASSWORD_PROVIDER_ID,
+} from "@spantail/core";
 import { count, eq, inArray } from "drizzle-orm";
 
 import type { Database } from "../index";
@@ -52,9 +56,6 @@ export interface SignInMethods {
 	providers: OauthProvider[];
 	hasPassword: boolean;
 }
-
-// Better Auth's provider id for an email + password account.
-const PASSWORD_PROVIDER_ID = "credential";
 
 function signInMethodsOf(providerIds: string[]): SignInMethods {
 	const providers: OauthProvider[] = [];

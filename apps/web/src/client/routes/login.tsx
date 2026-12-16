@@ -1,17 +1,26 @@
+import type { Instance, OauthProvider } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GitHubIcon, GoogleIcon } from "@/components/provider-icons";
-import { SpantailMark } from "@/components/spantail-mark";
+import {
+	AuthDivider,
+	AuthError,
+	AuthHeading,
+	AuthPage,
+	ProviderButtons,
+	providerError,
+	usableProviders,
+	useProviderNames,
+} from "@/components/auth-page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
 import { signedOAuthQuery } from "@/lib/oauth-request";
+import { publicInstanceQuery } from "@/lib/public-instance";
 import { queryClient } from "@/lib/query";
 
 /**
@@ -39,264 +48,292 @@ function safeRedirect(value: unknown): string | undefined {
 const oauthBody = signedOAuthQuery ? { oauth_query: signedOAuthQuery } : {};
 
 export const Route = createFileRoute("/login")({
-	validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { redirect?: string; error?: string } => {
 		const redirect = safeRedirect(search.redirect);
-		return redirect ? { redirect } : {};
+		return {
+			...(redirect ? { redirect } : {}),
+			// Why a Google or GitHub sign-in came back without signing in.
+			...(typeof search.error === "string" ? { error: search.error } : {}),
+		};
 	},
 	component: LoginPage,
 });
 
 function LoginPage() {
-	const { t, i18n } = useTranslation();
-	const navigate = useNavigate();
-	const { redirect } = Route.useSearch();
-	const [mode, setMode] = useState<"login" | "signup">("login");
-	const [name, setName] = useState("");
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
-	const [error, setError] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
-	const providers = useQuery({
-		// Signed out: a key of its own, so these fields never stand in for the
-		// signed-in response, which carries more.
-		queryKey: ["instance", "public"],
-		queryFn: () => api.getInstance(),
-	});
+	const { t } = useTranslation();
+	const instance = useQuery(publicInstanceQuery);
+	// An instance nobody uses yet asks for its first admin instead.
+	const firstAdmin = instance.data?.selfSignupAvailable === true;
 
 	useDocumentTitle(
-		`${mode === "login" ? t("auth.login") : t("auth.signup")} | ${t("app.name")}`,
+		instance.data &&
+			`${firstAdmin ? t("auth.firstAdminPageTitle") : t("auth.signIn")} | ${t("app.name")}`,
 	);
 
-	async function signInSocial(provider: "google" | "github") {
+	return (
+		<AuthPage
+			greeting={
+				firstAdmin
+					? t("auth.welcomeToApp", { name: t("app.name") })
+					: t("auth.welcomeBack")
+			}
+		>
+			{instance.isError && <AuthError>{t("errors.generic")}</AuthError>}
+			{instance.data &&
+				(firstAdmin ? (
+					<FirstAdminForm />
+				) : (
+					<SignInForm instance={instance.data} />
+				))}
+		</AuthPage>
+	);
+}
+
+/** Opens the app once signed in with a password. */
+function useOpenApp() {
+	const navigate = useNavigate();
+	const { redirect } = Route.useSearch();
+	return async () => {
+		// Drop any cached server state from a previous session on this browser so
+		// the newly signed-in user never sees the prior account's data. This is the
+		// authoritative point: it covers every way a prior session ended (explicit
+		// sign-out, expiry redirect, cleared cookie). A Google or GitHub sign-in
+		// goes through a full page load, which recreates the cache.
+		queryClient.clear();
+		if (signedOAuthQuery) return;
+		// A same-origin path from the search (e.g. the connect approval page).
+		if (redirect) await navigate({ href: redirect });
+		else await navigate({ to: "/" });
+	};
+}
+
+type SignInError =
+	| { kind: "password" }
+	| { kind: "account" }
+	| { kind: "other"; message?: string };
+
+function SignInForm({ instance }: { instance: Instance }) {
+	const { t } = useTranslation();
+	const { redirect, error: returned } = Route.useSearch();
+	const openApp = useOpenApp();
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
+	const [error, setError] = useState<SignInError | null>(() => {
+		const kind = providerError(returned);
+		return kind && { kind };
+	});
+	const [busy, setBusy] = useState(false);
+
+	const providers = usableProviders(instance);
+	const names = useProviderNames(providers);
+	const { passwordEnabled } = instance;
+	const wrongPassword = error?.kind === "password" && passwordEnabled;
+
+	async function signInWith(provider: OauthProvider) {
 		setError(null);
-		// Redirects the browser to the provider; control does not return here on
-		// success. Surface an error only if the call fails before redirecting.
+		// Redirects the browser to the provider, which returns here on an error.
 		const result = await authClient.signIn.social({
 			provider,
 			callbackURL: redirect ?? "/",
+			errorCallbackURL: redirect
+				? `/login?redirect=${encodeURIComponent(redirect)}`
+				: "/login",
 			...oauthBody,
 		});
-		if (result.error) {
-			setError(result.error.message ?? t("errors.generic"));
-		}
+		if (result.error) setError({ kind: "other" });
 	}
 
 	async function onSubmit(event: React.FormEvent) {
 		event.preventDefault();
 		setBusy(true);
 		setError(null);
-		const result =
-			mode === "login"
-				? await authClient.signIn.email({ email, password, ...oauthBody })
-				: // Carry the UI language on sign-up so the bootstrap sign-up (the first
-					// user, who becomes the instance admin) seeds the starter templates in
-					// the language the admin is looking at, not the raw browser default.
-					await authClient.signUp.email(
-						{ name, email, password },
-						{
-							headers: {
-								"Accept-Language": i18n.resolvedLanguage ?? i18n.language,
-							},
-						},
-					);
+		const result = await authClient.signIn.email({
+			email,
+			password,
+			...oauthBody,
+		});
+		setBusy(false);
+		if (!result.error) return openApp();
+		switch (result.error.code) {
+			case "INVALID_EMAIL_OR_PASSWORD":
+				return setError({ kind: "password" });
+			case "ACCOUNT_DISABLED":
+				return setError({ kind: "account" });
+			case "PASSWORD_SIGN_IN_OFF":
+				// Turned off while this page was open: show what works now.
+				await queryClient.invalidateQueries(publicInstanceQuery);
+				return;
+			default:
+				setError({ kind: "other", message: result.error.message });
+		}
+	}
+
+	return (
+		<>
+			<AuthHeading
+				title={t("auth.signInTitle")}
+				subtitle={
+					!passwordEnabled
+						? t("auth.subtitleProviders", { providers: names })
+						: providers.length > 0
+							? t("auth.subtitleBoth", { providers: names })
+							: t("auth.subtitlePassword")
+				}
+			/>
+			{error &&
+				(error.kind === "password" ? (
+					<AuthError>{t("auth.wrongPassword")}</AuthError>
+				) : (
+					<AuthError title={t("auth.failedTitle")}>
+						{error.kind === "account"
+							? t("auth.accountNotAllowed")
+							: (error.message ?? t("errors.generic"))}
+					</AuthError>
+				))}
+			<ProviderButtons
+				providers={providers}
+				large={!passwordEnabled}
+				label={(provider) => t("auth.continueWith", { provider })}
+				onSelect={signInWith}
+			/>
+			{passwordEnabled && (
+				<>
+					{providers.length > 0 && <AuthDivider>{t("auth.or")}</AuthDivider>}
+					<form onSubmit={onSubmit} className="flex flex-col gap-4">
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="email">{t("auth.email")}</Label>
+							<Input
+								id="email"
+								type="email"
+								className="h-10"
+								placeholder="name@example.com"
+								value={email}
+								onChange={(e) => setEmail(e.target.value)}
+								autoComplete="email"
+								aria-invalid={wrongPassword}
+								required
+							/>
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<div className="flex items-baseline justify-between gap-2">
+								<Label htmlFor="password">{t("auth.password")}</Label>
+								<Link
+									to="/forgot-password"
+									className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
+								>
+									{t("auth.forgotPassword")}
+								</Link>
+							</div>
+							<Input
+								id="password"
+								type="password"
+								className="h-10"
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+								autoComplete="current-password"
+								aria-invalid={wrongPassword}
+								required
+							/>
+						</div>
+						<Button type="submit" className="h-10 w-full" disabled={busy}>
+							{t("auth.signIn")}
+						</Button>
+					</form>
+				</>
+			)}
+		</>
+	);
+}
+
+/**
+ * Creates the first admin of an instance with no users. Google and GitHub
+ * can't be turned on before there is one, so it takes a password.
+ */
+function FirstAdminForm() {
+	const { t, i18n } = useTranslation();
+	const openApp = useOpenApp();
+	const [name, setName] = useState("");
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	async function onSubmit(event: React.FormEvent) {
+		event.preventDefault();
+		setBusy(true);
+		setError(null);
+		const result = await authClient.signUp.email(
+			{ name, email, password },
+			{
+				headers: {
+					// Seeds the starter templates in the language the admin is looking
+					// at, not the raw browser default.
+					"Accept-Language": i18n.resolvedLanguage ?? i18n.language,
+				},
+			},
+		);
 		setBusy(false);
 		if (result.error) {
 			setError(result.error.message ?? t("errors.generic"));
 			return;
 		}
-		// Drop any cached server state from a previous session on this browser so
-		// the newly signed-in user never sees the prior account's data. This is the
-		// authoritative point: it covers every way a prior session ended (explicit
-		// sign-out, expiry redirect, cleared cookie). Social login redirects through
-		// a full page load, which recreates the cache, so it needs no clear here.
-		queryClient.clear();
-		if (signedOAuthQuery) return;
-		if (redirect) {
-			// A same-origin path from the search (e.g. the connect approval page).
-			await navigate({ href: redirect });
-			return;
-		}
-		await navigate({ to: "/" });
+		await openApp();
 	}
 
-	const showSocial =
-		providers.data?.authProviders.google ||
-		providers.data?.authProviders.github;
-
 	return (
-		<div className="grid min-h-svh lg:grid-cols-2">
-			{/* Brand panel — a fixed dark showcase, shown on wide viewports only. */}
-			<section className="hidden flex-col justify-between bg-[#20262d] p-16 text-[#f4f7fa] lg:flex">
-				<div className="flex items-center gap-3">
-					<SpantailMark size={60} />
-					<span className="font-heading text-3xl font-bold tracking-tight">
-						{t("app.name")}
-					</span>
+		<>
+			<AuthHeading
+				title={t("auth.firstAdminTitle")}
+				subtitle={t("auth.firstAdminSubtitle")}
+			/>
+			{error && <AuthError>{error}</AuthError>}
+			<form onSubmit={onSubmit} className="flex flex-col gap-4">
+				<div className="flex flex-col gap-1.5">
+					<Label htmlFor="name">{t("auth.name")}</Label>
+					<Input
+						id="name"
+						className="h-10"
+						value={name}
+						onChange={(e) => setName(e.target.value)}
+						autoComplete="name"
+						required
+					/>
 				</div>
-				<div className="max-w-[30ch]">
-					{/* Decorative greeting, not the page heading — the form title is the
-					  single <h1> (present at every breakpoint; this panel is hidden on
-					  small screens). */}
-					<p className="font-heading text-4xl leading-tight font-semibold tracking-tight">
-						{mode === "login"
-							? t("auth.welcomeBack")
-							: t("auth.welcomeToApp", { name: t("app.name") })}
+				<div className="flex flex-col gap-1.5">
+					<Label htmlFor="email">{t("auth.email")}</Label>
+					<Input
+						id="email"
+						type="email"
+						className="h-10"
+						placeholder="name@example.com"
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
+						autoComplete="email"
+						required
+					/>
+				</div>
+				<div className="flex flex-col gap-1.5">
+					<Label htmlFor="password">{t("auth.password")}</Label>
+					<Input
+						id="password"
+						type="password"
+						className="h-10"
+						value={password}
+						onChange={(e) => setPassword(e.target.value)}
+						autoComplete="new-password"
+						minLength={8}
+						required
+					/>
+					<p className="text-muted-foreground text-xs">
+						{t("settings.signIn.newHint")}
 					</p>
-					{/* whitespace-pre-line honors the explicit newline in the Japanese
-					  tagline so it wraps at the phrase boundary instead of mid-word;
-					  locales without a newline (en) just wrap normally. */}
-					<p className="mt-4 text-base leading-relaxed whitespace-pre-line text-[#aeb6bf]">
-						{t("app.tagline")}
-					</p>
 				</div>
-				<div className="text-[13px] tracking-[0.01em] text-[#7e8893]">
-					<a
-						href="https://spantail.com"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="underline-offset-4 hover:text-[#aeb6bf] hover:underline"
-					>
-						© {new Date().getFullYear()} {t("app.name")}
-					</a>
-				</div>
-			</section>
-
-			{/* Form panel — always visible; stands alone on small screens. */}
-			<section className="flex items-center justify-center p-6 sm:p-12">
-				<div className="w-full max-w-sm">
-					{/* Compact lockup for small screens, where the brand panel is hidden. */}
-					<div className="mb-8 flex items-center gap-2.5 lg:hidden">
-						<SpantailMark size={44} />
-						<span className="font-heading text-2xl font-bold tracking-tight">
-							{t("app.name")}
-						</span>
-					</div>
-
-					<div className="mb-8">
-						<h1 className="font-heading text-2xl font-semibold tracking-tight">
-							{mode === "login" ? t("auth.login") : t("auth.signup")}
-						</h1>
-						<p className="text-muted-foreground mt-2 text-sm">
-							{mode === "login"
-								? t("auth.loginSubtitle")
-								: t("auth.signupSubtitle")}
-						</p>
-					</div>
-
-					<form onSubmit={onSubmit} className="flex flex-col gap-4">
-						{mode === "signup" && (
-							<div className="flex flex-col gap-2">
-								<Label htmlFor="name">{t("auth.name")}</Label>
-								<Input
-									id="name"
-									className="h-11"
-									value={name}
-									onChange={(e) => setName(e.target.value)}
-									required
-								/>
-							</div>
-						)}
-						<div className="flex flex-col gap-2">
-							<Label htmlFor="email">{t("auth.email")}</Label>
-							<Input
-								id="email"
-								type="email"
-								className="h-11"
-								placeholder={t("auth.emailPlaceholder")}
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
-								autoComplete="email"
-								required
-							/>
-						</div>
-						<div className="flex flex-col gap-2">
-							<div className="flex items-baseline justify-between">
-								<Label htmlFor="password">{t("auth.password")}</Label>
-								{mode === "login" && (
-									<button
-										type="button"
-										className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
-										onClick={() => navigate({ to: "/forgot-password" })}
-									>
-										{t("auth.forgotPassword")}
-									</button>
-								)}
-							</div>
-							<Input
-								id="password"
-								type="password"
-								className="h-11"
-								placeholder={t("auth.passwordPlaceholder")}
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
-								autoComplete={
-									mode === "login" ? "current-password" : "new-password"
-								}
-								minLength={8}
-								required
-							/>
-						</div>
-						{error && <p className="text-destructive text-sm">{error}</p>}
-						<Button type="submit" className="mt-1 h-12 w-full" disabled={busy}>
-							{mode === "login"
-								? t("auth.loginAction")
-								: t("auth.signupAction")}
-						</Button>
-					</form>
-
-					{showSocial && (
-						<div className="mt-6 flex flex-col gap-3">
-							<div className="flex items-center gap-3">
-								<span className="bg-border h-px flex-1" />
-								<span className="text-muted-foreground text-xs">
-									{t("auth.orContinueWith")}
-								</span>
-								<span className="bg-border h-px flex-1" />
-							</div>
-							{providers.data?.authProviders.google && (
-								<Button
-									type="button"
-									variant="outline"
-									className="h-12 w-full"
-									onClick={() => signInSocial("google")}
-								>
-									<GoogleIcon className="size-[18px]" decorative />
-									{t("auth.continueWithGoogle")}
-								</Button>
-							)}
-							{providers.data?.authProviders.github && (
-								<Button
-									type="button"
-									variant="outline"
-									className="h-12 w-full"
-									onClick={() => signInSocial("github")}
-								>
-									<GitHubIcon className="size-[18px]" decorative />
-									{t("auth.continueWithGithub")}
-								</Button>
-							)}
-						</div>
-					)}
-
-					{/* Public sign-up is closed once the instance is claimed; the toggle
-					  appears only to bootstrap the first super-admin. Everyone else
-					  joins by invitation or social sign-in. */}
-					{providers.data?.selfSignupAvailable && (
-						<p className="text-muted-foreground mt-8 text-center text-sm">
-							<button
-								type="button"
-								className="text-foreground font-semibold underline-offset-4 hover:underline"
-								onClick={() => {
-									setMode(mode === "login" ? "signup" : "login");
-									setError(null);
-								}}
-							>
-								{mode === "login" ? t("auth.noAccount") : t("auth.haveAccount")}
-							</button>
-						</p>
-					)}
-				</div>
-			</section>
-		</div>
+				<Button type="submit" className="h-10 w-full" disabled={busy}>
+					{t("auth.createAccount")}
+				</Button>
+			</form>
+		</>
 	);
 }

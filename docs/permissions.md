@@ -215,10 +215,17 @@ Notes:
   that person, never beyond their permissions. Deleting an app revokes every approval and token
   of it at once.
 - **A few instance facts are readable without any account.** `GET /instance` is unauthenticated
-  because the login screen needs it before a session exists: the running version and the
-  `emailEnabled`, `authProviders`, and `selfSignupAvailable` booleans. A signed-in caller also gets
+  because the sign-in page needs it before a session exists: the running version and the
+  `emailEnabled`, `authProviders`, `passwordEnabled`, and `selfSignupAvailable` booleans. A signed-in caller also gets
   `githubAppEnabled` and the update check. Only these are exposed — the settings values behind
   them (from-address, OAuth client config) stay instance-admin only, as the matrix says.
+- **Nobody may be locked out by the sign-in settings.** An instance admin turns Google, GitHub, and
+  password sign-in on and off. Password can go off only while a provider is usable (on, with its
+  credentials) and the admin doing it has a usable one linked; while it is off, a provider that is
+  the last usable one, or that admin's only usable one, stays on. A user can't unlink their last
+  usable method; one whose provider is off doesn't count and can always go. If password is off and no
+  provider is usable, password sign-in works anyway, so the instance can be recovered. One function
+  decides what is usable (`usableSignIn` in `packages/core`), for the API and every page.
 - **No instance switch gates agent activity.** V1's `agents` instance setting was removed with
   registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
   no instance admin to opt in: nothing is captured until a user signs in on a machine, so each user

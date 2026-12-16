@@ -3,6 +3,7 @@ import {
 	type Instance,
 	normalizeAllowedDomains,
 	type OauthSettings,
+	passwordlessBlock,
 	updateEmailSettingsInputSchema,
 	updateOauthSettingsInputSchema,
 } from "@spantail/core";
@@ -10,6 +11,7 @@ import {
 	countUsers,
 	getGithubAppConfig,
 	getInstanceSettings,
+	getSignInMethodsForUser,
 	type InstanceSettingsRow,
 	upsertInstanceOauthSettings,
 	upsertInstanceSettings,
@@ -17,7 +19,7 @@ import {
 import { Hono } from "hono";
 
 import { AppError } from "../lib/errors";
-import { oauthProviderConfigured, resolveSocialConfig } from "../lib/oauth";
+import { oauthProviderConfigured, signInConfig } from "../lib/oauth";
 import { requireInstanceAdmin } from "../lib/permissions";
 import { checkForUpdate } from "../lib/update-check";
 import { validate } from "../lib/validate";
@@ -44,6 +46,7 @@ function toOauthSettings(
 			enabled: row?.githubOAuthEnabled ?? false,
 			configured: oauthProviderConfigured(env, "github"),
 		},
+		passwordEnabled: signInConfig(env, row).usable.password,
 		googleAllowedDomains: row?.googleAllowedDomains ?? [],
 	};
 }
@@ -54,14 +57,15 @@ export const instanceRoutes = new Hono<AppEnv>()
 	// credentials).
 	.get("/", async (c) => {
 		const settings = await getInstanceSettings(c.var.db);
-		const social = await resolveSocialConfig(c.env, c.var.db);
+		const { usable } = signInConfig(c.env, settings);
 		const instance: Instance = {
 			version: __APP_VERSION__,
 			emailEnabled: settings?.emailEnabled ?? false,
 			authProviders: {
-				google: social.google !== undefined,
-				github: social.github !== undefined,
+				google: usable.google,
+				github: usable.github,
 			},
+			passwordEnabled: usable.password,
 			selfSignupAvailable: (await countUsers(c.var.db)) === 0,
 		};
 		// Signed-in callers also learn whether a GitHub App is configured (it gates
@@ -120,37 +124,71 @@ export const instanceRoutes = new Hono<AppEnv>()
 		return c.json(toOauthSettings(c.env, await getInstanceSettings(c.var.db)));
 	})
 	.patch("/settings/oauth", async (c) => {
-		requireInstanceAdmin(c);
+		const { user: actor } = requireInstanceAdmin(c);
 		const input = validate(updateOauthSettingsInputSchema, await c.req.json());
 
-		// Omitted fields keep their current values.
-		const current = await getInstanceSettings(c.var.db);
-		const googleOAuthEnabled =
-			input.googleOAuthEnabled ?? current?.googleOAuthEnabled ?? false;
-		const githubOAuthEnabled =
-			input.githubOAuthEnabled ?? current?.githubOAuthEnabled ?? false;
-
-		// Enabling a provider without credentials would surface a broken button, so
-		// reject it (mirrors the email "from address required to enable" rule).
-		if (googleOAuthEnabled && !oauthProviderConfigured(c.env, "google")) {
+		// Turning on a provider without credentials would surface a broken button,
+		// so reject it (mirrors the email "from address required to enable" rule).
+		// One left on after its credentials were removed doesn't block the rest.
+		if (input.googleOAuthEnabled && !oauthProviderConfigured(c.env, "google")) {
 			throw new AppError(
 				"bad_request",
 				"Google OAuth credentials are not configured on this instance",
 			);
 		}
-		if (githubOAuthEnabled && !oauthProviderConfigured(c.env, "github")) {
+		if (input.githubOAuthEnabled && !oauthProviderConfigured(c.env, "github")) {
 			throw new AppError(
 				"bad_request",
 				"GitHub OAuth credentials are not configured on this instance",
 			);
 		}
 
-		const row = await upsertInstanceOauthSettings(c.var.db, {
-			googleOAuthEnabled,
-			githubOAuthEnabled,
+		// Omitted fields keep their current values.
+		const current = await getInstanceSettings(c.var.db);
+		const before = signInConfig(c.env, current).usable;
+		const next = {
+			googleOAuthEnabled:
+				input.googleOAuthEnabled ?? current?.googleOAuthEnabled ?? false,
+			githubOAuthEnabled:
+				input.githubOAuthEnabled ?? current?.githubOAuthEnabled ?? false,
+			passwordEnabled:
+				input.passwordEnabled ?? current?.passwordEnabled ?? true,
 			googleAllowedDomains: normalizeAllowedDomains(
 				input.googleAllowedDomains ?? current?.googleAllowedDomains ?? [],
 			),
-		});
+		};
+		const providersOff = !before.google && !before.github;
+		const after = signInConfig(c.env, next).usable;
+		// Password sign-in that is on only because no provider was usable stays on
+		// when one is turned on again: turning it off is its own decision.
+		if (
+			providersOff &&
+			!after.password &&
+			input.passwordEnabled === undefined
+		) {
+			next.passwordEnabled = true;
+		}
+
+		// Nobody may be locked out by going without passwords.
+		const turnsPasswordOff = before.password && input.passwordEnabled === false;
+		const losesProvider =
+			(before.google && !after.google) || (before.github && !after.github);
+		if (!next.passwordEnabled && (turnsPasswordOff || losesProvider)) {
+			const { providers: linked } = await getSignInMethodsForUser(
+				c.var.db,
+				actor.id,
+			);
+			const block = passwordlessBlock(after, linked);
+			if (block) {
+				throw new AppError(
+					"conflict",
+					block === "no_provider"
+						? "Without password sign-in, Google or GitHub must stay on"
+						: "Without password sign-in, you need a Google or GitHub account that is on, added to your own account",
+				);
+			}
+		}
+
+		const row = await upsertInstanceOauthSettings(c.var.db, next);
 		return c.json(toOauthSettings(c.env, row));
 	});

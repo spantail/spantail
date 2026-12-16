@@ -310,6 +310,10 @@ CI などサインインできない環境のために[自分で発行する](/j
 `/api/v2` ではなく `/api/auth` 配下で処理します。これらはセッション cookie を設定または破棄します。
 以下のフィールドは代表的なものです。Better Auth はここに記載していない追加オプションも受け付けます。
 
+[パスワードでのサインインがオフ](/ja/api/instance/#サインインの方法)の間は、パスワードでのサインインと、
+パスワードのリセットの要求・完了・変更は `403`（`{ "code": "PASSWORD_SIGN_IN_OFF", … }`）を返します。
+既存のセッションはそのまま使えます。
+
 ### サインイン
 
 `POST /api/auth/sign-in/email` <Badge text="public" variant="tip" />
@@ -409,7 +413,7 @@ curl -X POST "https://<your-instance>/api/auth/request-password-reset" \
 | `token` | string | はい | リセットリンクのトークン。 |
 | `newPassword` | string | はい | 新しいパスワード（8 文字以上）。 |
 
-### ソーシャルサインイン
+### Google か GitHub でのサインイン
 
 `POST /api/auth/sign-in/social` <Badge text="public" variant="tip" />
 
@@ -417,7 +421,7 @@ Google か GitHub でのサインインを開始し、リダイレクト先と�
 プロバイダはインスタンス管理者が設定します。**Google** と **GitHub** がサポートされており、有効化
 されていないプロバイダはルートを持たず、サインインに使えません。
 
-参加要件は引き続き適用されます。新規のソーシャルアカウントは、招待されている場合（プロバイダで検証
+参加要件は引き続き適用されます。新規のアカウントは、招待されている場合（プロバイダで検証
 済みのメールが保留中の招待と一致する場合）か、Google で許可された自己参加ドメインに属する場合にのみ
 サインインできます。それ以外は拒否されます。
 
@@ -427,6 +431,7 @@ Google か GitHub でのサインインを開始し、リダイレクト先と�
 | --- | --- | --- | --- |
 | `provider` | string | はい | `google` または `github`。 |
 | `callbackURL` | string | いいえ | サインイン成功後の戻り先。 |
+| `errorCallbackURL` | string | いいえ | サインインが拒否されたときの戻り先。理由は `error` に入ります。 |
 
 ### OAuth コールバック
 

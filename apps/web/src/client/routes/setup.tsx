@@ -428,14 +428,14 @@ function OauthSection({
 			</h3>
 			<ProviderToggle
 				id="setup-oauth-google"
-				label={t("auth.continueWithGoogle")}
+				label="Google"
 				configured={settings.google.configured}
 				checked={google}
 				onChange={setGoogle}
 			/>
 			<ProviderToggle
 				id="setup-oauth-github"
-				label={t("auth.continueWithGithub")}
+				label="GitHub"
 				configured={settings.github.configured}
 				checked={github}
 				onChange={setGithub}
@@ -513,6 +513,11 @@ function InviteStep({
 		queryFn: () => api.getEmailSettings(),
 	});
 	const emailEnabled = email.data?.emailEnabled ?? false;
+	const oauth = useQuery({
+		queryKey: ["oauthSettings"],
+		queryFn: () => api.getOauthSettings(),
+	});
+	const passwordOff = oauth.data?.passwordEnabled === false;
 
 	const [address, setAddress] = useState("");
 	const [name, setName] = useState("");
@@ -545,6 +550,7 @@ function InviteStep({
 		onSuccess: async (created) => {
 			await queryClient.invalidateQueries({ queryKey: ["users"] });
 			setGeneratedPassword(created.generatedPassword ?? null);
+			if (!created.generatedPassword) toast.success(t("settings.users.added"));
 			setCopied(false);
 			reset();
 		},
@@ -558,9 +564,13 @@ function InviteStep({
 			<StepHeader
 				title={t("onboarding.invite.title")}
 				subtitle={
-					emailEnabled
-						? t("onboarding.invite.subtitleEmail")
-						: t("onboarding.invite.subtitleNoEmail")
+					passwordOff
+						? emailEnabled
+							? t("settings.users.inviteDescriptionPasswordOff")
+							: t("settings.users.addDescriptionPasswordOff")
+						: emailEnabled
+							? t("onboarding.invite.subtitleEmail")
+							: t("onboarding.invite.subtitleNoEmail")
 				}
 			/>
 			<form

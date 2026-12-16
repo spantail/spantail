@@ -30,6 +30,11 @@ export const instanceSettings = sqliteTable("instance_settings", {
 	githubOAuthEnabled: integer("github_oauth_enabled", { mode: "boolean" })
 		.notNull()
 		.default(false),
+	// Password sign-in is on until an instance admin turns it off. Stored
+	// passwords are kept either way.
+	passwordEnabled: integer("password_enabled", { mode: "boolean" })
+		.notNull()
+		.default(true),
 	// Allowlist of email domains permitted to sign in with Google. Empty array
 	// (the default) means no restriction.
 	googleAllowedDomains: text("google_allowed_domains", { mode: "json" })

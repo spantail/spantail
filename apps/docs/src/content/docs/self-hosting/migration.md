@@ -60,9 +60,9 @@ You do **not** need each person to sign in and import their own history. Prepare
 accounts first, then import everyone's entries together. Because the accounts already exist when
 the entries land:
 
-- A **social login** (e.g. Google) matches the account by email at first sign-in — the person
+- Signing in with **Google or GitHub** (recommended) matches the account by email at first sign-in — the person
   signs straight in, with no separate sign-up.
-- An **email/password** login has nothing to match against, so have the admin set a **temporary
+- An **email/password** sign-in has nothing to match against, so have the admin set a **temporary
   password** for each account up front and hand it out.
 
 With the accounts in place, an **instance admin** runs the entry import once for the whole team.

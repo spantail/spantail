@@ -304,8 +304,16 @@ invariants:
   delivery is deferred so response timing does not reveal whether an account exists), and
   the API returns structured JSON errors with no stack traces.
 - The bootstrap admin is the first email/password sign-up; public sign-up closes
-  immediately afterward, and social login is unavailable until an admin exists — so there
+  immediately afterward, and Google / GitHub sign-in is unavailable until an admin exists — so there
   is no window to claim admin on a fresh instance.
+- **Password sign-in off is enforced on the server**, not only hidden: password sign-in, reset
+  (request and completion), change, and accepting an invitation with a password are all refused.
+  Stored hashes are kept for when it is turned back on, and existing sessions stay. The one
+  exception is an instance with no usable provider, where passwords work so it can be recovered
+  (see [`permissions.md`](./permissions.md)): anyone able to remove the OAuth credentials already
+  controls the deployment.
+- A user an admin adds while password sign-in is off has no credential at all. Their first Google or
+  GitHub sign-in links by email, only when the provider has verified it.
 - The realtime WebSocket (`GET /api/v2/realtime`) is **session-only and same-origin**. A
   WebSocket handshake is not subject to CORS, so the route rejects an upgrade whose `Origin` is
   not the instance's own; otherwise a page on another site could open the socket with the

@@ -12,11 +12,12 @@ path: an admin invites by email, and the recipient accepts to create their own a
 Onboarding has two mutually exclusive paths, gated by whether the instance can send email:
 
 - **Email delivery off** → admins create users directly (`POST /api/v2/users`), which returns a
-  one-time generated password to convey out of band.
-- **Email delivery on** → admins send invitations (`POST /api/v2/invitations`); the invitee sets
-  their own password on accept.
+  one-time generated password to convey out of band. While password sign-in is off there is no
+  password, and the user signs in with the Google or GitHub account of the same email.
+- **Email delivery on** → admins send invitations (`POST /api/v2/invitations`); the invitee
+  joins with the Google or GitHub account of the invited email, or sets their own password on accept.
 
-See [Instance settings](/api/instance/) for the email toggle.
+See [Instance settings](/api/instance/) for the email and password toggles.
 
 ## The managed user object
 
@@ -29,8 +30,8 @@ See [Instance settings](/api/instance/) for the email toggle.
 | `canManageTemplates` | boolean | Template-author capability (manage instance-wide report templates without being a full admin). |
 | `disabled` | boolean | Disabled accounts cannot sign in, but remain visible to admins. |
 | `createdAt` | string | ISO 8601 creation instant. |
-| `providers` | string[] | Linked social login providers (`google`, `github`); empty for password-only users. |
-| `hasPassword` | boolean | Whether the user has a password to sign in with. |
+| `providers` | string[] | Linked sign-in providers (`google`, `github`); empty for password-only users. |
+| `hasPassword` | boolean | Whether the user has a password set. It works only while password sign-in is on. |
 | `workspaces` | object[] | The workspaces the user belongs to, each `{ id, name }`. |
 
 ## List users
@@ -75,7 +76,8 @@ duplicate email returns `409`.
 
 The account is created with a generated temporary password, returned exactly once as
 `generatedPassword` for the admin to convey out of band. Admin-created accounts are marked
-verified so the user can later link a Google account.
+verified so the user can sign in with the Google or GitHub account of the same email. While
+password sign-in is off, the account has no password and `generatedPassword` is absent.
 
 **Request body**
 
@@ -255,10 +257,15 @@ curl "https://<your-instance>/api/v2/invitations/accept/tok_secret"
 `POST /api/v2/invitations/accept/:token` <Badge text="public" variant="tip" />
 
 Public. Creates the account from the invitation: the invitee sets their own name and
-password. The account is marked verified (so it can later link a Google account), any
+password. The account is marked verified (so it can later link a Google or
+GitHub account), any
 `grantAdmin` / `grantTemplateAuthor` from the invitation is applied, and the invitation is
 marked accepted. An invalid/expired token, or an email that already has an account, returns
 `404` / `409` respectively.
+
+While password sign-in is off this returns `403`. The invitee
+[signs in with Google or GitHub](/api/authentication/#sign-in-with-google-or-github) instead, which
+accepts the invitation when the provider-verified email matches it.
 
 **Request body**
 

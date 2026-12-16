@@ -315,6 +315,10 @@ Sign-in, sign-up, and password recovery are handled by [Better Auth](https://www
 under `/api/auth`, **not** `/api/v2`. They set or clear the session cookie. The fields below
 are the common ones; Better Auth accepts additional options not documented here.
 
+While [password sign-in is off](/api/instance/#sign-in-methods), signing in with a password and
+requesting, completing, or changing a password return `403`
+(`{ "code": "PASSWORD_SIGN_IN_OFF", … }`). Existing sessions stay.
+
 ### Sign in
 
 `POST /api/auth/sign-in/email` <Badge text="public" variant="tip" />
@@ -415,7 +419,7 @@ revokes every other active session on the account.
 | `token` | string | yes | The token from the reset link. |
 | `newPassword` | string | yes | The new password (minimum 8 characters). |
 
-### Social sign-in
+### Sign in with Google or GitHub
 
 `POST /api/auth/sign-in/social` <Badge text="public" variant="tip" />
 
@@ -423,7 +427,7 @@ Begins a sign-in with Google or GitHub and returns the provider's authorization 
 available providers are configured by the instance admin — **Google** and **GitHub** are
 supported, and a provider that is not enabled has no route and cannot be used.
 
-Admission still applies: a brand-new social account may only sign in if it is invited (the
+Admission still applies: a brand-new account may only sign in if it is invited (the
 provider-verified email matches a pending invitation) or, for Google, if its email is in an
 allowed self-join domain. Otherwise sign-in is refused.
 
@@ -433,6 +437,7 @@ allowed self-join domain. Otherwise sign-in is refused.
 | --- | --- | --- | --- |
 | `provider` | string | yes | `google` or `github`. |
 | `callbackURL` | string | no | Where to return after a successful sign-in. |
+| `errorCallbackURL` | string | no | Where to return when the sign-in is refused, with the reason in `error`. |
 
 ### OAuth callback
 

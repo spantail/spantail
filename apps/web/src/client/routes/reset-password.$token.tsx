@@ -14,8 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
+import { requirePasswordSignIn } from "@/lib/public-instance";
 
 export const Route = createFileRoute("/reset-password/$token")({
+	beforeLoad: requirePasswordSignIn,
 	component: ResetPasswordPage,
 });
 

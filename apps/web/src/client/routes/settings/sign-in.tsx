@@ -1,11 +1,15 @@
-import type { OauthProvider } from "@spantail/core";
+import {
+	isUsableAccount,
+	type OauthProvider,
+	type UsableSignIn,
+} from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { GitHubIcon, GoogleIcon } from "@/components/provider-icons";
+import { PROVIDERS } from "@/components/provider-icons";
 import {
 	CardNote,
 	Field,
@@ -26,10 +30,19 @@ export const Route = createFileRoute("/settings/sign-in")({
 });
 
 function SignInPage() {
+	const instance = useQuery({
+		queryKey: ["instance"],
+		queryFn: () => api.getInstance(),
+	});
+	// The page is about the methods that work now, so it waits for them.
+	if (!instance.data) return null;
+	const { authProviders, passwordEnabled } = instance.data;
 	return (
 		<>
-			<PasswordCard />
-			<OtherAccountsCard />
+			{passwordEnabled && <PasswordCard />}
+			<OtherAccountsCard
+				usable={{ ...authProviders, password: passwordEnabled }}
+			/>
 		</>
 	);
 }
@@ -139,30 +152,16 @@ function PasswordCard() {
 // so the freshly added account shows at once.
 const linkCallbackPath = "/settings/sign-in";
 
-const PROVIDERS: {
-	id: OauthProvider;
-	name: string;
-	Icon: React.ComponentType<{ className?: string }>;
-}[] = [
-	{ id: "google", name: "Google", Icon: GoogleIcon },
-	{ id: "github", name: "GitHub", Icon: GitHubIcon },
-];
-
 /**
  * Google and GitHub accounts to sign in with instead of a password: the ones
  * the instance offers (Email & sign-in), plus any already added so they can
  * be removed after an admin turns them off.
  */
-function OtherAccountsCard() {
+function OtherAccountsCard({ usable }: { usable: UsableSignIn }) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const dates = useSettingsDates();
-	const instance = useQuery({
-		queryKey: ["instance"],
-		queryFn: () => api.getInstance(),
-	});
-	// The caller's own accounts. Includes the password credential, so its
-	// length also tells when removing the last sign-in method is blocked.
+	// The caller's own accounts, the password credential among them.
 	const accounts = useQuery({
 		queryKey: ["linked-accounts"],
 		queryFn: async () => {
@@ -183,7 +182,10 @@ function OtherAccountsCard() {
 		},
 		onSuccess: async () => {
 			toast.success(t("settings.saved"));
-			await queryClient.invalidateQueries({ queryKey: ["linked-accounts"] });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["linked-accounts"] }),
+				queryClient.invalidateQueries({ queryKey: ["users"] }),
+			]);
 		},
 		onError: (err: Error) => toast.error(err.message),
 	});
@@ -201,18 +203,25 @@ function OtherAccountsCard() {
 
 	const added = (provider: OauthProvider) =>
 		accounts.data?.find((account) => account.providerId === provider);
-	// Better Auth refuses to remove the last sign-in method; say so up front.
-	const isLastAccount = (accounts.data?.length ?? 0) <= 1;
-	const usable = (provider: OauthProvider) =>
-		instance.data?.authProviders[provider] === true;
-	const rows = PROVIDERS.filter((p) => usable(p.id) || added(p.id));
+	// The server refuses to remove the last way in; say so up front. An added
+	// account whose provider is off isn't one, so it can always be removed.
+	const waysIn =
+		accounts.data?.filter((a) => isUsableAccount(a.providerId, usable))
+			.length ?? 0;
+	const isLastWayIn = (provider: OauthProvider) =>
+		usable[provider] && waysIn <= 1;
+	const rows = PROVIDERS.filter((p) => usable[p.id] || added(p.id));
 
 	return (
 		<SettingsCard
 			title={t("settings.signIn.otherAccounts")}
-			description={t("settings.signIn.otherAccountsDescription")}
+			description={
+				usable.password
+					? t("settings.signIn.otherAccountsDescription")
+					: t("settings.signIn.otherAccountsDescriptionPasswordOff")
+			}
 		>
-			{accounts.isPending || instance.isPending ? (
+			{accounts.isPending ? (
 				<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
 			) : rows.length === 0 ? (
 				<p className="text-muted-foreground text-sm">
@@ -236,7 +245,7 @@ function OtherAccountsCard() {
 														new Date(account.createdAt).toISOString(),
 													),
 												}) +
-												(usable(id) ? "" : t("settings.signIn.noLongerUsable"))
+												(usable[id] ? "" : t("settings.signIn.noLongerUsable"))
 											: t("settings.signIn.notAdded")}
 									</span>
 								</span>
@@ -244,9 +253,9 @@ function OtherAccountsCard() {
 									<Button
 										variant="outline"
 										size="sm"
-										disabled={isLastAccount || unlink.isPending}
+										disabled={isLastWayIn(id) || unlink.isPending}
 										title={
-											isLastAccount
+											isLastWayIn(id)
 												? t("settings.signIn.lastAccount")
 												: undefined
 										}

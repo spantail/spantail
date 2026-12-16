@@ -1,4 +1,4 @@
-import { isSelfJoinDomain } from "@spantail/core";
+import { isSelfJoinDomain, isUsableAccount } from "@spantail/core";
 import {
 	authOptions,
 	countUsers,
@@ -13,10 +13,15 @@ import {
 import type { CatalogLocale } from "@spantail/templates";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import {
+	APIError,
+	createAuthMiddleware,
+	getSessionFromCtx,
+} from "better-auth/api";
 import { renderPasswordResetEmail } from "./emails/password-reset-email";
 import { appBaseUrl } from "./lib/app-base-url";
 import { getMailer } from "./lib/mail/mailer";
+import type { SignInConfig } from "./lib/oauth";
 import { oauthServerPlugins } from "./lib/oauth-server";
 import { seedStarterTemplates } from "./lib/starter-templates";
 
@@ -58,6 +63,17 @@ export interface SocialConfig {
 	github?: { clientId: string; clientSecret: string };
 }
 
+// Better Auth's endpoints that use or set a password, all refused while
+// password sign-in is off. Sign-up is not among them: it only ever creates the
+// first admin, when nothing else can be set up yet.
+const PASSWORD_PATHS = new Set([
+	"/sign-in/email",
+	"/request-password-reset",
+	"/reset-password",
+	"/reset-password/:token",
+	"/change-password",
+]);
+
 /**
  * Better Auth instance, created once per request with the request's D1-backed
  * Drizzle handle. Options shared with schema generation live in @spantail/db.
@@ -66,8 +82,9 @@ export interface SocialConfig {
  * is deferred via `waitUntil` so the response time of a recovery request does
  * not depend on whether the account exists (timing-based enumeration).
  *
- * `social` enables Google/GitHub providers for this request. Session-only
- * callers (e.g. `getSession`) can omit it.
+ * `signIn` enables Google/GitHub providers for this request and enforces which
+ * sign-in methods are usable. Session-only callers (e.g. `getSession`) can
+ * omit it.
  *
  * `locale` is the request's language, used only for the one-time starter-
  * template seeding when the first user (the instance admin) signs up. Only the
@@ -85,10 +102,11 @@ export function createAuth(
 	db: Database,
 	// Structurally typed so both the Workers and Hono ExecutionContext fit.
 	ctx?: { waitUntil(promise: Promise<unknown>): void },
-	social?: SocialConfig,
+	signIn?: SignInConfig,
 	locale: CatalogLocale = "en",
 	oauthBaseUrl?: string,
 ) {
+	const social = signIn?.social;
 	// Fail closed before constructing the auth instance: a missing or weak
 	// session secret must stop the request, not silently sign forgeable sessions.
 	const secret = assertAuthSecret(env.BETTER_AUTH_SECRET);
@@ -181,6 +199,40 @@ export function createAuth(
 		// authorization server needs its issuer up front, so it is given the
 		// origin resolved the same way (appBaseUrl).
 		baseURL: oauthBaseUrl ?? (env.BETTER_AUTH_URL?.trim() || undefined),
+		account: {
+			// Better Auth counts every account, including those that can't be
+			// signed in with now; the hook below counts the usable ones instead.
+			accountLinking: { allowUnlinkingAll: true },
+		},
+		hooks: {
+			before: createAuthMiddleware(async (hookCtx) => {
+				if (!signIn) return;
+				if (!signIn.usable.password && PASSWORD_PATHS.has(hookCtx.path)) {
+					throw new APIError("FORBIDDEN", {
+						code: "PASSWORD_SIGN_IN_OFF",
+						message:
+							"Password sign-in is off on this instance; use Google or GitHub",
+					});
+				}
+				if (hookCtx.path !== "/unlink-account") return;
+				// Never remove a user's last usable way in. An account that can't be
+				// signed in with now isn't one, so it can always go.
+				const session = await getSessionFromCtx(hookCtx);
+				if (!session) return;
+				const accounts = await hookCtx.context.internalAdapter.findAccounts(
+					session.user.id,
+				);
+				const usable = accounts.filter((account) =>
+					isUsableAccount(account.providerId, signIn.usable),
+				);
+				if (usable.length === 1 && usable[0]?.id === hookCtx.body?.accountId) {
+					throw new APIError("BAD_REQUEST", {
+						code: "FAILED_TO_UNLINK_LAST_ACCOUNT",
+						message: "This is your only way to sign in",
+					});
+				}
+			}),
+		},
 		plugins: oauthBaseUrl ? oauthServerPlugins(oauthBaseUrl, db) : [],
 		secret,
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
@@ -222,12 +274,13 @@ export function createAuth(
 								Boolean(await getPendingInvitationByEmail(db, user.email));
 							if (!selfJoin && !invited) {
 								throw new APIError("FORBIDDEN", {
+									code: "SIGN_IN_NOT_ALLOWED",
 									message:
 										"This account is not allowed to sign in; ask an instance admin for an invitation",
 								});
 							}
 						}
-						// Credential creations only reach here via createAccount (invitation
+						// Other creations only reach here via lib/create-account (invitation
 						// accept or admin direct create); public sign-up is closed once a
 						// user exists, so they are already vouched.
 						return { data: user };
@@ -267,6 +320,7 @@ export function createAuth(
 						const account = await getUserById(db, session.userId);
 						if (account?.disabled) {
 							throw new APIError("FORBIDDEN", {
+								code: "ACCOUNT_DISABLED",
 								message: "This account is disabled; contact an instance admin",
 							});
 						}
