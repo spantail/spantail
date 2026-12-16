@@ -7,3 +7,7 @@
 /ja/admin/github-integration/ /ja/admin/github-app/ 301
 /ja/admin/system-settings /ja/admin/email-sign-in/ 301
 /ja/admin/system-settings/ /ja/admin/email-sign-in/ 301
+/api/agent-ingest /api/agent-session-ingest/ 301
+/api/agent-ingest/ /api/agent-session-ingest/ 301
+/ja/api/agent-ingest /ja/api/agent-session-ingest/ 301
+/ja/api/agent-ingest/ /ja/api/agent-session-ingest/ 301
