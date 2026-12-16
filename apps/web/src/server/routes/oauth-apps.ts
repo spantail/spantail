@@ -45,10 +45,11 @@ function authorizationServer(c: Context<AppEnv>) {
 	return createAuth(
 		c.env,
 		c.var.db,
+		c.req.raw,
 		c.executionCtx,
 		undefined,
 		undefined,
-		appBaseUrl(c.env, c.req.raw),
+		true,
 	).api;
 }
 

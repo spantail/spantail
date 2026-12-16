@@ -64,7 +64,7 @@ export const loadAuth = createMiddleware<AppEnv>(async (c, next) => {
 		return;
 	}
 
-	const auth = createAuth(c.env, c.var.db);
+	const auth = createAuth(c.env, c.var.db, c.req.raw);
 	const session = await auth.api.getSession({ headers: c.req.raw.headers });
 	// A disabled account is locked out immediately: ignore its still-valid
 	// session so every authenticated route sees an anonymous caller (401).

@@ -2,7 +2,6 @@ import { type Context, Hono } from "hono";
 import { countUsers } from "#db";
 
 import { createAuth } from "./auth";
-import { appBaseUrl } from "./lib/app-base-url";
 import { errorResponse } from "./lib/errors";
 import { resolveSignIn } from "./lib/oauth";
 import { retiredV1Api } from "./lib/retired";
@@ -103,10 +102,11 @@ const authHandler = async (c: Context<AppEnv>) => {
 	return createAuth(
 		c.env,
 		c.var.db,
+		c.req.raw,
 		c.executionCtx,
 		signIn,
 		pickRequestLocale(c),
-		appBaseUrl(c.env, c.req.raw),
+		true,
 	).handler(c.req.raw);
 };
 // The provider's client-management endpoints are not served: an instance

@@ -78,6 +78,11 @@ const PASSWORD_PATHS = new Set([
  * Better Auth instance, created once per request with the request's D1-backed
  * Drizzle handle. Options shared with schema generation live in #db.
  *
+ * `request` gives the origin when BETTER_AUTH_URL is unset. Every caller passes
+ * it: Better Auth names the session cookie after the origin's scheme
+ * (`__Secure-` on https), so an instance created without the origin would not
+ * find the session another one set.
+ *
  * `ctx` is the request's execution context; when present, reset-email delivery
  * is deferred via `waitUntil` so the response time of a recovery request does
  * not depend on whether the account exists (timing-based enumeration).
@@ -91,21 +96,22 @@ const PASSWORD_PATHS = new Set([
  * public sign-up handler passes a real value; callers that can never create the
  * first user (session validation, admin/invite account creation) may omit it.
  *
- * `oauthBaseUrl` turns on the OAuth authorization server (lib/oauth-server.ts)
- * with that origin as its base: the instance's configured base URL, or the
- * request's origin when none is configured. Only the handler that serves
- * `/api/auth/*` and the discovery documents passes it; session validation and
- * account creation need no authorization server.
+ * `authorizationServer` turns on the OAuth authorization server
+ * (lib/oauth-server.ts). Only the handler that serves `/api/auth/*` and the
+ * discovery documents, and the OAuth app routes, turn it on; session validation
+ * and account creation need no authorization server.
  */
 export function createAuth(
 	env: Env,
 	db: Database,
+	request: Request,
 	// Structurally typed so both the Workers and Hono ExecutionContext fit.
 	ctx?: { waitUntil(promise: Promise<unknown>): void },
 	signIn?: SignInConfig,
 	locale: CatalogLocale = "en",
-	oauthBaseUrl?: string,
+	authorizationServer = false,
 ) {
+	const baseURL = appBaseUrl(env, request);
 	const social = signIn?.social;
 	// Fail closed before constructing the auth instance: a missing or weak
 	// session secret must stop the request, not silently sign forgeable sessions.
@@ -193,12 +199,7 @@ export function createAuth(
 				await deliver();
 			},
 		},
-		// Optional: pin a canonical origin for links and OAuth callbacks. When
-		// unset, Better Auth infers the origin from each incoming request, which
-		// is the zero-config path for a fresh *.workers.dev deploy. The
-		// authorization server needs its issuer up front, so it is given the
-		// origin resolved the same way (appBaseUrl).
-		baseURL: oauthBaseUrl ?? (env.BETTER_AUTH_URL?.trim() || undefined),
+		baseURL,
 		account: {
 			// Better Auth counts every account, including those that can't be
 			// signed in with now; the hook below counts the usable ones instead.
@@ -233,7 +234,7 @@ export function createAuth(
 				}
 			}),
 		},
-		plugins: oauthBaseUrl ? oauthServerPlugins(oauthBaseUrl, db) : [],
+		plugins: authorizationServer ? oauthServerPlugins(baseURL, db) : [],
 		secret,
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
 		databaseHooks: {
