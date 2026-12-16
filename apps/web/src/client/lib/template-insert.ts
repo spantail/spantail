@@ -111,8 +111,9 @@ export const START_FILTERS: FilterItem[] = [FORMAT_DATE];
 
 /**
  * The text that puts a filter in at `cursor`: only the filter inside `{{ }}`
- * or a tag (`{% assign %}` takes filters), a complete expression anywhere else. Empty braces have nothing to filter, so
- * they get the expression too, without a second pair of braces.
+ * or a tag (`{% assign %}` takes filters), a complete expression anywhere else.
+ * Empty braces have nothing to filter, so they get the expression too, without
+ * a second pair of braces.
  */
 export function filterText(
 	{ filter, expression }: FilterItem,
