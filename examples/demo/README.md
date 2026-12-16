@@ -183,13 +183,27 @@ The generated lines carry no `externalId`, so re-importing the file duplicates
 entries — that is the documented plain-insert behavior. Add `externalId` fields
 to a hand-made file to see idempotent re-imports instead.
 
-## Scenarios
+## Product tour
 
-[`scenarios/product-tour.js`](./scenarios/product-tour.js) is a Playwright
-function that walks this dataset end to end as Alice — entries, agent sessions,
-log-work-from-sessions, a daily report, share, send, and inbox review — paced
-for recording product demos. Its header documents the prerequisites and the
-date-relative literals to adjust before a run.
+[`scenarios/product-tour.js`](./scenarios/product-tour.js) plays a tour of the
+app for a screen recording, in under two minutes: Alice looks over the day's work
+by people and agents, logs one more entry, turns the day into a report, sends it,
+and answers a teammate's. It moves a cursor and shows one line of text per scene.
+
+1. With the dev server stopped, seed the dataset afresh
+   (`pnpm db:reset && pnpm db:seed demo`), then start `pnpm dev`. The tour writes
+   an entry, a report and a comment, so seed again before every take.
+2. In the Orca browser, sign in as Alice with the app in English, open the
+   Northwind Software workspace, and make the page 1280×720.
+3. Start recording the screen, then run:
+
+```sh
+orca eval --expression "$(cat examples/demo/scenarios/product-tour.js)"
+```
+
+The command returns at once and the tour plays on in the page. If a scene cannot
+go on, the line on screen says which and why. Nothing in the script depends on the
+date, so there is nothing to edit before a take.
 
 ## R2 assets
 
