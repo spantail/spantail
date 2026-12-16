@@ -2,3 +2,24 @@
 emailEnabled: true
 googleOAuthEnabled: true
 githubOAuthEnabled: true
+# Registered but not installed anywhere, with placeholder keys: the settings
+# page shows it, and the app has no installation to call GitHub with.
+githubApp: { slug: northwind-spantail-demo, owner: northwind }
+# Apps that use Spantail for the people who approved them. `server` and
+# `script` apps are registered by the instance admin; an `mcp` client brings its
+# own address. None has a secret, so none can sign in.
+oauthApps:
+  - name: Northwind Timesheets
+    kind: server
+    redirectUri: https://timesheets.northwind.example/oauth/callback
+    scopes: [read]
+    approvedBy: [u-admin, u-carol]
+  - name: Month-end export
+    kind: script
+    scopes: [read]
+    approvedBy: [u-admin]
+  - name: Example Assistant
+    kind: mcp
+    clientId: https://assistant.example/oauth/client.json
+    scopes: [read, write]
+    approvedBy: [u-admin, u-author]

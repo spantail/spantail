@@ -3,19 +3,25 @@
   name: 山田 花子
   email: hanako@azumino.example
   isAdmin: true
+  timezone: Asia/Tokyo
 - key: u-author
   name: 鈴木 一郎
   email: ichiro@azumino.example
   canManageTemplates: true
+  timezone: Asia/Tokyo
 - key: u-carol
   name: 田中 美咲
   email: misaki@azumino.example
+  timezone: Asia/Tokyo
 - key: u-dan
   name: 佐藤 健
   email: ken@azumino.example
+  timezone: Asia/Tokyo
 - key: u-erin
   name: 高橋 由美
   email: yumi@azumino.example
+  timezone: Asia/Tokyo
 - key: u-frank
   name: 渡辺 大輔
   email: daisuke@kanda.example
+  timezone: Asia/Tokyo

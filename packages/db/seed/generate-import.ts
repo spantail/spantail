@@ -58,9 +58,18 @@ function main(): void {
 	const config = loadConfig(dataDir);
 	const workspace = config.workspaces[0];
 	if (!workspace) throw new Error("dataset has no workspaces");
-	const projects = config.projects.filter((p) => p.workspace === workspace.key);
+	// What was done in each of the workspace's projects, with its tags.
+	const projects = config.projects
+		.filter((p) => p.workspace === workspace.key)
+		.map((p) => ({
+			slug: p.slug,
+			work: (config.tasks[p.key] ?? []).flatMap((task) =>
+				task.work.map(({ did }) => ({ did, tags: task.tags })),
+			),
+		}))
+		.filter((p) => p.work.length > 0);
 	if (projects.length === 0) {
-		throw new Error(`workspace ${workspace.key} has no projects`);
+		throw new Error(`workspace ${workspace.key} has no projects with tasks`);
 	}
 	const emailByUserKey = new Map(config.users.map((u) => [u.key, u.email]));
 	const memberEmails = config.members
@@ -73,9 +82,6 @@ function main(): void {
 	if (memberEmails.length === 0) {
 		throw new Error(`workspace ${workspace.key} has no members`);
 	}
-	const tags =
-		config.workPatterns.tags[workspace.language] ?? config.workPatterns.tags.en;
-
 	const random = mulberry32(0x5ea1);
 	const pick = <T>(items: T[]): T => {
 		const item = items[Math.floor(random() * items.length)];
@@ -99,15 +105,16 @@ function main(): void {
 		const entriesToday = 2 + (random() < 0.5 ? 1 : 0);
 		for (let i = 0; i < entriesToday; i++) {
 			const project = pick(projects);
+			const { did, tags } = pick(project.work);
 			const entry: Record<string, unknown> = {
 				project: project.slug,
 				user: pick(memberEmails),
 				entryDate: isoDate(day),
 				// 30 minutes to 4 hours, in quarter-hour units.
 				durationMinutes: (2 + Math.floor(random() * 15)) * 15,
-				description: pick(project.activities),
+				description: did,
 			};
-			if (random() < 0.4) entry.tags = [pick(tags)];
+			if (random() < 0.4) entry.tags = tags;
 			lines.push(JSON.stringify(entry));
 		}
 	}

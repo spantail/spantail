@@ -1,0 +1,49 @@
+# demo dataset — see ../../README.md
+# What people write around reports. `{topic}` is the task the sender spent most
+# of the report's time on, `{done}` and `{current}` the tasks finished and still
+# in progress at the end of the period.
+
+# The message sent along with a daily report: most days, not every day.
+daily:
+  inProgress:
+    - "Mostly {topic} today. No blockers."
+    - "Still on {topic}; I should have something to show tomorrow."
+    - "Good progress on {topic}. Could use ten minutes of your time this week."
+    - "{topic} took longer than planned. Details are in the report."
+    - "Quiet day, all on {topic}."
+    - "{topic} is coming together. Two open questions left."
+    - "Spent the afternoon on {topic} after the team call."
+    - "Half the day went into {topic}, the rest is in the report."
+    - "Found a simpler way to do {topic}. Happy to walk you through it."
+    - "The agents did the groundwork on {topic}; I reviewed and tidied up."
+    - "Next up: the last part of {topic}."
+  finished:
+    - "{topic} is done. On to the next one tomorrow."
+    - "Wrapped up {topic} today. Thanks for the quick review!"
+    - "Finished {topic}. Worth a look when you have a minute."
+    - "{topic} is out. I will keep an eye on it this week."
+weekly:
+  - "My week in one page. Most of it went into {topic}."
+  - "This week's report: mostly {topic}. We can plan the rest on Monday."
+  - "Another week done, mainly {topic}. Have a good weekend!"
+monthly:
+  - "The monthly report. Happy to go through it together."
+  - "Last month in full. Let me know if the totals look off to you."
+
+# The notes at the end of a weekly or monthly report.
+notes:
+  finished: "Finished: {done}."
+  inProgress: "Still in progress: {current}."
+
+# A recipient's comment on a daily report, and the sender's answer.
+discussions:
+  - comment: "Nice work on {topic}. Can you show it at Monday's planning?"
+    reply: "Sure, five minutes is enough."
+  - comment: "Is {topic} still on track for this week?"
+    reply: "Yes. The review comments are small, so Thursday looks safe."
+  - comment: "How much of {topic} did the agents do?"
+    reply: "The first draft and most of the tests. The sessions are linked to the entries."
+  - comment: "Do you need anything from me for {topic}?"
+    reply: "A second opinion on the wording would help."
+  - comment: "Great to see {topic} moving. Remember to take a break too."
+    reply: "Will do. Friday afternoon is blocked."

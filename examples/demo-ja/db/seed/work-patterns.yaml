@@ -1,9 +1,30 @@
 # demo-ja dataset — see ../../README.md
+# A member's lines are in the order of their day.
 allocations:
   u-admin:
-    - { project: p-self-platform, minutes: 210, cadence: daily }
-    - { project: p-self-tooling, minutes: 120, cadence: daily, entries: [2, 3] }
+    # One entry on the current task, the rest from what the weekday brings.
+    - project: p-self-tooling
+      minutes: 120
+      cadence: daily
+      entries: [2, 3]
+      routine:
+        mon:
+          - { did: 今週の予定をチームで確認, tag: planning }
+          - { did: チームからの新しい要望を整理, tag: planning }
+        tue:
+          - { did: 鈴木さんのプルリクエストをレビュー, tag: review }
+          - { did: 田中さんと 1on1, tag: meeting }
+        wed:
+          - { did: 各案件のリーダーと定例, tag: meeting }
+          - { did: 夜間に失敗したチェックを確認, tag: review }
+        thu:
+          - { did: チームのプルリクエストをレビュー, tag: review }
+          - { did: 佐藤さんと 1on1, tag: meeting }
+        fri:
+          - { did: 今週を振り返り、チームの週報を作成, tag: planning }
+          - { did: 高橋さんと採用面接, tag: meeting }
     - { project: p-meridian-inventory, minutes: 150, cadence: daily }
+    - { project: p-self-platform, minutes: 210, cadence: daily }
   u-author:
     - { project: p-acme-warehouse, minutes: 180, cadence: daily, entries: [1, 2] }
     - { project: p-globex-portal, minutes: 150, cadence: daily }
@@ -26,6 +47,9 @@ allocations:
     - { project: p-initech-crm, minutes: 360, cadence: daily }
     - { project: p-initech-billing, minutes: 240, cadence: often }
 
+# Members who log start and end times; everyone else logs durations only.
+clocked: [u-admin]
+
 # Signed-in devices: machines a member signed in on, and environment tokens
 # they placed in CI. Members without a line have none.
 devices:
@@ -46,7 +70,7 @@ devices:
 # line have none.
 agents:
   u-admin:
-    - { agent: claude-seat, devices: [hanako-macbook, hanako-studio], perDay: 1.2, other: 0.1, otherRepo: hanako/dotfiles }
+    - { agent: claude-seat, devices: [hanako-macbook, hanako-studio], perDay: 1.2, other: 0.1, otherRepo: hanako/dotfiles, otherTitles: [シェル設定の整理, dotfiles での新しい PC の設定, エディターの起動の高速化] }
     # Tsubaki's own Team seat, renamed by Hanako.
     - { agent: claude-seat, account: meridian, name: Claude Code (椿), devices: [hanako-macbook], projects: [p-meridian-inventory], perDay: 0.7 }
     - { agent: codex-seat, account: main-codex, devices: [hanako-studio], perDay: 0.7 }
@@ -58,7 +82,7 @@ agents:
     - { agent: claude-seat, account: globex, devices: [ichiro-laptop], projects: [p-globex-portal], perDay: 0.5 }
     # Sakura's Bedrock key, for Sakura work only.
     - { agent: claude-api-key, account: acme, provider: bedrock, devices: [ichiro-laptop], projects: [p-acme-warehouse], perDay: 0.8 }
-    - { agent: codex-seat, account: main-codex, devices: [ichiro-laptop], perDay: 0.5, other: 0.3, otherRepo: sakura/firmware }
+    - { agent: codex-seat, account: main-codex, devices: [ichiro-laptop], perDay: 0.5, other: 0.3, otherRepo: sakura/firmware, otherTitles: [スキャナーの更新手順の調査, 充電中にスキャナーが再起動する原因調査, スキャナーのファームウェアのローカルビルド] }
     # Hooks only on the old laptop, before OpenTelemetry was set up.
     - { agent: claude-unknown, account: unknown, devices: [ichiro-old-laptop], perDay: 1, firstDays: 14 }
   # Exactly one page (50) and one more (51) on their agents' session lists.
@@ -70,16 +94,13 @@ agents:
 # A member's own bots, by the name each claims: the agent it runs on, the
 # projects it names as its destination, and what it works on. Hanako, as the
 # manager, keeps one bot per workspace; Ichiro, as the development lead, runs
-# bots by role across their workspaces.
+# bots by role across their workspaces. `titles` name the task at hand: its
+# {topic}, {issue} or {pull} request.
 bots:
   u-admin:
-    - { name: azumino-bot, account: main, projects: [p-self-platform, p-self-tooling, p-self-devops], perDay: 0.4 }
-    - { name: tsubaki-bot, account: meridian, projects: [p-meridian-inventory, p-meridian-orders, p-meridian-dashboard], perDay: 0.4 }
+    - { name: azumino-bot, account: main, projects: [p-self-platform, p-self-tooling, p-self-devops], perDay: 0.4, titles: ["{topic}の未決事項の整理", "{topic}の残作業の確認"] }
+    - { name: tsubaki-bot, account: meridian, projects: [p-meridian-inventory, p-meridian-orders, p-meridian-dashboard], perDay: 0.4, titles: ["{topic}の進捗報告の下書き", "{topic}の残作業の確認"] }
   u-author:
-    - { name: docs-bot, account: main, projects: [p-self-tooling, p-acme-warehouse, p-globex-portal], perDay: 0.4 }
-    - { name: triage-bot, account: main-codex, projects: [p-acme-warehouse, p-acme-mobile, p-globex-analytics], perDay: 0.3, refs: issue }
-    - { name: review-bot, account: main-codex, projects: [p-acme-warehouse, p-globex-portal], perDay: 0.9, refs: pull_request }
-
-tags:
-  en: [feature, review, bugfix, test, refactor, docs]
-  ja: [feature, review, bugfix, test, refactor, docs]
+    - { name: docs-bot, account: main, projects: [p-self-tooling, p-acme-warehouse, p-globex-portal], perDay: 0.4, titles: ["{topic}のドキュメント更新"] }
+    - { name: triage-bot, account: main-codex, projects: [p-acme-warehouse, p-acme-mobile, p-globex-analytics], perDay: 0.3, refs: issue, titles: ["トリアージ: {issue}"] }
+    - { name: review-bot, account: main-codex, projects: [p-acme-warehouse, p-globex-portal], perDay: 0.9, refs: pull_request, titles: ["レビュー: {pull}"] }

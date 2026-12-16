@@ -2,47 +2,36 @@ import { fileURLToPath, URL } from "node:url";
 import { splitFrontMatter } from "@spantail/core";
 import { describe, expect, it } from "vitest";
 
-import { generateDataset } from "./generate";
+import { compareReportEntries, generateDataset } from "./generate";
 import { loadConfig } from "./schema";
 import { datasetToSql } from "./to-sql";
 
-// Workspaces no longer store a timezone (it is a per-user concept now), but the
-// seed still uses each workspace's configured timezone to generate realistic
-// local work patterns. Tests read those generation timezones from the config.
-function workspaceTimezones(
-	dataDir: string,
-	wsRows: Array<Record<string, unknown>>,
-): Map<string, string> {
-	const tzBySlug = new Map(
-		loadConfig(dataDir).workspaces.map((w) => [w.slug, w.timezone]),
-	);
-	return new Map(
-		wsRows.map((w) => {
-			const slug = w.slug as string;
-			const tz = tzBySlug.get(slug);
-			// A missing timezone would silently bucket workspaces together; fail loud.
-			if (!tz) throw new Error(`no seed timezone for workspace "${slug}"`);
-			return [w.id as string, tz];
-		}),
-	);
-}
-
 type Row = Record<string, unknown>;
+type Filters = {
+	workspaceIds: string[];
+	dateRange: { from: string; to: string };
+};
 
-// Tests exercise the generator against the shipped English `demo` dataset.
-const DEMO_DIR = fileURLToPath(
-	new URL("../../../examples/demo/db/seed/", import.meta.url),
-);
-const DEMO_LOCALE = "en" as const;
+const dataDir = (name: string) =>
+	fileURLToPath(new URL(`../../../examples/${name}/db/seed/`, import.meta.url));
 
-// Mid-June: the activity window covers all of May, so May is the one completed
-// month and weekday entries land throughout.
+// A Thursday evening in mid-June: the activity window covers all of May, so May
+// is the one completed month and weekday entries land throughout.
 const NOW = new Date("2026-06-18T09:00:00Z");
 
-async function build() {
-	const dataset = await generateDataset(NOW, DEMO_DIR, DEMO_LOCALE, "demo");
-	const rows = (name: string): Row[] =>
-		dataset.tables.find((t) => t.table === name)?.rows ?? [];
+// Tests exercise the generator against the shipped English `demo` dataset
+// unless they ask for the other one. Datasets are reused between tests, since
+// hashing the passwords takes most of a run.
+const built = new Map<string, ReturnType<typeof generateDataset>>();
+async function build(name: "demo" | "demo-ja" = "demo", now = NOW) {
+	const key = `${name}:${now.toISOString()}`;
+	const pending =
+		built.get(key) ??
+		generateDataset(now, dataDir(name), name === "demo" ? "en" : "ja", name);
+	built.set(key, pending);
+	const dataset = await pending;
+	const rows = (table: string): Row[] =>
+		dataset.tables.find((t) => t.table === table)?.rows ?? [];
 	return { dataset, rows };
 }
 
@@ -157,9 +146,10 @@ describe("generateDataset", () => {
 		const states = new Set(items.map((i) => i.state));
 		expect(states).toEqual(new Set(["open", "closed", "merged"]));
 		for (const repo of new Set(items.map((i) => i.repoFullName))) {
-			const count = items.filter((i) => i.repoFullName === repo).length;
-			expect(count).toBeGreaterThanOrEqual(15);
-			expect(count).toBeLessThanOrEqual(20);
+			const inRepo = items.filter((i) => i.repoFullName === repo);
+			// Work in progress is open; what was finished is not.
+			expect(inRepo.some((i) => i.state === "open")).toBe(true);
+			expect(inRepo.some((i) => i.state !== "open")).toBe(true);
 		}
 		// Work entries and sessions name only items that exist.
 		const itemKeys = new Set(
@@ -247,57 +237,260 @@ describe("generateDataset", () => {
 		}
 	});
 
-	it("computes monthly periods in each workspace timezone", async () => {
-		// 2026-07-01T00:00Z: Tokyo is already Jul 1 (June is complete locally),
-		// while Los Angeles is still Jun 30 (June is not complete locally).
-		const dataset = await generateDataset(
-			new Date("2026-07-01T00:00:00Z"),
-			DEMO_DIR,
-			DEMO_LOCALE,
-			"demo",
-		);
-		const rows = (name: string): Row[] =>
-			dataset.tables.find((t) => t.table === name)?.rows ?? [];
-		const tzById = workspaceTimezones(DEMO_DIR, rows("workspaces"));
-		const juneTimezones = new Set<string | undefined>();
-		for (const r of rows("reports")) {
-			const filters = r.filters as {
-				workspaceIds: string[];
-				dateRange: { from: string; to: string };
-			};
-			// Monthly reports span more than a day and start on the 1st.
-			if (
-				filters.dateRange.from === "2026-06-01" &&
-				filters.dateRange.to !== "2026-06-01"
-			) {
-				juneTimezones.add(tzById.get(filters.workspaceIds[0] ?? ""));
-			}
-		}
-		expect(juneTimezones.has("Asia/Tokyo")).toBe(true);
-		expect(juneTimezones.has("America/Los_Angeles")).toBe(false);
+	it("works in each member's own timezone", async () => {
+		// Tokyo is already Jul 1, so June is complete there; in New York, where
+		// Frank is, it is still the evening of Jun 30.
+		const { rows } = await build("demo", new Date("2026-07-01T00:00:00Z"));
+		const frank = rows("user").find((u) => u.name === "Frank Olsen");
+		expect(frank?.timezone).toBe("America/New_York");
+		const lastDayOf = (mine: boolean) =>
+			rows("workEntries")
+				.filter((e) => (e.userId === frank?.id) === mine)
+				.map((e) => e.entryDate as string)
+				.sort()
+				.at(-1);
+		expect(lastDayOf(true)).toBe("2026-06-30");
+		expect(lastDayOf(false)).toBe("2026-07-01");
+		const june = rows("reports").filter((r) => {
+			const { from, to } = (r.filters as Filters).dateRange;
+			return from === "2026-06-01" && to === "2026-06-30";
+		});
+		expect(june.length).toBeGreaterThan(0);
+		expect(june.some((r) => r.ownerUserId === frank?.id)).toBe(false);
 	});
 
-	it("dates entries in the workspace timezone, not the author's home", async () => {
-		// 06:00Z: Tokyo is already Fri 2026-06-19; Los Angeles is still Thu 06-18.
-		const dataset = await generateDataset(
-			new Date("2026-06-19T06:00:00Z"),
-			DEMO_DIR,
-			DEMO_LOCALE,
-			"demo",
+	// A Monday morning before anyone worked, a Monday evening, a Friday night, a
+	// weekend and the first day of a month.
+	it.each([
+		"2026-06-14T23:30:00Z",
+		"2026-06-15T10:30:00Z",
+		"2026-06-19T14:00:00Z",
+		"2026-06-21T03:00:00Z",
+		"2026-07-01T02:00:00Z",
+	])("looks complete and never ahead of the clock at %s", async (at) => {
+		const now = new Date(at);
+		const { rows } = await build("demo", now);
+		for (const [table, columns] of Object.entries({
+			workEntries: ["createdAt", "endedAt"],
+			agentSessions: ["startedAt", "endedAt"],
+			reports: ["createdAt"],
+			reportDeliveries: ["createdAt", "readAt"],
+			reportComments: ["createdAt"],
+			reportReactions: ["createdAt"],
+			githubItems: ["itemUpdatedAt", "closedAt", "updatedAt"],
+			userIngestTokens: ["lastUsedAt"],
+		}))
+			for (const row of rows(table))
+				for (const column of columns) {
+					const value = row[column] as Date | null | undefined;
+					if (value) expect(value.getTime()).toBeLessThanOrEqual(now.getTime());
+				}
+		const idOf = (name: string) =>
+			rows("user").find((u) => u.name === name)?.id;
+		const alice = idOf("Alice Nakamura");
+		const inbox = rows("reportDeliveries").filter(
+			(d) => d.recipientUserId === alice,
 		);
-		const rows = (name: string): Row[] =>
-			dataset.tables.find((t) => t.table === name)?.rows ?? [];
-		const tzById = workspaceTimezones(DEMO_DIR, rows("workspaces"));
-		const maxByTz = new Map<string, string>();
-		for (const e of rows("workEntries")) {
-			const tz = tzById.get(e.workspaceId as string) ?? "";
-			const date = e.entryDate as string;
-			if (!maxByTz.has(tz) || date > (maxByTz.get(tz) ?? "")) {
-				maxByTz.set(tz, date);
-			}
+		expect(inbox.length).toBeGreaterThan(50);
+		expect(inbox.some((d) => d.readAt === null)).toBe(true);
+		expect(inbox.some((d) => d.readAt !== null)).toBe(true);
+		// The last two weekdays are nobody's days off.
+		for (const name of ["Alice Nakamura", "Bilal Rahman"]) {
+			const dates = new Set(
+				rows("workEntries")
+					.filter((e) => e.userId === idOf(name))
+					.map((e) => e.entryDate as string),
+			);
+			const today = new Date(now.getTime() + 9 * 3_600_000);
+			const weekdays = [0, 1, 2, 3, 4]
+				.map((back) => new Date(today.getTime() - back * 86_400_000))
+				.filter((d) => d.getUTCDay() % 6 !== 0)
+				.map((d) => d.toISOString().slice(0, 10));
+			for (const date of weekdays.slice(0, 2)) expect(dates).toContain(date);
 		}
-		expect(maxByTz.get("Asia/Tokyo")).toBe("2026-06-19");
-		expect(maxByTz.get("America/Los_Angeles")).toBe("2026-06-18");
+		for (const [name, count] of [
+			["Carol Mendoza", 51],
+			["Daichi Sato", 50],
+		] as const)
+			expect(
+				rows("agentSessions").filter((s) => s.userId === idOf(name)),
+			).toHaveLength(count);
+	});
+
+	it.each(["demo", "demo-ja"] as const)(
+		"tells one story per task in %s",
+		async (name) => {
+			const config = loadConfig(dataDir(name));
+			const { rows } = await build(name);
+			const projectKeys = new Map(
+				rows("projects").map((p, i) => [p.id, config.projects[i]?.key ?? ""]),
+			);
+			const userKeys = new Map(
+				rows("user").map((u, i) => [u.id, config.users[i]?.key ?? ""]),
+			);
+			const routine = new Set(
+				Object.values(config.workPatterns.allocations)
+					.flat()
+					.flatMap((line) => Object.values(line.routine ?? {}).flat())
+					.map(({ did }) => did),
+			);
+			// Nobody logs the same work twice, apart from their weekly routine.
+			const seen = new Set<string>();
+			for (const e of rows("workEntries")) {
+				if (routine.has(e.description as string)) continue;
+				const key = `${e.userId}:${e.projectId}:${e.description}`;
+				expect(seen).not.toContain(key);
+				seen.add(key);
+			}
+			// An entry and the issues and pull requests it names are one task's.
+			const items = new Map(
+				rows("githubItems").map((i) => [`${i.repoFullName}#${i.number}`, i]),
+			);
+			const entries = new Map(rows("workEntries").map((e) => [e.id, e]));
+			for (const link of rows("workEntryGithubLinks")) {
+				const entry = entries.get(link.workEntryId);
+				const item = items.get(`${link.repoFullName}#${link.number}`);
+				const task = config.tasks[
+					projectKeys.get(entry?.projectId) ?? ""
+				]?.find(
+					(t) =>
+						t.issue === item?.title || t.pulls.includes(item?.title as string),
+				);
+				expect(task?.by).toBe(userKeys.get(entry?.userId));
+				const did = entry?.description as string;
+				expect(
+					task?.work.some((w) => w.did === did) ||
+						did.toLowerCase().includes(task?.topic.toLowerCase() ?? "?"),
+					did,
+				).toBe(true);
+			}
+		},
+	);
+
+	it("gives both datasets the same tasks, bots and apps", () => {
+		const shapeOf = (name: string) => {
+			const { tasks, workPatterns, instance } = loadConfig(dataDir(name));
+			return {
+				tasks: Object.entries(tasks).map(([project, list]) => [
+					project,
+					list.map((t) => ({
+						by: t.by,
+						branch: t.branch,
+						tags: t.tags,
+						pulls: t.pulls.length,
+						work: t.work.map((w) => w.note !== null),
+						asks: t.asks.length,
+					})),
+				]),
+				lines: Object.entries(workPatterns.allocations).map(([user, lines]) => [
+					user,
+					lines.map((l) => [l.project, l.minutes, l.cadence, l.entries]),
+				]),
+				bots: Object.values(workPatterns.bots).map((b) => b.length),
+				apps: instance.oauthApps.map((a) => [a.kind, a.scopes, a.approvedBy]),
+			};
+		};
+		expect(shapeOf("demo-ja")).toEqual(shapeOf("demo"));
+	});
+
+	it("shows times only for members who log them", async () => {
+		const { rows } = await build();
+		const alice = rows("user").find((u) => u.name === "Alice Nakamura");
+		for (const e of rows("workEntries")) {
+			expect(e.startedAt === null).toBe(e.endedAt === null);
+			if (e.userId !== alice?.id) expect(e.endedAt).toBeNull();
+			else if ((e.entryDate as string) < "2026-06-18")
+				expect(e.endedAt).not.toBeNull();
+		}
+	});
+
+	it("lists a report's entries in the order the app does", async () => {
+		const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+		const entry = (
+			id: string,
+			date: string,
+			endedAt: Date | null,
+			createdAt: Date,
+		) => ({ id, date, endedAt, createdAt });
+		const ordered = [
+			entry("f", "2026-06-16", null, at(9)),
+			entry("e", "2026-06-17", at(1), at(8)),
+			entry("d", "2026-06-17", at(2), at(0)),
+			entry("c", "2026-06-17", null, at(0)),
+			entry("a", "2026-06-17", null, at(1)),
+			entry("b", "2026-06-17", null, at(1)),
+		];
+		expect([...ordered].reverse().sort(compareReportEntries)).toEqual(ordered);
+
+		// And a filed report follows it: Alice's day reads from its morning on.
+		const { rows } = await build();
+		const alice = rows("user").find((u) => u.name === "Alice Nakamura");
+		const platform = rows("workspaces").find((w) => w.slug === "northwind");
+		const report = rows("reports").find((r) => {
+			const { workspaceIds, dateRange } = r.filters as Filters;
+			return (
+				r.ownerUserId === alice?.id &&
+				workspaceIds[0] === platform?.id &&
+				dateRange.from === "2026-06-17" &&
+				dateRange.to === "2026-06-17"
+			);
+		});
+		const content = rows("reportContent").find((c) => c.reportId === report?.id)
+			?.content as string;
+		const positions = rows("workEntries")
+			.filter(
+				(e) =>
+					e.userId === alice?.id &&
+					e.workspaceId === platform?.id &&
+					e.entryDate === "2026-06-17" &&
+					e.projectId ===
+						rows("projects").find((p) => p.slug === "tooling")?.id,
+			)
+			.sort((a, b) => Number(a.endedAt) - Number(b.endedAt))
+			.map((e) =>
+				content.indexOf((e.description as string).replace("'", "&#39;")),
+			);
+		expect(positions.length).toBeGreaterThan(1);
+		expect(positions).not.toContain(-1);
+		expect(positions).toEqual([...positions].sort((a, b) => a - b));
+	});
+
+	it("registers a GitHub App and OAuth apps that cannot be used", async () => {
+		const { rows } = await build();
+		const [app] = rows("githubAppConfig");
+		expect(app?.slug).toBe("northwind-spantail-demo");
+		expect(app?.privateKeyEnc).toContain("not-a-key");
+		expect(rows("oauthClient").length).toBeGreaterThanOrEqual(2);
+		for (const client of rows("oauthClient"))
+			expect(client.clientSecret ?? null).toBeNull();
+		const bilal = rows("user").find((u) => u.name === "Bilal Rahman");
+		expect(rows("oauthConsent").some((c) => c.userId === bilal?.id)).toBe(true);
+	});
+
+	it("has managers report their week and people talk about reports", async () => {
+		const { rows } = await build();
+		const weekly = rows("reports").filter((r) => {
+			const { from, to } = (r.filters as Filters).dateRange;
+			return Date.parse(to) - Date.parse(from) === 4 * 86_400_000;
+		});
+		expect(weekly.length).toBeGreaterThan(0);
+		const commented = new Set(
+			rows("reportComments").map((c) => c.reportContentId),
+		);
+		const reacted = new Set(
+			rows("reportReactions").map((r) => r.reportContentId),
+		);
+		const bilal = rows("user").find((u) => u.name === "Bilal Rahman");
+		// Both sides of a conversation have one to open.
+		for (const side of ["senderUserId", "recipientUserId"])
+			expect(
+				rows("reportDeliveries").some(
+					(d) =>
+						d[side] === bilal?.id &&
+						commented.has(d.reportContentId) &&
+						reacted.has(d.reportContentId),
+				),
+			).toBe(true);
 	});
 
 	it("seeds the starter templates and references them from every report", async () => {
@@ -336,7 +529,7 @@ describe("generateDataset", () => {
 		}
 		// Monthly reports render with the English default template.
 		const monthly = reports.find((r) =>
-			String(r.name).startsWith("Monthly report"),
+			String(r.name).startsWith("May 2026 — "),
 		);
 		expect(monthly).toBeDefined();
 		expect(contentByReport.get(monthly?.id as string)).toContain("Total");
@@ -455,7 +648,8 @@ describe("generateDataset", () => {
 			};
 			const isMonthly =
 				filters.workspaceIds.length === 1 &&
-				filters.dateRange.from < filters.dateRange.to;
+				filters.dateRange.from.endsWith("-01") &&
+				filters.dateRange.to >= filters.dateRange.from.replace(/-01$/, "-28");
 			if (!isMonthly) continue;
 			const shareCount = sharesByReport.get(r.id as string) ?? 0;
 			if (nonClientWsIds.has(filters.workspaceIds[0] as string)) {
@@ -473,12 +667,7 @@ describe("generateDataset", () => {
 	});
 
 	it("seeds the Japanese starter templates for a -ja dataset", async () => {
-		const demoJaDir = fileURLToPath(
-			new URL("../../../examples/demo-ja/db/seed/", import.meta.url),
-		);
-		const dataset = await generateDataset(NOW, demoJaDir, "ja", "demo-ja");
-		const rows = (name: string): Row[] =>
-			dataset.tables.find((t) => t.table === name)?.rows ?? [];
+		const { rows } = await build("demo-ja");
 		// Three templates, and the rendered Japanese monthly report uses one ("合計").
 		expect(rows("reportTemplates")).toHaveLength(3);
 		const contentByReport = new Map(
@@ -488,7 +677,7 @@ describe("generateDataset", () => {
 			]),
 		);
 		const monthly = rows("reports").find((r) =>
-			String(r.name).startsWith("月報"),
+			String(r.name).startsWith("2026年5月 — "),
 		);
 		expect(monthly).toBeDefined();
 		expect(contentByReport.get(monthly?.id as string)).toContain("合計");
@@ -515,17 +704,18 @@ describe("generateDataset", () => {
 		}
 	});
 
-	it("derives stable user/workspace ids across runs", async () => {
+	it("derives stable user, workspace and project ids across runs", async () => {
 		const ids = (d: Awaited<ReturnType<typeof build>>["dataset"]) => {
 			const find = (t: string) =>
 				d.tables.find((x) => x.table === t)?.rows ?? [];
 			return {
 				users: find("user").map((r) => r.id),
 				workspaces: find("workspaces").map((r) => r.id),
+				projects: find("projects").map((r) => r.id),
 			};
 		};
 		const a = ids((await build()).dataset);
-		const b = ids((await build()).dataset);
+		const b = ids(await generateDataset(NOW, dataDir("demo"), "en", "demo"));
 		expect(a).toEqual(b);
 		// v5 UUID shape, and distinct per entity.
 		expect(a.users[0]).toMatch(
@@ -534,16 +724,22 @@ describe("generateDataset", () => {
 		expect(new Set(a.users).size).toBe(a.users.length);
 	});
 
-	it("marks users/workspaces with a committed R2 asset", async () => {
-		// The shipped demo dataset ships an avatar per user and a logo per
-		// workspace under examples/demo/r2/, so every row is flagged.
+	it("marks users, workspaces and projects with a committed R2 asset", async () => {
+		// The shipped demo dataset ships an avatar per user, a logo per
+		// workspace and an icon per project under examples/demo/r2/, so every row
+		// is flagged.
 		const { rows } = await build();
 		for (const u of rows("user")) {
 			expect(u.image).toMatch(/^[0-9a-f]{16}$/);
 		}
 		for (const w of rows("workspaces")) {
 			expect(w.logoUrl).toMatch(
-				/^\/api\/v2\/workspaces\/[0-9a-f-]+\/logo\?v=[0-9a-f]{8}$/,
+				/^\/api\/v2\/workspaces\/[0-9a-f-]+\/logo\?v=[0-9a-f]{16}$/,
+			);
+		}
+		for (const p of rows("projects")) {
+			expect(p.iconUrl).toMatch(
+				/^\/api\/v2\/projects\/[0-9a-f-]+\/icon\?v=[0-9a-f]{16}$/,
 			);
 		}
 	});

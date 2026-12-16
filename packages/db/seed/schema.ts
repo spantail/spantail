@@ -4,6 +4,7 @@ import {
 	slugSchema,
 	tagSchema,
 	timezoneSchema,
+	tokenScopeSchema,
 	workspaceAccentColorSchema,
 	workspaceRoleSchema,
 } from "@spantail/core";
@@ -20,13 +21,14 @@ const userConfigSchema = z.object({
 	email: z.email(),
 	isAdmin: z.boolean().default(false),
 	canManageTemplates: z.boolean().default(false),
+	// Where the user's local dates and clock are.
+	timezone: timezoneSchema,
 });
 
 const workspaceConfigSchema = z.object({
 	key: z.string().min(1),
 	slug: slugSchema,
 	name: z.string().min(1).max(100),
-	timezone: timezoneSchema,
 	language: languageSchema,
 	// At-a-glance accent theme; defaults to neutral for datasets that omit it.
 	accentColor: workspaceAccentColorSchema.default("neutral"),
@@ -48,14 +50,79 @@ const projectConfigSchema = z.object({
 	description: z.string().max(1000).optional(),
 	// Color marker as an OKLCH hue (0–359).
 	hue: z.number().int().min(0).max(359),
-	// Concrete task phrases the generator draws from; authored in the workspace language.
-	activities: z.array(z.string().min(1).max(200)).min(1),
 	// The GitHub repository linked to the project ("owner/repo"); its issues and
 	// pull requests are generated. Omitted: the project has no repository.
 	repo: z
 		.string()
 		.regex(/^[a-z0-9-]+\/[a-z0-9-]+$/)
 		.optional(),
+});
+
+const placeholderTextSchema = z.string().min(1).max(200);
+
+// A task: one story told by everything that mentions it. `work` are the entries
+// logged on it in order, `asks` the titles of the sessions run for it, and
+// `issue` and `pulls` its GitHub items, in a project with a repository.
+const taskSchema = z.object({
+	by: z.string().min(1),
+	// A noun phrase that fits into the phases and messages: "the pick list screen".
+	topic: z.string().min(1).max(80),
+	branch: slugSchema.optional(),
+	issue: z.string().min(1).max(200).optional(),
+	pulls: z.array(z.string().min(1).max(200)).default([]),
+	tags: z.array(tagSchema).min(1),
+	work: z
+		.array(
+			z.union([
+				z
+					.string()
+					.min(1)
+					.max(200)
+					.transform((did) => ({ did, note: null })),
+				z.object({ did: z.string().min(1).max(200), note: z.string().min(1) }),
+			]),
+		)
+		.min(1),
+	asks: z.array(z.string().min(1).max(200)).default([]),
+});
+export type TaskConfig = z.output<typeof taskSchema>;
+
+// A step most tasks go through: what the entry says, what an agent is asked,
+// and the entry's tag.
+const phaseSchema = z.object({
+	did: placeholderTextSchema,
+	ask: placeholderTextSchema,
+	tag: tagSchema,
+});
+export type PhaseConfig = z.infer<typeof phaseSchema>;
+
+const tasksConfigSchema = z.object({
+	// In the order they happen: tests, review, trial, edge cases, docs, rollout.
+	phases: z.array(phaseSchema).length(6),
+	// By project, oldest first; the last one of each person is in progress.
+	tasks: z.record(z.string(), z.array(taskSchema).min(1)),
+});
+
+// The text people write around reports; see messages.yaml for the placeholders.
+const messagesConfigSchema = z.object({
+	daily: z.object({
+		inProgress: z.array(placeholderTextSchema).min(1),
+		finished: z.array(placeholderTextSchema).min(1),
+	}),
+	weekly: z.array(placeholderTextSchema).min(1),
+	monthly: z.array(placeholderTextSchema).min(1),
+	notes: z.object({
+		finished: placeholderTextSchema,
+		inProgress: placeholderTextSchema,
+	}),
+	discussions: z
+		.array(
+			z.object({
+				comment: placeholderTextSchema,
+				reply: placeholderTextSchema,
+			}),
+		)
+		.min(1),
 });
 
 // How often a member works a project: `daily` every working day, the rest on a
@@ -66,6 +133,9 @@ export const cadenceSchema = z
 	.enum(["daily", "often", "weekly", "occasional"])
 	.default("daily");
 export type Cadence = z.infer<typeof cadenceSchema>;
+
+/** The working days, as `routine` names them; Monday first. */
+export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri"] as const;
 
 const allocationLineSchema = z.object({
 	project: z.string().min(1),
@@ -79,11 +149,16 @@ const allocationLineSchema = z.object({
 			z.tuple([z.number().int().positive(), z.number().int().positive()]),
 		])
 		.default(1),
-	// The last this many days the line is worked give its entries times, back
-	// to back from 09:00 in the workspace's timezone: each day's pieces keep
-	// both times, the start only, or the end only, in turn, and are logged in
-	// reverse. Other entries carry a duration only.
-	timedDays: z.number().int().positive().optional(),
+	// Recurring work: a day's first entry is on the current task, the others are
+	// the weekday's routine, in order.
+	routine: z
+		.record(
+			z.enum(WEEKDAYS),
+			z
+				.array(z.object({ did: z.string().min(1).max(200), tag: tagSchema }))
+				.min(1),
+		)
+		.optional(),
 });
 
 // A member's signed-in device: a machine they signed in on, or an
@@ -122,34 +197,42 @@ const agentLineSchema = z
 		sessions: z.number().int().positive().optional(),
 		other: z.number().gt(0).max(1).optional(),
 		otherRepo: z.string().min(1).optional(),
+		otherTitles: z.array(z.string().min(1).max(200)).min(1).optional(),
 	})
 	.refine(
 		(line) => line.perDay === undefined || line.sessions === undefined,
 		"an agent line sets at most one of perDay and sessions",
+	)
+	.refine(
+		(line) =>
+			(line.other === undefined) === (line.otherRepo === undefined) &&
+			(line.other === undefined) === (line.otherTitles === undefined),
+		"an agent line sets other, otherRepo and otherTitles together",
 	);
 export type AgentLine = z.infer<typeof agentLineSchema>;
 
 // A member's bot: the name it claims, the agent it runs on (by `account`),
 // the projects it names as its destination, and how often it runs. `refs`
-// picks what it works on: issues, pull requests, or either.
+// picks what it works on: issues, pull requests, or either. `titles` are its
+// sessions', with the task's {topic}, {issue} or {pull}.
 const botLineSchema = z.object({
 	name: z.string().min(1),
 	account: z.string().min(1),
 	projects: z.array(z.string().min(1)).min(1),
 	perDay: z.number().positive(),
 	refs: z.enum(["issue", "pull_request", "any"]).default("any"),
+	titles: z.array(placeholderTextSchema).min(1),
 });
 export type BotLine = z.infer<typeof botLineSchema>;
 
 const workPatternsConfigSchema = z.object({
+	// A member's lines, in the order of their day.
 	allocations: z.record(z.string(), z.array(allocationLineSchema).min(1)),
+	// Members who log start and end times; the others log durations only.
+	clocked: z.array(z.string().min(1)).default([]),
 	devices: z.record(z.string(), z.array(deviceSchema).min(1)).default({}),
 	agents: z.record(z.string(), z.array(agentLineSchema).min(1)).default({}),
 	bots: z.record(z.string(), z.array(botLineSchema).min(1)).default({}),
-	tags: z.object({
-		en: z.array(tagSchema).min(1),
-		ja: z.array(tagSchema).min(1),
-	}),
 });
 
 // A combined cross-workspace daily report: one sender, the workspaces it spans
@@ -165,10 +248,38 @@ const reportRouteSchema = z.object({
 		),
 });
 
+const oauthAppFields = {
+	name: z.string().min(1).max(100),
+	scopes: z.array(tokenScopeSchema).min(1),
+	approvedBy: z.array(z.string().min(1)).default([]),
+};
+
 const instanceConfigSchema = z.object({
 	emailEnabled: z.boolean().default(false),
 	googleOAuthEnabled: z.boolean().default(false),
 	githubOAuthEnabled: z.boolean().default(false),
+	// The instance's GitHub App, registered with placeholder keys and installed
+	// nowhere: an installation would make the app call GitHub with them.
+	githubApp: z.object({ slug: slugSchema, owner: slugSchema }).optional(),
+	// Apps approved through OAuth: `server` and `script` ones registered by the
+	// instance admin, and `mcp` clients named by their own address.
+	oauthApps: z
+		.array(
+			z.discriminatedUnion("kind", [
+				z.object({
+					kind: z.literal("server"),
+					redirectUri: z.url(),
+					...oauthAppFields,
+				}),
+				z.object({ kind: z.literal("script"), ...oauthAppFields }),
+				z.object({
+					kind: z.literal("mcp"),
+					clientId: z.url(),
+					...oauthAppFields,
+				}),
+			]),
+		)
+		.default([]),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;
@@ -178,12 +289,18 @@ export type ProjectConfig = z.infer<typeof projectConfigSchema>;
 export type WorkPatternsConfig = z.infer<typeof workPatternsConfigSchema>;
 export type ReportRouteConfig = z.infer<typeof reportRouteSchema>;
 export type InstanceConfig = z.infer<typeof instanceConfigSchema>;
+export type TasksConfig = z.output<typeof tasksConfigSchema>;
+export type MessagesConfig = z.infer<typeof messagesConfigSchema>;
 
 export interface SeedConfig {
 	users: UserConfig[];
 	workspaces: WorkspaceConfig[];
 	members: MemberConfig[];
 	projects: ProjectConfig[];
+	phases: PhaseConfig[];
+	/** By project key. */
+	tasks: TasksConfig["tasks"];
+	messages: MessagesConfig;
 	workPatterns: WorkPatternsConfig;
 	reportRoutes: ReportRouteConfig[];
 	instance: InstanceConfig;
@@ -207,7 +324,11 @@ function read<T>(dataDir: string, file: string, schema: z.ZodType<T>): T {
  * which dataset (e.g. examples/demo/db/seed) supplies the data.
  */
 export function loadConfig(dataDir: string): SeedConfig {
+	const { phases, tasks } = read(dataDir, "tasks.yaml", tasksConfigSchema);
 	const config: SeedConfig = {
+		phases,
+		tasks,
+		messages: read(dataDir, "messages.yaml", messagesConfigSchema),
 		users: read(dataDir, "users.yaml", z.array(userConfigSchema).min(1)),
 		workspaces: read(
 			dataDir,
@@ -250,6 +371,28 @@ function validateReferences(config: SeedConfig): void {
 			fail(`member references unknown workspace ${m.workspace}`);
 		if (!userKeys.has(m.user)) fail(`member references unknown user ${m.user}`);
 	}
+	const repoByProject = new Map(config.projects.map((p) => [p.key, p.repo]));
+	for (const [projectKey, tasks] of Object.entries(config.tasks)) {
+		if (!projectKeys.has(projectKey))
+			fail(`tasks for unknown project ${projectKey}`);
+		for (const task of tasks) {
+			if (!userKeys.has(task.by))
+				fail(`task "${task.topic}" is by unknown user ${task.by}`);
+			const onGithub = Boolean(
+				task.issue && task.branch && task.pulls.length > 0,
+			);
+			if (onGithub !== Boolean(repoByProject.get(projectKey)))
+				fail(
+					`task "${task.topic}" needs an issue, pulls and a branch exactly when ${projectKey} has a repo`,
+				);
+		}
+	}
+	for (const userKey of config.workPatterns.clocked)
+		if (!userKeys.has(userKey)) fail(`clocked names unknown user ${userKey}`);
+	for (const app of config.instance.oauthApps)
+		for (const userKey of app.approvedBy)
+			if (!userKeys.has(userKey))
+				fail(`${app.name} is approved by unknown user ${userKey}`);
 	const { devices, agents, bots } = config.workPatterns;
 	for (const [userKey, lines] of Object.entries(agents)) {
 		if (!config.workPatterns.allocations[userKey])
@@ -283,6 +426,8 @@ function validateReferences(config: SeedConfig): void {
 				fail(
 					`allocation for ${userKey} references unknown project ${line.project}`,
 				);
+			if (!config.tasks[line.project]?.some((task) => task.by === userKey))
+				fail(`${userKey} works on ${line.project} without a task`);
 		}
 	}
 

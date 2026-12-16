@@ -3,19 +3,25 @@
   name: Alice Nakamura
   email: alice@northwind.example
   isAdmin: true
+  timezone: Asia/Tokyo
 - key: u-author
   name: Bilal Rahman
   email: bilal@northwind.example
   canManageTemplates: true
+  timezone: Asia/Tokyo
 - key: u-carol
   name: Carol Mendoza
   email: carol@northwind.example
+  timezone: Asia/Tokyo
 - key: u-dan
   name: Daichi Sato
   email: daichi@northwind.example
+  timezone: Asia/Tokyo
 - key: u-erin
   name: Erin Walsh
   email: erin@northwind.example
+  timezone: Asia/Tokyo
 - key: u-frank
   name: Frank Olsen
   email: frank@initech.example
+  timezone: America/New_York

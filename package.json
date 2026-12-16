@@ -24,7 +24,6 @@
 		"db:seed:sql": "tsx packages/db/seed/seed-sql.ts",
 		"db:check-v1-migration": "tsx packages/db/seed/check-v1-migration.ts",
 		"db:reset": "pnpm db:drop && pnpm db:migrate:local",
-		"generate-avatars": "tsx packages/db/seed/generate-avatars.ts",
 		"generate-import": "tsx packages/db/seed/generate-import.ts",
 		"deploy": "pnpm --filter web run deploy",
 		"docs:dev": "pnpm --filter docs dev",
