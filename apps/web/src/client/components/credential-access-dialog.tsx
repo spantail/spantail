@@ -33,6 +33,7 @@ export function CredentialAccessDialog({
 	access,
 	admin,
 	queryKey,
+	sendsActivity = false,
 	save,
 }: {
 	open: boolean;
@@ -41,6 +42,8 @@ export function CredentialAccessDialog({
 	access: CredentialAccess;
 	admin: boolean;
 	queryKey: string;
+	/** Whether it also sends agent activity, which the access does not limit. */
+	sendsActivity?: boolean;
 	save: (access: CredentialAccessInput) => Promise<void>;
 }) {
 	const { t } = useTranslation();
@@ -79,6 +82,11 @@ export function CredentialAccessDialog({
 					</DialogTitle>
 					<DialogDescription>
 						{t("credentialAccess.configureDescription")}
+						{sendsActivity && (
+							<span className="block">
+								{t("credentialAccess.configureDeviceNote")}
+							</span>
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<CredentialAccessPicker

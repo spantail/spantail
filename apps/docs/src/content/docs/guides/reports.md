@@ -21,7 +21,7 @@ right.](../../../assets/reports/01-new-report.png)
 
 - **Template** — the layout, such as a daily or a weekly report. It also suggests the period, the name,
   and the note.
-- **Workspace** — **No workspace** covers all your workspaces. Choose one to cover only that workspace;
+- **Workspace** — **All workspaces** covers all your workspaces. Choose one to cover only that workspace;
   you can then narrow it to some of its **Projects**.
 - **Date range** — today, this week, last month, and so on, or days you pick on the calendar, up to 366
   days.

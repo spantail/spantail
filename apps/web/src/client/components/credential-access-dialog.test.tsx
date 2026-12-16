@@ -66,3 +66,28 @@ it("reopens on the saved access, not a canceled edit", async () => {
 	fireEvent.click(screen.getByText("open"));
 	expect(await meridian()).toBe("unchecked");
 });
+
+it("says activity is sent regardless only for what sends it", async () => {
+	const dialog = (sendsActivity?: boolean) => (
+		<QueryClientProvider client={new QueryClient()}>
+			<Opener
+				name="Laptop"
+				access={{ mode: "all" }}
+				admin={false}
+				queryKey="credentials"
+				sendsActivity={sendsActivity}
+				save={async () => {}}
+			/>
+		</QueryClientProvider>
+	);
+	const note = () => screen.queryByText("credentialAccess.configureDeviceNote");
+
+	render(dialog());
+	fireEvent.click(screen.getByText("open"));
+	expect(note()).toBeNull();
+	cleanup();
+
+	render(dialog(true));
+	fireEvent.click(screen.getByText("open"));
+	expect(note()).not.toBeNull();
+});

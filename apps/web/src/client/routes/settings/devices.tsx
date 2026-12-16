@@ -302,6 +302,7 @@ function TokenRow({ token }: { token: UserIngestToken }) {
 					access={token.access}
 					admin={token.scopes.includes("admin")}
 					queryKey="ingest-tokens"
+					sendsActivity
 					save={(access) => api.updateIngestTokenAccess(token.id, { access })}
 				/>
 			)}

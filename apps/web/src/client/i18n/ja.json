@@ -31,7 +31,7 @@
 		"name": "名前",
 		"email": "メールアドレス",
 		"password": "パスワード",
-		"logout": "ログアウト",
+		"logout": "サインアウト",
 		"forgotPassword": "パスワードをお忘れですか?",
 		"forgotPasswordTitle": "パスワードを再設定",
 		"forgotPasswordDescription": "メールアドレスを入力してください。パスワード再設定用のリンクをお送りします。",
@@ -116,12 +116,12 @@
 		"open": "検索を開く",
 		"title": "検索",
 		"placeholder": "検索…",
-		"prompt": "レポートや作業ログを検索",
+		"prompt": "レポートや作業記録を検索",
 		"searching": "検索中…",
 		"empty": "該当する結果はありません",
 		"groups": {
 			"reports": "レポート",
-			"workEntries": "作業ログ"
+			"workEntries": "作業記録"
 		}
 	},
 	"projects": {
@@ -277,8 +277,8 @@
 		"invalidDuration": "有効な作業時間を入力してください（例: 90, 1h30m, 3.5h）。",
 		"description": "内容",
 		"descriptionPlaceholder": "何に取り組みましたか?",
-		"note": "メモ",
-		"noNote": "この記録にメモはありません。",
+		"note": "ノート",
+		"noNote": "この記録にノートはありません。",
 		"agentSessions": {
 			"title": "セッション"
 		},
@@ -293,8 +293,8 @@
 		"deleteAction": "削除",
 		"closeAction": "閉じる",
 		"panel": {
-			"prevEntry": "前のエントリー",
-			"nextEntry": "次のエントリー",
+			"prevEntry": "前の作業記録",
+			"nextEntry": "次の作業記録",
 			"moveHint": "で移動",
 			"close": "パネルを閉じる",
 			"resize": "ドラッグでサイズ変更"
@@ -423,7 +423,7 @@
 			"empty": "このレポートはまだ送信・共有されていません。",
 			"recipients_one": "{{count}} 人に送信",
 			"recipients_other": "{{count}} 人に送信",
-			"selfOnly": "自分の受信箱に送信",
+			"selfOnly": "自分の受信トレイに送信",
 			"read": "{{read}}/{{total}} 既読"
 		},
 		"shares": {
@@ -455,8 +455,8 @@
 		},
 		"send": {
 			"title": "「{{name}}」を送信",
-			"description": "このレポートをチームメイトの Spantail インボックスへ送信します（レビューや承認用）。",
-			"sendAction": "送信先",
+			"description": "このレポートをチームメイトの Spantail の受信トレイへ送信します（レビューや承認用）。",
+			"sendAction": "送信",
 			"recipients": "宛先",
 			"selectedCount": "{{count}} 件選択中",
 			"searchPlaceholder": "ユーザーを検索…",
@@ -465,15 +465,15 @@
 			"message": "メッセージ",
 			"messageHint": "任意 — 受信者向けの補足を添えられます。",
 			"messagePlaceholder": "例: レビュー用の週次レポートです。気になる点があれば教えてください。",
-			"sendToSelf": "自分のインボックスにも送る",
-			"sendToSelfHint": "自分のインボックスにもコピーを届けます — 全員のレポートをまとめて確認するのに便利です。",
+			"sendToSelf": "自分の受信トレイにも送る",
+			"sendToSelfHint": "自分の受信トレイにもコピーを届けます — 全員のレポートをまとめて確認するのに便利です。",
 			"cancel": "キャンセル",
 			"submit": "送信",
 			"submitCount_one": "{{count}} 人に送信",
 			"submitCount_other": "{{count}} 人に送信",
 			"toast_one": "{{count}} 人に送信しました。",
 			"toast_other": "{{count}} 人に送信しました。",
-			"toastSelfOnly": "自分のインボックスに送りました。"
+			"toastSelfOnly": "自分の受信トレイに送りました。"
 		}
 	},
 	"notifications": {
@@ -1238,20 +1238,18 @@
 		}
 	},
 	"connect": {
-		"title": "マシンを接続",
-		"description": "このマシンを自分として Spantail にサインインさせるかを承認します。",
-		"grantsTitle": "サインインすると、このマシンは次のことができます。",
+		"title": "端末のサインインを許可",
+		"description": "この端末が自分として Spantail にサインインすることを許可します。",
+		"grantsTitle": "サインインすると、この端末は次のことができます。",
 		"grantActivity": "エージェントの活動を、自分の活動として Spantail に送る。",
 		"grantCli": "Spantail CLI とそのローカル MCP サーバーから、下で選んだ権限とアクセス範囲だけで、自分として操作する。サインインした端末の管理はできません。",
 		"codeLabel": "ターミナルに表示されたコード",
 		"continueAction": "次へ",
 		"invalidCode": "コードが正しくありません。ターミナルに表示されたコードを確認してください。",
-		"confirmHint": "ターミナルに表示されたコードと一致する場合だけ承認してください。",
-		"approveAction": "承認",
-		"denyAction": "拒否",
-		"approved": "マシンを接続しました。ターミナルに戻ってください。",
-		"denied": "接続を拒否しました。何も接続されていません。",
-		"notFound": "このリクエストは見つからないか、期限が切れています。ターミナルからもう一度接続してください。"
+		"confirmHint": "ターミナルに表示されたコードと一致する場合だけ許可してください。",
+		"approved": "端末のサインインを許可しました。ターミナルに戻ってください。",
+		"denied": "サインインを拒否しました。端末はサインインしていません。",
+		"notFound": "このリクエストは見つからないか、期限が切れています。ターミナルからもう一度サインインしてください。"
 	},
 	"credentialAccess": {
 		"label": "アクセス範囲",
@@ -1265,7 +1263,8 @@
 		},
 		"noOptions": "どのワークスペースのメンバーでもありません。",
 		"configureTitle": "{{name}} のアクセスできる範囲",
-		"configureDescription": "範囲の外では、活動を送ることも、あなたとして操作することもできません。",
+		"configureDescription": "範囲の外は、見ることも変えることもできません。",
+		"configureDeviceNote": "エージェント活動は、この範囲に関係なく送られます。",
 		"cancel": "キャンセル",
 		"save": "保存",
 		"wholeWorkspace": "（すべてのプロジェクト）"
