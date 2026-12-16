@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { appRoot } from "./exec";
 
 /**
- * Compares the V1 agent sessions with their V2 copies (migrations 0019-0022,
+ * Compares the V1 agent sessions with their V2 copies (migrations 0020-0023,
  * docs/data-model.md, Migration from V1). Read-only: it only runs SELECTs.
  *
  *   pnpm db:check-v1-migration            # the local D1 (a dry run's copy)

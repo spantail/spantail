@@ -8,9 +8,9 @@
 -- consecutive ranges of the V1 session id. The ranges cover every id, and each
 -- statement stays small however many sessions and model calls an instance has.
 --
--- It runs in four migrations, 0019 to 0022, each under D1's 100 KB limit
+-- It runs in four migrations, 0020 to 0023, each under D1's 100 KB limit
 -- on one statement batch: sessions and their references here, the model calls
--- in 0020 and 0021, and the tokens per model in 0022.
+-- in 0021 and 0022, and the tokens per model in 0023.
 -- `pnpm db:check-v1-migration` compares the two sides after they have run.
 
 -- Sessions. The agent is Claude Code (V1 registered no other kind), the

@@ -117,20 +117,16 @@ are avoided), so the standard flow is **back up → deploy**; the deploy command
    only the ones the database has not seen yet — it is idempotent and safe to re-run.
 
 3. **Back up the remote database first.** A migration mutates production data; take an export before
-   applying it.
+   applying it, as one file for the tables and one for the data. They are written next to your
+   checkout, not into it:
 
    ```bash
-   pnpm -C apps/web exec wrangler d1 export spantail-db --remote \
-     --output=backup-vX.Y.Z-YYYYMMDD.sql
+   pnpm -C apps/web exec wrangler d1 export DB --remote --no-data --output=../../../spantail-schema.sql
+   pnpm -C apps/web exec wrangler d1 export DB --remote --no-schema --output=../../../spantail-data.sql
    ```
 
-   As a complementary safety net, D1 **Time Travel** can restore the database to any point in the
-   last 30 days without a manual backup:
-
-   ```bash
-   wrangler d1 time-travel info spantail-db                          # current bookmark / timestamp
-   wrangler d1 time-travel restore spantail-db --timestamp=<ISO-8601>
-   ```
+   [Rollback](#rollback) uses D1 Time Travel first, and this backup when the upgrade is too long ago
+   for it.
 
 4. **Migrate and deploy.**
 
@@ -153,8 +149,8 @@ Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). 
 reports are never lost in the upgrade; back up first all the same. The flow above applies, with
 these additions.
 
-- **What the migrations do.** `0019`–`0022` copy every V1 session and its model calls into the V2
-  tables and add up each session's tokens; `0023` drops the agent-token table and the instance's
+- **What the migrations do.** `0020`–`0023` copy every V1 session and its model calls into the V2
+  tables and add up each session's tokens; `0024` drops the agent-token table and the instance's
   agents switch. `0034` then drops the V1 agent tables (`agents`, `agent_entries`,
   `agent_events`); nothing references them, so work entries and reports are untouched.
 - **How long it takes.** The copy is split into many statements, each bounded by an id range, so
@@ -166,15 +162,20 @@ these additions.
 
   ```bash
   cd apps/web
-  pnpm exec wrangler d1 export spantail-db --remote --output=backup.sql
+  pnpm exec wrangler d1 export DB --remote --no-data --output=../../../spantail-schema.sql
+  pnpm exec wrangler d1 export DB --remote --no-schema --output=../../../spantail-data.sql
   pnpm exec wrangler d1 create spantail-dry-run
-  pnpm exec wrangler d1 execute spantail-dry-run --remote --file=backup.sql
-  for f in migrations/00{19..33}_*.sql; do
+  pnpm exec wrangler d1 execute spantail-dry-run --remote --file=../../../spantail-schema.sql
+  pnpm exec wrangler d1 execute spantail-dry-run --remote --file=../../../spantail-data.sql
+  pnpm exec wrangler d1 migrations list DB --remote   # the first one listed starts the loop
+  for f in migrations/00{14..33}_*.sql; do            # 14 when upgrading from v1.3.0
     pnpm exec wrangler d1 execute spantail-dry-run --remote --file="$f" || break
   done
   cd ../.. && pnpm db:check-v1-migration --remote --database spantail-dry-run
   pnpm -C apps/web exec wrangler d1 delete spantail-dry-run
   ```
+
+  If Wrangler offers to add the new database to your configuration, answer no.
 
   A statement that fails with a timeout there would fail the same way on the real database; stop
   and report it instead of upgrading.
@@ -182,8 +183,8 @@ these additions.
   with their V2 copies — counts per user, workspace, and project, start times, tokens per kind,
   model calls, work-entry links — and exits non-zero when a figure that must match does not. It
   reads the V1 tables, which `0034` drops, so run it on the dry-run copy above, whose loop applies
-  `0019`–`0033` (the check needs the columns `0025` and `0033` add) and stops before `0034` — not
-  after the real upgrade. Run it before migrating to see what to expect.
+  the migrations up to `0033` (the check needs the columns `0025` and `0033` add) and stops before
+  `0034` — not after the real upgrade. Run it before migrating to see what to expect.
 - **Count before and after.** Note the counts of work entries, reports, report versions,
   deliveries, share links, comments, and reactions before migrating, and compare them after.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
@@ -213,14 +214,35 @@ these additions.
 
 A schema migration does not roll back automatically. To revert:
 
-1. Restore the database from your export or via Time Travel (above).
-2. Redeploy the previous version:
+1. Restore the database to a time just before the upgrade, with
+   [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). It reaches back
+   7 days on the Workers Free plan and 30 days on the Workers Paid plan.
+
+   ```bash
+   pnpm -C apps/web exec wrangler d1 time-travel restore DB --timestamp=2026-12-17T09:00:00Z
+   ```
+
+2. Redeploy the previous version. After the checkout, make sure that `apps/web/wrangler.jsonc` holds
+   your own names and IDs.
 
    ```bash
    git checkout v<old>
    pnpm install
    pnpm run deploy
    ```
+
+If the upgrade is too long ago for Time Travel, use the backup. It loads only into a new, empty
+database, not into the one that still has its tables. In place of step 1, create a database and load
+the two files in this order. If Wrangler offers to add the database to your configuration, answer no.
+
+```bash
+pnpm -C apps/web exec wrangler d1 create spantail-restored
+pnpm -C apps/web exec wrangler d1 execute spantail-restored --remote --file=../../../spantail-schema.sql
+pnpm -C apps/web exec wrangler d1 execute spantail-restored --remote --file=../../../spantail-data.sql
+```
+
+In step 2, before you deploy, set `database_name` and `database_id` in `apps/web/wrangler.jsonc` to
+the new database's name and ID.
 
 `wrangler deployments list` / `wrangler rollback` can also revert the Worker, but that reverts only
 code — not schema, which is why the database restore comes first.

@@ -559,7 +559,7 @@ V1's AI activity is less critical: V1 was used only for dogfooding and demos, so
 change it, and at worst lose it. The risk to work entries and reports is a table rebuild on D1,
 which can cascade deletes; the steps that avoid it are worked out when each migration is written.
 
-V2 carries V1 AI agent sessions over (migrations `0019`–`0023`; the upgrade steps are in
+V2 carries V1 AI agent sessions over (migrations `0020`–`0024`; the upgrade steps are in
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
 
 - Each V1 session (`agent_entries`) becomes an AI agent session with the same id, so its
