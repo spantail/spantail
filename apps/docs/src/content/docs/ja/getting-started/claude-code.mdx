@@ -1,118 +1,62 @@
 ---
-title: Claude Plugin をセットアップする
-description: マシンでサインインして Claude Code のセッションを取り込み、Claude Code から作業記録とレポートを作るまで。
+title: Claude Code をつなぐ
+description: パソコンでサインインし、Claude Code のセッションを自分の作業と並べて見る。
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Spantail は人の作業を**作業記録**として、AI エージェントの作業を**エージェント活動**として
-記録します。このページはその後半を扱います。マシンで一度サインインすると Claude Code の
-セッションがあなたのものとして取り込まれ、Spantail プラグインで Claude Code の中から作業記録と
-レポートを作れるようになります。
+このページを終えると、パソコンで Claude Code がしたことが Spantail に表示され、Claude Code から作業を記録したり、レポートを作ったりできるようになります。
 
-[クイックスタート](/ja/getting-started/) の続きから始めます。読み終える頃には、自分の
-Claude Code のセッションが作業と並んで表示され、エディタを離れずに作業記録とレポートを作れる
-ようになっています。
+## 用意するもの
 
-## 事前準備
-
-- 自分のインスタンス、ワークスペース、プロジェクトがあること
-  （[クイックスタート](/ja/getting-started/) を終えた状態）。
-- **Claude Code v2.1.143 以降**。
-- Spantail CLI 用の **Node.js 24 以降**。`git` は任意で、あればセッションに実行時のブランチと
-  リポジトリが付きます。
-
-## セッションを取り込んで使う
+[クイックスタート](/ja/getting-started/)で作った、ワークスペースとプロジェクトのある Spantail と、パソコンに Claude Code 2.1.143 以降と [Node.js](https://nodejs.org/) 24 以降が必要です。
 
 <Steps>
 
-1. **CLI をインストールし、マシンでサインインする。**
+1. **パソコンでサインインする**
+
+   ターミナルで次を実行します。
 
    ```bash
    npm install --global spantail
    spantail signin
    ```
 
-   インスタンスの URL（`https://spantail.<your-subdomain>.workers.dev`）を入力します。CLI が
-   短いコードと開くページを表示します。ブラウザでページを開き、求められたらサインインし、同じ
-   コードが表示されていることを確かめて**承認**を選びます。自分で始めたコードだけを承認して
-   ください。
+   インスタンスの URL を入力します。表示されたページを開き、コードがターミナルと同じことを確かめて、**許可**を押します。
 
-   CLI は続いて、Claude Code の OpenTelemetry の設定をユーザー設定
-   （`~/.claude/settings.json`）に書き込みます。Claude Code は認証ヘッダーを毎回 CLI に
-   問い合わせるので、トークンが設定ファイルに書かれることはありません。マシンで OpenTelemetry が
-   すでに設定されている場合、サインインは止まり、代わりにどうすればよいかを案内します。
-   [エージェント活動を記録する](/ja/guides/capturing-agents/#設定の書き込み先)を参照してください。
+   ![パソコンのサインインを許可する「マシンを接続」のページ。](../../../../assets/capturing-agents/01-approve.ja.png)
 
-   `spantail status` で確認できます。インスタンス、あなたの名前、マシンの名前、Claude Code が
-   Spantail に送るかどうかが表示されます。
+2. **プラグインを入れる**
 
-2. **プラグインをインストールする。**
-
-   Claude Code で:
+   Claude Code で次を実行します。
 
    ```
    /plugin marketplace add spantail/spantail
    /plugin install spantail@spantail
    ```
 
-   スコープを聞かれたら **user** を選んでください。1 回のインストールで、作業するすべての
-   リポジトリをカバーします。プラグインに設定項目はなく、手順 1 のサインインを使います。
+   スコープを聞かれたら **user** を選び、終わったら Claude Code を再起動します。
 
-   プラグインのフックは、Claude Code のローカルのトランスクリプトから各セッションを補います。
-   タイトル、ブランチ、プルリクエスト、終了時刻と、Spantail に届かなかった間の活動です。
-   [Claude プラグイン](/ja/guides/tools/claude-plugin/)を参照してください。
+3. **セッションを動かして、見つける**
 
-3. **セッションを実行し、Spantail で見つける。**
+   Claude Code で数分作業します。そのあと、Spantail の右上の**エージェント活動**を開きます。リポジトリがまだプロジェクトに紐付いていないので、セッションは**その他**にあります。見えるのは自分だけです。
 
-   Claude Code を再起動します（設定はその後に始めたセッションから効きます）。リポジトリで
-   数分作業してから Spantail に戻ると、セッションがエージェント活動として、トークン、
-   エージェントの稼働時間、ブランチとともに表示されます。
+   セッションを開き、**このリポジトリを紐付ける**から自分のプロジェクトを選びます。セッションがそこに移り、次からのセッションも同じプロジェクトに入ります。
 
-   どこに表示されるかはリポジトリで決まります。プロジェクトに紐付けたリポジトリ
-   （[GitHub 連携](/ja/admin/github-integration/)を参照）のセッションは、そのプロジェクトに
-   入ります。そうでなければ、自分だけが見られる**その他**に入ります。あるリポジトリのセッションの
-   記録先を自分で指定するには、そのリポジトリで `/spantail:link` を実行します。
-   [セッションの記録先](/ja/guides/capturing-agents/#セッションの記録先)を参照してください。
+4. **Claude Code から自分の作業を記録する**
 
-4. **Claude Code から作業を記録し、レポートを作る。**
+   ```
+   /spantail:log-work
+   ```
 
-   セッションはエージェントがしたことを、作業記録は*あなた*がしたことを記録します。
-   プラグインのスキルは、手順 1 でマシンがサインインしたときに受け取った API トークンを使い、
-   `spantail mcp` を通じて**あなたとして**動きます。
-
-   引数なしの `/spantail:log-work` は、今いるセッションから作業記録を提案します。作業を要約し、
-   時間を見積もり、記録する前に確認を求めます。自由文（`/spantail:log-work fixed auth bug, 2h,
-   project core`）を渡せば、その内容で記録します。
-
-   `/spantail:log-work #123 2h yesterday` は GitHub の Issue に対して記録します。サーバーが
-   リポジトリの紐付けからプロジェクトを決め、Issue のタイトルとラベルを埋めます。紐付けの
-   設定は [GitHub 連携](/ja/admin/github-integration/)を参照してください。
-
-   `/spantail:create-report` はレポートを作ります。必ずプレビューを表示し、保存する前に
-   見せてくれます。
-
-   読み取り専用のエージェントも 2 つ付いてきます。作業記録を振り返る
-   `spantail-work-analyst` と、エージェント活動を分析する
-   `spantail-agent-activity-analyst` です。
+   Claude Code がセッションの内容から作業記録の案を出し、確認してから保存します。**ホーム**に、セッションと紐付いた作業記録が表示されます。
 
 </Steps>
 
-## ここまでで作ったもの
+セッションが出てこないときは、`/spantail:doctor` を実行してください。
 
-マシンがサインインしたので、Claude Code のセッションは自動で Spantail に流れ込み、プラグインで
-Claude Code の中からあなたとして作業記録やレポートを作れます。同じサインインで、このマシンの
-Codex も取り込まれます。
-[エージェント活動を記録する](/ja/guides/capturing-agents/#codex-から記録するもの)を参照してください。
+## 次にすること
 
-## 次に読むもの
-
-- [GitHub 連携をセットアップする](/ja/getting-started/github/) — 最後のハンズオン。Issue に
-  `@spantail 2h` とコメントして、GitHub から作業を記録する。
-- [エージェント活動を記録する](/ja/guides/capturing-agents/) — サインイン、取り込むもの、
-  セッションの記録先の詳細。
-- [Claude プラグイン](/ja/guides/tools/claude-plugin/) — フックが送るものと、スキル。
-- [CLI](/ja/guides/tools/cli/) — `spantail signin`、`status`、`signout`。
-- [MCP](/ja/guides/tools/mcp/) — 他の AI クライアントから同じツールに接続する。
-- [GitHub 連携](/ja/admin/github-integration/) — リポジトリをプロジェクトに紐付け、
-  セッションと `#123` が正しいプロジェクトに入るようにする。
+- [GitHub をつなぐ](/ja/getting-started/github/) — Issue にコメントして作業を記録できるようにします。
+- [エージェント活動を記録する](/ja/guides/capturing-agents/) — 何が記録され、どこに入るか。Codex の使い方。
+- [Claude プラグイン](/ja/guides/tools/claude-plugin/) — プラグインでできるほかのこと。

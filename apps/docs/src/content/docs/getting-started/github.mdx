@@ -1,142 +1,66 @@
 ---
-title: Setup GitHub Integration
-description: Register the GitHub App, link a repository to your project, and log work by commenting @spantail on an issue.
+title: Connect GitHub
+description: Register the GitHub App, link a repository to your project, and log work by commenting on an issue.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-The last place work happens is GitHub. With the GitHub integration, commenting
-`@spantail 2h` on an issue logs a work entry against the project that
-repository belongs to — no context switch, no second window.
-
-This walkthrough finishes where the first two left off. You already have an
-instance, a workspace, and a project from
-[Quick start](/getting-started/), and Claude Code sessions flowing in from
-[Setup Claude Plugin](/getting-started/claude-code/). Now GitHub joins
-them, and the sessions your agent ran against a repository attach themselves to
-the entry you log from its issues.
+After this page you can log work by commenting `@spantail 2h` on an issue or pull request of your
+repository.
 
 ## Before you start
 
-- Your instance must be **reachable from GitHub**. Webhooks are delivered over
-  the public internet, so the `*.workers.dev` deployment from
-  [Quick start](/getting-started/) works and a local dev server does not.
-- You are the **instance administrator** — registering the App is an
-  instance-wide, one-time action — and an **admin of the workspace** whose
-  project you will link it to.
-- A GitHub repository you work in, owned by your account or by an organization
-  you can install apps on.
-
-## Wire GitHub to your project
+You need your own Spantail with a project, from [Quick start](/getting-started/), and a GitHub repository
+where you can install apps. GitHub must be able to reach your Spantail, so a Spantail running only on your
+computer does not work.
 
 <Steps>
 
-1. **Register the App.**
+1. **Register the GitHub App.**
 
-   Every Spantail instance registers its **own** GitHub App: the webhook has to
-   point at your instance's URL, so there is no shared App to install.
+   Open **Settings → GitHub App**. Choose who owns the app, you or an organization, and choose **Register on
+   GitHub**. Confirm on GitHub.
 
-   Open **Settings → GitHub App**, choose the owner — your personal account
-   or an organization you belong to — and click **Register on GitHub**. GitHub
-   shows you the App it is about to create; approve it.
+   ![The GitHub App page: the owner, and the Register on GitHub
+   button.](../../../assets/github/01-register-app.png)
 
-   ![The GitHub App page: the two-step strip and the register card with its owner
-   choice.](../../../assets/github/01-register-app.png)
-
-   GitHub sends the new App's credentials — private key, webhook secret, client
-   secret — straight back to your instance, which stores them encrypted. There is
-   nothing to copy or paste. The App is private to its owner and asks only for
-   what the integration needs: read and write on issues and pull requests, and
-   read on metadata.
+   Each Spantail has a GitHub App of its own. There is nothing to copy; GitHub sends the app's details
+   straight to your Spantail.
 
 2. **Install it on your repository.**
 
-   Right after registration GitHub asks where to **install** the App. Pick the
-   account or organization that owns the repository, and select the repositories
-   Spantail may act on. Later installs start from the App's GitHub page
-   (**Open on GitHub**).
-
-   Installations appear back on **Settings → GitHub App** as their webhooks
-   arrive.
+   GitHub asks where to install the app next. Choose the account and the repository.
 
 3. **Link the repository to your project.**
 
-   A link says: *work logged from this repository belongs to this project.*
+   Open **Settings → GitHub repositories**. Your repository is under **Repositories the GitHub App can
+   reach**. Choose your project for it, then **Link**. If it is not listed, type it as `owner/repo`.
 
-   Open **Settings → GitHub repositories**. Repositories the App can reach
-   show up under **Repositories the GitHub App can reach** — pick the project you created in
-   [Quick start](/getting-started/) for the one you want, and click **Link**.
-
-   ![The GitHub repositories page: one repository linked to a project, and
-   the row for linking a repository by hand.](../../../assets/github/02-link-repo.png)
-
-   One repository is linked to one project across the whole instance. You can also
-   link any `owner/repo` by hand, which works even
-   without the App — see [GitHub integration](/admin/github-integration/) for
-   what that degrades.
+   ![The GitHub repositories page, with one repository linked to a
+   project.](../../../assets/github/02-link-repo.png)
 
 4. **Add your GitHub account.**
 
-   Spantail logs the entry against *you*, so it has to know which Spantail user a
-   GitHub login belongs to. Open **Settings → GitHub account** and click
-   **Add on GitHub**.
+   Open **Settings → GitHub account** and choose **Add on GitHub**. Spantail then knows that your comments
+   are yours.
 
-   ![The GitHub account page with its "Add on GitHub"
+   ![The GitHub account page, with the "Add on GitHub"
    button.](../../../assets/github/03-connect-github.png)
 
-   The authorization only proves you own the account. It grants no repository
-   access and is never a way to sign in. Every member who wants to log work from
-   GitHub adds theirs once, themselves.
-
-5. **Log work from an issue.**
-
-   On any issue or pull request of the linked repository, comment:
+5. **Comment on an issue.**
 
    ```text
-   @spantail 2h yesterday
+   @spantail 2h
    ```
 
-   Spantail reacts with 👍 and replies with the running total for that issue:
-
-   ```text
-   ✅ Logged 2h on 2026-07-05 (total on this issue: 3.5h)
-   ```
-
-   The entry lands in the linked project with the issue title as its description,
-   the issue labels as tags, and a link back to the issue. Recent agent activity
-   on that repository whose branch or pull request points at the issue are
-   attached automatically — the ones you captured in
-   [Setup Claude Plugin](/getting-started/claude-code/).
-
-   The grammar is `@spantail <duration> [date]`:
-
-   - **Duration** — `30m`, `2h`, `1h30m`, `3.5h`, or plain minutes (`90`).
-   - **Date** *(optional)* — `today`, `yesterday`, `2026-07-05`, or `7/5`. Omitted
-     means today, in the timezone from your account preferences.
-
-   Get it wrong and the bot says how to fix it. Comment before connecting your
-   account and it replies with the connect link instead. On a public repository,
-   Spantail deliberately stays silent for anyone who is not an owner, member, or
-   collaborator.
+   Spantail adds a 👍 and replies with the total for the issue. The entry is on **Home**, with the issue's
+   title and labels.
 
 </Steps>
 
-## That's Getting started
+## Next
 
-You now have the whole loop. Your own Spantail instance on Cloudflare, with a
-workspace and a project. Work you log by hand in the web app, sessions your
-Claude Code captures on its own, and entries you dictate from a GitHub issue —
-all landing in the same project, all rolling up into reports you can send,
-share, and discuss.
-
-## Where to go next
-
-- [GitHub integration](/admin/github-integration/) — the full reference: linking
-  repositories by hand, what the bot replies in each failure, and what uninstalling breaks.
-- [Reports & messages](/guides/reports/) — turn all of it into a report.
-- [Logging work](/guides/logging-work/) and
-  [Home & project pages](/guides/projects-timeline/) — the day-to-day web app.
-- [CLI](/guides/tools/cli/) and [MCP](/guides/tools/mcp/) — the same API from
-  your terminal and your AI clients.
-- [User management](/admin/users/) — invite your team, so they can connect their
-  own GitHub accounts.
+- [Logging work from GitHub](/guides/tools/github-integration/) — dates, and what to do when it does not
+  work.
+- [GitHub integration](/admin/github-integration/) — link more repositories, or remove the app.
+- [Users](/admin/users/) — invite your team. Each person adds their own GitHub account.

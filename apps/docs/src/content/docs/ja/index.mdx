@@ -1,11 +1,9 @@
 ---
 title: Spantail
-description: 人と AI エージェントの作業を可観測に。作業を記録し、エージェント活動を捕捉して、レポートに変換します。
+description: 人と AI エージェントの作業を記録する Spantail の、使い方・管理・導入のドキュメント。
 template: splash
 hero:
-  tagline: 人の作業を記録し、AI エージェントのセッションを捕捉して、レポートに変換します。
-  image:
-    html: '<div class="video-embed"><iframe src="https://demo.arcade.software/MpDCT7qG619fvY0kmWRz?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true" title="Spantail 製品ツアー（インタラクティブデモ）" loading="lazy" allow="clipboard-write; autoplay" allowfullscreen></iframe></div>'
+  tagline: 自分の作業も、AI エージェントがしたことも記録して、レポートにまとめます。
   actions:
     - text: はじめる
       link: /ja/getting-started/
@@ -17,7 +15,6 @@ hero:
 ---
 
 import PathCards from "../../../components/PathCards.astro";
-import ToolRows from "../../../components/ToolRows.astro";
 import SupportCta from "../../../components/SupportCta.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
 
@@ -28,79 +25,44 @@ import SiteFooter from "../../../components/SiteFooter.astro";
 	href="https://spantail.com/ja/plans/"
 />
 
-## 目的別ガイド
+## どこから読むか
 
 <PathCards
 	items={[
 		{
+			icon: "rocket",
+			title: "クイックスタート",
+			body: "自分の Spantail を用意して試します。15 分ほどです。",
+			href: "/ja/getting-started/",
+			more: "試してみる",
+		},
+		{
 			icon: "open-book",
 			title: "ユーザーガイド",
-			body: "Web UI での作業記録、エージェント活動の捕捉、レポートの閲覧。",
+			body: "Spantail を使う人へ。作業を記録し、AI エージェントがしたことを見て、レポートを送ります。",
 			href: "/ja/guides/",
 			more: "ユーザーガイドを開く",
 		},
 		{
 			icon: "setting",
 			title: "管理者ガイド",
-			body: "ワークスペース・メンバー・プロジェクト・ユーザー・インスタンス全体の設定の管理。",
+			body: "管理者へ。メンバー、プロジェクト、GitHub、レポートテンプレート、サインインを管理します。",
 			href: "/ja/admin/",
 			more: "管理者ガイドを開く",
 		},
 		{
-			icon: "rocket",
+			icon: "cloud-download",
 			title: "セットアップガイド",
-			body: "Cloudflare 上での Spantail のデプロイと運用。",
+			body: "エンジニアへ。Cloudflare へのデプロイ、設定、アップグレードをします。",
 			href: "/ja/self-hosting/",
 			more: "セットアップガイドを開く",
 		},
 		{
-			icon: "window",
-			title: "テンプレートガイド",
-			body: "チームで使い回せるレポートテンプレートの作成。",
-			href: "/ja/admin/report-templates/",
-			more: "テンプレートガイドを開く",
-		},
-		{
-			icon: "random",
-			title: "移行ガイド",
-			body: "これまでの作業履歴の Spantail への取り込み。",
-			href: "/ja/self-hosting/migration/",
-			more: "移行ガイドを開く",
-		},
-		{
 			icon: "seti:json",
 			title: "API リファレンス",
-			body: "REST API による Spantail の自動化。",
+			body: "開発者へ。REST API で Spantail を自動化します。",
 			href: "/ja/api/",
 			more: "API リファレンスを開く",
-		},
-	]}
-/>
-
-## ツールと自動化
-
-データの出し入れは好みの方法で — これらのクライアントはすべて同じ API を利用します。
-
-<ToolRows
-	items={[
-		{ id: "cli", title: "CLI", body: "spantail コマンドラインクライアント。", href: "/ja/guides/tools/cli/" },
-		{
-			id: "mcp",
-			title: "MCP",
-			body: "AI クライアント向けのリモート /mcp と stdio サーバー。",
-			href: "/ja/guides/tools/mcp/",
-		},
-		{
-			id: "claude",
-			title: "Claude プラグイン",
-			body: "Claude Code の活動を捕捉（近日公開）。",
-			href: "/ja/guides/tools/claude-plugin/",
-		},
-		{
-			id: "github",
-			title: "GitHub 連携",
-			body: "Issue やプルリクエストから作業を記録。",
-			href: "/ja/guides/tools/github-integration/",
 		},
 	]}
 />

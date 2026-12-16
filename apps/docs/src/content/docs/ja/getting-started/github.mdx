@@ -1,131 +1,54 @@
 ---
-title: GitHub 連携をセットアップする
-description: GitHub App を登録し、リポジトリをプロジェクトに紐付けて、Issue に @spantail とコメントして作業を記録するまで。
+title: GitHub をつなぐ
+description: GitHub App を登録し、リポジトリをプロジェクトに紐付けて、Issue へのコメントで作業を記録する。
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-作業が起きる最後の場所は GitHub です。GitHub 連携を設定すると、Issue に
-`@spantail 2h` とコメントするだけで、そのリポジトリが属するプロジェクトに作業記録が
-残ります。画面を切り替える必要も、別のウィンドウを開く必要もありません。
+このページを終えると、リポジトリの Issue や PR に `@spantail 2h` とコメントするだけで、作業を記録できるようになります。
 
-このハンズオンは、前の 2 ページの続きです。
-[クイックスタート](/ja/getting-started/) でインスタンス・ワークスペース・プロジェクトを作り、
-[Claude Plugin をセットアップする](/ja/getting-started/claude-code/) でセッションが流れ込むように
-なっています。ここに GitHub が加わり、エージェントがそのリポジトリで動かしたセッションは、
-Issue から記録した作業に自動で紐付きます。
+## 用意するもの
 
-## 事前準備
-
-- インスタンスが **GitHub から到達できる**こと。webhook はインターネット経由で届くため、
-  [クイックスタート](/ja/getting-started/) でデプロイした `*.workers.dev` の URL なら動作し、
-  ローカルの開発サーバーでは動作しません。
-- あなたが**インスタンス管理者**であること（App の登録はインスタンス全体に対する一度きりの
-  操作です）。加えて、紐付け先のプロジェクトを含む**ワークスペースの管理者**であること。
-- 作業対象の GitHub リポジトリ。自分のアカウント、または App をインストールできる組織が
-  所有しているもの。
-
-## GitHub とプロジェクトをつなぐ
+[クイックスタート](/ja/getting-started/)で作った、プロジェクトのある Spantail と、アプリを入れられる GitHub リポジトリが必要です。GitHub から Spantail に届く必要があるので、自分のパソコンだけで動かしている Spantail では使えません。
 
 <Steps>
 
-1. **App を登録する**
+1. **GitHub App を登録する**
 
-   Spantail のインスタンスは、それぞれ**専用の** GitHub App を登録します。webhook の宛先が
-   インスタンスの URL である以上、共通の App を配ることはできないからです。
+   **設定 → GitHub App** を開きます。アプリの所有者を自分か組織から選び、**GitHub で登録**を押して、GitHub の画面で確定します。
 
-   **設定 → GitHub App** を開き、所有者（個人アカウント、または所属する組織）を選んで
-   **GitHub で登録**をクリックします。GitHub がこれから作る App の内容を表示するので、承認
-   します。
+   ![GitHub App のページ。所有者の選択と「GitHub で登録」ボタン。](../../../../assets/github/01-register-app.ja.png)
 
-   ![GitHub App のページ。2 ステップの表示と、所有者を選ぶ登録カード。](../../../../assets/github/01-register-app.ja.png)
-
-   GitHub は新しい App の資格情報（秘密鍵・webhook シークレット・クライアントシークレット）を
-   そのままインスタンスへ返し、インスタンスはそれを暗号化して保存します。コピー＆ペーストは
-   一切ありません。App は所有者にとってプライベートで、GitHub での作業記録に必要な権限だけを要求します
-   （Issue と Pull Request の読み書き、メタデータの読み取り）。
+   GitHub App は Spantail ごとに 1 つ持ちます。アプリの情報は GitHub から Spantail に直接届くので、コピーするものはありません。
 
 2. **リポジトリにインストールする**
 
-   登録の直後、GitHub は App の**インストール先**を尋ねます。リポジトリを所有するアカウント
-   または組織を選び、Spantail が扱ってよいリポジトリを選択します。2 回目以降のインストールは、
-   App の GitHub ページ（**GitHub で開く**）から行います。
-
-   インストール先は、webhook が届き次第 **設定 → GitHub App** に表示されます。
+   続けて GitHub が、アプリを入れる場所を聞いてきます。アカウントとリポジトリを選びます。
 
 3. **リポジトリをプロジェクトに紐付ける**
 
-   紐付けは「このリポジトリから記録された作業は、このプロジェクトのものである」という
-   宣言です。
+   **設定 → GitHub リポジトリ**を開きます。**GitHub App から見えるリポジトリ**に自分のリポジトリが出ているので、プロジェクトを選んで**紐付ける**を押します。出ていなければ `owner/repo` の形で入力します。
 
-   **設定 → GitHub リポジトリ**を開きます。App が到達できるリポジトリは**GitHub App から見える
-   リポジトリ**に並ぶので、紐付けたいものに
-   [クイックスタート](/ja/getting-started/) で作ったプロジェクトを選んで**紐付ける**を押します。
-
-   ![GitHub リポジトリのページ。プロジェクトに紐付けたリポジトリと、手入力でリポジトリを紐付ける行。](../../../../assets/github/02-link-repo.ja.png)
-
-   1 つのリポジトリは、インスタンス全体で 1 つのプロジェクトに紐付きます。
-   任意の `owner/repo` を手入力で紐付けることもでき、その場合は
-   App が無くても動きます（何が制限されるかは
-   [GitHub 連携](/ja/admin/github-integration/) を参照）。
+   ![GitHub リポジトリのページ。リポジトリが 1 つ、プロジェクトに紐付いている。](../../../../assets/github/02-link-repo.ja.png)
 
 4. **自分の GitHub アカウントを追加する**
 
-   Spantail は**あなた**の作業として記録するため、GitHub のログインがどの Spantail
-   ユーザーのものかを知る必要があります。**設定 → GitHub アカウント**を開き、
-   **GitHub で追加**をクリックします。
+   **設定 → GitHub アカウント**を開き、**GitHub で追加**を押します。これで、どのコメントが自分のものかが Spantail に伝わります。
 
-   ![「GitHub で追加」ボタンがある GitHub アカウントのページ。](../../../../assets/github/03-connect-github.ja.png)
+   ![GitHub アカウントのページ。「GitHub で追加」ボタンがある。](../../../../assets/github/03-connect-github.ja.png)
 
-   この認可はアカウントの所有を証明するだけです。リポジトリへのアクセス権は与えず、サインイン
-   の手段にもなりません。GitHub から作業を記録したいメンバーは、各自が一度ずつ追加します。
-
-5. **Issue から作業を記録する**
-
-   紐付けたリポジトリの Issue または Pull Request に、こうコメントします。
+5. **Issue にコメントする**
 
    ```text
-   @spantail 2h yesterday
+   @spantail 2h
    ```
 
-   Spantail が 👍 のリアクションを付け、その Issue の累計とともに返信します。
-
-   ```text
-   ✅ Logged 2h on 2026-07-05 (total on this issue: 3.5h)
-   ```
-
-   作業記録は紐付けたプロジェクトに入り、説明には Issue のタイトル、タグには Issue の
-   ラベル、そして Issue へのリンクが付きます。そのリポジトリで動いた最近のエージェント
-   セッションのうち、ブランチや Pull Request がその Issue を指しているものは自動で紐付きます。
-   [Claude Plugin をセットアップする](/ja/getting-started/claude-code/) で記録したものです。
-
-   文法は `@spantail <duration> [date]` です。
-
-   - **所要時間** — `30m`、`2h`、`1h30m`、`3.5h`、または分だけの数値（`90`）。
-   - **日付**（任意）— `today`、`yesterday`、`2026-07-05`、`7/5`、あるいは `今日`、`昨日`、
-     `7月5日`。省略すると、アカウント設定のタイムゾーンでの今日になります。
-
-   書き方を間違えると、bot が直し方を返信します。GitHub アカウントを追加する前にコメントすると、
-   代わりに追加用のリンクが返ってきます。公開リポジトリでは、オーナー・メンバー・
-   コラボレーター以外に対して Spantail は意図的に沈黙します。
+   Spantail が 👍 を付け、その Issue の累計を返信します。**ホーム**には、Issue のタイトルとラベルの付いた作業記録が表示されます。
 
 </Steps>
 
-## Getting started は以上です
+## 次にすること
 
-これで一周しました。Cloudflare 上の自分の Spantail インスタンスに、ワークスペースと
-プロジェクトがあり、Web アプリで手ずから記録した作業、Claude Code が自動で記録した
-セッション、GitHub の Issue から指示して記録した作業が、すべて同じプロジェクトに集まり、
-送信・共有・議論できるレポートにまとまります。
-
-## 次に読むもの
-
-- [GitHub 連携](/ja/admin/github-integration/) — 手動での紐付け、失敗時に bot が返す内容、
-  アンインストールで何が止まるか、といった全容。
-- [レポートとメッセージ](/ja/guides/reports/) — ここまでのすべてをレポートにする。
-- [作業を記録する](/ja/guides/logging-work/) と
-  [ホームとプロジェクトページ](/ja/guides/projects-timeline/) — 日々の Web アプリ。
-- [CLI](/ja/guides/tools/cli/) と [MCP](/ja/guides/tools/mcp/) — 同じ API を端末や AI
-  クライアントから。
-- [ユーザー管理](/ja/admin/users/) — チームを招待して、各自の GitHub アカウントを追加して
-  もらう。
+- [GitHub から記録する](/ja/guides/tools/github-integration/) — 日付の書き方と、うまくいかないときの対処。
+- [GitHub 連携](/ja/admin/github-integration/) — リポジトリの追加や、アプリの削除。
+- [ユーザー](/ja/admin/users/) — チームを招待します。GitHub アカウントは 1 人ずつ自分で追加します。

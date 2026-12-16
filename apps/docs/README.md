@@ -5,8 +5,6 @@ The `docs` workspace package — the public documentation site for **docs.spanta
 (theme: [Nova](https://starlight-theme-nova.pages.dev),
 audience split: [starlight-sidebar-topics](https://starlight-sidebar-topics.netlify.app)).
 
-> Status: navigation scaffold. Most pages are `🚧 TBC` placeholders — content is being filled in.
-
 ## Run it locally
 
 All commands are run from the repo root (`pnpm` workspace). Each has a `docs:*` shortcut, or use
