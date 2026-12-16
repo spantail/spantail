@@ -11,12 +11,6 @@
 		"apps/web": {
 			"entry": ["src/client/components/ui/**"]
 		},
-		"apps/docs": {
-			"ignoreDependencies": [
-				"@fontsource-variable/geist",
-				"@fontsource-variable/geist-mono"
-			]
-		},
 		"packages/db": {
 			"entry": ["scripts/auth-cli-config.ts"]
 		}

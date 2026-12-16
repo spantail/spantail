@@ -59,12 +59,13 @@ Three docs go deeper:
 | Path | Description |
 |---|---|
 | `apps/web` | Main application (Worker: API + MCP + SPA) |
-| `apps/docs` | Documentation site (Astro Starlight, en/ja) |
 | `packages/core` | Domain logic, Zod schemas, report engine |
 | `packages/db` | Drizzle schema, migrations, queries |
 | `packages/sdk` | Typed API client |
 | `packages/cli` | `spantail` CLI (includes `spantail mcp` stdio server) |
 | `plugins/claude-code` | Claude Code plugin: telemetry hooks, work-logging and reporting skills |
+
+The documentation site lives in its own repository, [`spantail/docs`](https://github.com/spantail/docs).
 
 ## Getting started
 

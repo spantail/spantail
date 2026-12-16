@@ -16,10 +16,11 @@ pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoin
   information in code, comments, commits, or issues.
 - All user-facing UI strings go through i18n catalogs (`en`, `ja`). Never hardcode UI text.
   A feature is not done until both locales are provided.
-- User-facing terminology — in the UI, the docs, and the marketing site — follows the glossary
-  in [`apps/docs/src/content/docs/guides/glossary.md`](../apps/docs/src/content/docs/guides/glossary.md).
-  It is the single source of truth for what a thing is called in `en` and `ja`. When you name a
-  new concept, add it there first. Code, the API, MCP, and the CLI follow it too: an agent is
+- User-facing terminology — in the UI, the docs, and the marketing site — follows the
+  [glossary](https://github.com/spantail/docs/blob/main/src/content/docs/guides/glossary.md) of the
+  documentation site, which lives in its own repository,
+  [`spantail/docs`](https://github.com/spantail/docs). The glossary is the single source of truth
+  for what a thing is called in `en` and `ja`. When you name a new concept, add it there first. Code, the API, MCP, and the CLI follow it too: an agent is
   `agent`, and the AI coding tool it runs (Claude Code, Codex) is `product`.
 - The glossary is written for people who use Spantail, so it says only what a word means. Concepts
   and credentials are specified in [`data-model.md`](./data-model.md). When you write UI text or
@@ -55,7 +56,6 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
 |---|---|
 | `apps/web/src/server` | Hono routes (`/api/v2`), MCP handler (`/mcp`), share views. Keep handlers thin. |
 | `apps/web/src/client` | React SPA. File-based routes in `src/client/routes` (TanStack Router). |
-| `apps/docs` | Astro Starlight docs (en root + ja). |
 | `packages/core` | Domain logic, Zod schemas, report engine. Runtime-agnostic — no Workers/DOM APIs. |
 | `packages/db` | Drizzle schema, migrations, query functions. |
 | `packages/sdk` | Typed API client (reuses core schemas). |
@@ -163,7 +163,7 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   [`DCO`](../DCO). CI fails a PR carrying any unsigned commit; see
   [`CONTRIBUTING.md`](../CONTRIBUTING.md) for the why and how to fix a missing trailer.
 - Versioning and the release runbook live in [`releasing.md`](./releasing.md) (SemVer,
-  `vX.Y.Z` tags → GitHub Releases). Docs (`apps/docs`) deploy on a separate lifecycle.
+  `vX.Y.Z` tags → GitHub Releases). The documentation site has its own repository and lifecycle.
 - YAGNI: prefer the simplest implementation; do not add dependencies, abstractions, or config
   options that current features don't need. DRY across packages — if web and CLI need the same
   logic, it belongs in `core` or `sdk`.
@@ -184,4 +184,5 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
 ## Definition of done
 
 `pnpm typecheck && pnpm lint && pnpm test && pnpm quality` pass; migrations generated if
-schema changed; UI strings exist in `en` and `ja`; docs updated when public behavior changes.
+schema changed; UI strings exist in `en` and `ja`; docs updated when public behavior changes
+(the documentation site in a pull request to [`spantail/docs`](https://github.com/spantail/docs)).
