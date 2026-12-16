@@ -13,7 +13,8 @@ type GithubStepPage = "/settings/github-app" | "/settings/repositories";
  * The two steps that set GitHub up for a workspace, each on its own settings
  * page and done by a different person: an instance admin registers the App,
  * and a workspace admin links repositories to projects. The same strip heads
- * both pages, with the current one framed and the other a link away.
+ * both pages, with the current one underlined and the other a link away. Each
+ * step draws its own line, so the current one still shows when they stack.
  */
 export function GithubSteps({ here }: { here: GithubStepPage }) {
 	const { t } = useTranslation();
@@ -48,13 +49,11 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 	];
 
 	return (
-		<nav
-			aria-label={t("settings.githubSteps.label")}
-			className="border-border bg-muted/30 rounded-xl border p-3"
-		>
-			<ol className="grid gap-2 @lg:grid-cols-2">
+		<nav aria-label={t("settings.githubSteps.label")}>
+			<ol className="grid @lg:grid-cols-2">
 				{steps.map((step, i) => {
 					const current = step.to === here;
+					const className = "relative block h-full pt-1 pr-4 pb-3";
 					const body = (
 						<>
 							<span className="flex items-baseline gap-2">
@@ -63,8 +62,10 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 								</span>
 								<span
 									className={cn(
-										"min-w-0 text-sm",
-										current ? "font-semibold" : "font-medium",
+										"min-w-0 text-sm transition-colors",
+										current
+											? "text-foreground font-semibold"
+											: "text-muted-foreground group-hover/step:text-foreground font-medium",
 									)}
 								>
 									{t(`settings.githubSteps.${step.key}.title`)}
@@ -82,6 +83,13 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 								<span aria-hidden="true">·</span>
 								{t(`settings.githubSteps.${step.key}.who`)}
 							</span>
+							<span
+								aria-hidden="true"
+								className={cn(
+									"absolute inset-x-0 bottom-0",
+									current ? "bg-foreground h-0.5" : "bg-border h-px",
+								)}
+							/>
 						</>
 					);
 					return (
@@ -89,20 +97,12 @@ export function GithubSteps({ here }: { here: GithubStepPage }) {
 							{current || !step.canOpen ? (
 								<div
 									aria-current={current ? "step" : undefined}
-									className={cn(
-										"h-full rounded-lg px-3 py-2.5",
-										current
-											? "border-border bg-background border shadow-sm"
-											: "opacity-80",
-									)}
+									className={className}
 								>
 									{body}
 								</div>
 							) : (
-								<Link
-									to={step.to}
-									className="hover:bg-background block h-full rounded-lg px-3 py-2.5 transition-colors"
-								>
+								<Link to={step.to} className={cn(className, "group/step")}>
 									{body}
 								</Link>
 							)}
