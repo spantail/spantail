@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type AgentProviderAccountFacts,
@@ -8,8 +8,11 @@ import {
 	aiAgentAccount,
 	aiAgentAccountKey,
 	buildReportFrontMatter,
+	formatDateRange,
+	formatDay,
 	generateShareToken,
 	lastDayOfMonth,
+	type ReactionEmoji,
 	type ReportContextInput,
 	type ReportFilters,
 	renderReport,
@@ -18,6 +21,7 @@ import {
 	type WorkEntrySource,
 	zonedDateTimeToUtc,
 } from "@spantail/core";
+import { OAUTH_APP_REFERENCE } from "@spantail/db";
 import { defaultTemplates } from "@spantail/templates/node";
 import { hashPassword } from "better-auth/crypto";
 
@@ -30,9 +34,17 @@ import {
 	type Language,
 	loadConfig,
 	type SeedConfig,
+	type TaskConfig,
+	WEEKDAYS,
 } from "./schema";
+import { fillText, pullAt, type Step, tellStories } from "./stories";
 
 const WINDOW_DAYS = 61;
+
+/** When a day's reports are filed, in the author's timezone. */
+const DAILY_AT = "18:45";
+
+const REACTIONS: ReactionEmoji[] = ["+1", "heart", "hooray", "rocket", "+1"];
 
 type GithubRefKind = BotLine["refs"];
 
@@ -56,13 +68,13 @@ interface ResolvedUser {
 	key: string;
 	name: string;
 	email: string;
+	timezone: string;
 }
 interface ResolvedWorkspace {
 	id: string;
 	key: string;
 	slug: string;
 	name: string;
-	timezone: string;
 	language: Language;
 	client: boolean;
 }
@@ -71,7 +83,6 @@ interface ResolvedProject {
 	key: string;
 	slug: string;
 	name: string;
-	activities: string[];
 	workspace: ResolvedWorkspace;
 }
 interface EntryRecord {
@@ -82,7 +93,34 @@ interface EntryRecord {
 	date: string;
 	minutes: number;
 	description: string;
+	note: string | null;
 	tags: string[];
+	/** Its place in the task it belongs to; null for routine work. */
+	step: Step | null;
+	/** When the work started, shown or not. */
+	start: number;
+	endedAt: Date | null;
+	createdAt: Date;
+	namesItems: boolean;
+}
+/** One entry before the day is laid out. */
+interface Piece {
+	date: string;
+	project: ResolvedProject;
+	minutes: number;
+	routine: { did: string; tag: string } | null;
+	step: Step | null;
+}
+interface TaskDay {
+	date: string;
+	step: Step;
+	project: ResolvedProject;
+}
+/** The GitHub numbers of a task's issue and pull requests. */
+interface TaskItems {
+	repo: string;
+	issue: number;
+	pulls: number[];
 }
 
 function pick<T>(pool: T[], index: number): T {
@@ -97,6 +135,17 @@ function hashString(s: string): number {
 		h = Math.imul(h, 0x01000193);
 	}
 	return h >>> 0;
+}
+
+/**
+ * A deterministic pseudo-random number for `s`. Unlike the raw hash, its low
+ * bits do not follow from one date or name to the next, so `% n` is fair.
+ */
+function roll(s: string): number {
+	let h = hashString(s);
+	h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+	h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+	return (h ^ (h >>> 16)) >>> 0;
 }
 
 // A distinct, deterministic sign-in password per user (salted by email, which is
@@ -121,7 +170,7 @@ function roundMinutes(n: number): number {
 // Per-line daily multipliers (mean 1.0, so a line's baseline is its honest
 // typical) with enough spread that daily totals rise and fall around ~8h
 // instead of sitting flat.
-const MINUTE_FACTORS = [0.75, 0.9, 1, 1, 1.1, 1.25];
+const MINUTE_FACTORS = [0.65, 0.8, 0.95, 1.05, 1.2, 1.35];
 
 // Weighted client channels for demo entries: mostly the web SPA, with enough
 // cli/mcp/api mixed in that the source badge is meaningful in the demo.
@@ -186,7 +235,7 @@ function splitSubagentModel(
 	if (!subagent) return [main];
 	const share = (n: number) => Math.round(n / 5);
 	const sub: SeedModelUsage = {
-		model: "claude-haiku-4-5",
+		model: "claude-haiku-5-5",
 		inputTokens: share(main.inputTokens),
 		outputTokens: share(main.outputTokens),
 		cacheReadTokens: share(main.cacheReadTokens),
@@ -216,6 +265,29 @@ function isWeekday(date: string): boolean {
 	return dow >= 1 && dow <= 5;
 }
 
+function weekdayOf(date: string): (typeof WEEKDAYS)[number] {
+	const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+	return pick([...WEEKDAYS], dow - 1);
+}
+
+/**
+ * The order the app gives a report's entries in (`listWorkEntriesForReport`):
+ * oldest day first, within a day by when the work ended with untimed entries
+ * last, then by creation time and id.
+ */
+export function compareReportEntries(
+	a: Pick<EntryRecord, "id" | "date" | "endedAt" | "createdAt">,
+	b: Pick<EntryRecord, "id" | "date" | "endedAt" | "createdAt">,
+): number {
+	const endOf = (e: typeof a) => e.endedAt?.getTime() ?? Number.MAX_VALUE;
+	return (
+		(a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+		endOf(a) - endOf(b) ||
+		a.createdAt.getTime() - b.createdAt.getTime() ||
+		(a.id < b.id ? -1 : 1)
+	);
+}
+
 function toEngineEntry(e: EntryRecord): ReportContextInput["entries"][number] {
 	return {
 		id: e.id,
@@ -225,7 +297,7 @@ function toEngineEntry(e: EntryRecord): ReportContextInput["entries"][number] {
 		entryDate: e.date,
 		durationMinutes: e.minutes,
 		description: e.description,
-		note: null,
+		note: e.note,
 		tags: e.tags,
 	};
 }
@@ -243,12 +315,19 @@ export async function generateDataset(
 	const config = loadConfig(dataDir);
 
 	// Committed R2 assets mirror the bucket 1:1; a file's presence is the single
-	// source of truth for whether a seeded user/workspace has an avatar/logo.
+	// source of truth for whether a seeded user, workspace or project has an
+	// avatar, logo or icon.
 	const r2Dir = seedR2Dir(datasetName);
-	const hasAvatar = (userId: string) =>
-		existsSync(join(r2Dir, "avatars", userId));
-	const hasLogo = (workspaceId: string) =>
-		existsSync(join(r2Dir, "workspaces", workspaceId, "logo"));
+	// Its content makes the URL's version, so a swapped file is not served from
+	// a browser's cache.
+	const assetVersion = (key: string): string | null => {
+		const path = join(r2Dir, key);
+		if (!existsSync(path)) return null;
+		return createHash("sha256")
+			.update(readFileSync(path))
+			.digest("hex")
+			.slice(0, 16);
+	};
 
 	// Anchor account/workspace creation comfortably before the activity window.
 	const baseCreatedAt = new Date(now.getTime() - 90 * 86_400_000);
@@ -262,21 +341,18 @@ export async function generateDataset(
 			key: w.key,
 			slug: w.slug,
 			name: w.name,
-			timezone: w.timezone,
 			language: w.language,
 			client: w.client,
 		};
 		wsByKey.set(w.key, ws);
+		const logo = assetVersion(`workspaces/${ws.id}/logo`);
 		workspaceRows.push({
 			id: ws.id,
 			slug: ws.slug,
 			name: ws.name,
 			accentColor: w.accentColor,
-			// The full app-relative URL the client uses as the logo <img> src; the
-			// "?v=" cache-buster is a stable slice of the (deterministic) id.
-			logoUrl: hasLogo(ws.id)
-				? `/api/v2/workspaces/${ws.id}/logo?v=${ws.id.slice(0, 8)}`
-				: null,
+			// The full app-relative URL the client uses as the logo <img> src.
+			logoUrl: logo ? `/api/v2/workspaces/${ws.id}/logo?v=${logo}` : null,
 			settings: {},
 			createdAt: baseCreatedAt,
 			archivedAt: null,
@@ -296,6 +372,7 @@ export async function generateDataset(
 			key: u.key,
 			name: u.name,
 			email: u.email,
+			timezone: u.timezone,
 		};
 		usersByKey.set(u.key, user);
 		userRows.push({
@@ -303,11 +380,12 @@ export async function generateDataset(
 			name: u.name,
 			email: u.email,
 			emailVerified: true,
-			// A non-URL cache-buster token means "has an R2 avatar"; the app then
-			// serves it from `avatars/<id>`. Derived from the id so it stays stable.
-			image: hasAvatar(id) ? id.replace(/-/g, "").slice(0, 16) : null,
+			// A bare version, not a URL, means "has an R2 avatar"; the app then
+			// serves it from `avatars/<id>`.
+			image: assetVersion(`avatars/${id}`),
 			isAdmin: u.isAdmin,
 			canManageTemplates: u.canManageTemplates,
+			timezone: u.timezone,
 			createdAt: baseCreatedAt,
 			updatedAt: baseCreatedAt,
 		});
@@ -355,15 +433,6 @@ export async function generateDataset(
 		workspacesByUser.set(user.key, list);
 	}
 
-	// Timezone is per-user: give each demo user their primary (first-joined)
-	// workspace's timezone, so their seeded work dates read coherently on the
-	// home timeline. Users with no membership fall back to the UTC default (null).
-	for (const [key, user] of usersByKey) {
-		const home = workspacesByUser.get(key)?.[0];
-		const row = userRows.find((r) => r.id === user.id);
-		if (row) row.timezone = home?.timezone ?? null;
-	}
-
 	// --- Projects -----------------------------------------------------------
 	const projByKey = new Map<string, ResolvedProject>();
 	const projectRows: Row[] = [];
@@ -371,14 +440,15 @@ export async function generateDataset(
 		const ws = wsByKey.get(p.workspace);
 		if (!ws) throw new Error(`unknown workspace for project ${p.key}`);
 		const proj: ResolvedProject = {
-			id: randomUUID(),
+			// Stable, so a project's icon can be committed under its id.
+			id: deterministicId(`${datasetName}:project:${p.key}`),
 			key: p.key,
 			slug: p.slug,
 			name: p.name,
-			activities: p.activities,
 			workspace: ws,
 		};
 		projByKey.set(p.key, proj);
+		const icon = assetVersion(`projects/${proj.id}/icon`);
 		projectRows.push({
 			id: proj.id,
 			workspaceId: ws.id,
@@ -386,6 +456,7 @@ export async function generateDataset(
 			name: p.name,
 			description: p.description ?? null,
 			hue: p.hue,
+			iconUrl: icon ? `/api/v2/projects/${proj.id}/icon?v=${icon}` : null,
 			status: "active",
 			createdAt: baseCreatedAt,
 			archivedAt: null,
@@ -453,8 +524,9 @@ export async function generateDataset(
 	};
 
 	// --- Work entries (last 61 days, weekdays, ~8h/day) --------------------
-	// entry_date is the workspace-local date, so a member's work in a client
-	// workspace is dated in that workspace's timezone (not the member's home).
+	// A member's entries are dated in their own timezone. Each one is a step of
+	// the task they are on in that project (see stories.ts), or the weekday's
+	// routine.
 	const weekdaysByTz = new Map<string, string[]>();
 	const weekdaysFor = (timezone: string): string[] => {
 		const cached = weekdaysByTz.get(timezone);
@@ -470,39 +542,33 @@ export async function generateDataset(
 	};
 
 	const entryRows: Row[] = [];
-	// user.key -> ws.key -> entries (drives both daily and monthly reports)
-	const entriesByUserWs = new Map<string, Map<string, EntryRecord[]>>();
+	const workEntryGithubLinkRows: Row[] = [];
+	const entriesByUser = new Map<string, EntryRecord[]>();
+	// Each task's dated steps, for its GitHub items and its bots' sessions.
+	const taskDays = new Map<TaskConfig, TaskDay[]>();
 
 	for (const user of usersByKey.values()) {
-		const allocation = config.workPatterns.allocations[user.key] ?? [];
-		const byWs = new Map<string, EntryRecord[]>();
-		entriesByUserWs.set(user.key, byWs);
+		const lines = config.workPatterns.allocations[user.key] ?? [];
+		const days = weekdaysFor(user.timezone);
+		// A whole day off (~1 weekday in 18), but never one of the last two: the
+		// first screen always shows current work.
+		const worked = days.filter(
+			(date, i) =>
+				i >= days.length - 2 ||
+				hashString(`off:${user.key}:${date}`) % 18 !== 0,
+		);
 
-		allocation.forEach((line) => {
+		// Split each line's days into entries, and tell its tasks over them.
+		const piecesByDate = new Map<string, Piece[]>();
+		for (const line of lines) {
 			const project = projByKey.get(line.project);
 			if (!project) throw new Error(`unknown project ${line.project}`);
-			const { timezone, language } = project.workspace;
-			const tagPool = config.workPatterns.tags[language];
-			const workedDates = weekdaysFor(timezone).filter(
-				(date) =>
-					// A whole day off (~1 weekday in 18), taken consistently across
-					// the member's projects so the day simply has no entries.
-					hashString(`off:${user.key}:${date}`) % 18 !== 0 &&
-					// Non-daily lines (internal / help work) only land on some days.
-					cadenceActive(line.cadence, user.key, date, project.key),
-			);
-			const timedFrom = line.timedDays
-				? workedDates[Math.max(0, workedDates.length - line.timedDays)]
-				: undefined;
-			workedDates.forEach((date) => {
-				// Timed days lay the entries out back to back from 09:00.
-				let clock =
-					timedFrom && date >= timedFrom
-						? Date.parse(zonedDateTimeToUtc(date, "09:00", timezone))
-						: null;
+			const pieces: Piece[] = [];
+			for (const date of worked) {
+				// Non-daily lines (internal / help work) only land on some days.
+				if (!cadenceActive(line.cadence, user.key, date, project.key)) continue;
 				const seed = `${user.key}:${date}:${project.key}`;
-				const total =
-					line.minutes * pick(MINUTE_FACTORS, hashString(`min:${seed}`));
+				const total = line.minutes * pick(MINUTE_FACTORS, roll(`min:${seed}`));
 				const [fewest, most] =
 					typeof line.entries === "number"
 						? [line.entries, line.entries]
@@ -513,68 +579,109 @@ export async function generateDataset(
 				// entries.
 				const weights = Array.from(
 					{ length: count },
-					(_, i) => 2 + (hashString(`w:${seed}:${i}`) % 3),
+					(_, i) => 2 + (roll(`w:${seed}:${i}`) % 3),
 				);
 				const weightSum = weights.reduce((a, b) => a + b, 0);
-				const activityIndex = hashString(`act:${seed}`);
+				const routine = line.routine?.[weekdayOf(date)] ?? [];
 				weights.forEach((weight, i) => {
-					const pieceSeed = i === 0 ? seed : `${seed}:${i}`;
-					const minutes = roundMinutes((total * weight) / weightSum);
-					const description = pick(project.activities, activityIndex + i);
-					const tagIndex = hashString(`tag:${pieceSeed}`);
-					const tags = [pick(tagPool, tagIndex)];
-					// ~1 entry in 3 carries a second, distinct tag.
-					if (hashString(`tag2:${pieceSeed}`) % 3 === 0) {
-						const second = pick(tagPool, tagIndex + 1);
-						if (second !== tags[0]) tags.push(second);
-					}
-					const record: EntryRecord = {
-						id: randomUUID(),
-						user,
-						workspace: project.workspace,
-						project,
+					pieces.push({
 						date,
-						minutes,
-						description,
-						tags,
-					};
-					const logged = Date.parse(
-						zonedDateTimeToUtc(date, "18:00", timezone),
-					);
-					// A timed day's pieces are logged in reverse, the last piece first,
-					// and keep both times, the start only, or the end only, in turn.
-					const createdAt = new Date(
-						clock === null ? logged : logged + (count - 1 - i) * 60_000,
-					);
-					const start = clock;
-					if (clock !== null) clock += minutes * 60_000;
-					const startedAt =
-						start === null || i % 3 === 2 ? null : new Date(start);
-					const endedAt =
-						clock === null || i % 3 === 1 ? null : new Date(clock);
-					entryRows.push({
-						id: record.id,
-						workspaceId: project.workspace.id,
-						projectId: project.id,
-						userId: user.id,
-						entryDate: date,
-						durationMinutes: minutes,
-						startedAt,
-						endedAt,
-						description,
-						note: null,
-						tags,
-						source: pick(SOURCE_POOL, hashString(`src:${pieceSeed}`)),
-						createdAt,
-						updatedAt: createdAt,
+						project,
+						minutes: roundMinutes((total * weight) / weightSum),
+						routine: i === 0 ? null : (routine[i - 1] ?? null),
+						step: null,
 					});
-					pushTo(byWs, project.workspace.key, record);
+				});
+			}
+			const onTask = pieces.filter((piece) => !piece.routine);
+			const steps = tellStories(
+				(config.tasks[project.key] ?? []).filter((t) => t.by === user.key),
+				config.phases,
+				onTask.length,
+			);
+			onTask.forEach((piece, i) => {
+				const step = steps[i] as Step;
+				piece.step = step;
+				pushTo(taskDays, step.task, { date: piece.date, step, project });
+			});
+			for (const piece of pieces) pushTo(piecesByDate, piece.date, piece);
+		}
+
+		// Lay each day out back to back from 09:00, routine first, with a break at
+		// noon. Everyone's sessions follow this clock; only `clocked` members'
+		// entries show it, and never a time still to come.
+		const clocked = config.workPatterns.clocked.includes(user.key);
+		const records: EntryRecord[] = [];
+		for (const [date, unordered] of [...piecesByDate].sort(([a], [b]) =>
+			a < b ? -1 : 1,
+		)) {
+			const pieces = [
+				...unordered.filter((p) => p.routine),
+				...unordered.filter((p) => !p.routine),
+			];
+			let clock = Date.parse(zonedDateTimeToUtc(date, "09:00", user.timezone));
+			const noon = Date.parse(zonedDateTimeToUtc(date, "12:00", user.timezone));
+			const logged = Math.min(
+				Date.parse(zonedDateTimeToUtc(date, "18:00", user.timezone)),
+				now.getTime() - pieces.length * 60_000,
+			);
+			let hadBreak = false;
+			pieces.forEach((piece, i) => {
+				if (!hadBreak && clock >= noon) {
+					clock += 3_600_000;
+					hadBreak = true;
+				}
+				const start = clock;
+				clock += piece.minutes * 60_000;
+				const showTimes = clocked && clock <= now.getTime();
+				const seed = `${user.key}:${date}:${piece.project.key}:${i}`;
+				const { step, routine, project } = piece;
+				const description = step?.did ?? routine?.did;
+				if (!description)
+					throw new Error(`${user.key} has an entry with nothing to say`);
+				const record: EntryRecord = {
+					id: randomUUID(),
+					user,
+					workspace: project.workspace,
+					project,
+					date,
+					minutes: piece.minutes,
+					description,
+					note: step?.note ?? null,
+					tags: step?.tags ?? (routine ? [routine.tag] : []),
+					step,
+					start,
+					endedAt: showTimes ? new Date(clock) : null,
+					createdAt: new Date(logged + i * 60_000),
+					// About half of the entries on a task name its issue or pull
+					// request; the current one always does.
+					namesItems:
+						step !== null &&
+						(date === days.at(-1) || roll(`gh:${seed}`) % 2 === 0),
+				};
+				records.push(record);
+				entryRows.push({
+					id: record.id,
+					workspaceId: project.workspace.id,
+					projectId: project.id,
+					userId: user.id,
+					entryDate: date,
+					durationMinutes: piece.minutes,
+					startedAt: showTimes ? new Date(start) : null,
+					endedAt: record.endedAt,
+					description,
+					note: record.note,
+					tags: record.tags,
+					source: pick(SOURCE_POOL, roll(`src:${seed}`)),
+					createdAt: record.createdAt,
+					updatedAt: record.createdAt,
 				});
 			});
-		});
+		}
+		entriesByUser.set(user.key, records);
 	}
 
-	// --- Instance settings (singleton) -------------------------------------
+	// --- Instance settings (singleton), GitHub App, OAuth apps ---------------
 	const instanceRows: Row[] = [
 		{
 			id: "singleton",
@@ -587,25 +694,86 @@ export async function generateDataset(
 			updatedAt: baseCreatedAt,
 		},
 	];
+	const { githubApp, oauthApps } = config.instance;
+	// Not ciphertext: nothing can be decrypted, so nothing can be signed.
+	const placeholderKey = "demo-placeholder-not-a-key";
+	const githubAppRows: Row[] = githubApp
+		? [
+				{
+					id: "singleton",
+					appId: 1,
+					slug: githubApp.slug,
+					ownerLogin: githubApp.owner,
+					clientId: "demo-placeholder-client-id",
+					privateKeyEnc: placeholderKey,
+					webhookSecretEnc: placeholderKey,
+					clientSecretEnc: placeholderKey,
+					createdAt: baseCreatedAt,
+					updatedAt: baseCreatedAt,
+				},
+			]
+		: [];
+	const oauthClientRows: Row[] = [];
+	const oauthConsentRows: Row[] = [];
+	oauthApps.forEach((app, i) => {
+		const clientId =
+			app.kind === "mcp"
+				? app.clientId
+				: deterministicId(`${datasetName}:oauth-app:${app.name}`);
+		const createdAt = new Date(baseCreatedAt.getTime() + i * 86_400_000);
+		// Like a registered app, with refresh tokens allowed.
+		const scopes = JSON.stringify([...app.scopes, "offline_access"]);
+		oauthClientRows.push({
+			id: randomUUID(),
+			clientId,
+			clientDiscoveryId: app.kind === "mcp" ? app.clientId : null,
+			scopes,
+			name: app.name,
+			redirectUris: JSON.stringify(
+				app.kind === "server" ? [app.redirectUri] : [],
+			),
+			tokenEndpointAuthMethod:
+				app.kind === "server" ? "client_secret_basic" : "none",
+			grantTypes: JSON.stringify([
+				app.kind === "script"
+					? "urn:ietf:params:oauth:grant-type:device_code"
+					: "authorization_code",
+				"refresh_token",
+			]),
+			referenceId: app.kind === "mcp" ? null : OAUTH_APP_REFERENCE,
+			createdAt,
+			updatedAt: createdAt,
+		});
+		for (const userKey of app.approvedBy) {
+			const approvedAt = new Date(createdAt.getTime() + 86_400_000);
+			oauthConsentRows.push({
+				id: randomUUID(),
+				clientId,
+				userId: (usersByKey.get(userKey) as ResolvedUser).id,
+				scopes,
+				access: "all",
+				createdAt: approvedAt,
+				updatedAt: approvedAt,
+				lastUsedAt: new Date(now.getTime() - (i + 1) * 5 * 3_600_000),
+			});
+		}
+	});
 
 	// --- GitHub issues and pull requests -------------------------------------
-	// Each project with a `repo` gets the repository linked and 15–20 items,
-	// numbered in the order they were opened across the window: about two pull
-	// requests per issue, the older three quarters closed or merged. A work
-	// entry or a session on a day names the items open around that day.
+	// Each task in a project with a `repo` has an issue and its pull requests,
+	// numbered across the project in the order they were opened. A finished
+	// task's are closed and merged; the current one's issue and last pull
+	// request are open.
 	const repoMappingRows: Row[] = [];
 	const githubItemRows: Row[] = [];
-	const workEntryGithubLinkRows: Row[] = [];
-	const itemsByProject = new Map<
-		string,
-		Array<{ number: number; kind: "issue" | "pull_request" }>
-	>();
+	const itemsByTask = new Map<TaskConfig, TaskItems>();
 	for (const p of config.projects) {
 		const project = projByKey.get(p.key) as ResolvedProject;
-		if (!p.repo) continue;
+		const repo = p.repo;
+		if (!repo) continue;
 		repoMappingRows.push({
 			id: randomUUID(),
-			repoFullName: p.repo,
+			repoFullName: repo,
 			repoId: null,
 			projectId: project.id,
 			workspaceId: project.workspace.id,
@@ -613,81 +781,112 @@ export async function generateDataset(
 			installationId: null,
 			createdAt: baseCreatedAt,
 		});
-		const count = 15 + (hashString(`items:${p.repo}`) % 6);
-		const firstNumber = 20 + (hashString(`first:${p.repo}`) % 180);
-		const items: Array<{ number: number; kind: "issue" | "pull_request" }> = [];
-		for (let k = 0; k < count; k++) {
-			const kind = k % 3 === 0 ? "issue" : "pull_request";
-			const activity = pick(project.activities, k);
-			const part = Math.floor(k / project.activities.length) + 1;
-			const title =
-				part === 1
-					? activity
-					: project.workspace.language === "ja"
-						? `${activity}（その${part}）`
-						: `${activity} (part ${part})`;
-			const done = k < Math.floor(count * 0.75);
-			const state = !done
-				? "open"
-				: kind === "issue"
-					? "closed"
-					: k % 5 === 0
-						? "closed"
-						: "merged";
-			items.push({ number: firstNumber + k, kind });
+		const opened = (config.tasks[p.key] ?? []).flatMap((task) => {
+			const days = taskDays.get(task) ?? [];
+			if (days.length === 0) return [];
+			itemsByTask.set(task, { repo, issue: 0, pulls: [] });
+			const last = days.at(-1) as TaskDay;
+			return [
+				{
+					task,
+					pull: null,
+					title: task.issue as string,
+					date: (days[0] as TaskDay).date,
+					updated: last.date,
+					state: last.step.finishes ? "closed" : "open",
+				},
+				...task.pulls.flatMap((title, pull) => {
+					const on = days.filter((d) => pullAt(task, d.step.progress) === pull);
+					if (on.length === 0) return [];
+					const merged =
+						last.step.finishes || pullAt(task, last.step.progress) !== pull;
+					return [
+						{
+							task,
+							pull,
+							title,
+							date: (on[0] as TaskDay).date,
+							updated: (on.at(-1) as TaskDay).date,
+							state: merged ? "merged" : "open",
+						},
+					];
+				}),
+			];
+		});
+		let number = 20 + (hashString(`first:${repo}`) % 180);
+		for (const item of opened.sort((a, b) =>
+			a.date === b.date
+				? (a.pull ?? -1) - (b.pull ?? -1)
+				: a.date < b.date
+					? -1
+					: 1,
+		)) {
+			// Other people open issues in the repository too.
+			number += 1 + (roll(`gap:${repo}:${number}`) % 3);
+			const items = itemsByTask.get(item.task) as TaskItems;
+			if (item.pull === null) items.issue = number;
+			else items.pulls[item.pull] = number;
 			githubItemRows.push({
-				repoFullName: p.repo,
-				number: firstNumber + k,
-				kind,
-				title,
-				state,
-				updatedAt: now,
+				repoFullName: repo,
+				number,
+				kind: item.pull === null ? "issue" : "pull_request",
+				title: item.title,
+				state: item.state,
+				updatedAt: new Date(
+					Math.min(
+						Date.parse(zonedDateTimeToUtc(item.updated, "17:30", "UTC")),
+						now.getTime(),
+					),
+				),
 			});
 		}
-		itemsByProject.set(project.key, items);
 	}
-	/**
-	 * The repository and the one or two items a project's work names on a day,
-	 * of one kind when `kind` says so.
-	 */
-	const githubItemsOn = (
-		project: ResolvedProject,
-		date: string,
-		seed: string,
+	/** The item a task's work is on at a step, of one kind when asked. */
+	const itemAt = (
+		task: TaskConfig,
+		progress: number,
 		kind: GithubRefKind = "any",
-	): { repo: string; numbers: number[] } | null => {
-		const repo = config.projects.find((p) => p.key === project.key)?.repo;
-		const numbers = (itemsByProject.get(project.key) ?? [])
-			.filter((item) => kind === "any" || item.kind === kind)
-			.map((item) => item.number);
-		if (!repo || numbers.length === 0) return null;
-		const days = weekdaysFor(project.workspace.timezone);
-		const position = Math.max(0, days.indexOf(date)) / days.length;
-		const at = Math.floor(position * numbers.length);
-		const picked = [numbers[at] as number];
-		const next = numbers[at + 1];
-		if (next !== undefined && hashString(`second:${seed}`) % 3 === 0)
-			picked.push(next);
-		return { repo, numbers: picked };
+	): { repo: string; number: number; title: string } | null => {
+		const items = itemsByTask.get(task);
+		if (!items) return null;
+		const pull = pullAt(task, progress);
+		if (kind === "issue" || (kind === "any" && pull === null))
+			return { ...items, number: items.issue, title: task.issue as string };
+		const number = pull === null ? undefined : items.pulls[pull];
+		return pull === null || number === undefined
+			? null
+			: { ...items, number, title: task.pulls[pull] as string };
 	};
-	// About a third of the work entries name one or two items.
-	for (const byWs of entriesByUserWs.values()) {
-		for (const entries of byWs.values()) {
-			for (const entry of entries) {
-				const seed = `${entry.user.key}:${entry.date}:${entry.project.key}:${entry.description}`;
-				if (hashString(`ghlink:${seed}`) % 3 !== 0) continue;
-				const items = githubItemsOn(entry.project, entry.date, seed);
-				if (!items) continue;
-				for (const number of items.numbers) {
-					workEntryGithubLinkRows.push({
-						workEntryId: entry.id,
-						repoFullName: items.repo,
-						number,
-						createdAt: new Date(
-							zonedDateTimeToUtc(entry.date, "18:00", entry.workspace.timezone),
-						),
-					});
-				}
+	/** The issues and pull requests a step's work names: a third name both. */
+	const itemsNamed = (
+		step: Step,
+		seed: string,
+	): Array<{ repo: string; number: number }> => {
+		const current = itemAt(step.task, step.progress);
+		if (!current) return [];
+		const issue = itemAt(step.task, step.progress, "issue");
+		return issue &&
+			issue.number !== current.number &&
+			roll(`both:${seed}`) % 3 === 0
+			? [issue, current]
+			: [current];
+	};
+	const itemsOfEntry = (entry: EntryRecord) =>
+		entry.step && entry.namesItems
+			? itemsNamed(
+					entry.step,
+					`${entry.user.key}:${entry.date}:${entry.description}`,
+				)
+			: [];
+	for (const entries of entriesByUser.values()) {
+		for (const entry of entries) {
+			for (const { repo, number } of itemsOfEntry(entry)) {
+				workEntryGithubLinkRows.push({
+					workEntryId: entry.id,
+					repoFullName: repo,
+					number,
+					createdAt: new Date(Math.min(entry.start, now.getTime())),
+				});
 			}
 		}
 	}
@@ -696,13 +895,14 @@ export async function generateDataset(
 	// Sessions as V2 ingest writes them, from each member's `devices`, `agents`
 	// and `bots` lines. Agents are registered from the provider account facts a
 	// session reports, keyed like ingest (`aiAgentAccountKey`), in line order —
-	// so a member's second seat of a product shows as its "2". A session works on
-	// one of the line's projects and names that day's GitHub items; a share lands
-	// in Other, sessions from an environment token carry OTel facts only (no
+	// so a member's second seat of a product shows as its "2". A member's session
+	// runs while they work on one of that day's entries and shares its task; a
+	// bot's is on a task someone has open that day. A share lands in Other, sessions from an environment token carry OTel facts only (no
 	// title, branch, bot or explicit destination), the unknown agent's carry no
 	// tokens, and a few Codex ones lost theirs. Account ids are opaque demo
 	// values.
 	const ingestTokenRows: Row[] = [];
+	let otherCount = 0;
 	const aiAgentRows: Row[] = [];
 	const agentSessionRows: Row[] = [];
 	// Provenance links from work entries to the agent sessions they were logged
@@ -716,24 +916,28 @@ export async function generateDataset(
 		row: SeedSessionRow;
 	}> = [];
 
-	const AGENT_MODEL = "claude-opus-4-8";
+	// An API key's work runs on a smaller model than a seat's.
+	const modelOf = (agent: AgentLine["agent"]) =>
+		agent === "codex-seat"
+			? "gpt-5.5-codex"
+			: agent === "claude-api-key"
+				? "claude-sonnet-5-5"
+				: "claude-opus-5-5";
 	const SESSION_SLOTS = ["09:40", "11:15", "13:50", "15:30", "17:05"];
 	const { devices, agents, bots } = config.workPatterns;
 	for (const [userKey, lines] of Object.entries(agents)) {
 		const user = usersByKey.get(userKey) as ResolvedUser;
-		const allocated = (config.workPatterns.allocations[userKey] ?? []).map(
-			(line) => line.project,
-		);
-		const home = (workspacesByUser.get(userKey) ?? [])[0] as ResolvedWorkspace;
-		const today = todayInTimezone(home.timezone, now);
-		const days = weekdaysFor(home.timezone);
+		const { timezone } = user;
+		const today = todayInTimezone(timezone, now);
+		const days = weekdaysFor(timezone);
+		const entriesByDate = new Map<string, EntryRecord[]>();
+		for (const entry of entriesByUser.get(userKey) ?? [])
+			if (entry.step?.ask) pushTo(entriesByDate, entry.date, entry);
 		const windowStart = new Date(
-			zonedDateTimeToUtc(days[0] as string, "00:00", home.timezone),
+			zonedDateTimeToUtc(days[0] as string, "00:00", timezone),
 		);
 		const accountId = (label: string) =>
 			deterministicId(`seed-account:${userKey}:${label}`);
-		const projectsOf = (keys: string[]) =>
-			keys.map((key) => projByKey.get(key) as ResolvedProject);
 
 		const tokens = new Map<
 			string,
@@ -749,6 +953,13 @@ export async function generateDataset(
 				kind: device.kind,
 				machineName: device.name,
 				tokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
+				// A signed-in machine's CLI acts as its user; CI only sends.
+				apiTokenHash:
+					device.kind === "machine"
+						? createHash("sha256").update(randomUUID()).digest("hex")
+						: null,
+				scopes: device.kind === "machine" ? ["read", "write"] : null,
+				access: device.kind === "machine" ? "all" : null,
 				lastUsedAt: null,
 				revokedAt,
 				// An environment token gets the default 90-day expiry.
@@ -823,93 +1034,110 @@ export async function generateDataset(
 			});
 		}
 
+		type Registered = NonNullable<ReturnType<typeof registered.get>>;
+		/** What a session is about; nothing but its project for CI. */
+		interface SessionStory {
+			project: ResolvedProject | null;
+			repo: string | null;
+			title: string | null;
+			branch: string | null;
+			refs: Array<{ repo: string; number: number }>;
+			bot: string | null;
+			entry: EntryRecord | null;
+		}
+		const dayStart = Date.parse(zonedDateTimeToUtc(today, "09:00", timezone));
 		const addSession = (
-			agent: {
-				id: string;
-				line: AgentLine;
-				product: AgentSessionProduct;
-				facts: AgentProviderAccountFacts | null;
-			},
-			date: string,
-			slot: string,
-			project: ResolvedProject | null,
-			bot: { name: string; refs: GithubRefKind } | null,
+			agent: Registered,
+			startMs: number,
+			longest: number,
+			story: SessionStory,
 		) => {
 			const { line, product } = agent;
-			const roll = (label: string) =>
-				hashString(
-					`v2:${userKey}:${line.account}:${bot?.name}:${date}:${slot}:${label}`,
-				);
-			const startMs = new Date(
-				zonedDateTimeToUtc(date, slot, home.timezone),
-			).getTime();
-			if (startMs > now.getTime()) return;
+			const key = `${userKey}:${line.account}:${story.bot}:${new Date(startMs).toISOString()}`;
+			const rollFor = (label: string) => roll(`${key}:${label}`);
+			/** A number between `min` and `max` for this session. */
+			const between = (label: string, min: number, max: number) =>
+				min + ((max - min) * (rollFor(label) % 1000)) / 1000;
+			let minutes = Math.round(
+				Math.min(
+					longest,
+					between("len", story.bot ? 6 : 14, story.bot ? 28 : 75),
+				),
+			);
+			// Today's sessions are over by now: those planned for later move into
+			// the morning so far, if there has been one.
+			if (startMs + minutes * 60_000 > now.getTime()) {
+				const soFar = (now.getTime() - dayStart) / 60_000;
+				if (soFar < 45) return;
+				minutes = Math.min(minutes, Math.floor(soFar / 2));
+				startMs =
+					dayStart + Math.floor(between("today", 0, soFar - minutes)) * 60_000;
+			}
 			// The device it arrived from: one still signed in at the time.
 			const live = line.devices
 				.map((name) => tokens.get(name))
 				.filter((t) => t && !(t.revokedAt && t.revokedAt.getTime() <= startMs));
-			const token = live.length ? pick(live, roll("device")) : undefined;
+			const token = live.length ? pick(live, rollFor("device")) : undefined;
 			if (!token) return;
-			const otel = token.environment;
-			const unknownAccount = line.agent === "claude-unknown";
-			const ws = project?.workspace ?? null;
-			const titleProject =
-				project ?? pick(projectsOf(allocated), roll("title"));
-			const items = project
-				? githubItemsOn(project, date, `${userKey}:${date}:${slot}`, bot?.refs)
-				: null;
-			const repo = project
-				? (config.projects.find((p) => p.key === project.key)?.repo ?? null)
-				: (line.otherRepo ?? null);
-			const minutes = 12 + (roll("len") % 70);
-			const scale =
-				line.agent === "codex-seat"
-					? 3
-					: line.agent === "claude-api-key"
-						? 1
-						: 2;
 			// The unknown agent's sessions arrive through hooks only: no tokens.
 			// A few Codex sessions lost their usage with an OTel export: unknown,
 			// never 0.
 			const unknownUsage =
-				unknownAccount || (product === "codex" && roll("lost") % 5 === 1);
-			const model = product === "codex" ? "gpt-5.5-codex" : AGENT_MODEL;
+				line.agent === "claude-unknown" ||
+				(product === "codex" && rollFor("lost") % 12 === 0);
+			// Tokens follow from how long the agent worked. Almost all of a coding
+			// session's context is read from the cache; Claude Code sends little
+			// outside it, Codex reports more as plain input.
+			const tokensFor = (label: string, min: number, max: number) =>
+				Math.round(minutes * between(label, min, max));
+			const usage: SeedModelUsage =
+				product === "codex"
+					? {
+							model: modelOf(line.agent),
+							inputTokens: tokensFor("in", 1_800, 4_200),
+							outputTokens: tokensFor("out", 350, 800),
+							cacheReadTokens: tokensFor("read", 35_000, 80_000),
+							cacheCreationTokens: 0,
+						}
+					: {
+							model: modelOf(line.agent),
+							inputTokens: tokensFor("in", 150, 600),
+							outputTokens: tokensFor("out", 600, 1_300),
+							cacheReadTokens: tokensFor("read", 50_000, 120_000),
+							cacheCreationTokens: tokensFor("write", 3_500, 8_000),
+						};
 			const sessionRowId = randomUUID();
 			const endMs = startMs + minutes * 60_000;
+			const { project, entry } = story;
 			const sessionRow = {
 				id: sessionRowId,
 				userId: user.id,
 				product,
 				agentId: agent.id,
 				ingestTokenId: token.row.id,
-				productSessionId: `seed-v2-${userKey}-${line.account}-${bot?.name ?? product}-${date}-${slot}`,
-				workspaceId: ws?.id ?? null,
+				productSessionId: `seed-${agentSessionRows.length}-${key}`,
+				workspaceId: project?.workspace.id ?? null,
 				projectId: project?.id ?? null,
-				destinationSource: !ws ? null : bot ? "explicit" : "mapping",
-				claimedBotName: bot?.name ?? null,
-				repositoryUrl: repo ? `https://github.com/${repo}` : null,
-				title: otel ? null : pick(titleProject.activities, roll("act")),
-				branches: otel ? null : [`agent/${userKey}-${roll("br") % 100}`],
-				refs:
-					!otel && items && (bot || roll("pr") % 2 === 0)
-						? items.numbers.map((n) => `github:${items.repo}#${n}`)
-						: null,
+				destinationSource: !project ? null : story.bot ? "explicit" : "mapping",
+				claimedBotName: story.bot,
+				repositoryUrl: story.repo ? `https://github.com/${story.repo}` : null,
+				title: story.title,
+				branches: story.branch ? [story.branch] : null,
+				refs: story.refs.length
+					? story.refs.map((ref) => `github:${ref.repo}#${ref.number}`)
+					: null,
 				providerAccount: agent.facts,
 				usage: unknownUsage
 					? null
 					: splitSubagentModel(
-							{
-								model,
-								inputTokens: scale * (8_000 + (roll("in") % 40_000)),
-								outputTokens: scale * (1_500 + (roll("out") % 9_000)),
-								cacheReadTokens: scale * (50_000 + (roll("cr") % 400_000)),
-								cacheCreationTokens: scale * (roll("cc") % 20_000),
-							},
+							usage,
 							// A third of the Claude Code sessions ran a subagent on a
 							// smaller model, so the panel's per-model table has a total.
-							product === "claude_code" && roll("sub") % 3 === 0,
+							product === "claude_code" && rollFor("sub") % 3 === 0,
 						),
-				agentTimeMs: unknownUsage ? null : minutes * 45_000,
+				agentTimeMs: unknownUsage
+					? null
+					: Math.round(minutes * between("busy", 0.5, 0.9)) * 60_000,
 				startedAt: new Date(startMs),
 				endedAt: new Date(endMs),
 				createdAt: new Date(startMs),
@@ -920,113 +1148,193 @@ export async function generateDataset(
 			const lastUsed = token.row.lastUsedAt as Date | null;
 			if (!lastUsed || lastUsed.getTime() < endMs)
 				token.row.lastUsedAt = new Date(endMs);
-			// About half of a member's own sessions on a project were logged as one
-			// of that day's work entries on it, so the detail panel lists linked
-			// entries. Bots and CI log no work.
-			if (!project || bot || otel || roll("link") % 2 !== 0) return;
-			const dayEntry = entriesByUserWs
-				.get(userKey)
-				?.get(project.workspace.key)
-				?.find((e) => e.date === date && e.project.key === project.key);
-			if (dayEntry) {
+			if (entry) {
 				workEntryAgentEntryRows.push({
-					workEntryId: dayEntry.id,
+					workEntryId: entry.id,
 					agentSessionId: sessionRowId,
 					createdAt: new Date(endMs),
 				});
 			}
 		};
 
-		/** The days and times a line's sessions start, `perDay` on average. */
-		const startsPerDay = (seed: string, perDay: number, within: string[]) => {
-			const starts: Array<{ date: string; slot: string }> = [];
-			for (const date of within) {
-				const extra =
-					(hashString(`extra:${seed}:${date}`) % 100) / 100 <
-					perDay - Math.floor(perDay);
-				const count = Math.floor(perDay) + (extra ? 1 : 0);
-				for (let j = 0; j < count; j++) {
-					starts.push({
-						date,
-						slot: pick(
-							SESSION_SLOTS,
-							hashString(`slot:${seed}:${date}`) + j * 2,
-						),
-					});
-				}
-			}
-			return starts;
+		// Titles given so far per task, so no two of its sessions ask for the same
+		// thing while there is something else to ask.
+		const askedByTask = new Map<TaskConfig, Set<string>>();
+		const titleFor = (step: Step): string => {
+			const asked = askedByTask.get(step.task) ?? new Set<string>();
+			askedByTask.set(step.task, asked);
+			const options = [
+				step.ask as string,
+				...step.task.asks,
+				...config.phases.map((phase) =>
+					fillText(phase.ask, { topic: step.task.topic }),
+				),
+			];
+			const title = options.find((o) => !asked.has(o)) ?? (step.ask as string);
+			asked.add(title);
+			return title;
+		};
+		/** A session a member ran themselves while working on `entry`. */
+		const addWorkSession = (agent: Registered, entry: EntryRecord, nth = 0) => {
+			const step = entry.step as Step;
+			const seed = `${userKey}:${agent.line.account}:${entry.date}:${entry.description}:${nth}`;
+			// Two in three were logged as that entry.
+			const linked =
+				entry.date === days.at(-1) || roll(`link:${seed}`) % 3 !== 0;
+			const refs = entry.namesItems
+				? itemsOfEntry(entry)
+				: linked
+					? []
+					: itemsNamed(step, seed);
+			const room = entry.minutes * 60_000;
+			addSession(
+				agent,
+				entry.start +
+					Math.floor(
+						(((nth % 3) * room) / 3 + (roll(`at:${seed}`) % (room / 4))) /
+							60_000,
+					) *
+						60_000,
+				entry.minutes,
+				{
+					project: entry.project,
+					repo: itemsByTask.get(step.task)?.repo ?? null,
+					title: titleFor(step),
+					branch: step.task.branch ?? null,
+					refs,
+					bot: null,
+					entry: linked ? entry : null,
+				},
+			);
 		};
 
-		lines.forEach((line, lineIndex) => {
+		/** The days a line or bot runs on, `perDay` times on average. */
+		const runsPerDay = (seed: string, perDay: number, within: string[]) =>
+			within.flatMap((date) => {
+				const extra =
+					(roll(`extra:${seed}:${date}`) % 100) / 100 < perDay % 1 ? 1 : 0;
+				return Array.from({ length: Math.floor(perDay) + extra }, (_, nth) => ({
+					date,
+					nth,
+				}));
+			});
+		/** A start time during the day for a session no entry places. */
+		const slotOn = (date: string, seed: string, nth: number) =>
+			Date.parse(
+				zonedDateTimeToUtc(
+					date,
+					pick(SESSION_SLOTS, roll(`slot:${seed}:${date}`) + nth * 2),
+					timezone,
+				),
+			) +
+			(roll(`minute:${seed}:${date}:${nth}`) % 25) * 60_000;
+
+		for (const line of lines) {
 			const agent = registered.get(line.account);
-			if (!agent) return;
-			const projects = projectsOf(line.projects ?? allocated);
+			if (!agent) continue;
+			const seed = `${userKey}:${line.account}`;
+			const entriesOn = (date: string) =>
+				(entriesByDate.get(date) ?? []).filter(
+					(e) => !line.projects || line.projects.includes(e.project.key),
+				);
 			if (line.sessions !== undefined) {
 				// Exactly `sessions`, spread over the last four weeks before today,
 				// none of it in Other so the count stays exact.
 				const recent = days.filter(
-					(d) => d >= shiftDays(today, -27) && d < today,
+					(d) =>
+						d >= shiftDays(today, -27) && d < today && entriesOn(d).length > 0,
 				);
-				const perDate = new Map<string, number>();
 				for (let i = 0; i < line.sessions; i++) {
-					const date = recent[
-						Math.floor((i * recent.length) / line.sessions)
-					] as string;
-					const nth = perDate.get(date) ?? 0;
-					perDate.set(date, nth + 1);
-					addSession(
+					const at = Math.floor((i * recent.length) / line.sessions);
+					const nth = i - Math.ceil((at * line.sessions) / recent.length);
+					const entries = entriesOn(recent[at] as string);
+					addWorkSession(
 						agent,
-						date,
-						pick(SESSION_SLOTS, lineIndex + nth * 2),
-						pick(projects, hashString(`proj:${userKey}:${date}:${nth}`)),
-						null,
+						pick(entries, roll(`first:${seed}:${at}`) + nth),
+						nth,
 					);
 				}
-			} else if (line.perDay !== undefined) {
-				const within = line.firstDays
-					? days.filter(
-							(d) =>
-								d <= shiftDays(days[0] as string, line.firstDays as number),
-						)
-					: days;
-				for (const { date, slot } of startsPerDay(
-					`${userKey}:${line.account}`,
-					line.perDay,
-					within,
-				)) {
-					const roll = hashString(
-						`where:${userKey}:${line.account}:${date}:${slot}`,
-					);
-					const other =
-						line.other !== undefined && (roll % 100) / 100 < line.other;
-					addSession(
-						agent,
-						date,
-						slot,
-						other ? null : pick(projects, roll),
-						null,
-					);
+				continue;
+			}
+			if (line.perDay === undefined) continue;
+			const within = line.firstDays
+				? days.filter(
+						(d) => d <= shiftDays(days[0] as string, line.firstDays as number),
+					)
+				: days;
+			for (const { date, nth } of runsPerDay(seed, line.perDay, within)) {
+				const at = roll(`where:${seed}:${date}:${nth}`);
+				const elsewhere = {
+					branch: null,
+					refs: [],
+					bot: null,
+					entry: null,
+				};
+				if (line.devices.some((name) => tokens.get(name)?.environment)) {
+					// CI: OpenTelemetry facts only, whether or not anyone logged work.
+					const project = projByKey.get(
+						pick(line.projects ?? [], at),
+					) as ResolvedProject;
+					addSession(agent, slotOn(date, seed, nth), 20, {
+						...elsewhere,
+						project,
+						repo:
+							config.projects.find((p) => p.key === project.key)?.repo ?? null,
+						title: null,
+					});
+				} else if (
+					line.other !== undefined &&
+					(roll(`other:${seed}:${date}:${nth}`) % 100) / 100 < line.other
+				) {
+					addSession(agent, slotOn(date, seed, nth), 45, {
+						...elsewhere,
+						project: null,
+						repo: line.otherRepo ?? null,
+						title: pick(line.otherTitles ?? [], otherCount++),
+						branch: "main",
+					});
+				} else {
+					const entries = entriesOn(date);
+					// A day off has no sessions either.
+					if (entries.length > 0) addWorkSession(agent, pick(entries, at), nth);
 				}
 			}
-		});
+		}
 
 		for (const bot of bots[userKey] ?? []) {
 			const agent = registered.get(bot.account);
 			if (!agent) continue;
-			const projects = projectsOf(bot.projects);
-			for (const { date, slot } of startsPerDay(
-				`${userKey}:${bot.name}`,
-				bot.perDay,
-				days,
-			)) {
-				addSession(
-					agent,
-					date,
-					slot,
-					pick(projects, hashString(`botproj:${userKey}:${bot.name}:${date}`)),
-					{ name: bot.name, refs: bot.refs },
+			const seed = `${userKey}:${bot.name}`;
+			for (const { date, nth } of runsPerDay(seed, bot.perDay, days)) {
+				const open = bot.projects
+					.flatMap((key) => config.tasks[key] ?? [])
+					.flatMap((task) =>
+						(taskDays.get(task) ?? []).filter((d) => d.date === date),
+					)
+					.filter((d) => itemAt(d.step.task, d.step.progress, bot.refs));
+				if (open.length === 0) continue;
+				const { step, project } = pick(
+					open,
+					roll(`task:${seed}:${date}:${nth}`),
 				);
+				const item = itemAt(step.task, step.progress, bot.refs) as {
+					repo: string;
+					number: number;
+					title: string;
+				};
+				addSession(agent, slotOn(date, seed, nth), 28, {
+					project,
+					repo: item.repo,
+					title: fillText(pick(bot.titles, roll(`title:${seed}:${date}`)), {
+						topic: step.task.topic,
+						issue: item.title,
+						pull: item.title,
+					}),
+					branch: step.task.branch ?? null,
+					refs: [item],
+					bot: bot.name,
+					entry: null,
+				});
 			}
 		}
 	}
@@ -1129,379 +1437,381 @@ export async function generateDataset(
 	};
 	const deliveryRows: Row[] = [];
 	const shareRows: Row[] = [];
-	const readBefore = shiftDays(todayInTimezone("UTC", now), -3);
+	const commentRows: Row[] = [];
+	const reactionRows: Row[] = [];
+	const { messages } = config;
+	const listOf = (language: Language, topics: string[]) =>
+		new Intl.ListFormat(language).format(topics);
 
-	const addDeliveries = (
-		report: { id: string; sender: ResolvedUser },
-		recipients: ResolvedUser[],
-		createdAt: Date,
-		read: boolean,
-	) => {
-		if (recipients.length === 0) return;
+	/** The task a report's entries spent the most time on. */
+	const mainStep = (entries: EntryRecord[]): Step | null => {
+		const minutes = new Map<TaskConfig, number>();
+		for (const e of entries)
+			if (e.step)
+				minutes.set(e.step.task, (minutes.get(e.step.task) ?? 0) + e.minutes);
+		const [main] = [...minutes].sort(([, a], [, b]) => b - a);
+		return entries.findLast((e) => e.step?.task === main?.[0])?.step ?? null;
+	};
+	/** The closing note: what got done in the period and what carries over. */
+	const periodNote = (entries: EntryRecord[], language: Language): string => {
+		const steps = entries.flatMap((e) => (e.step ? [e.step] : []));
+		const done = new Set(steps.filter((s) => s.finishes).map((s) => s.task));
+		const current = new Set(
+			steps.filter((s) => !done.has(s.task)).map((s) => s.task),
+		);
+		return (
+			[
+				["finished", "done", done],
+				["inProgress", "current", current],
+			] as const
+		)
+			.filter(([, , tasks]) => tasks.size > 0)
+			.map(([text, key, tasks]) =>
+				fillText(messages.notes[text], {
+					[key]: listOf(
+						language,
+						[...tasks].map((task) => task.topic),
+					),
+				}),
+			)
+			.join("\n\n");
+	};
+	const seedOf = (owner: ResolvedUser, to: string) => `${owner.key}:${to}`;
+	// Each sender goes through the messages in order, so they do not repeat
+	// within a few weeks.
+	const sentBy = new Map<string, number>();
+	const nextText = (kind: string, sender: ResolvedUser, texts: string[]) => {
+		const key = `${kind}:${sender.key}`;
+		const at = sentBy.get(key) ?? roll(key);
+		sentBy.set(key, at + 1);
+		return pick(texts, at);
+	};
+
+	/**
+	 * Files one report on the owner's own work, as the app would: rendered with
+	 * its kind's template in the owner's timezone, sent to `recipients`. One that
+	 * would be filed in the future, or has no entries, is not written.
+	 */
+	const fileReport = async (input: {
+		kind: "daily" | "weekly" | "monthly";
+		owner: ResolvedUser;
+		workspaces: ResolvedWorkspace[];
+		from: string;
+		to: string;
+		/** When it was filed, on the day `to`. */
+		at: string;
+		period: string;
+		recipients: ResolvedUser[];
+		read: boolean;
+	}): Promise<{ contentId: string; createdAt: Date } | null> => {
+		const { kind, owner, workspaces, from, to, recipients } = input;
+		const { timezone } = owner;
+		const createdAt = new Date(zonedDateTimeToUtc(to, input.at, timezone));
+		const workspaceIds = workspaces.map((ws) => ws.id);
+		const entries = (entriesByUser.get(owner.key) ?? [])
+			.filter(
+				(e) =>
+					workspaceIds.includes(e.workspace.id) &&
+					e.date >= from &&
+					e.date <= to,
+			)
+			.sort(compareReportEntries);
+		if (createdAt > now || entries.length === 0) return null;
+		const language = (workspaces[0] as ResolvedWorkspace).language;
+		const sessions = sessionsInReport(
+			workspaceIds,
+			owner.id,
+			from,
+			to,
+			timezone,
+		);
+		const scopedProjects = projectsInReport([...entries, ...sessions]);
+		const tmpl = templateFor(kind);
+		const name = `${input.period} — ${workspaces.map((ws) => ws.name).join(" + ")}`;
+		const note = kind === "daily" ? null : periodNote(entries, language);
+		const filters: ReportFilters = {
+			workspaceIds,
+			userIds: [owner.id],
+			dateRange: { from, to },
+		};
+		const rendered = await renderReport(tmpl.body, {
+			report: { name, note },
+			user: { name: owner.name },
+			period: { from, to, preset: null },
+			timezone,
+			locale: language,
+			generatedAt: createdAt,
+			workspaces: workspaces.map(({ id, slug, name }) => ({ id, slug, name })),
+			projects: scopedProjects.map((p) => ({
+				id: p.id,
+				slug: p.slug,
+				name: p.name,
+				workspaceId: p.workspace.id,
+			})),
+			users: [{ id: owner.id, name: owner.name }],
+			entries: entries.map(toEngineEntry),
+			agentSessions: sessions.map((s) => s.session),
+		});
+		const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
+		const id = randomUUID();
+		addReport(
+			{
+				id,
+				name,
+				ownerUserId: owner.id,
+				templateId: tmpl.id,
+				filters,
+				note,
+				totalMinutes,
+				snapshotProjectIds: scopedProjects.map((p) => p.id),
+				createdAt,
+				updatedAt: createdAt,
+			},
+			contentWithHeader(
+				rendered,
+				name,
+				tmpl.id,
+				filters,
+				timezone,
+				createdAt,
+				totalMinutes,
+			),
+			createdAt,
+		);
+		const contentId = `${id}-v1`;
+		if (recipients.length === 0) return { contentId, createdAt };
+
+		const step = mainStep(entries);
+		const topic = step ? { topic: step.task.topic } : null;
+		// Two daily reports in three come with a message; the latest two, which
+		// open the inbox, and the other kinds always do.
+		const message =
+			topic &&
+			(kind !== "daily" ||
+				to >= (latestRead.get(owner.key) ?? "") ||
+				roll(`msg:${owner.key}:${to}`) % 3 !== 0)
+				? fillText(
+						nextText(
+							`${kind}:${step?.finishes}`,
+							owner,
+							kind === "daily"
+								? messages.daily[step?.finishes ? "finished" : "inProgress"]
+								: messages[kind],
+						),
+						topic,
+					)
+				: null;
 		const batchId = randomUUID();
+		const readAt = input.read
+			? new Date(createdAt.getTime() + 3_600_000)
+			: null;
 		for (const r of recipients) {
 			deliveryRows.push({
 				id: randomUUID(),
 				// Seed reports are all version 1, so the delivered version is the
 				// deterministic content id addReport minted.
-				reportContentId: `${report.id}-v1`,
-				senderUserId: report.sender.id,
+				reportContentId: contentId,
+				senderUserId: owner.id,
 				recipientUserId: r.id,
 				batchId,
-				senderName: report.sender.name,
-				senderEmail: report.sender.email,
-				message: null,
-				readAt: read ? new Date(createdAt.getTime() + 3_600_000) : null,
+				senderName: owner.name,
+				senderEmail: owner.email,
+				message,
+				readAt: readAt && readAt <= now ? readAt : null,
 				createdAt,
 			});
 		}
-	};
+		if (!readAt || readAt > now) return { contentId, createdAt };
 
-	// Workspaces a member rolls up into a combined cross-workspace daily report
-	// instead of a per-workspace one (see the route loop below).
-	const routeWsByUser = new Map<string, Set<string>>();
-	for (const route of config.reportRoutes) {
-		const set = routeWsByUser.get(route.sender) ?? new Set<string>();
-		for (const w of route.workspaces) set.add(w);
-		routeWsByUser.set(route.sender, set);
-	}
-
-	// Daily, per workspace: one report per member per workspace per working day,
-	// sent to that workspace's manager. Scoping to a single workspace keeps the
-	// frozen body within what the recipient (a member) is allowed to see.
-	for (const user of usersByKey.values()) {
-		const byWs =
-			entriesByUserWs.get(user.key) ?? new Map<string, EntryRecord[]>();
-		for (const ws of workspacesByUser.get(user.key) ?? []) {
-			// Covered by a cross-workspace route → reported there, not here.
-			if (routeWsByUser.get(user.key)?.has(ws.key)) continue;
-			const tmpl = templateFor("daily");
-			const manager = managerByWs.get(ws.key);
-			const byDate = new Map<string, EntryRecord[]>();
-			for (const entry of byWs.get(ws.key) ?? [])
-				pushTo(byDate, entry.date, entry);
-
-			for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
-				a < b ? -1 : a > b ? 1 : 0,
-			)) {
-				const sessions = sessionsInReport(
-					[ws.id],
-					user.id,
-					date,
-					date,
-					ws.timezone,
-				);
-				const scopedProjects = projectsInReport([...entries, ...sessions]);
-				const name =
-					ws.language === "ja"
-						? `日報 — ${ws.name} — ${date}`
-						: `Daily report — ${ws.name} — ${date}`;
-				const createdAt = new Date(
-					zonedDateTimeToUtc(date, "18:30", ws.timezone),
-				);
-				const filters: ReportFilters = {
-					workspaceIds: [ws.id],
-					userIds: [user.id],
-					dateRange: { from: date, to: date },
-				};
-				const context: ReportContextInput = {
-					report: { name, note: null },
-					user: { name: user.name },
-					period: { from: date, to: date, preset: null },
-					timezone: ws.timezone,
-					locale: ws.language,
-					generatedAt: createdAt,
-					workspaces: [{ id: ws.id, slug: ws.slug, name: ws.name }],
-					projects: scopedProjects.map((p) => ({
-						id: p.id,
-						slug: p.slug,
-						name: p.name,
-						workspaceId: ws.id,
-					})),
-					users: [{ id: user.id, name: user.name }],
-					entries: entries.map(toEngineEntry),
-					agentSessions: sessions.map((s) => s.session),
-				};
-				const rendered = await renderReport(tmpl.body, context);
-				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
-				const content = contentWithHeader(
-					rendered,
-					name,
-					tmpl.id,
-					filters,
-					ws.timezone,
-					createdAt,
-					totalMinutes,
-				);
+		// What recipients left on it: a reaction on every third report, a comment
+		// with an answer on every seventh, and both on the last read one of each
+		// sender, so a recent message always shows them.
+		const latest = kind === "daily" && latestRead.get(owner.key) === to;
+		const react = (by: ResolvedUser, commentId: string | null, at: Date) =>
+			reactionRows.push({
+				id: randomUUID(),
+				reportContentId: contentId,
+				commentId,
+				userId: by.id,
+				userName: by.name,
+				emoji: pick(REACTIONS, roll(`emoji:${by.key}:${seedOf(owner, to)}`)),
+				createdAt: at,
+			});
+		for (const r of recipients)
+			if (latest || roll(`react:${r.key}:${seedOf(owner, to)}`) % 3 === 0)
+				react(r, null, readAt);
+		if (
+			topic &&
+			kind === "daily" &&
+			(latest || roll(`comment:${seedOf(owner, to)}`) % 7 === 0)
+		) {
+			const reader = recipients[0] as ResolvedUser;
+			const thread = nextDiscussion(owner);
+			const comment = (by: ResolvedUser, body: string, minutes: number) => {
+				const at = new Date(readAt.getTime() + minutes * 60_000);
+				if (at > now) return null;
 				const id = randomUUID();
-				addReport(
-					{
-						id,
-						name,
-						ownerUserId: user.id,
-						templateId: tmpl.id,
-						filters,
-						note: null,
-						totalMinutes,
-						snapshotProjectIds: scopedProjects.map((p) => p.id),
-						createdAt,
-						updatedAt: createdAt,
-					},
-					content,
-					createdAt,
-				);
-				addDeliveries(
-					{ id, sender: user },
-					manager && manager.key !== user.key ? [manager] : [],
-					createdAt,
-					date <= readBefore,
-				);
-			}
+				commentRows.push({
+					id,
+					reportContentId: contentId,
+					authorUserId: by.id,
+					authorName: by.name,
+					authorEmail: by.email,
+					body: fillText(body, topic),
+					createdAt: at,
+					updatedAt: at,
+				});
+				return { id, at };
+			};
+			comment(reader, thread.comment, 5);
+			const reply = comment(owner, thread.reply, 25);
+			if (reply) react(reader, reply.id, reply.at);
 		}
+		return { contentId, createdAt };
+	};
+	let discussionAt = 0;
+	const nextDiscussion = (sender: ResolvedUser) =>
+		pick(messages.discussions, hashString(sender.key) + discussionAt++);
+
+	// Each member's last two filed days: the last one is still unread.
+	const latestFiled = new Map<string, string>();
+	const latestRead = new Map<string, string>();
+	for (const user of usersByKey.values()) {
+		const filed = [
+			...new Set((entriesByUser.get(user.key) ?? []).map((e) => e.date)),
+		]
+			.filter(
+				(date) =>
+					Date.parse(zonedDateTimeToUtc(date, DAILY_AT, user.timezone)) <=
+					now.getTime(),
+			)
+			.sort();
+		latestFiled.set(user.key, filed.at(-1) ?? "");
+		latestRead.set(user.key, filed.at(-2) ?? "");
 	}
 
-	// Cross-workspace daily: a member who spans several workspaces files one
-	// combined daily report covering them all. It may go only to people who are
-	// members of every listed workspace, so the frozen body never exposes a
-	// workspace the recipient isn't in (the same rule the app's "Send to"
-	// enforces). The first workspace anchors the timezone and template language.
-	for (const route of config.reportRoutes) {
-		const sender = usersByKey.get(route.sender);
-		if (!sender) throw new Error(`unknown route sender ${route.sender}`);
-		const routeWs = route.workspaces.map((k) => {
-			const ws = wsByKey.get(k);
-			if (!ws) throw new Error(`unknown route workspace ${k}`);
-			return ws;
-		});
-		const anchor = routeWs[0] as ResolvedWorkspace;
-		const tmpl = templateFor("daily");
-		const recipients = [...usersByKey.values()].filter(
+	// Daily: one report per member per workspace per working day, sent to that
+	// workspace's manager — or, for a member with a route, one report across the
+	// route's workspaces. That one may go only to people who are members of every
+	// listed workspace, so the frozen body never exposes a workspace the
+	// recipient isn't in (the same rule the app's "Send to" enforces).
+	const othersIn = (workspaces: ResolvedWorkspace[], sender: ResolvedUser) =>
+		[...usersByKey.values()].filter(
 			(u) =>
 				u.key !== sender.key &&
-				route.workspaces.every((k) => memberKeysByWs.get(k)?.has(u.key)),
+				workspaces.every((ws) => memberKeysByWs.get(ws.key)?.has(u.key)),
 		);
-		const byWs =
-			entriesByUserWs.get(sender.key) ?? new Map<string, EntryRecord[]>();
-		const byDate = new Map<string, EntryRecord[]>();
-		for (const k of route.workspaces)
-			for (const e of byWs.get(k) ?? []) pushTo(byDate, e.date, e);
-
-		for (const [date, entries] of [...byDate.entries()].sort(([a], [b]) =>
-			a < b ? -1 : a > b ? 1 : 0,
-		)) {
-			const sessions = sessionsInReport(
-				routeWs.map((w) => w.id),
-				sender.id,
-				date,
-				date,
-				anchor.timezone,
-			);
-			const scopedProjects = projectsInReport([...entries, ...sessions]);
-			const label = routeWs.map((w) => w.name).join(" + ");
-			const name =
-				anchor.language === "ja"
-					? `日報 — ${label} — ${date}`
-					: `Daily report — ${label} — ${date}`;
-			const createdAt = new Date(
-				zonedDateTimeToUtc(date, "18:45", anchor.timezone),
-			);
-			const filters: ReportFilters = {
-				workspaceIds: routeWs.map((w) => w.id),
-				userIds: [sender.id],
-				dateRange: { from: date, to: date },
-			};
-			const context: ReportContextInput = {
-				report: { name, note: null },
-				user: { name: sender.name },
-				period: { from: date, to: date, preset: null },
-				timezone: anchor.timezone,
-				locale: anchor.language,
-				generatedAt: createdAt,
-				workspaces: routeWs.map((w) => ({
-					id: w.id,
-					slug: w.slug,
-					name: w.name,
-				})),
-				projects: scopedProjects.map((p) => ({
-					id: p.id,
-					slug: p.slug,
-					name: p.name,
-					workspaceId: p.workspace.id,
-				})),
-				users: [{ id: sender.id, name: sender.name }],
-				entries: entries.map(toEngineEntry),
-				agentSessions: sessions.map((s) => s.session),
-			};
-			const rendered = await renderReport(tmpl.body, context);
-			const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
-			const content = contentWithHeader(
-				rendered,
-				name,
-				tmpl.id,
-				filters,
-				anchor.timezone,
-				createdAt,
-				totalMinutes,
-			);
-			const id = randomUUID();
-			addReport(
-				{
-					id,
-					name,
-					ownerUserId: sender.id,
-					templateId: tmpl.id,
-					filters,
-					note: null,
-					totalMinutes,
-					snapshotProjectIds: scopedProjects.map((p) => p.id),
-					createdAt,
-					updatedAt: createdAt,
-				},
-				content,
-				createdAt,
-			);
-			addDeliveries({ id, sender }, recipients, createdAt, date <= readBefore);
-		}
-	}
-
-	// Monthly, per workspace, for months that have completed within the window —
-	// computed in each workspace's timezone so a month is neither dropped nor
-	// created early near a local month boundary.
-	const monthsByTz = new Map<
-		string,
-		Array<{ first: string; last: string; ym: string }>
-	>();
-	const completedMonthsFor = (timezone: string) => {
-		const cached = monthsByTz.get(timezone);
-		if (cached) return cached;
-		const anchor = todayInTimezone(timezone, now);
-		const windowStart = shiftDays(anchor, -(WINDOW_DAYS - 1));
-		const [ay = 0, am = 1] = anchor.split("-").map(Number);
-		const months: Array<{ first: string; last: string; ym: string }> = [];
-		for (let offset = 1; offset <= 2; offset++) {
-			const first = new Date(Date.UTC(ay, am - 1 - offset, 1));
-			const firstStr = first.toISOString().slice(0, 10);
-			const lastStr = lastDayOfMonth(
-				first.getUTCFullYear(),
-				first.getUTCMonth(),
-			);
-			if (lastStr <= anchor && lastStr >= windowStart) {
-				months.push({
-					first: firstStr,
-					last: lastStr,
-					ym: firstStr.slice(0, 7),
+	for (const user of usersByKey.values()) {
+		const route = config.reportRoutes.find((r) => r.sender === user.key);
+		const routed = (route?.workspaces ?? []).map(
+			(key) => wsByKey.get(key) as ResolvedWorkspace,
+		);
+		const scopes = (workspacesByUser.get(user.key) ?? [])
+			.filter((ws) => !routed.includes(ws))
+			.map((ws) => {
+				const manager = managerByWs.get(ws.key);
+				return {
+					workspaces: [ws],
+					recipients: manager && manager.key !== user.key ? [manager] : [],
+				};
+			});
+		if (routed.length > 0)
+			scopes.push({ workspaces: routed, recipients: othersIn(routed, user) });
+		for (const date of weekdaysFor(user.timezone)) {
+			for (const { workspaces, recipients } of scopes) {
+				await fileReport({
+					kind: "daily",
+					owner: user,
+					workspaces,
+					from: date,
+					to: date,
+					at: DAILY_AT,
+					period: formatDay(date, locale, { weekday: "none", year: "never" }),
+					recipients,
+					read: date < (latestFiled.get(user.key) ?? ""),
 				});
 			}
 		}
-		monthsByTz.set(timezone, months);
-		return months;
-	};
+	}
 
+	// Weekly: each workspace's manager reports their own week to the other
+	// members on Friday.
+	for (const [wsKey, manager] of managerByWs) {
+		const ws = wsByKey.get(wsKey) as ResolvedWorkspace;
+		const recipients = othersIn([ws], manager);
+		if (recipients.length === 0) continue;
+		const days = weekdaysFor(manager.timezone);
+		for (const monday of days) {
+			const friday = shiftDays(monday, 4);
+			if (weekdayOf(monday) !== "mon" || friday > (days.at(-1) as string))
+				continue;
+			await fileReport({
+				kind: "weekly",
+				owner: manager,
+				workspaces: [ws],
+				from: monday,
+				to: friday,
+				at: "18:55",
+				period: formatDateRange(monday, friday, locale, { year: "never" }),
+				recipients,
+				read: true,
+			});
+		}
+	}
+
+	// Monthly, per workspace, for last month and, when the window covers all of
+	// it, the month before — in each member's timezone, so a month is neither
+	// dropped nor created early near a local month boundary.
+	const completedMonthsFor = (timezone: string) => {
+		const anchor = todayInTimezone(timezone, now);
+		const windowStart = shiftDays(anchor, -(WINDOW_DAYS - 1));
+		const [ay = 0, am = 1] = anchor.split("-").map(Number);
+		return [1, 2]
+			.map((offset) => {
+				const first = new Date(Date.UTC(ay, am - 1 - offset, 1));
+				return {
+					first: first.toISOString().slice(0, 10),
+					last: lastDayOfMonth(first.getUTCFullYear(), first.getUTCMonth()),
+				};
+			})
+			.filter((month, i) => i === 0 || month.first >= windowStart);
+	};
 	for (const user of usersByKey.values()) {
-		const byWs =
-			entriesByUserWs.get(user.key) ?? new Map<string, EntryRecord[]>();
 		for (const ws of workspacesByUser.get(user.key) ?? []) {
-			const tmpl = templateFor("monthly");
-			for (const month of completedMonthsFor(ws.timezone)) {
-				const entries = (byWs.get(ws.key) ?? []).filter(
-					(e) => e.date >= month.first && e.date <= month.last,
-				);
-				if (entries.length === 0) continue;
-				const sessions = sessionsInReport(
-					[ws.id],
-					user.id,
-					month.first,
-					month.last,
-					ws.timezone,
-				);
-				const scopedProjects = projectsInReport([...entries, ...sessions]);
-				const name =
-					ws.language === "ja"
-						? `月報 — ${ws.name} — ${month.ym}`
-						: `Monthly report — ${ws.name} — ${month.ym}`;
-				const note =
-					ws.language === "ja"
-						? "今月の作業実績のまとめです。"
-						: "Summary of work delivered this month.";
-				const createdAt = new Date(
-					zonedDateTimeToUtc(month.last, "18:00", ws.timezone),
-				);
-				const filters: ReportFilters = {
-					workspaceIds: [ws.id],
-					userIds: [user.id],
-					dateRange: { from: month.first, to: month.last },
-				};
-				const context: ReportContextInput = {
-					report: { name, note },
-					user: { name: user.name },
-					period: { from: month.first, to: month.last, preset: null },
-					timezone: ws.timezone,
-					locale: ws.language,
-					generatedAt: createdAt,
-					workspaces: [{ id: ws.id, slug: ws.slug, name: ws.name }],
-					projects: scopedProjects.map((p) => ({
-						id: p.id,
-						slug: p.slug,
-						name: p.name,
-						workspaceId: ws.id,
-					})),
-					users: [{ id: user.id, name: user.name }],
-					entries: entries.map(toEngineEntry),
-					agentSessions: sessions.map((s) => s.session),
-				};
-				const rendered = await renderReport(tmpl.body, context);
-				const totalMinutes = entries.reduce((a, e) => a + e.minutes, 0);
-				const content = contentWithHeader(
-					rendered,
-					name,
-					tmpl.id,
-					filters,
-					ws.timezone,
-					createdAt,
-					totalMinutes,
-				);
-				const id = randomUUID();
-				addReport(
-					{
-						id,
-						name,
-						ownerUserId: user.id,
-						templateId: tmpl.id,
-						filters,
-						note,
-						totalMinutes,
-						snapshotProjectIds: scopedProjects.map((p) => p.id),
-						createdAt,
-						updatedAt: createdAt,
-					},
-					content,
-					createdAt,
-				);
-				const manager = managerByWs.get(ws.key);
-				addDeliveries(
-					{ id, sender: user },
-					manager && manager.key !== user.key ? [manager] : [],
-					createdAt,
-					true,
-				);
-				if (ws.client) {
-					const token = generateShareToken();
-					const viewCount = (shareRows.length % 5) + 1;
-					shareRows.push({
-						id: randomUUID(),
-						// The share references the report's only (version 1) content row
-						// minted by addReport; the owner is the one who published it.
-						reportContentId: `${id}-v1`,
-						createdByUserId: user.id,
-						token,
-						passcodeHash: null,
-						expiresAt: null,
-						revokedAt: null,
-						viewCount,
-						lastViewedAt: new Date(createdAt.getTime() + 86_400_000),
-						createdAt,
-					});
-				}
+			const manager = managerByWs.get(ws.key);
+			for (const month of completedMonthsFor(user.timezone)) {
+				const filed = await fileReport({
+					kind: "monthly",
+					owner: user,
+					workspaces: [ws],
+					from: month.first,
+					to: month.last,
+					at: "19:00",
+					period: new Intl.DateTimeFormat(locale, {
+						year: "numeric",
+						month: "long",
+						timeZone: "UTC",
+					}).format(new Date(`${month.first}T00:00:00Z`)),
+					recipients: manager && manager.key !== user.key ? [manager] : [],
+					read: true,
+				});
+				if (!filed || !ws.client) continue;
+				shareRows.push({
+					id: randomUUID(),
+					// The share references the report's only (version 1) content row;
+					// the owner is the one who published it.
+					reportContentId: filed.contentId,
+					createdByUserId: user.id,
+					token: generateShareToken(),
+					passcodeHash: null,
+					expiresAt: null,
+					revokedAt: null,
+					viewCount: (shareRows.length % 5) + 1,
+					lastViewedAt: new Date(
+						Math.min(filed.createdAt.getTime() + 86_400_000, now.getTime()),
+					),
+					createdAt: filed.createdAt,
+				});
 			}
 		}
 	}
@@ -1520,6 +1830,11 @@ export async function generateDataset(
 		{ table: "reportContent", rows: contentRows },
 		{ table: "reportShares", rows: shareRows },
 		{ table: "reportDeliveries", rows: deliveryRows },
+		{ table: "reportComments", rows: commentRows },
+		{ table: "reportReactions", rows: reactionRows },
+		{ table: "githubAppConfig", rows: githubAppRows },
+		{ table: "oauthClient", rows: oauthClientRows },
+		{ table: "oauthConsent", rows: oauthConsentRows },
 		{ table: "githubRepoMappings", rows: repoMappingRows },
 		{ table: "githubItems", rows: githubItemRows },
 		{ table: "workEntryGithubLinks", rows: workEntryGithubLinkRows },

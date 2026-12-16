@@ -17,7 +17,7 @@ pnpm db:seed:sql demo  # print the dataset's seed SQL (for a remote DB; see belo
 to load a dataset. `db:seed` is **local-only** (it never touches a remote
 database); `db:seed:sql` writes SQL and touches nothing at all.
 
-`pnpm db:seed` also uploads the dataset's R2 assets (avatars, logos) into the
+`pnpm db:seed` also uploads the dataset's R2 assets (avatars, logos, project icons) into the
 local Miniflare bucket so they render in `pnpm dev` — see [R2 assets](#r2-assets).
 
 ## Datasets
@@ -49,11 +49,12 @@ dataset's users are listed in its own README (linked above).
 
 ## How a dataset is generated
 
-Each dataset is **declarative YAML** (users, workspaces, members, projects with
-their task `activities`, work patterns, cross-workspace report routes, instance
-settings), validated against [`schema.ts`](./schema.ts) on load. The activity
+Each dataset is **declarative YAML** (users, workspaces, members, projects,
+each person's tasks, work patterns, cross-workspace report routes, messages,
+instance settings), validated against [`schema.ts`](./schema.ts) on load. The activity
 (work entries, reports, deliveries, shares, agent telemetry) is derived at run
-time by [`generate.ts`](./generate.ts), relative to the current date, so reruns
+time by [`generate.ts`](./generate.ts) and [`stories.ts`](./stories.ts) (how a
+task spreads over the days), relative to the current date, so reruns
 are reproducible. The starter report templates (Daily, Weekly, Monthly) are seeded
 from `@spantail/templates` in the dataset's locale, with Daily as the instance default.
 
@@ -64,30 +65,21 @@ declare a delivery the app's permission rule would reject. Loading fails if a
 route's sender isn't a member of every listed workspace, or if no eligible
 recipient exists.
 
-Seeded user and workspace ids are **deterministic** (a v5 UUID derived from the
+Seeded user, workspace and project ids are **deterministic** (a v5 UUID derived from the
 dataset name + key, see [`ids.ts`](./ids.ts)), so a rerun — or `db:seed` vs
 `db:seed:sql` — produces the same ids. That is what lets the R2 assets below be
-committed as files whose names match the ids. Other rows (accounts, projects,
-reports) keep random ids, as before.
+committed as files whose names match the ids. Other rows (accounts, reports,
+sessions) keep random ids.
 
 ## R2 assets
 
-Each dataset can carry avatars and workspace logos under
+Each dataset can carry avatars, workspace logos and project icons under
 [`examples/<name>/r2/`](../../../examples), laid out to mirror the R2 bucket's
-key structure 1:1 (`avatars/<userId>`, `workspaces/<workspaceId>/logo`, extension
-less, all WebP). A file's **presence** is the single source of truth: `generate.ts`
-sets a user's `image` / a workspace's `logoUrl` only when the matching file
-exists, so nothing in the YAML declares them.
-
-```bash
-pnpm generate-avatars demo     # (re)generate examples/demo/r2/ from the cast
-pnpm generate-avatars demo-ja
-```
-
-The shipped assets are placeholder artwork ([`generate-avatars.ts`](./generate-avatars.ts)):
-a stylized silhouette per user and a monogram per workspace, license-free and
-visually distinct from the app's initials fallback. **Swap the files for real
-photos without any code change** — only their presence and object key matter.
+key structure 1:1 (`avatars/<userId>`, `workspaces/<workspaceId>/logo`,
+`projects/<projectId>/icon`, extensionless, all WebP). A file's **presence** is the single source of truth: `generate.ts`
+sets a user's `image`, a workspace's `logoUrl` and a project's `iconUrl` only when
+the matching file exists, so nothing in the YAML declares them. To change one,
+replace the file (256px square) and seed again: no code change.
 
 `pnpm db:seed` uploads them to the local bucket automatically. To seed a
 **remote** instance, apply the SQL and sync the assets:

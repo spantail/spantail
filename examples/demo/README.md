@@ -28,22 +28,37 @@ Each user has its own password, printed by `pnpm db:seed` when it finishes.
 **Northwind Software** is a fictional software consultancy (the instance owner,
 internal workspace) staffing engineers onto client workspaces:
 
-- **Northwind Software** — internal, `Asia/Tokyo`. Owner: **Alice**; all five
+- **Northwind Software** — internal. Owner: **Alice**; all five
   team members belong.
-- **Acme Robotics** — client, `America/Los_Angeles`. Lead: **Bilal**; staffed:
+- **Acme Robotics** — client. Lead: **Bilal**; staffed:
   Bilal, Erin, Carol.
-- **Globex Media** — client, `America/Los_Angeles`. Lead: **Carol**; staffed:
+- **Globex Media** — client. Lead: **Carol**; staffed:
   Carol, Bilal, Erin.
-- **Meridian Logistics** — client, `Asia/Tokyo`. Lead: **Daichi**; staffed:
+- **Meridian Logistics** — client. Lead: **Daichi**; staffed:
   Daichi, Alice (daily liaison).
-- **Initech** — client, `America/New_York`, run solo by **Frank**. No Northwind
+- **Initech** — client, run solo by **Frank**. No Northwind
   member belongs here, so it surfaces for Alice only through the instance-admin
   bypass: she can see it in the workspace switcher and reach its Settings, but
   the workspace-scoped sidebar stays blank (she is not a member).
 
 The internal owner's role anchors the shape: Alice keeps a daily internal line
-**and** a daily client line, and the two engineers shared across the coastal
-clients file a combined cross-workspace daily report (see below).
+**and** a daily client line, and the two engineers shared across Acme and Globex
+file a combined cross-workspace daily report (see below).
+
+Each person's days follow their own `timezone` in `users.yaml`: `Asia/Tokyo` for
+the Northwind team, `America/New_York` for Frank.
+
+## What they work on
+
+`tasks.yaml` gives each person a list of tasks per project. A task is one story,
+and every screen that shows the work reads from it: the work entries (`work`),
+its issue and pull requests (`issue`, `pulls`), the branch, and the titles of the
+agent sessions run for it (`asks`). The generator spreads a person's tasks over
+the days they worked on the project, filling up with the common `phases` (tests,
+review, trial, rollout, …), so a description never repeats. The last task of a
+list is still in progress, with its issue and pull request open; the earlier ones
+are closed and merged. A list too short for its days fails with the task to
+extend.
 
 ## Work patterns
 
@@ -61,12 +76,13 @@ A line's `entries` splits a worked day's minutes into that many entries (or a
 day, Bilal and Carol 3–4, Daichi and Erin 2–3, and Frank 1–2 half- or full-day
 blocks. Entries cover the weekdays of the last 61 days, so last month is always
 there in full. The generator jitters the minutes per day and takes the
-occasional day off, so totals land around ~8h but rise and fall. A line's
-`timedDays` gives its entries on the last that many worked days times, back to
-back from 09:00: a day's pieces keep both times, the start only, or the end only,
-in turn, and are logged last piece first. Alice's Internal Tools line does this
-for two days, and every other entry carries a duration only. `tags` lists the per-locale tag pool
-entries are drawn from.
+occasional day off (never on the last two weekdays), so totals land around ~8h
+but rise and fall.
+
+A line's `routine` adds what a weekday brings besides the current task: planning
+on Monday, one-on-ones, reviews. Members listed under `clocked` (Alice) log start
+and end times, back to back from 09:00; everyone else logs durations only. Today's
+work is logged too, but nothing carries a time later than now.
 
 ## Reports
 
@@ -77,17 +93,22 @@ entries are drawn from.
   to people who are members of *every* listed workspace (the same rule the app's
   "Send to" picker enforces) — Bilal's reaches Carol + Erin; Erin's reaches Bilal
   + Carol.
+- **Weekly reports.** On Friday each workspace's manager reports their own week to
+  the other members, with a note on what was finished and what is in progress.
 - **Monthly reports.** At month end each member files a per-workspace monthly
   report sent to the manager — and, for client workspaces, published as a share
   link. Monthly reports stay per-workspace, so a client share never carries
   another client's data.
-- Both kinds list the member's agent activity alongside the entries: the
+- All of them list the member's agent activity alongside the entries: the
   sessions their agents ran on the report's workspaces in its period, as a report
   generated in the app does.
-- One default report template is seeded, in this dataset's locale (English).
+- Entries are in the order the app lists them: oldest day first, within a day by
+  when the work ended.
+- The messages sent along, the notes, and the comments and reactions recipients
+  leave are in `messages.yaml`. Yesterday's reports are still unread.
 
 `report-routes.yaml` declares only the sender and the workspaces a combined
-report spans (first is the anchor for timezone/language); recipients are derived
+report spans (first is the anchor for language); recipients are derived
 from membership, never widened. Loading fails if a route's sender isn't a member
 of every listed workspace, or if no eligible recipient exists.
 
@@ -113,9 +134,19 @@ OpenTelemetry-only activity does.
 ## GitHub
 
 Every project except Initech's two and Northwind's Research has a linked
-repository (`repo` in `projects.yaml`) with 15–20 issues and pull requests —
-kind, title and state included, so the project's GitHub tab shows them without
-a GitHub App. About a third of the work entries name one or two of them.
+repository (`repo` in `projects.yaml`). The tasks' issues and pull requests are
+seeded with kind, title and state, so the project's GitHub tab shows them without
+GitHub. About half of the entries on a task name one or two of them.
+
+`instance.yaml` also registers a GitHub App, so its settings page shows one. Its
+keys are placeholders and it is installed nowhere: the app never calls GitHub
+with it.
+
+## OAuth apps
+
+`instance.yaml` lists the apps under Settings → OAuth apps and who approved them
+(Settings → Devices & apps): a server app, a script, and an MCP client. None has a
+secret or a token, so none can sign in.
 
 ## Designed for pagination and blank states
 
@@ -133,7 +164,7 @@ to see them all:
 Two agents' session lists sit on the page boundary over the last four weeks:
 Daichi's Codex holds exactly 50 sessions (one page) and Carol's Claude Code 51
 (one more). Blank states: Erin's and Frank's Agent activity (no agents),
-Initech's GitHub tab (no repository), Frank's Messages (nothing sent to him),
+Initech's GitHub tab (no repository), Frank's Messages (nothing sent to them),
 and Northwind's Research project (no entries).
 
 ## Bulk-import verification data
@@ -163,26 +194,23 @@ date-relative literals to adjust before a run.
 ## R2 assets
 
 [`r2/`](./r2) mirrors the uploads bucket 1:1 — an avatar per user
-(`avatars/<userId>`) and a logo per workspace (`workspaces/<id>/logo`),
-extensionless and WebP, named by the seed's deterministic ids. It holds **only**
+(`avatars/<userId>`), a logo per workspace (`workspaces/<id>/logo`) and an icon
+per project (`projects/<id>/icon`), extensionless and WebP, named by the seed's deterministic ids. It holds **only**
 bucket objects (no docs), so a single sync reproduces the bucket:
 
 ```sh
 aws s3 sync examples/demo/r2 s3://<bucket> --content-type image/webp
 ```
 
-`pnpm db:seed` uploads them to the local bucket automatically. The shipped
-artwork is a license-free placeholder generated by `pnpm generate-avatars demo`
-([`generate-avatars.ts`](../../packages/db/seed/generate-avatars.ts)) — a
-stylized silhouette per user and a monogram per workspace, distinct from the
-app's initials fallback. Swap any file for a real photo with no code change;
-only its object key matters. See
+`pnpm db:seed` uploads them to the local bucket automatically. The artwork is
+original and fictional. Swap any file for another 256px square WebP with no code
+change; remove one and the app shows its own fallback. See
 [`packages/db/seed/README.md`](../../packages/db/seed/README.md#r2-assets) for
 the full remote-seeding flow.
 
 ## Files
 
 `db/seed/` holds one YAML per concern: `users`, `workspaces`, `members`,
-`projects` (with task `activities`), `work-patterns`, `report-routes`, and
-`instance` (feature toggles — all enabled in this dataset). Each is validated
+`projects`, `tasks`, `work-patterns`, `report-routes`, `messages`, and `instance`
+(feature toggles — all enabled in this dataset — the GitHub App and OAuth apps). Each is validated
 against `packages/db/seed/schema.ts` on load.

@@ -1,0 +1,1145 @@
+# demo dataset — see ../../README.md
+# What each person works on in each project, oldest first. A task is one story:
+# its issue and pull requests, the work entries logged on it (`work`), and the
+# titles of the sessions run for it (`asks`) all come from here. The last task
+# of a person's list is still in progress.
+#
+# `phases` are the steps every task goes through besides its own; they fill the
+# days a task's `work` does not cover. `ask` is the session title at that step.
+phases:
+  - { did: "Wrote tests for {topic}", ask: "Write tests for {topic}", tag: test }
+  - { did: "Addressed review comments on {topic}", ask: "Work through the review comments on {topic}", tag: review }
+  - { did: "Tried out {topic} with the team", ask: "Prepare a trial run of {topic}", tag: test }
+  - { did: "Fixed the last edge cases in {topic}", ask: "Find edge cases in {topic}", tag: bugfix }
+  - { did: "Documented {topic}", ask: "Document {topic}", tag: docs }
+  - { did: "Rolled out {topic}", ask: "Draft the release note for {topic}", tag: release }
+
+tasks:
+  # --- Northwind Software -------------------------------------------------
+  p-self-platform:
+    - by: u-admin
+      topic: the invitation expiry notice
+      branch: invitation-expiry
+      issue: Invited people cannot tell that their link has expired
+      pulls: [Say when an invitation has expired, Let admins resend an expired invitation]
+      tags: [feature]
+      work:
+        - Agreed with support what an expired invitation should say
+        - Added the expired state to the invitation page
+        - { did: Let admins resend an invitation from the members list, note: "Resending keeps the role and projects picked the first time." }
+        - Moved the expiry check into the invitation service
+        - Worded the invitation emails with Carol
+      asks: [Show an expired state on the invitation page, Add a resend action to the members list, Cover invitation expiry with tests]
+    - by: u-admin
+      topic: cursor pagination in the entries API
+      branch: entries-cursor
+      issue: Listing entries gets slow past the first few pages
+      pulls: [Page entries by cursor instead of offset, Drop the offset parameter from our own clients]
+      tags: [feature, api]
+      work:
+        - Measured the slow pages of the entries API
+        - Designed the cursor format and its sort order
+        - { did: Switched the entries query to cursor paging, note: "A page of 50 now takes the same time anywhere in the list." }
+        - Moved the web client over to cursors
+        - Compared old and new results on a copy of production data
+      asks: [Find why page 40 of the entries list is slow, Replace offset paging with a cursor, Update the web client to follow the cursor]
+    - by: u-admin
+      topic: stricter report permissions
+      branch: report-scope
+      issue: A saved report can still show a project its reader has left
+      pulls: [Check project access each time a report is opened]
+      tags: [security]
+      work:
+        - Reproduced the report access gap with two test accounts
+        - Wrote down who may see which part of a report
+        - Added the project check to the report route
+        - { did: Went through every report query for the same gap, note: "Found one more in the export; fixed in the same pull request." }
+        - Walked Bilal through the new permission rules
+      asks: [List every query that reads a report, Deny a report to readers without project access, Write permission tests for saved reports]
+    - by: u-admin
+      topic: audit log export
+      branch: audit-export
+      issue: Clients ask for a copy of their audit log every quarter
+      pulls: [Export the audit log as CSV, Run large audit exports in the background]
+      tags: [feature]
+      work:
+        - Collected what clients need in the audit log
+        - Built the CSV export of the audit log
+        - Moved large exports into a background job
+        - { did: Emailed the download link when an export is ready, note: "The link works for 24 hours." }
+        - Tried the export with a year of data
+      asks: [Stream the audit log as CSV, Run audit exports in a queue, Test an export of one million rows]
+    - by: u-admin
+      topic: API rate limits
+      branch: rate-limits
+      issue: One busy script can slow the API down for everyone
+      pulls: [Count requests per API key, Answer 429 when a key is over its limit]
+      tags: [feature, api]
+      work:
+        - Looked at last month's busiest API keys
+        - Chose the first limits per API key with Bilal
+        - { did: Counted requests per API key, note: "Counting only for now. Turn the limit on after a week of real numbers." }
+        - Answered 429 with a retry time when a key is over its limit
+        - { did: Tested the rate limit against a runaway script, note: "The other keys stayed fast while the script was held back." }
+      asks: [Count requests per API key per minute, Return 429 with a Retry-After header, Simulate a runaway script against the API]
+    - by: u-carol
+      topic: the daily rollup timezone fix
+      branch: rollup-timezone
+      issue: Late evening entries are counted on the next day
+      pulls: [Roll up entries by their own date]
+      tags: [bugfix]
+      work:
+        - Traced the wrong daily totals to the rollup job
+        - { did: Rolled up entries by their stored date, note: "The job was using the server's day instead of the entry's." }
+        - Recalculated the affected days
+        - Compared the totals with the raw entries
+        - Told the affected teams about the corrected numbers
+      asks: [Explain why late entries move to the next day, Group the rollup by entry date, Backfill the wrong daily totals]
+    - by: u-carol
+      topic: search across projects
+      branch: project-search
+      issue: Finding an old entry means opening every project
+      pulls: [Search entries across projects, Highlight the matched words]
+      tags: [feature]
+      work:
+        - Sketched the search results with Alice
+        - Built the search index for entries
+        - Added project names to the search results
+        - { did: Ranked recent entries first, note: "Most searches are for something from the last two weeks." }
+        - Highlighted the matched words
+      asks: [Add full-text search over entries, Rank search results by date, Highlight matches in the results]
+    - by: u-carol
+      topic: faster workspace loading
+      branch: workspace-load
+      issue: Opening a large workspace takes four seconds
+      pulls: [Load workspace members once, Fetch project lists in parallel]
+      tags: [performance]
+      work:
+        - Profiled the first load of a large workspace
+        - Removed repeated member lookups
+        - { did: Fetched project lists in parallel, note: "From 4.1 to 1.3 seconds on the largest workspace." }
+        - Cached the workspace settings per request
+        - Set up a chart that watches the load time
+      asks: [Profile the workspace load, Remove duplicate member queries, Load projects and members in parallel]
+    - by: u-carol
+      topic: notification preferences
+      branch: notification-prefs
+      issue: People turn every email off because they cannot pick
+      pulls: [Let people choose which emails they get]
+      tags: [feature]
+      work:
+        - Listed every email the product sends
+        - Grouped notifications into four kinds
+        - Built the notification settings form
+        - { did: Kept everyone's current choice in the migration, note: "Nobody gets an email they had turned off." }
+        - Added an unsubscribe link per kind
+      asks: [List every email we send and why, Build the notification settings form, Migrate existing email preferences]
+    - by: u-carol
+      topic: the webhook delivery log
+      branch: webhook-log
+      issue: Nobody can see why a webhook did not arrive
+      pulls: [Keep a log of webhook deliveries, Retry a failed delivery by hand]
+      tags: [feature, api]
+      work:
+        - Read through the support tickets about missing webhooks
+        - Stored every webhook delivery and its answer
+        - Showed the last deliveries per webhook
+        - { did: Added a button that sends a delivery again, note: "It sends the original payload with a new attempt number." }
+        - Deleted deliveries older than 30 days
+      asks: [Store webhook deliveries with their response, Show recent deliveries on the webhook page, Resend a failed webhook]
+  p-self-tooling:
+    - by: u-admin
+      topic: the onboarding checklist
+      branch: onboarding-checklist
+      issue: New engineers need a week before their first pull request
+      pulls: [Set up a laptop with one command]
+      tags: [docs]
+      work:
+        - Asked the last two joiners what slowed them down
+        - Wrote the first-week checklist
+        - Scripted the laptop setup
+        - { did: Tried the setup on a clean machine, note: "45 minutes from a new laptop to a running app." }
+        - Moved the old setup pages into the checklist
+      asks: [Script the laptop setup, Turn the setup wiki pages into a checklist, Check the setup script on a clean machine]
+    - by: u-admin
+      topic: the project template
+      branch: project-template
+      issue: Every new client project starts by copying the last one
+      pulls: [Create a project from a template, Add CI to the project template]
+      tags: [feature]
+      work:
+        - Compared how the last four client projects started
+        - Pulled the shared parts into a template
+        - Added CI and linting to the template
+        - Started a sample project from the template
+        - { did: Agreed who keeps the template up to date, note: "Bilal reviews it on the first Monday of each month." }
+      asks: [Extract a template from the last client project, Add a CI workflow to the template, Generate a sample project]
+    - by: u-admin
+      topic: the license report
+      branch: license-report
+      issue: Clients ask which licenses our code depends on
+      pulls: [Report the license of every dependency]
+      tags: [feature]
+      work:
+        - Checked what clients expect in a license report
+        - Listed the license of every dependency
+        - { did: Replaced the one package with an unclear license, note: "A small date helper; the standard library covers it now." }
+        - Added the license report to each release
+        - Sent the first license report to Meridian
+      asks: [List the license of every dependency, Replace the unlicensed date helper, Attach the license report to releases]
+    - by: u-admin
+      topic: shared code review rules
+      branch: review-rules
+      issue: Review comments differ from one client team to the next
+      pulls: [Write down what we review for]
+      tags: [docs]
+      work:
+        - Read a month of review comments across teams
+        - Drafted the shared review rules
+        - Talked the draft through with Bilal and Carol
+        - Gave the review rules to the review bots
+        - { did: Cut the rules down to one page, note: "If it can be a lint rule, it is not on the page." }
+      asks: [Summarize last month's review comments, Draft one page of review rules, Turn the rules into bot instructions]
+    - by: u-admin
+      topic: the release calendar
+      branch: release-calendar
+      issue: Two client releases landed on the same afternoon
+      pulls: [Show every client release in one calendar, Warn when two releases overlap]
+      tags: [feature]
+      work:
+        - Collected the release dates of all clients
+        - Built the first version of the release calendar
+        - { did: Warned when two releases overlap, note: "Counts the same half day as an overlap." }
+        - Linked each release to its notes
+        - Asked the leads to add next month's releases
+      asks: [Read release dates from each repository, Warn about overlapping releases, Link releases to their notes]
+    - by: u-author
+      topic: the migration linter
+      branch: migration-linter
+      issue: A risky migration reached staging unnoticed
+      pulls: [Check migrations in CI, Explain how to fix each migration warning]
+      tags: [feature]
+      work:
+        - Listed the migrations that caused trouble this year
+        - { did: Wrote the first five migration rules, note: "Started with dropped columns and missing defaults." }
+        - Ran the migration linter in CI
+        - Wrote a fix hint for each warning
+        - Let a comment switch off a single rule
+      asks: [Detect dropped columns in a migration, Run the migration linter in CI, Write a fix hint per rule]
+    - by: u-author
+      topic: signing in from the command line
+      branch: cli-sign-in
+      issue: Signing in on a remote machine is a dead end
+      pulls: [Sign in from a machine without a browser]
+      tags: [feature]
+      work:
+        - Tried the sign-in on three remote machines
+        - Added a one-time code to the sign-in
+        - { did: Explained each sign-in error in plain words, note: "The old message was just a status code." }
+        - Kept the session after a restart
+        - Recorded a short sign-in demo for the team
+      asks: [Add a device code sign-in, Rewrite the sign-in error messages, Keep the session across restarts]
+    - by: u-author
+      topic: realistic test data
+      branch: test-data
+      issue: Test accounts are empty and hide layout bugs
+      pulls: [Generate a realistic test workspace, Seed test data for each pull request]
+      tags: [test]
+      work:
+        - Collected layout bugs that empty accounts had hidden
+        - Generated a workspace with two months of activity
+        - { did: Made the test data the same on every run, note: "Screenshots can now be compared between branches." }
+        - Added long names and empty projects on purpose
+        - Seeded the preview of each pull request
+      asks: [Generate two months of activity, Make the generated data repeatable, Seed every preview with test data]
+    - by: u-author
+      topic: flaky test tracking
+      branch: flaky-tests
+      issue: We rerun CI until it turns green
+      pulls: [Report tests that fail now and then]
+      tags: [test]
+      work:
+        - Counted CI reruns over the last month
+        - Recorded the result of every test run
+        - Listed the ten flakiest tests
+        - { did: Fixed the three worst flaky tests, note: "All three waited for a fixed time instead of a result." }
+        - Posted a weekly flaky test summary to the team
+      asks: [Find tests that fail without a code change, Fix the flaky upload test, Post a weekly flaky test summary]
+    - by: u-author
+      topic: the dependency update bot
+      branch: dependency-updates
+      issue: Dependency updates pile up until nobody wants them
+      pulls: [Open one weekly update per repository, Merge small updates when tests pass]
+      tags: [feature]
+      work:
+        - Sorted the open dependency updates by risk
+        - { did: Grouped small updates into one weekly pull request, note: "Major versions still get their own." }
+        - Merged small updates when tests pass
+        - Held back updates younger than three days
+        - Turned the updates on for two client repositories
+      asks: [Group dependency updates by week, Merge patch updates after tests pass, Skip releases younger than three days]
+    - by: u-dan
+      topic: the shared API client
+      branch: api-client
+      issue: Three projects carry their own copy of the API client
+      pulls: [Publish one API client package]
+      tags: [refactor]
+      work:
+        - Compared the three copies of the API client
+        - Merged the copies into one package
+        - Moved the Meridian projects to the shared client
+        - { did: Added retries to the shared client, note: "Only for requests that are safe to repeat." }
+        - Published the first version of the shared client
+      asks: [Compare the three API client copies, Publish the API client package, Add safe retries to the client]
+  p-self-devops:
+    - by: u-erin
+      topic: preview deployments
+      branch: preview-deploys
+      issue: Reviewers have to check out a branch to see a change
+      pulls: [Deploy a preview for every pull request, Remove a preview when its pull request closes]
+      tags: [feature]
+      work:
+        - Set up a preview deployment for one repository
+        - Gave every preview its own database
+        - { did: Posted the preview link on the pull request, note: "Takes about 90 seconds from push to link." }
+        - Removed previews of closed pull requests
+        - Rolled previews out to the client repositories
+    - by: u-erin
+      topic: the faster deploy pipeline
+      branch: deploy-cache
+      issue: A one-line fix takes 14 minutes to reach production
+      pulls: [Cache dependencies between builds]
+      tags: [performance]
+      work:
+        - Timed each step of the deploy pipeline
+        - Cached dependencies between builds
+        - { did: Ran the test groups in parallel, note: "14 minutes down to 6." }
+        - Skipped builds for changes to the docs
+        - Added the deploy time to the team dashboard
+    - by: u-erin
+      topic: secret rotation
+      branch: secret-rotation
+      issue: Storage credentials are two years old
+      pulls: [Rotate storage credentials every 90 days]
+      tags: [security]
+      work:
+        - Listed every long-lived credential
+        - Rotated the storage credentials
+        - Scheduled the rotation every 90 days
+        - { did: Practised a rotation with the team, note: "Nobody noticed, which was the goal." }
+        - Deleted the credentials nobody used
+    - by: u-erin
+      topic: latency alerts
+      branch: latency-alerts
+      issue: A client noticed the slow API before we did
+      pulls: [Alert on slow API responses, Link each alert to its dashboard]
+      tags: [feature]
+      work:
+        - Went back over the last latency incident
+        - { did: Picked alert limits from three months of data, note: "At these limits we would have had two alerts, both real." }
+        - Sent latency alerts to the on-call channel
+        - Linked each alert to its dashboard
+        - Tested the alerts with a slow endpoint
+
+  # --- Acme Robotics ------------------------------------------------------
+  p-acme-warehouse:
+    - by: u-author
+      topic: the pick list screen
+      branch: pick-list
+      issue: Pickers walk the same aisle twice
+      pulls: [Sort the pick list by aisle, Group a pick list by cart]
+      tags: [feature]
+      work:
+        - Watched two pickers work through a list
+        - Sorted the pick list by aisle
+        - { did: Grouped orders that fit on one cart, note: "Up to six small orders per cart." }
+        - Showed the next shelf in large type
+        - Kept the list usable with gloves on
+      asks: [Sort pick lists by walking order, Group small orders by cart, Enlarge the touch targets on the pick list]
+    - by: u-author
+      topic: inventory count corrections
+      branch: count-corrections
+      issue: Two people counting one shelf overwrite each other
+      pulls: [Merge two counts of one shelf]
+      tags: [bugfix]
+      work:
+        - Reproduced the lost count with two scanners
+        - Kept both counts until someone confirms one
+        - { did: Added a reason to every correction, note: "Acme's auditors asked for this last year." }
+        - Corrected the shelves hit by the bug
+        - Showed who counted a shelf last
+      asks: [Reproduce the overwritten shelf count, Store both counts until one is confirmed, Add a reason field to corrections]
+    - by: u-author
+      topic: barcode scanning
+      branch: barcode-scan
+      issue: Typing item numbers is slow and full of mistakes
+      pulls: [Scan barcodes with the handheld camera, Read damaged barcodes]
+      tags: [feature]
+      work:
+        - Tested four barcode readers on Acme's handhelds
+        - Scanned items with the handheld camera
+        - Beeped on a good scan and buzzed on a bad one
+        - { did: Read damaged barcodes by trying twice, note: "97% of the sample labels now scan." }
+        - Let pickers type the number when a scan fails
+      asks: [Compare barcode readers on the handheld, Add camera scanning to the item form, Retry damaged barcodes with more contrast]
+    - by: u-author
+      topic: stock transfers between sites
+      branch: stock-transfer
+      issue: Stock on a truck belongs to no site
+      pulls: [Track stock in transit, Receive a transfer in parts]
+      tags: [feature]
+      work:
+        - Mapped the transfer process with Acme's site leads
+        - Added an in-transit state to stock
+        - Let a site receive part of a transfer
+        - { did: Flagged transfers that take too long, note: "Three days by default, set per route." }
+        - Reviewed Erin's transfer history screen
+      asks: [Add an in-transit stock state, Receive part of a transfer, List transfers that are overdue]
+    - by: u-author
+      topic: shipping labels
+      branch: shipping-labels
+      issue: Labels for oversized boxes print cut off
+      pulls: [Print labels for oversized boxes]
+      tags: [bugfix]
+      work:
+        - Collected cut-off labels from the packing desk
+        - Rebuilt the label layout for both paper sizes
+        - { did: Printed test labels on site, note: "The old printer adds a 4 mm margin of its own." }
+        - Picked the label size from the box size
+        - Reprinted a label without a new shipment
+      asks: [Find why oversized labels are cut off, Lay out labels for both paper sizes, Choose the label size from the box]
+    - by: u-author
+      topic: the packing check
+      branch: packing-check
+      issue: Wrong items are found only after a box has shipped
+      pulls: [Check a box before it is closed, Photograph the packed box]
+      tags: [feature]
+      work:
+        - Counted the wrong shipments of the last quarter
+        - Compared scanned items with the order
+        - Stopped the label when an item is missing
+        - { did: Added a photo of each packed box, note: "Kept for 60 days, enough for most complaints." }
+        - Trained the packing desk on the new check
+      asks: [Compare packed items with the order, Block the label while an item is missing, Store a photo per box]
+    - by: u-author
+      topic: low-stock reordering
+      branch: reorder-points
+      issue: Popular parts run out before anyone reorders them
+      pulls: [Suggest when to reorder a part, Draft the purchase order for a low part]
+      tags: [feature]
+      work:
+        - Looked at which parts ran out this year
+        - { did: Worked out reorder points from past sales, note: "Uses the last 90 days and the supplier's lead time." }
+        - Listed the parts to reorder each morning
+        - Drafted a purchase order from the list
+        - Went over the first suggestions with Acme's buyer
+      asks: [Calculate reorder points from sales, Show the parts to reorder today, Draft a purchase order from low stock]
+  p-acme-mobile:
+    - by: u-erin
+      topic: offline orders
+      branch: offline-orders
+      issue: Orders get lost when the signal drops in the hall
+      pulls: [Keep orders on the phone until they are sent, Resolve orders changed in two places]
+      tags: [feature]
+      work:
+        - Walked the hall to map where the signal drops
+        - Saved orders on the phone first
+        - Sent waiting orders when the signal returns
+        - { did: Showed which orders are still waiting, note: "A small clock next to the order number." }
+        - Handled an order changed in two places
+    - by: u-erin
+      topic: iOS push notifications
+      branch: ios-push
+      issue: iPhone users get no order updates
+      pulls: [Deliver push notifications on iOS again]
+      tags: [bugfix]
+      work:
+        - Found when push notifications stopped on iOS
+        - Renewed the push certificate
+        - { did: Asked for permission at a better moment, note: "After the first order, not on the first start." }
+        - Opened the right order from a notification
+        - Added an alert before the certificate expires
+    - by: u-erin
+      topic: the onboarding screens
+      branch: onboarding-screens
+      issue: A third of new users stop at the second screen
+      pulls: [Shorten onboarding to three screens, Let people skip onboarding]
+      tags: [feature, design]
+      work:
+        - Watched recordings of new users giving up
+        - Cut onboarding from six screens to three
+        - { did: Moved the company code to the end, note: "Most people do not have it at hand." }
+        - Let people skip and come back later
+        - Compared the drop-off before and after
+    - by: u-erin
+      topic: the order history
+      branch: order-history
+      issue: Customers call to ask what they ordered last time
+      pulls: [Show past orders in the app, Order the same items again]
+      tags: [feature]
+      work:
+        - Designed the order history list
+        - Loaded past orders page by page
+        - Added filters by month and by status
+        - { did: Let customers order the same items again, note: "Skips items Acme no longer sells." }
+        - Cached the last ten orders on the phone
+    - by: u-erin
+      topic: delivery tracking
+      branch: delivery-tracking
+      issue: "\"Where is my order?\" is the most common question"
+      pulls: [Show where a delivery is, Notify when a delivery is close]
+      tags: [feature]
+      work:
+        - Read the carrier's tracking documentation
+        - Connected the carrier's tracking updates
+        - { did: Drew the delivery steps as a timeline, note: "Four steps; the carrier's twelve confused everyone." }
+        - Notified customers when a delivery is close
+        - Covered deliveries split over two trucks
+    - by: u-carol
+      topic: app usage events
+      branch: usage-events
+      issue: We cannot tell which app screens people use
+      pulls: [Record which screens people open]
+      tags: [feature]
+      work:
+        - Agreed with Erin which app screens to measure
+        - Added usage events to the order screens
+        - { did: Checked the usage events against real sessions, note: "Numbers match within 2%." }
+        - Built a small chart of screen usage
+        - Removed events that could identify a person
+      asks: [List the app screens worth measuring, Add usage events to the order screens, Compare usage events with real sessions]
+  # --- Globex Media -------------------------------------------------------
+  p-globex-portal:
+    - by: u-author
+      topic: the article page
+      branch: article-page
+      issue: Articles are hard to read on a phone
+      pulls: [Rebuild the article page, Load article images when they are needed]
+      tags: [feature, design]
+      work:
+        - Went through the article designs with Globex's editors
+        - Rebuilt the article layout for phones
+        - Loaded images only when they come into view
+        - { did: Set readable line lengths and type sizes, note: "Editors signed it off on three phones." }
+        - Moved the first ten articles to the new page
+      asks: [Rebuild the article layout mobile first, Lazy-load images in articles, Check the article page for accessibility]
+    - by: u-author
+      topic: the faster home page
+      branch: home-speed
+      issue: The home page takes five seconds on a phone
+      pulls: [Send less script on the home page, Serve images in the right size]
+      tags: [performance]
+      work:
+        - Measured the home page on a slow connection
+        - Removed two unused scripts
+        - { did: Served images in the size they are shown, note: "Saves 1.8 MB on a phone." }
+        - Loaded the weather box after the headlines
+        - Agreed on a speed budget with Globex
+      asks: [Find what slows the home page down, Remove unused scripts from the home page, Resize images for each screen]
+    - by: u-author
+      topic: the reader account page
+      branch: reader-account
+      issue: Readers email us to change their address
+      pulls: [Let readers edit their own account]
+      tags: [feature]
+      work:
+        - Listed what readers ask support to change
+        - Built the form for name and address
+        - Confirmed a new email address before using it
+        - { did: Showed the subscription next to the account, note: "Half of the support emails were about this." }
+        - Let readers delete their account
+      asks: [Build the reader account form, Confirm a changed email address, Add account deletion]
+    - by: u-author
+      topic: newsletter sign-up
+      branch: newsletter
+      issue: The newsletter form hides at the bottom of the page
+      pulls: [Offer the newsletter inside articles, Let readers pick their topics]
+      tags: [feature]
+      work:
+        - Looked at where readers leave an article
+        - Placed the sign-up after the third paragraph
+        - Let readers pick newsletter topics
+        - { did: Stopped asking readers who signed up already, note: "Also when they read without signing in." }
+        - Compared sign-ups with the old form
+      asks: [Add a newsletter form inside articles, Store the topics a reader picks, Hide the form for subscribers]
+    - by: u-author
+      topic: the paywall
+      branch: paywall
+      issue: Subscribers hit the paywall on their second device
+      pulls: [Remember subscribers on every device, Allow five free articles a month]
+      tags: [feature]
+      work:
+        - Followed a subscriber through both devices
+        - { did: Checked the subscription on the server, note: "The old check lived in a cookie." }
+        - Counted free articles per reader
+        - Showed how many free articles are left
+        - Tested the paywall with Globex's subscription team
+      asks: [Trace why subscribers see the paywall, Check subscriptions on the server, Count free articles per reader]
+    - by: u-erin
+      topic: the menu error fix
+      branch: page-errors
+      issue: Menus stop working right after a page loads
+      pulls: [Render dates the same on server and phone]
+      tags: [bugfix]
+      work:
+        - Reproduced the broken menu on an old phone
+        - Found dates drawn differently on server and phone
+        - { did: Fixed the date and time formats, note: "Every date now uses Globex's timezone." }
+        - Made the build fail on this kind of error
+        - Went through the error log with Bilal
+    - by: u-erin
+      topic: the topic pages
+      branch: topic-pages
+      issue: Readers cannot follow a story over several days
+      pulls: [Collect articles on a topic page, Follow a topic]
+      tags: [feature]
+      work:
+        - Chose the first 20 topics with the editors
+        - Built the topic page
+        - Linked every article to its topics
+        - { did: Let readers follow a topic, note: "Shown on the home page, no email yet." }
+        - Added topic pages to the site map
+    - by: u-erin
+      topic: the comment section
+      branch: comments
+      issue: Comments load slowly and push the page around
+      pulls: [Load comments on request, Report a comment]
+      tags: [feature]
+      work:
+        - Reserved space so comments do not move the page
+        - Loaded comments when a reader opens them
+        - Let readers report a comment
+        - { did: Built the moderation list for editors, note: "Oldest report first." }
+        - Closed comments after two weeks
+    - by: u-erin
+      topic: the photo gallery
+      branch: photo-gallery
+      issue: Photo stories open in a window from 2015
+      pulls: [Rebuild the photo gallery]
+      tags: [feature, design]
+      work:
+        - Tried the old gallery with the photo desk
+        - Built the new full-screen gallery
+        - Supported swiping on phones
+        - { did: Showed the photographer on every picture, note: "It used to be only on the first one." }
+        - Moved last year's photo stories over
+    - by: u-erin
+      topic: live coverage pages
+      branch: live-pages
+      issue: Editors update a live article by publishing it again
+      pulls: [Post updates to a live page, Refresh a live page by itself]
+      tags: [feature]
+      work:
+        - Sat with the news desk during a live event
+        - Built the editor for short updates
+        - { did: Added new updates without a reload, note: "Checks every 20 seconds, less often in the background." }
+        - Pinned the key facts at the top
+        - Ran a rehearsal with the news desk
+  p-globex-analytics:
+    - by: u-carol
+      topic: the subscriber funnel
+      branch: subscriber-funnel
+      issue: Nobody knows where readers drop out before subscribing
+      pulls: [Show the steps to a subscription, Compare the funnel by device]
+      tags: [feature]
+      work:
+        - Defined the steps to a subscription with Globex
+        - Modeled the subscriber funnel
+        - Drew the funnel on the dashboard
+        - { did: Split the funnel by device, note: "Phones lose twice as many readers at payment." }
+        - Presented the funnel to Globex's marketing team
+      asks: [Model the subscriber funnel, Chart the funnel steps, Split the funnel by device]
+    - by: u-carol
+      topic: retention charts
+      branch: retention
+      issue: Monthly numbers hide that new readers leave
+      pulls: [Chart how many readers come back]
+      tags: [feature]
+      work:
+        - Grouped readers by the week they joined
+        - Built the retention chart
+        - { did: Compared readers with and without the newsletter, note: "With it, 41% are back after a month; without it, 23%." }
+        - Explained the chart in two sentences below it
+        - Saved the retention query for reuse
+      asks: [Group readers by joining week, Build the retention chart, Compare retention with the newsletter]
+    - by: u-carol
+      topic: event checks on the portal
+      branch: event-checks
+      issue: Clicks went missing after the last portal release
+      pulls: [Test tracking events before a release]
+      tags: [test]
+      work:
+        - Compared events before and after the release
+        - Found the button that lost its event
+        - { did: Tested the key events before each release, note: "Eleven events; the rest is nice to have." }
+        - Filled the gap with numbers from the server
+        - Agreed with Erin how to name new events
+      asks: [Find events missing since the release, Test key events in CI, Estimate the missing clicks from server logs]
+    - by: u-carol
+      topic: the editors' dashboard
+      branch: editors-dashboard
+      issue: Editors wait a day to see how an article does
+      pulls: [Show article numbers within minutes, Sort articles by reading time]
+      tags: [feature]
+      work:
+        - Asked three editors what they look at first
+        - Showed article numbers within five minutes
+        - Sorted articles by reading time
+        - { did: Took the bounce rate off the dashboard, note: "Nobody could say what to do with it." }
+        - Put the dashboard on the newsroom screen
+      asks: [Update article numbers every five minutes, Rank articles by reading time, Lay out the dashboard for a wall screen]
+    - by: u-carol
+      topic: bot traffic filtering
+      branch: bot-traffic
+      issue: A quarter of last week's visits were bots
+      pulls: [Leave bots out of the numbers]
+      tags: [bugfix]
+      work:
+        - Investigated the jump in visits
+        - Listed the signs of automated visits
+        - Left bots out of the daily numbers
+        - { did: Corrected the last four weeks, note: "Visits drop by 24%, reading time barely moves." }
+        - Told the editors why the numbers changed
+      asks: [Explain the jump in visits last week, Filter automated visits, Recalculate four weeks of visits]
+    - by: u-carol
+      topic: the weekly numbers email
+      branch: weekly-email
+      issue: Managers ask for the same five numbers every Monday
+      pulls: [Email the key numbers every Monday, Explain unusual changes in the email]
+      tags: [feature]
+      work:
+        - Picked five numbers with Globex's managers
+        - Laid out the weekly email
+        - Compared each number with the week before
+        - { did: Pointed out unusual changes, note: "Anything more than twice the normal swing." }
+        - Sent the first email to a test group
+      asks: [Write the query for the five key numbers, Lay out the weekly email, Detect unusual weekly changes]
+    - by: u-carol
+      topic: ad revenue by section
+      branch: ad-revenue
+      issue: Sales cannot say which section earns the most
+      pulls: [Split ad revenue by section]
+      tags: [feature]
+      work:
+        - Matched ad data with article sections
+        - Charted ad revenue by section
+        - { did: Reconciled the totals with accounting, note: "Off by 0.3%, all of it rounding." }
+        - Added revenue per thousand visits
+        - Handed the revenue report over to sales
+      asks: [Join ad data with sections, Chart revenue by section, Reconcile revenue with accounting]
+    - by: u-carol
+      topic: headline tests
+      branch: headline-tests
+      issue: Editors argue about headlines without data
+      pulls: [Test two headlines for one article, Pick the winning headline]
+      tags: [feature]
+      work:
+        - Worked out how many readers a fair test needs
+        - Showed half of the readers a second headline
+        - { did: Picked the winner once the result is clear, note: "Usually within 40 minutes on the home page." }
+        - Kept a list of past headline tests
+        - Ran the first headline test with the news desk
+      asks: [Calculate the sample size for a headline test, Serve two headlines evenly, Stop a test when the result is clear]
+    - by: u-carol
+      topic: churn warnings
+      branch: churn-warnings
+      issue: We learn that a subscriber is unhappy when they cancel
+      pulls: [Find subscribers who stopped reading, Show the warning signs for a subscriber]
+      tags: [feature]
+      work:
+        - Compared readers who cancelled with those who stayed
+        - { did: Found the three clearest warning signs, note: "The strongest: no visit for ten days." }
+        - Listed subscribers at risk each week
+        - Showed why a subscriber is on the list
+        - Checked the warnings against last quarter
+        - Planned the first emails to readers at risk
+      asks: [Compare cancelled and active subscribers, List subscribers at risk, Test the churn warnings on last quarter]
+  p-globex-cms:
+    - by: u-carol
+      topic: the content model
+      branch: content-model
+      issue: The old CMS has 46 content types, most of them unused
+      pulls: [Define the new content types]
+      tags: [design]
+      work:
+        - Counted how often each content type is used
+        - { did: Reduced 46 content types to nine, note: "Editors missed only one, so it came back as the tenth." }
+        - Mapped the old fields to the new ones
+        - Reviewed the model with the editors
+        - Set up the content types in the new CMS
+      asks: [Count entries per content type, Map old fields to the new model, Create the new content types]
+    - by: u-carol
+      topic: the media library move
+      branch: media-library
+      issue: 180,000 pictures still live on the old server
+      pulls: [Copy the media library, Find duplicate pictures]
+      tags: [migration]
+      work:
+        - Planned the move of the media library
+        - Copied the first 20,000 pictures
+        - { did: Removed duplicate pictures, note: "31,000 of them, mostly re-uploads." }
+        - Kept the captions and the photographers
+        - Verified the copied pictures by checksum
+      asks: [Copy pictures in batches, Find duplicates by checksum, Keep captions during the move]
+    - by: u-carol
+      topic: redirects for old addresses
+      branch: redirects
+      issue: Old links from search engines will break
+      pulls: [Redirect old article addresses]
+      tags: [migration]
+      work:
+        - Exported every address of the old site
+        - Wrote the redirect rules
+        - { did: Tested the 5,000 most visited addresses, note: "Four failed, all with a trailing dot." }
+        - Logged addresses without a redirect
+        - Agreed on the switch-over plan with Globex
+      asks: [List every old article address, Generate the redirect rules, Test the most visited addresses]
+    - by: u-carol
+      topic: the editor preview
+      branch: editor-preview
+      issue: Editors publish an article to see how it looks
+      pulls: [Preview an article before publishing, Share a preview link]
+      tags: [feature]
+      work:
+        - Asked editors how they check an article today
+        - Opened drafts on the real portal page
+        - { did: Added a phone view to the preview, note: "Most readers are on a phone, most editors are not." }
+        - Shared a preview with a private link
+        - Collected feedback from the first five editors
+      asks: [Render drafts on the portal, Add a phone-sized preview, Create private preview links]
+  # --- Meridian Logistics ---------------------------------------------------
+  p-meridian-inventory:
+    - by: u-admin
+      topic: the goods receipt screen
+      branch: goods-receipt
+      issue: Receiving a truck takes 20 clicks
+      pulls: [Receive a whole delivery at once, Note damaged goods on receipt]
+      tags: [feature]
+      work:
+        - Visited Meridian's dock to see a delivery arrive
+        - Received a whole delivery in one step
+        - { did: Added a note and photo for damaged goods, note: "Meridian's insurer accepts the photo." }
+        - Matched received goods with the order
+        - Went through the new screen with the dock team
+      asks: [Receive all lines of a delivery at once, Attach photos to damaged goods, Match a receipt with its order]
+    - by: u-admin
+      topic: the stocktaking plan
+      branch: stocktaking
+      issue: The yearly stocktake closes the warehouse for two days
+      pulls: [Count a few shelves every day]
+      tags: [feature]
+      work:
+        - Discussed the yearly stocktake with Daichi
+        - Planned a daily count of a few shelves
+        - Picked the shelves that change the most
+        - { did: Showed how much of the warehouse is counted, note: "Every shelf gets its turn within a quarter." }
+        - Got Meridian's accountants to agree
+      asks: [Plan daily shelf counts, Choose shelves by turnover, Show the progress of the count]
+    - by: u-admin
+      topic: expiry date tracking
+      branch: expiry-dates
+      issue: Goods expire on the shelf without a warning
+      pulls: [Record expiry dates on receipt, Ship the oldest goods first]
+      tags: [feature]
+      work:
+        - Listed the goods that carry an expiry date
+        - Recorded expiry dates on receipt
+        - { did: Suggested the oldest goods first, note: "Pickers can still choose another shelf." }
+        - Warned 30 days before goods expire
+        - Checked the first expiry warnings with Meridian
+      asks: [Add expiry dates to goods receipt, Pick the oldest goods first, List goods that expire soon]
+    - by: u-admin
+      topic: supplier returns
+      branch: supplier-returns
+      issue: Returned goods stay in stock until someone notices
+      pulls: [Return goods to a supplier]
+      tags: [feature]
+      work:
+        - Drew the return process on one page
+        - Booked returned goods out of stock
+        - Printed the return slip
+        - { did: Tracked the credit note for each return, note: "Eleven open credits came to light in the test." }
+        - Agreed on return reasons with Meridian's buyers
+      asks: [Book returns out of stock, Print a return slip, Track open credit notes]
+    - by: u-admin
+      topic: low-stock alerts
+      branch: low-stock-alerts
+      issue: Shelves run empty over the weekend
+      pulls: [Warn before a shelf runs empty, Send stock alerts to the right person]
+      tags: [feature]
+      work:
+        - Went through last month's empty shelves with Daichi
+        - Set an alert level for each product
+        - { did: Sent alerts to the person who reorders, note: "One message each morning instead of one per product." }
+        - Raised the levels before a weekend
+        - Reviewed the first week of alerts with Meridian
+      asks: [Set an alert level per product, Send one stock summary each morning, Raise alert levels before weekends]
+    - by: u-dan
+      topic: the stock count fix
+      branch: stock-count
+      issue: Stock is wrong when two orders ship at once
+      pulls: [Count stock correctly under load]
+      tags: [bugfix]
+      work:
+        - Reproduced the wrong stock with two parallel orders
+        - Locked a product while its stock changes
+        - { did: Recounted the products that were off, note: "14 products, none by more than three pieces." }
+        - Ran a load test with 200 orders a minute
+        - Wrote up the cause for Meridian
+      asks: [Reproduce the stock race, Lock stock rows during shipping, Load test parallel orders]
+    - by: u-dan
+      topic: warehouse move tracking
+      branch: warehouse-moves
+      issue: Goods vanish for a day when they change warehouse
+      pulls: [Track goods between warehouses, Confirm goods on arrival]
+      tags: [feature]
+      work:
+        - Followed one pallet from Osaka to Nagoya
+        - Added a moving state for goods
+        - Confirmed goods when they arrive
+        - { did: Handled pallets that arrive incomplete, note: "The rest stays marked as moving." }
+        - Showed every move on one screen
+      asks: [Add a moving state to stock, Confirm arrivals with a scan, Receive an incomplete pallet]
+    - by: u-dan
+      topic: the shelf map
+      branch: shelf-map
+      issue: New staff cannot find shelf C-14
+      pulls: [Show a shelf on a map]
+      tags: [feature]
+      work:
+        - Measured the aisles with the warehouse team
+        - Drew the warehouse as a map
+        - Highlighted the shelf someone searches for
+        - { did: Made the map fit a handheld, note: "It opens zoomed in on the aisle." }
+        - Let the team move shelves on the map
+      asks: [Draw the warehouse map, Highlight a searched shelf, Fit the map on a handheld]
+    - by: u-dan
+      topic: product pictures
+      branch: product-pictures
+      issue: Similar parts get mixed up at picking
+      pulls: [Show a picture of each product, Take product pictures on the handheld]
+      tags: [feature]
+      work:
+        - Listed the parts that get mixed up most
+        - Showed a picture on the pick screen
+        - Took product pictures with the handheld
+        - { did: Shrank pictures before uploading, note: "From 4 MB to about 200 KB." }
+        - Photographed the first 300 parts with the team
+      asks: [Show product pictures when picking, Capture pictures on the handheld, Compress pictures before upload]
+    - by: u-dan
+      topic: serial number tracking
+      branch: serial-numbers
+      issue: A recall means checking every box by hand
+      pulls: [Record serial numbers on shipping, Find every box in a recall]
+      tags: [feature]
+      work:
+        - Checked which products need a serial number
+        - Recorded serial numbers on shipping
+        - { did: Scanned a whole box of serial numbers at once, note: "Up to 48 codes in one picture." }
+        - Looked up where a serial number went
+        - Practised a recall with Meridian's quality team
+      asks: [Record serial numbers on shipping, Scan many codes from one picture, Trace a serial number to its customer]
+  p-meridian-orders:
+    - by: u-dan
+      topic: the purchase order endpoint
+      branch: purchase-orders
+      issue: Buyers type every purchase order twice
+      pulls: [Create purchase orders over the API, Reject incomplete purchase orders]
+      tags: [feature, api]
+      work:
+        - Agreed on the purchase order format with Meridian
+        - Built the endpoint for purchase orders
+        - Checked each order before saving it
+        - { did: Ignored an order that is sent twice, note: "Their system repeats a request after ten seconds." }
+        - Connected Meridian's purchasing system
+      asks: [Add an endpoint for purchase orders, Validate a purchase order, Ignore repeated purchase orders]
+    - by: u-dan
+      topic: stock allocation
+      branch: stock-allocation
+      issue: The last item in stock is promised to two customers
+      pulls: [Reserve stock when an order arrives]
+      tags: [bugfix]
+      work:
+        - Found how two orders got the same item
+        - Reserved stock as soon as an order arrives
+        - { did: Released reservations after two days, note: "Unpaid orders used to hold stock forever." }
+        - Put waiting orders in line by date
+        - Replayed last month's orders against the fix
+      asks: [Explain the double allocation, Reserve stock on order, Release old reservations]
+    - by: u-dan
+      topic: partial shipments
+      branch: partial-shipments
+      issue: One missing part holds up the whole order
+      pulls: [Ship an order in parts, Tell customers what is still to come]
+      tags: [feature]
+      work:
+        - Clarified with Meridian when to split an order
+        - Split an order into shipments
+        - Sent one invoice per shipment
+        - { did: Told customers which items follow later, note: "With a date when the supplier gave us one." }
+        - Set a smallest size for a shipment
+      asks: [Split orders into shipments, Invoice each shipment, Write the email about items still to come]
+    - by: u-dan
+      topic: customer price lists
+      branch: price-lists
+      issue: Sales looks up special prices in a spreadsheet
+      pulls: [Use each customer's own prices]
+      tags: [feature]
+      work:
+        - Imported the price spreadsheet
+        - Applied customer prices to new orders
+        - { did: Cleaned up contradicting prices, note: "62 products had two prices for one customer." }
+        - Recorded who changed a price
+        - Let prices start on a given day
+      asks: [Import customer prices, Apply customer prices to orders, Find contradicting prices]
+    - by: u-dan
+      topic: order changes after checkout
+      branch: order-changes
+      issue: Customers phone us to change an order
+      pulls: [Change an order until it is packed, Show what changed in an order]
+      tags: [feature, api]
+      work:
+        - Counted the phone calls about order changes
+        - Allowed changes until an order is packed
+        - { did: Recalculated price and stock after a change, note: "Keeps the original price for unchanged items." }
+        - Showed what changed in an order
+        - Tried the change process with Meridian's service team
+        - Blocked changes while an order is being packed
+      asks: [Allow order changes before packing, Recalculate an order after a change, Show the history of an order]
+  p-meridian-dashboard:
+    - by: u-dan
+      topic: the sales summary
+      branch: sales-summary
+      issue: The sales summary is pasted together every morning
+      pulls: [Show yesterday's sales at a glance]
+      tags: [feature]
+      work:
+        - Looked at the summary Meridian makes by hand
+        - Built the sales summary screen
+        - { did: Compared sales with the same weekday, note: "Mondays and Fridays are not comparable." }
+        - Left returns out of the totals
+        - Checked the numbers for a full month
+      asks: [Build the sales summary query, Compare with the same weekday, Verify the summary for last month]
+    - by: u-dan
+      topic: the dashboard permissions
+      branch: dashboard-access
+      issue: Everyone with an account can see purchase prices
+      pulls: [Hide purchase prices by role]
+      tags: [security]
+      work:
+        - Listed who may see purchase prices
+        - Hid purchase prices by role
+        - { did: Removed prices from the exports too, note: "The export had its own query." }
+        - Went through the roles with Meridian's managers
+        - Logged every change of a role
+      asks: [Find every screen that shows purchase prices, Hide prices by role, Remove prices from exports]
+    - by: u-dan
+      topic: faster charts
+      branch: faster-charts
+      issue: The yearly chart freezes the browser
+      pulls: [Draw large charts without freezing]
+      tags: [performance]
+      work:
+        - Profiled the yearly chart
+        - Summed up the data before drawing it
+        - { did: Drew the chart in steps, note: "From nine seconds to under one." }
+        - Loaded only the visible range
+        - Tested the charts on Meridian's old office laptops
+      asks: [Profile the yearly chart, Aggregate chart data by week, Render the chart in steps]
+    - by: u-dan
+      topic: the supplier scorecard
+      branch: supplier-scorecard
+      issue: Nobody knows which suppliers deliver late
+      pulls: [Score suppliers by punctuality, Show a supplier's late deliveries]
+      tags: [feature]
+      work:
+        - Defined what counts as late with Meridian's buyers
+        - Compared promised and actual delivery dates
+        - { did: Scored suppliers over the last six months, note: "Three suppliers cause most of the delays." }
+        - Listed the late deliveries of a supplier
+        - Prepared the scorecard for the supplier meeting
+      asks: [Compare promised and actual dates, Score suppliers by punctuality, List late deliveries per supplier]
+  # --- Initech ----------------------------------------------------------------
+  p-initech-crm:
+    - by: u-frank
+      topic: the duplicate contact cleanup
+      tags: [bugfix]
+      work:
+        - Counted the duplicate contacts
+        - Matched contacts by email and phone
+        - { did: Merged 1,200 duplicate contacts, note: "Kept a backup for 30 days, just in case." }
+        - Warned when a new contact looks familiar
+        - Cleaned up the import that caused the duplicates
+    - by: u-frank
+      topic: the deal board
+      tags: [feature]
+      work:
+        - Talked to sales about how they track deals
+        - Built a board with one column per stage
+        - Moved deals by dragging them
+        - { did: Highlighted deals that have not moved in two weeks, note: "Sales asked for this on day one." }
+        - Showed the total value per stage
+    - by: u-frank
+      topic: the activity log
+      tags: [bugfix]
+      work:
+        - Reproduced the wrong times in the activity log
+        - Stored activity times with their timezone
+        - { did: Corrected the old activity times, note: "The New York office was five hours off." }
+        - Grouped the activity log by day
+        - Filtered the log by person
+    - by: u-frank
+      topic: email sync
+      tags: [feature]
+      work:
+        - Compared three ways to read the team's email
+        - Connected the team mailbox
+        - Attached emails to the right contact
+        - { did: Kept private emails out of the CRM, note: "Only addresses that are already contacts." }
+        - Synced the last 90 days of email
+    - by: u-frank
+      topic: the sales forecast
+      tags: [feature]
+      work:
+        - Went through last year's forecasts with sales
+        - Estimated the chance of winning per stage
+        - { did: Forecast the quarter from open deals, note: "Within 8% for the last two quarters." }
+        - Showed the forecast next to the target
+        - Presented the forecast at the sales meeting
+  p-initech-billing:
+    - by: u-frank
+      topic: plan changes
+      tags: [feature]
+      work:
+        - Worked through billing for a mid-month plan change
+        - Charged only the difference on an upgrade
+        - { did: Credited the rest of the month on a downgrade, note: "Finance wants credits, not refunds." }
+        - Showed the new price before a change
+        - Checked 40 plan changes by hand
+    - by: u-frank
+      topic: payment retries
+      tags: [feature]
+      work:
+        - Sorted failed payments by reason
+        - Retried a failed payment three times
+        - { did: Asked customers to update an expired card, note: "Covers about half of all failures." }
+        - Paused an account after two weeks
+        - Measured how many payments come back
+    - by: u-frank
+      topic: the monthly close
+      tags: [bugfix]
+      work:
+        - Compared the invoice export with the bank
+        - Found the invoices missing from the export
+        - { did: Fixed the export at the month boundary, note: "Invoices after 19:00 slipped into the next month." }
+        - Closed last month with finance
+        - Wrote a checklist for the monthly close
+    - by: u-frank
+      topic: tax rates by state
+      tags: [feature]
+      work:
+        - Collected the tax rates for each state
+        - Applied the customer's state to invoices
+        - { did: Kept the old rate on old invoices, note: "A corrected invoice uses the rate of its first date." }
+        - Checked the rates with the tax advisor
+        - Listed customers without a state

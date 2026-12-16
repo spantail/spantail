@@ -1,10 +1,30 @@
 # demo dataset — see ../../README.md
+# A member's lines are in the order of their day.
 allocations:
   u-admin:
-    - { project: p-self-platform, minutes: 210, cadence: daily }
-    # Its last two worked days carry start and end times.
-    - { project: p-self-tooling, minutes: 120, cadence: daily, entries: [2, 3], timedDays: 2 }
+    # One entry on the current task, the rest from what the weekday brings.
+    - project: p-self-tooling
+      minutes: 120
+      cadence: daily
+      entries: [2, 3]
+      routine:
+        mon:
+          - { did: Planned the week with the team, tag: planning }
+          - { did: Sorted new requests from the team, tag: planning }
+        tue:
+          - { did: Reviewed Bilal's open pull requests, tag: review }
+          - { did: Caught up with Carol one on one, tag: meeting }
+        wed:
+          - { did: Synced with the client leads, tag: meeting }
+          - { did: Went through last night's failed checks, tag: review }
+        thu:
+          - { did: Reviewed the team's open pull requests, tag: review }
+          - { did: Caught up with Daichi one on one, tag: meeting }
+        fri:
+          - { did: Reviewed the week and wrote the team report, tag: planning }
+          - { did: Interviewed a candidate with Erin, tag: meeting }
     - { project: p-meridian-inventory, minutes: 150, cadence: daily }
+    - { project: p-self-platform, minutes: 210, cadence: daily }
   u-author:
     - { project: p-acme-warehouse, minutes: 180, cadence: daily, entries: [1, 2] }
     - { project: p-globex-portal, minutes: 150, cadence: daily }
@@ -27,6 +47,9 @@ allocations:
     - { project: p-initech-crm, minutes: 360, cadence: daily }
     - { project: p-initech-billing, minutes: 240, cadence: often }
 
+# Members who log start and end times; everyone else logs durations only.
+clocked: [u-admin]
+
 # Signed-in devices: machines a member signed in on, and environment tokens
 # they placed in CI. Members without a line have none.
 devices:
@@ -47,7 +70,7 @@ devices:
 # line have none.
 agents:
   u-admin:
-    - { agent: claude-seat, devices: [alice-macbook, alice-studio], perDay: 1.2, other: 0.1, otherRepo: alice/dotfiles }
+    - { agent: claude-seat, devices: [alice-macbook, alice-studio], perDay: 1.2, other: 0.1, otherRepo: alice/dotfiles, otherTitles: [Clean up the shell configuration, Set up the new laptop from dotfiles, Speed up the editor start] }
     # Meridian's own Team seat, renamed by Alice.
     - { agent: claude-seat, account: meridian, name: Claude Code (Meridian), devices: [alice-macbook], projects: [p-meridian-inventory], perDay: 0.7 }
     - { agent: codex-seat, account: main-codex, devices: [alice-studio], perDay: 0.7 }
@@ -59,7 +82,7 @@ agents:
     - { agent: claude-seat, account: globex, devices: [bilal-laptop], projects: [p-globex-portal], perDay: 0.5 }
     # Acme's Bedrock key, for Acme work only.
     - { agent: claude-api-key, account: acme, provider: bedrock, devices: [bilal-laptop], projects: [p-acme-warehouse], perDay: 0.8 }
-    - { agent: codex-seat, account: main-codex, devices: [bilal-laptop], perDay: 0.5, other: 0.3, otherRepo: acme/firmware }
+    - { agent: codex-seat, account: main-codex, devices: [bilal-laptop], perDay: 0.5, other: 0.3, otherRepo: acme/firmware, otherTitles: [Read the scanner firmware's update protocol, Find why a scanner restarts while charging, Build the scanner firmware locally] }
     # Hooks only on the old laptop, before OpenTelemetry was set up.
     - { agent: claude-unknown, account: unknown, devices: [bilal-old-laptop], perDay: 1, firstDays: 14 }
   # Exactly one page (50) and one more (51) on their agents' session lists.
@@ -71,16 +94,13 @@ agents:
 # A member's own bots, by the name each claims: the agent it runs on, the
 # projects it names as its destination, and what it works on. Alice, as the
 # manager, keeps one bot per workspace; Bilal, as the development lead, runs
-# bots by role across their workspaces.
+# bots by role across their workspaces. `titles` name the task at hand: its
+# {topic}, {issue} or {pull} request.
 bots:
   u-admin:
-    - { name: northwind-bot, account: main, projects: [p-self-platform, p-self-tooling, p-self-devops], perDay: 0.4 }
-    - { name: meridian-bot, account: meridian, projects: [p-meridian-inventory, p-meridian-orders, p-meridian-dashboard], perDay: 0.4 }
+    - { name: northwind-bot, account: main, projects: [p-self-platform, p-self-tooling, p-self-devops], perDay: 0.4, titles: ["Summarize the open questions on {topic}", "Check what is left to do for {topic}"] }
+    - { name: meridian-bot, account: meridian, projects: [p-meridian-inventory, p-meridian-orders, p-meridian-dashboard], perDay: 0.4, titles: ["Write the client update on {topic}", "Check what is left to do for {topic}"] }
   u-author:
-    - { name: docs-bot, account: main, projects: [p-self-tooling, p-acme-warehouse, p-globex-portal], perDay: 0.4 }
-    - { name: triage-bot, account: main-codex, projects: [p-acme-warehouse, p-acme-mobile, p-globex-analytics], perDay: 0.3, refs: issue }
-    - { name: review-bot, account: main-codex, projects: [p-acme-warehouse, p-globex-portal], perDay: 0.9, refs: pull_request }
-
-tags:
-  en: [feature, review, bugfix, test, refactor, docs]
-  ja: [feature, review, bugfix, test, refactor, docs]
+    - { name: docs-bot, account: main, projects: [p-self-tooling, p-acme-warehouse, p-globex-portal], perDay: 0.4, titles: ["Update the docs for {topic}"] }
+    - { name: triage-bot, account: main-codex, projects: [p-acme-warehouse, p-acme-mobile, p-globex-analytics], perDay: 0.3, refs: issue, titles: ["Triage: {issue}"] }
+    - { name: review-bot, account: main-codex, projects: [p-acme-warehouse, p-globex-portal], perDay: 0.9, refs: pull_request, titles: ["Review: {pull}"] }
