@@ -193,8 +193,8 @@ and answers a teammate's. It moves a cursor and shows one line of text per scene
 1. With the dev server stopped, seed the dataset afresh
    (`pnpm db:reset && pnpm db:seed demo`), then start `pnpm dev`. The tour writes
    an entry, a report and a comment, so seed again before every take.
-2. In the Orca browser, sign in as Alice with the app in English, and make the
-   page 1280×720.
+2. In the Orca browser, sign in as Alice with the app in English, open the
+   Northwind Software workspace, and make the page 1280×720.
 3. Start recording the screen, then run:
 
 ```sh
