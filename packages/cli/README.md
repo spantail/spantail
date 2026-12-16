@@ -29,9 +29,9 @@ of your signed-in devices and gives the CLI its two credentials: a write-only
 ingest token the agents send their activity with, and an API token every
 other command and `spantail mcp` use to act as you, with the permissions you
 choose when you allow the sign-in (it can never manage devices). Both, with
-your default workspace, are kept in `~/.config/spantail/signin.json` (mode 0600). `spantail status` shows the
-sign-in; `spantail signout` revokes both credentials and removes what `signin`
-wrote.
+your default workspace, are kept in `~/.config/spantail/signin.json` (mode
+0600). `spantail status` shows the sign-in; `spantail signout` revokes both
+credentials and removes what `signin` wrote.
 
 It then writes the OpenTelemetry
 settings into Claude Code's `~/.claude/settings.json` and Codex's
