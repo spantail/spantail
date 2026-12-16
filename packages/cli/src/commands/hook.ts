@@ -124,7 +124,7 @@ function claudeCodeIngest(
 	const projectDir = ctx.env.CLAUDE_PROJECT_DIR || input.cwd;
 	if (projectDir && isExcludedRepository(projectDir)) return null;
 	const facts = input.transcriptPath
-		? readClaudeTranscript(input.transcriptPath)
+		? readClaudeTranscript(input.transcriptPath, input.sessionId)
 		: null;
 	const dir = input.cwd ?? projectDir;
 	const repoRoot = projectDir ? (gitTopLevel(projectDir) ?? projectDir) : null;

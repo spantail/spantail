@@ -276,13 +276,17 @@ The sources within those paths:
   name is kept as reported on the session (`claimedBotName`) and is the session's
   [bot](#domain-agent-activity).
 - **Re-read (backfill).** Re-reading the agent's local session record — Claude Code's
-  transcript, Codex's session files — fills in what did not arrive, as in V1. Neither agent
+  transcript and the records beside it of the model calls it lacks (its subagents' and
+  compactions'), Codex's session files — fills in what did not arrive, as in V1. Neither agent
   keeps a failed export on disk or sends it later (Claude Code only retries a batch a few times
   within the process, on HTTP 429/502/503/504), so whatever is exported while Spantail is
   unreachable is lost to OTel, and the re-read is the **required** backfill, not an optional
   one. It also supplies Codex's repository facts and turn durations. Claude Code's transcript
   carries no agent time, so its re-read restores tokens, start and end, branch, and title, but
   not agent time: a session whose metrics were lost keeps the agent time that did arrive.
+  A forked Claude Code session's transcript starts with a copy of the original's calls; they are
+  left to the session that made them, which Claude Code names on each copied call (seen in
+  2.1.347; a copy without that name is counted in both sessions).
 Each product's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's vocabulary **on the
 server**; clients stay thin, and supporting another product means adding a server-side mapping.
 Conversation content that reaches the OTLP endpoint is never stored.
