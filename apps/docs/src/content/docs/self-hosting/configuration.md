@@ -68,11 +68,11 @@ For local development, set the same names in `apps/web/.dev.vars` instead.
 
 **3. Enable the provider in the app.** This is an in-app admin action — during the
 [setup wizard](/self-hosting/setup-wizard/) or later from
-[System settings](/admin/system-settings/#sign-in-methods) in the Admin guide. A provider's toggle
+[Email & sign-in](/admin/email-sign-in/#sign-in-methods) in the Admin guide. A provider's toggle
 unlocks only once its credentials are present.
 
 Once Google or GitHub is in use, an admin can also
-[turn off password sign-in](/admin/system-settings/#turn-off-password-sign-in). Keep the credentials
+[turn off password sign-in](/admin/email-sign-in/#turn-off-password-sign-in). Keep the credentials
 in place after that: if neither provider has them any more, password sign-in comes back so the
 instance can be recovered.
 

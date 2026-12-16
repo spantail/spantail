@@ -142,7 +142,7 @@ const SETTINGS_PAGES: SettingsPage[] = [
 		key: "repositories",
 		icon: GitHubIcon,
 		group: "workspace",
-		docs: { path: "admin/github-integration/" },
+		docs: { path: "admin/github-repositories/" },
 	},
 	{
 		to: "/settings/users",
@@ -158,7 +158,7 @@ const SETTINGS_PAGES: SettingsPage[] = [
 		icon: MailIcon,
 		group: "instance",
 		access: "admin",
-		docs: { path: "admin/system-settings/" },
+		docs: { path: "admin/email-sign-in/" },
 	},
 	{
 		to: "/settings/github-app",
@@ -166,7 +166,7 @@ const SETTINGS_PAGES: SettingsPage[] = [
 		icon: GitHubIcon,
 		group: "instance",
 		access: "admin",
-		docs: { path: "admin/github-integration/" },
+		docs: { path: "admin/github-app/" },
 	},
 	{
 		to: "/settings/oauth-apps",

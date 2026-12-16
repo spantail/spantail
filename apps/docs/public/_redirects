@@ -1,0 +1,13 @@
+# Pages that moved. A path matches exactly, so each has a line with and without the slash.
+/admin/github-integration /admin/github-app/ 301
+/admin/github-integration/ /admin/github-app/ 301
+/admin/system-settings /admin/email-sign-in/ 301
+/admin/system-settings/ /admin/email-sign-in/ 301
+/ja/admin/github-integration /ja/admin/github-app/ 301
+/ja/admin/github-integration/ /ja/admin/github-app/ 301
+/ja/admin/system-settings /ja/admin/email-sign-in/ 301
+/ja/admin/system-settings/ /ja/admin/email-sign-in/ 301
+/api/agent-ingest /api/agent-session-ingest/ 301
+/api/agent-ingest/ /api/agent-session-ingest/ 301
+/ja/api/agent-ingest /ja/api/agent-session-ingest/ 301
+/ja/api/agent-ingest/ /ja/api/agent-session-ingest/ 301

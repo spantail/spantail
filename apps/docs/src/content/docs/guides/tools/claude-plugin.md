@@ -34,7 +34,7 @@ session is linked to the entry. You can also say what to record:
 ```
 
 With an issue or pull request number, the entry goes to the project its repository is
-[linked to](/admin/github-integration/), with the issue's title and labels.
+[linked to](/admin/github-repositories/), with the issue's title and labels.
 
 ## Create a report
 

@@ -147,29 +147,30 @@ export default defineConfig({
 						items: [
 							{ slug: "admin" },
 							{
-								label: "Workspace",
-								translations: { ja: "ワークスペース" },
+								label: "Workspace admins",
+								translations: { ja: "ワークスペース管理者" },
 								items: [
 									{ slug: "admin/workspace-settings" },
-									{ slug: "admin/projects" },
 									{ slug: "admin/members" },
+									{ slug: "admin/projects" },
+									{ slug: "admin/github-repositories" },
 								],
 							},
 							{
-								label: "Report",
-								translations: { ja: "レポート" },
+								label: "Template authors",
+								translations: { ja: "テンプレート作成者" },
 								items: [
 									{ slug: "admin/report-templates" },
 									{ slug: "admin/editing-templates" },
 								],
 							},
 							{
-								label: "Instance",
-								translations: { ja: "インスタンス" },
+								label: "Instance admins",
+								translations: { ja: "インスタンス管理者" },
 								items: [
 									{ slug: "admin/users" },
-									{ slug: "admin/system-settings" },
-									{ slug: "admin/github-integration" },
+									{ slug: "admin/email-sign-in" },
+									{ slug: "admin/github-app" },
 									{ slug: "admin/oauth-apps" },
 								],
 							},

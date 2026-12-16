@@ -1,69 +1,60 @@
 ---
 title: Admin Guide overview
-description: Who administers Spantail, and how to reach the settings that this guide covers.
+description: Find your role, and the pages that cover what you manage.
 ---
 
-This guide is for the people who run a Spantail instance and its workspaces: **instance
-admins** who manage the whole deployment, and **workspace owners and admins** who manage a
-single workspace and its projects and members.
+After this page you know which of the three admin roles you have, and which pages to read.
 
-Everything here is done from **Settings**. Day-to-day usage — logging work, viewing
-Home and project pages, and composing reports — lives in the [User Guide](/guides/). Installing and
-deploying the instance lives in the [Setup Guide](/self-hosting/).
+This guide is for the people who run Spantail for others. Logging work and making reports are in the
+[User Guide](/guides/). Installing and upgrading are in the [Setup Guide](/self-hosting/).
 
-## Who can administer what
+## Find your role
 
-Spantail separates **instance** administration from **workspace** administration. A person can
-hold both.
+Open **Settings**, the cog at the bottom of the sidebar. What you see there tells you your role. One person
+can have more than one.
 
-| Role | Where it comes from | What it manages |
+| Role | How you can tell | What you manage |
 |---|---|---|
-| **Instance admin** | The first signed-up user, plus anyone later granted the flag | Users, email, sign-in methods, and any workspace's settings/projects/members. Instance-scoped. |
-| **Template author** | A per-user capability | Instance-wide report templates, without being an instance admin. |
-| **Workspace owner** | The user who created the workspace | Everything an admin can, and cannot be removed or demoted below the last admin. |
-| **Workspace admin** | A workspace role | That workspace's settings, projects, and members. |
-| **Workspace member** | A workspace role | Nothing administrative — can read the workspace and log work. |
+| **Workspace admin** | Your role is **Owner** or **Admin** in the **Workspaces** column beside the Workspace pages. | That workspace: its name, members, projects, and linked repositories. |
+| **Template author** | **Report templates** is under **Instance**. | The report templates everyone uses. |
+| **Instance admin** | **Users**, **Email & sign-in**, and more are under **Instance**. | Everything: users, sign-in, GitHub, apps, templates, and every workspace. |
 
-Admins manage the **containers** (workspaces, projects, members, instance settings), never a
-user's own data. Reports, signed-in devices, agents, and account settings are self-service: even
-an instance admin cannot edit another user's reports or revoke their devices. Secrets are never shown to anyone.
+The label at the top right of each page says who can change it.
 
-## Reaching the settings
+![Settings, opened as a workspace admin: the Workspaces column shows this person's role in each
+workspace.](../../../assets/admin/general.png)
 
-Open the **Settings** cog pinned at the bottom of the sidebar. Settings groups every page in its
-left rail:
+### How you get a role
 
-- **Account** — Profile, Sign-in, GitHub account, Agents, Devices & apps (self-service)
-- **Workspace** — General, Projects, Members, GitHub repositories. The **Workspaces**
-  column beside these pages picks which workspace they edit; it does not change the workspace open
-  in the app.
-  Members see them read-only; an instance admin can pick any workspace.
-- **Instance** — Users, Email & sign-in, GitHub App, OAuth apps (instance admin only), and Report
-  templates (instance admin or template author)
-- **About Spantail** — at the foot of the rail, visible to everyone
+- **Instance admin** — the first person to sign up, and anyone an instance admin gives the role to.
+- **Template author** — given by an instance admin.
+- **Workspace owner** — the instance admin who created the workspace. An owner can do all an admin can, and
+  can also delete the workspace.
+- **Workspace admin** — chosen when the person is added to the workspace.
 
-Each page's header says who can change it.
+## Workspace admins
 
-![Settings with its left rail grouping every page, and the Workspaces column beside the General
-page.](../../../assets/admin/general.png)
+- [Workspace settings](/admin/workspace-settings/) — name, logo, color, archive, and delete.
+- [Members](/admin/members/) — add and remove people.
+- [Projects](/admin/projects/) — create, edit, and archive projects, and choose who is in them.
+- [GitHub repositories](/admin/github-repositories/) — send the work in a repository to a project.
 
-## What this guide covers
+## Template authors
 
-**Workspace administration** — manage a single workspace:
+- [Managing templates](/admin/report-templates/) — the list, and the default.
+- [Editing templates](/admin/editing-templates/) — how to write one, and the data you can use.
 
-- [Workspace settings](/admin/workspace-settings) — name, URL, and logo
-- [Projects](/admin/projects) — create, edit, archive, and staff projects
-- [Members & roles](/admin/members) — add members and set their role
+## Instance admins
 
-**Report administration** — the instance-wide report formats (instance admin or template author):
+- [Users and workspaces](/admin/users/) — invite people, give permissions, and create a workspace for a team.
+- [Email & sign-in](/admin/email-sign-in/) — send email, and choose how people sign in.
+- [GitHub App](/admin/github-app/) — connect this Spantail to GitHub.
+- [OAuth apps](/admin/oauth-apps/) — register the tools that use the API.
 
-- [Managing templates](/admin/report-templates) — manage the list, the starter, and the default
-- [Editing templates](/admin/editing-templates) — write a template's Markdown + Liquid body
+Instance admins can also do all that workspace admins and template authors do.
 
-**Instance administration** — manage the whole deployment (instance admin):
+## What admins can't do
 
-- [User management](/admin/users) — create or invite users and grant capabilities
-- [System settings](/admin/system-settings) — Email & sign-in, and About Spantail
-
-First-time deployment — provisioning Cloudflare, configuring secrets, and creating the first
-admin — is covered separately in the [Setup Guide](/self-hosting/).
+Work entries, reports, devices, and account settings belong to each person. An admin can read the work in
+what they manage, but can't change another person's entries or reports, or revoke their devices. Agent
+activity in **Other** is visible only to the person it belongs to.

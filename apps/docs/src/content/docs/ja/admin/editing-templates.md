@@ -1,40 +1,30 @@
 ---
 title: テンプレートの編集
-description: Spantail のレポートテンプレートで使える Liquid の構文・変数・フィルタのリファレンス。
+description: レポートテンプレートの書き方と、使えるデータ・フィルタ。
 ---
 
-[テンプレートの管理](/ja/admin/report-templates)からテンプレートを開くと編集できます。
-エディタには、テンプレートの名前と任意の説明、**本文** — そのテンプレートでレンダリングした
-レポートの見た目を定義する Markdown + Liquid —、そしてレポート作成時の初期内容があります。
-欄の横の**データを差し込む**で、変数やフィルタをカーソル位置に入れられます。
+レポートの内容を変えたり、自分のテンプレートを書いたりできます。
 
-![名前・説明・Markdown + Liquid 本文を表示したテンプレートエディタ。](../../../../assets/admin/template-editor.ja.png)
+**設定 → レポートテンプレート**を開き、テンプレートを選ぶか、**新規テンプレート**を選びます。
 
-テンプレート本文は **Markdown** に **Liquid** のプレースホルダーを織り交ぜたものです。レンダリング
-時に Spantail がレポートのデータ — 期間・エントリ・エージェント活動・合計 — を差し込み、Liquid を
-実行して Markdown を生成します。このページの残りはそのリファレンスです。テンプレートの出力を確認する
-には、そのテンプレートで[レポート](/ja/guides/reports/)を作成してください。
+![テンプレートの編集画面。名前と説明、その下に本文と「データを差し込む」。](../../../../assets/admin/template-editor.ja.png)
+
+- **名前**と**説明** — テンプレートを選ぶ人に見えます。
+- **本文** — レポートの内容です。Markdown で書き、`{{ }}` でレポートのデータを差し込みます。**データを差し込む**を使うと、データやフィルタをカーソルの位置に入れられるので、名前を覚えなくて済みます。
+- **作成時の初期内容** — 新しいレポートに[最初から入る内容](#新しいレポートの初期内容)です。
+
+作りたいものに近いテンプレートを**複製**して、書き換えるのが簡単です。仕上がりは、そのテンプレートで[レポート](/ja/guides/reports/)を作って確かめます。ここから先は、書くときに引くための一覧です。
 
 ## テンプレート言語
 
-Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダリングするため、標準の Liquid
-[タグ](https://liquidjs.com/tags/overview.html)と[フィルタ](https://liquidjs.com/filters/overview.html)
-が使えます。`{{ output }}` と `{% tag %}`、`assign`・`capture`・`if` / `elsif` / `else`・`unless`・
-`case` / `when`・`for`（`limit`・`offset`・`reversed`・`break`・`continue` 付き）・`increment`・
-`comment`・`raw`、`==`・`!=`・`>`・`<`・`and`・`or`・`contains` などの演算子、`upcase`・`size`・
-`first`・`join`・`map`・`where`・`sort`・`uniq`・`slice`・`truncate`・`replace`・`plus`・`round`・
-`default` などの文字列/数値/配列フィルタです。
+Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダリングするため、標準の Liquid [タグ](https://liquidjs.com/tags/overview.html)と[フィルタ](https://liquidjs.com/filters/overview.html)が使えます。`{{ output }}` と `{% tag %}`、`assign`・`capture`・`if` / `elsif` / `else`・`unless`・ `case` / `when`・`for`（`limit`・`offset`・`reversed`・`break`・`continue` 付き）・`increment`・ `comment`・`raw`、`==`・`!=`・`>`・`<`・`and`・`or`・`contains` などの演算子、`upcase`・`size`・ `first`・`join`・`map`・`where`・`sort`・`uniq`・`slice`・`truncate`・`replace`・`plus`・`round`・ `default` などの文字列/数値/配列フィルタです。
 
-その上で、テンプレートは信頼できない入力なので、Spantail はいくつかのルールを適用します。
+ふつうの Liquid と違うところは次のとおりです。
 
-- **出力は HTML エスケープされます。** 差し込まれる値はすべて `< > & " '` がエスケープされます。
-  記述した Markdown（見出し・太字・リスト・`[text](url)` リンク）はそのまま動作しますが、生 HTML と
-  山括弧の自動リンク（`<https://…>`）は動作しません。
-- **未知のフィルタはエラー**（strict filters）ですが、**未知の変数は失敗せず空になります**。
-  タイプミスした `{{ totls }}` はレポートを壊さず、何も出力しません。
-- **プロトタイプへのアクセスはできません** — 到達できるのは値自身のプロパティのみです。
-- **`include`・`render`・`layout`・`block` タグは無効化**されており、他のファイルを取り込めません。
-- **パース・レンダリング・メモリの上限**が課されます（暴走ループや巨大な出力は停止されます）。
+- **存在しない名前を書くと、何も出ません。** `{{ totls }}` と書いてもエラーにはならないので、出るはずのものが出ないときは綴りを確かめてください。存在しないフィルタはエラーになります。
+- **HTML は使えません。** 見出し・太字・リスト・表・`[text](url)` のリンクは使えます。HTML タグと `<https://…>` の形のリンクは使えません。
+- **`include`・`render`・`layout`・`block` は使えません。** ほかのファイルは読み込めません。
+- **長すぎる繰り返しや大きすぎる出力は止まり**、レポートは作られません。
 
 ## 変数
 
@@ -43,24 +33,23 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | 変数 | 型 | 説明 |
 |---|---|---|
 | `report.name` | string | レポート名。 |
-| `report.note` | string \| null | レポートの自由記述ノート、無ければ `null`。 |
-| `user.name` | string | レポートを生成するユーザーの名前。 |
+| `report.note` | string \| null | レポートのノート、無ければ `null`。 |
+| `user.name` | string | レポートを作る人の名前。 |
 | `period.from` | string | 期間の開始 `YYYY-MM-DD`。 |
 | `period.to` | string | 期間の終了 `YYYY-MM-DD`。 |
-| `period.preset` | string \| null | `today`・`yesterday`・`this_week`・`last_week`・`this_month`・`last_month`、カスタム範囲は `null`。 |
-| `period.label` | string | 期間のコンパクトなラベル（例: 月なら `2026-06`）。 |
-| `timezone` | string | レポートをレンダリングする IANA タイムゾーン。 |
-| `locale` | string | 日付整形を決めるロケール（`en` / `ja`）。 |
-| `generated_at` | string | 生成した ISO 8601 の時刻。 |
-| `generated_date` | string | レポートのタイムゾーンでの生成日 `YYYY-MM-DD`。`format_date` の年の基準です。 |
+| `period.preset` | string \| null | `today`・`yesterday`・`this_week`・`last_week`・`this_month`・`last_month`、日付を指定した期間は `null`。 |
+| `period.label` | string | 期間の短い名前（1 か月なら `2026-06`）。 |
+| `timezone` | string | レポートのタイムゾーン（IANA 名）。 |
+| `locale` | string | 日付の表示に使う言語（`en` / `ja`）。 |
+| `generated_at` | string | 作成した時刻（ISO 8601）。 |
+| `generated_date` | string | 作成した日 `YYYY-MM-DD`（レポートのタイムゾーン）。`format_date` が年を出すかどうかの基準です。 |
 | `workspaces` | array | 対象のワークスペース: `{ id, slug, name }`。 |
 | `projects` | array | 対象のプロジェクト: `{ id, slug, name, workspace_id }`。 |
 | `users` | array | 対象のユーザー: `{ id, name }`。 |
-| `agents` | array | セッションが現れる登録済みエージェント: `{ id, name, type }`。これと以下のエージェントのフィールドは V1 の形で、レポートのエンジンが V2 の AI エージェントセッションに移るときに変わります（#324）。 |
 | `entries` | array | 作業記録 — [エントリオブジェクト](#エントリオブジェクト)を参照。 |
-| `agent_entries` | array | AI エージェントセッション（画面ではエージェント活動） — [AI エージェントセッションオブジェクト](#ai-エージェントセッションオブジェクト)を参照。 |
-| `groups` | object | 事前グループ化した作業記録 — [グループ](#グループ)を参照。 |
-| `agent_groups` | object | 事前グループ化した AI エージェントセッション — [グループ](#グループ)を参照。 |
+| `agent_sessions` | array | エージェント活動。1 つの要素が 1 セッション — [エージェントセッションオブジェクト](#エージェントセッションオブジェクト)を参照。 |
+| `groups` | object | まとめた作業記録 — [グループ](#グループ)を参照。 |
+| `agent_groups` | object | まとめたエージェント活動 — [エージェント活動のグループ](#エージェント活動のグループ)を参照。 |
 | `totals` | object | 集計値 — [合計](#合計)を参照。 |
 
 ### エントリオブジェクト
@@ -69,103 +58,123 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 並びます。終わった時刻は終了時刻、開始時刻だけの記録では開始時刻に作業時間を足した時刻です。どちらの
 時刻もない記録はその後に続きます。同順位は作成の早い順です。グループの `entries` も同じ順です。
 
-`entries`（およびグループの `entries`）の各要素:
+`entries`（およびグループの `entries`）の各要素です。
 
 | フィールド | 型 | 説明 |
 |---|---|---|
-| `id` | string | エントリ id。 |
+| `id` | string | 作業記録の id。 |
 | `workspace_id` | string | 所属ワークスペース id。 |
 | `workspace_name` | string | ワークスペース名。 |
 | `project_id` | string | プロジェクト id。プロジェクトが無い場合は `""`。 |
 | `project_name` | string | プロジェクト名、または `"(no project)"`。 |
 | `user_id` | string | 作成者 id。 |
 | `user_name` | string | 作成者名。 |
-| `entry_date` | string | 作成者のタイムゾーンでのローカル日付 `YYYY-MM-DD`。 |
-| `duration_minutes` | number | 作業分数。 |
-| `description` | string | 作成者が記録した内容。 |
-| `note` | string \| null | 長文ノート、無ければ `null`。 |
-| `tags` | string[] | エントリのタグ。 |
+| `entry_date` | string | 作業した日 `YYYY-MM-DD`（本人のタイムゾーン）。 |
+| `duration_minutes` | number | 作業時間（分）。 |
+| `description` | string | 作業記録のタイトル。 |
+| `note` | string \| null | メモ、無ければ `null`。 |
+| `tags` | string[] | 作業記録のタグ。 |
 
-### AI エージェントセッションオブジェクト
+### エージェントセッションオブジェクト
 
-`agent_entries`（およびエージェントグループの `entries`）の各要素:
+`agent_sessions`（およびエージェント活動のグループの `sessions`）の各要素です。レポートの期間に始まり、レポートのワークスペース・プロジェクト・メンバーに当てはまるセッションが入ります。**その他**の活動は入りません。レポートをタグで絞り込んでも、エージェント活動は絞り込まれません。
 
 | フィールド | 型 | 説明 |
 |---|---|---|
 | `id` | string | セッション id。 |
-| `workspace_id` / `workspace_name` | string | 所属ワークスペース。 |
+| `workspace_id` / `workspace_name` | string | セッションのワークスペース。 |
 | `project_id` / `project_name` | string | プロジェクト、または `""` / `"(no project)"`。 |
-| `user_id` / `user_name` | string | エージェントが代わりに動いたユーザー。 |
-| `agent_id` / `agent_name` | string | セッションを生成したエージェント。 |
-| `entry_date` | string | レポートのタイムゾーンでのセッション開始のローカル日付 `YYYY-MM-DD`。 |
-| `duration_minutes` | number | セッション時間。 |
-| `total_tokens` | number | 合計トークン（使用量が無い場合は 0）。 |
-| `input_tokens` / `output_tokens` | number | 入力/出力トークン。`input + output` は `total` **未満**になることがあります — 相互に導出しないでください。 |
-| `cache_creation_tokens` / `cache_read_tokens` | number | キャッシュのトークンバケット。 |
-| `cost_usd` | number \| null | USD のコスト、無ければ `null`。 |
-| `model` | string \| null | モデル名、無ければ `null`。 |
-| `description` | string \| null | セッションの要約、無ければ `null`。 |
-| `started_at` / `ended_at` | string \| null | ISO 8601 の時刻、無ければ `null`。 |
+| `user_id` / `user_name` | string | エージェントの持ち主。 |
+| `agent_id` / `agent_name` | string | エージェント。わからないセッションは `Claude Code - Unknown` のような名前になります。 |
+| `product` | string | AI 製品。`claude_code` など。 |
+| `bot_name` | string \| null | ボットの名前。ボットでなければ `null`。 |
+| `title` | string \| null | セッションのタイトル、無ければ `null`。 |
+| `date` | string | 始まった日 `YYYY-MM-DD`（レポートのタイムゾーン）。 |
+| `started_at` / `ended_at` | string \| null | ISO 8601 の時刻。`ended_at` はわからなければ `null`。 |
+| `agent_time_minutes` | number \| null | [稼働時間](/ja/guides/glossary/)（分）。 |
+| `agent_time_ms` | number \| null | 同じ値のミリ秒。正確に合計したいときに使います。 |
+| `input_tokens` / `output_tokens` | number \| null | 入力・出力トークン。 |
+| `cache_read_tokens` / `cache_creation_tokens` | number \| null | キャッシュのトークン。 |
+| `models` | string[] | 使ったモデル。 |
+| `refs` | string[] | 取り組んだ GitHub の Issue・PR。 |
+
+稼働時間とトークンは、エージェントが報告していなければ `null` です。0 ではなく「わからない」という意味です。
 
 ### グループ
 
-`groups` は作業記録を 3 通りに、`agent_groups` は AI エージェントセッションを 4 通りに事前
-グループ化して持ちます。それぞれ**グループの配列**で、（名前順、`by_date` はキー順で）ソートされます。
-
-- `groups.by_date`・`groups.by_project`・`groups.by_user`
-- `agent_groups.by_date`・`agent_groups.by_project`・`agent_groups.by_user`・`agent_groups.by_agent`
-
-作業記録のグループは次を持ちます。
+`groups` は、作業記録を 3 通りにまとめたものです（`groups.by_date`・`groups.by_project`・`groups.by_user`）。それぞれ配列で、名前順（`by_date` は日付順）に並びます。各グループは次を持ちます。
 
 | フィールド | 型 | 説明 |
 |---|---|---|
-| `key` | string | グループ化キー（日付・プロジェクト id・ユーザー id）。 |
-| `name` | string | グループの表示名（プロジェクト名やユーザー名）。`by_date` には無いので `key` を使います。 |
-| `entries` | array | このグループの[エントリ](#エントリオブジェクト)。 |
-| `total_minutes` | number | グループの作業分数の合計。 |
+| `key` | string | 日付・プロジェクト id・ユーザー id。 |
+| `name` | string | プロジェクトやユーザーの名前。`by_date` には無いので `key` を使います。 |
+| `entries` | array | このグループの[作業記録](#エントリオブジェクト)。 |
+| `total_minutes` | number | 作業時間の合計（分）。 |
 
-エージェントグループは `total_tokens` と `session_count` を加え、`entries` は
-[AI エージェントセッション](#ai-エージェントセッションオブジェクト)です。
+### エージェント活動のグループ
+
+`agent_groups` は、セッションを 5 通りにまとめたものです（`by_agent`・`by_date`・`by_project`・`by_user`・`by_bot`）。`by_bot` にはボットのセッションだけが入ります。各グループは次を持ちます。
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `key` / `name` | string | まとめる単位と、表示する名前。 |
+| `sessions` | array | このグループの[セッション](#エージェントセッションオブジェクト)。 |
+| `session_count` | number | セッション数。 |
+| `agent_time_minutes` | number \| null | 報告のあったセッションの稼働時間の合計。 |
+| `unknown_agent_time_count` | number | 稼働時間の報告がなかったセッションの数。 |
+| `tokens_by_agent` | array | エージェントごとのトークン: `{ agent_id, agent_name, product, session_count, input_tokens, output_tokens, unknown_tokens_count }`。 |
+
+`by_agent` のグループは、`product`・`input_tokens`・`output_tokens`・`unknown_tokens_count` も直接持ちます。
+
+トークンはエージェントごとに数え、エージェントをまたいで合計しません。そのため、ほかのグループでは `tokens_by_agent` にだけ入っています。次の例は、エージェントごとにセッション数とトークンを並べます。エージェント活動がなければ何も出ません。
+
+```liquid
+{% if agent_groups.by_agent.size > 0 %}
+## エージェント活動
+
+{% for agent in agent_groups.by_agent -%}
+- {{ agent.name }}: {{ agent.session_count }} セッション、出力 {{ agent.output_tokens | default: "不明" }} トークン
+{% endfor %}
+{% endif %}
+```
 
 ### 合計
 
 | フィールド | 型 | 説明 |
 |---|---|---|
-| `totals.minutes` | number | 人の作業分数の合計。 |
-| `totals.hours` | number | 人の作業時間の合計（小数 2 桁）。 |
-| `totals.entries` | number | 作業記録数。 |
-| `totals.agents.sessions` | number | AI エージェントセッション数。 |
-| `totals.agents.minutes` / `totals.agents.hours` | number | AI エージェントセッションの時間。 |
-| `totals.agents.tokens` | number | エージェントの合計トークン。 |
-| `totals.agents.input_tokens` / `totals.agents.output_tokens` | number | エージェントの入力/出力トークン。 |
+| `totals.minutes` | number | 作業記録の合計時間（分）。 |
+| `totals.hours` | number | 同じ値を時間で（小数 2 桁）。 |
+| `totals.entries` | number | 作業記録の件数。 |
+| `totals.agents.sessions` | number | エージェントのセッション数。 |
+| `totals.agents.agent_time_minutes` | number \| null | 報告のあったセッションの稼働時間の合計。 |
+| `totals.agents.unknown_agent_time_count` | number | 稼働時間の報告がなかったセッションの数。 |
+| `totals.agents.unknown_tokens_count` | number | トークンの報告がなかったセッションの数。 |
+
+`totals.minutes`・`totals.hours`・`totals.entries` に、エージェントの作業は含まれません。
 
 ## カスタムフィルタ
 
-標準の Liquid フィルタに加えて、Spantail は 4 つを登録しています。
+標準の Liquid のフィルタに加えて、次の 4 つが使えます。
 
 ### `format_date`
 
-`YYYY-MM-DD` の文字列（ISO タイムスタンプは日付部分に短縮）を、レポートの言語で曜日付きの
-ローカル日付に整形します。`{{ period.from | format_date }}` → `6月1日(月)`（英語では `Mon, Jun 1`）。
-日付でない入力はそのまま返されます。
+`YYYY-MM-DD` の文字列を、レポートの言語の曜日付きの日付にします。時刻が付いていれば日付の部分だけを使います。`{{ period.from | format_date }}` → `6月1日(月)`（英語では `Mon, Jun 1`）。日付でないものは、そのまま出ます。
 
-既定では、年はレポートの生成年と異なる場合にのみ表示されます。今年についてのレポートが冗長に
-ならないためです。引数で上書きできます。
+年は、レポートを作った年と違うときだけ付きます。引数で変えられます。
 
 - `{{ date | format_date }}` — 曜日と月日。年は他の年のときだけ表示。
 - `{{ date | format_date: 'year' }}` — 常に年を表示（`2026年6月1日(月)`）。
 - `{{ date | format_date: 'no-year' }}` — 年を表示しない。
 
-スターターテンプレートはいずれも `'year'` を渡すため、期間行と生成日には常に年が付きます。`format_date` は
-時刻を一切表示しません。
+最初からあるテンプレートは `'year'` を指定しているので、期間と作成日にはいつも年が付きます。
 
 ### `format_duration`
 
-分数を `1h 30m`（ロケール非依存）に整形します。`{{ totals.minutes | format_duration }}`。
+分を `1h 30m` の形にします（どの言語でも同じです）。例: `{{ totals.minutes | format_duration }}`
 
 ### `sum`
 
-数値、またはオブジェクトのリストの数値プロパティを合計します。
+数値、または一覧の中の数値の項目を合計します。
 
 ```liquid
 {{ entries | sum: "duration_minutes" | format_duration }}
@@ -173,8 +182,7 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 
 ### `group_by`
 
-オブジェクトのリストをプロパティでグループ化し、`{ key, items }` のグループを返します。組み込みの
-`groups` / `agent_groups` が用意していない切り口（例えば `map` の後にタグで）に使えます。
+一覧を項目ごとにまとめ、`{ key, items }` のグループにします。`groups` と `agent_groups` にない分け方をしたいときに使います。
 
 ```liquid
 {% assign by_ws = entries | group_by: "workspace_name" %}
@@ -183,30 +191,9 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 {% endfor %}{% endfor %}
 ```
 
-## テンプレートからのレポート初期値
+## 新しいレポートの初期内容
 
-本文に加えて、テンプレートは、そこから作成する新規レポートの開始状態を事前に埋められます
-（**作成時の初期内容**）。
+**作成時の初期内容**では、新しいレポートの入力欄に最初から入れておく内容を決めます。レポートを作る人は、どれも変えられます。
 
-- **レポート名**・**ノート** — レポートの初期の名前とノートを生成する Liquid です。
-  レポートフォームはこれを採用し、作成者が手で欄を編集するまで同期し続けます。これらは本文と
-  **同じ変数**でレンダリングされますが、レポートにはまだエントリが無いため、`entries`・
-  `agent_entries`・`groups`・`agent_groups`・`agents` は空、`totals` は 0 です。ここで役立つのは
-  `user`・`workspaces`・`projects`・`users`・`period`（`period.label` を含む）です。
-- **期間** — 新規レポートが始まる期間: 今日・昨日・今週・先週・今月・先月。未設定の
-  場合は今日にフォールバックします。
-
-## 安全性
-
-レポートテンプレートはユーザー入力なので、レンダリングは設定不要のロックダウンされたサンドボックス
-で実行されます。設定する必要はありませんが、把握しておくとよいでしょう。
-
-- 到達できるのはテンプレート自身のデータのみ — プロトタイプへのアクセスはなく、安全な組み込み
-  フィルタだけが使えます。
-- パース・レンダリング・メモリの上限が課されます。
-- file/include 系タグ（`include`・`render`・`layout`・`block`）は無効化されており、テンプレートが
-  他のファイルを取り込むことはできません。
-- レンダリング後の Markdown は**生 HTML を素通しせず**に表示されます — 埋め込まれた HTML は実行
-  されません。
-
-これらの保護は無効化できません。
+- **レポート名**・**ノート** — 文章で書き、`{{ }}` でデータを差し込みます。この時点ではレポートの中身がまだないので、使えるのは `user`・`workspaces`・`projects`・`users`・`period` です。`{{ period.label }}` で、`2026-06` のような短い期間の名前が入ります。
+- **期間** — 今日・昨日・今週・先週・今月・先月から選びます。**指定しない（今日になります）** なら今日です。

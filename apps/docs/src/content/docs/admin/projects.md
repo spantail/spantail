@@ -1,60 +1,54 @@
 ---
 title: Projects
-description: Create, edit, archive, and staff the projects in a workspace.
+description: Create projects, choose who is in them, and archive or delete them.
 ---
 
-**Settings → Workspace → Projects.** The workspace **owner** and **admins** change it; members see
-the list read-only.
+After this page you can set up the projects your team logs work to, and choose who can see each one's work.
 
-Projects organize the work inside a workspace. Members assign work entries and agent activity to
-a project, and reports can be scoped to one. Project membership also controls who can read a
-project's entries.
+Open **Settings → Projects** and pick the workspace in the **Workspaces** column. Workspace admins can make
+changes; members can only view.
 
-![The Projects list with each project's icon, member avatars, and
+![The Projects page: each project with its icon, members, and
 status.](../../../assets/admin/projects-list.png)
 
 ## Create a project
 
-Choose **New project** and set:
+Choose **New project**, fill in the form, and choose **Create**.
 
-- **Name** — the project's display name.
-- **URL name (slug)** — used in project links. Lowercase letters, digits, and hyphens.
-- **Icon** — optionally upload an image (PNG, JPEG, or WebP, up to 1 MB). Without one, the icon
-  is the project's initial on its color, the same way a workspace without a logo shows its
-  initials. The icon tells projects apart across the app.
-- **Color** — the project's color. It fills the project icon and marks the project in charts.
-- **Description** — optional, shown alongside the project.
-- **Members** — optionally pick the initial members from the workspace's members.
+- **Name** — shown across the app.
+- **URL name (slug)** — used in the project's address. Lowercase letters, digits, and hyphens.
+- **Icon** — a PNG, JPEG, or WebP image up to 1 MB. Without one, the icon is the project's initial on its color.
+- **Color** — used for the icon and in charts.
+- **Description** — optional.
+- **Members** — who can see the project's work. You can add people later.
 
-![The New project dialog with the name, slug, icon, color, description, and members
-fields.](../../../assets/admin/project-new.png)
+![The New project form.](../../../assets/admin/project-new.png)
 
-## Edit a project
+To change any of these later, choose **Edit…** in the project's **⋯** menu.
 
-Choose **Edit…** in a project's ⋯ menu to change its name, URL name, icon, color, description, or
-members at any time.
-**Remove** an uploaded image to go back to the initial on the project color.
+## Choose who is in a project
 
-## Members
+Only a project's members and the workspace's admins can see the work entries and agent activity in it. Other
+members of the workspace see the project's name, but not its work.
 
-Project membership is binary — a user is either a member of a project or not; there is no
-per-project role, and workspace admins manage it. Only project members (and workspace admins) can read that project's entries.
-Manage a project's members in its **Edit…** dialog; the chips list the workspace's members.
+Choose **Edit…** in the project's **⋯** menu, then select people under **Members**. Only people who are
+already [members of the workspace](/admin/members/) are listed. There are no roles inside a project.
 
-To add someone to a project, they must already be a member of the workspace — see
-[Members & roles](/admin/members).
+## Send a repository's work to a project
 
-## Archive and restore
+Link a GitHub repository to the project, and the work in it arrives there by itself. See
+[GitHub repositories](/admin/github-repositories/).
 
-**Archive…** a project to retire it without losing its history. Archived projects drop out of the
-active pickers but keep all their entries, and you can **Restore** them later.
+## Archive a project
+
+Archive a project that has ended. Choose **Archive…** in its **⋯** menu. Its work stays readable, but no new
+work entries can go to it. **Restore** brings it back.
 
 ## Delete a project
 
-Only an archived project can be deleted: archive it first, then choose **Delete…**. Deleting is
-permanent. Its work entries and AI agent sessions (shown in the app as agent activity) are **not** deleted — they become
-unassigned (their project link is cleared) and remain in the workspace. A confirmation step
-spells this out before you proceed.
+Delete only a project made by mistake; to end one, archive it. Archive the project first, then choose
+**Delete…**. Deleting can't be undone.
 
-Prefer **archive** when you only want to retire a project; reserve **delete** for projects
-created by mistake.
+The work entries and agent activity in it are not deleted. They stay in the workspace without a project, and
+who can see them changes: every member of the workspace can see the work entries, but only the person it belongs to
+and the workspace's admins can see the agent activity.
