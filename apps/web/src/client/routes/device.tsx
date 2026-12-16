@@ -4,6 +4,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ConsentCard } from "@/components/consent-card";
 import {
 	ConsentForm,
 	ConsentSubject,
@@ -11,13 +12,6 @@ import {
 } from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
 import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
@@ -26,9 +20,9 @@ import { useDocumentTitle } from "@/lib/document-title";
 /**
  * The verification page of the device authorization grant: a script app an
  * instance admin registered shows a code (and this page's URL, with the code
- * as `user_code`), and the person enters it, signs in, and approves the app
+ * as `user_code`), and the person enters it, signs in, and allows the app
  * on the same consent form as any other OAuth client. It is separate from
- * `/connect`, where a machine signs in to send agent activity.
+ * `/connect`, which allows a device to sign in and send agent activity.
  */
 export const Route = createFileRoute("/device")({
 	validateSearch: (search: Record<string, unknown>): { user_code?: string } =>
@@ -52,25 +46,20 @@ function DevicePage() {
 	return (
 		<div className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
 			<SpantailMark size={44} />
-			<Card className="w-full max-w-sm">
-				<CardHeader>
-					<CardTitle className="font-heading text-xl">
-						{t("consent.title")}
-					</CardTitle>
-					<CardDescription>{t("consent.description")}</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{userCode ? (
-						<ApproveDevice key={userCode} userCode={userCode} />
-					) : (
-						<EnterCode
-							onSubmit={(value) =>
-								navigate({ search: { user_code: value.trim() } })
-							}
-						/>
-					)}
-				</CardContent>
-			</Card>
+			{userCode ? (
+				<ApproveDevice key={userCode} userCode={userCode} />
+			) : (
+				<ConsentCard
+					title={t("consent.title")}
+					description={t("consent.description")}
+				>
+					<EnterCode
+						onSubmit={(value) =>
+							navigate({ search: { user_code: value.trim() } })
+						}
+					/>
+				</ConsentCard>
+			)}
 		</div>
 	);
 }
@@ -134,7 +123,7 @@ function ApproveDevice({ userCode }: { userCode: string }) {
 	const decide = useMutation({
 		mutationFn: async (approval: ApproveCredentialInput | null) => {
 			const requested = (request.data?.scope ?? "").split(" ");
-			// The person may approve fewer scopes than the app asked for, and
+			// The person may allow fewer scopes than the app asked for, and
 			// chooses its access (Spantail's hook on the provider's approve
 			// endpoint reads `scope` and `access`).
 			const { error } = approval
@@ -158,13 +147,19 @@ function ApproveDevice({ userCode }: { userCode: string }) {
 
 	if (decide.isSuccess) {
 		return (
-			<p className="text-sm">
-				{decide.variables ? t("device.approved") : t("device.denied")}
-			</p>
+			<ConsentCard title={t("consent.title")}>
+				<p className="text-sm">
+					{decide.variables ? t("device.approved") : t("device.denied")}
+				</p>
+			</ConsentCard>
 		);
 	}
 	if (request.isPending || (clientId !== "" && client.isPending)) {
-		return <p className="text-muted-foreground text-sm">{t("app.loading")}</p>;
+		return (
+			<ConsentCard title={t("consent.title")}>
+				<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
+			</ConsentCard>
+		);
 	}
 	if (
 		request.isError ||
@@ -173,27 +168,34 @@ function ApproveDevice({ userCode }: { userCode: string }) {
 		request.data?.status !== "pending"
 	) {
 		return (
-			<div className="flex flex-col gap-4">
-				<p className="text-destructive text-sm">{t("device.invalidCode")}</p>
-				<Button variant="outline" onClick={() => navigate({ search: {} })}>
-					{t("device.retryAction")}
-				</Button>
-			</div>
+			<ConsentCard title={t("consent.title")}>
+				<div className="flex flex-col gap-4">
+					<p className="text-destructive text-sm">{t("device.invalidCode")}</p>
+					<Button variant="outline" onClick={() => navigate({ search: {} })}>
+						{t("device.retryAction")}
+					</Button>
+				</div>
+			</ConsentCard>
 		);
 	}
 
 	return (
-		<ConsentForm
-			subject={
-				<ConsentSubject
-					name={client.data?.client_name ?? clientId}
-					host={null}
-				/>
-			}
-			scopes={requestedConsentScopes(request.data.scope)}
-			deciding={decide.isPending}
-			failed={decide.isError}
-			onDecide={(approval) => decide.mutate(approval)}
-		/>
+		<ConsentCard
+			title={t("consent.title")}
+			description={t("consent.description")}
+		>
+			<ConsentForm
+				subject={
+					<ConsentSubject
+						name={client.data?.client_name ?? clientId}
+						host={null}
+					/>
+				}
+				scopes={requestedConsentScopes(request.data.scope)}
+				deciding={decide.isPending}
+				failed={decide.isError}
+				onDecide={(approval) => decide.mutate(approval)}
+			/>
+		</ConsentCard>
 	);
 }
