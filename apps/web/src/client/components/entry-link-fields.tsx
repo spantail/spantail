@@ -1,11 +1,11 @@
+import { XIcon } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	parseGithubRefInput,
 	type WorkEntryGithubRef,
-} from "@spantail/core";
-import { XIcon } from "lucide-react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { GitHubIcon } from "@/components/provider-icons";
 import { Button } from "@/components/ui/button";

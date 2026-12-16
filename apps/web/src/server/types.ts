@@ -1,5 +1,5 @@
-import type { AuthUser, TokenScope } from "@spantail/core";
-import type { CredentialSelectionRef, Database } from "@spantail/db";
+import type { AuthUser, TokenScope } from "#core";
+import type { CredentialSelectionRef, Database } from "#db";
 
 /**
  * What a token reaches (docs/permissions.md, Credentials): everything its

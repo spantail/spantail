@@ -1,4 +1,3 @@
-import { type MailFolder, mailFolderSchema } from "@spantail/core";
 import {
 	createFileRoute,
 	Outlet,
@@ -6,6 +5,7 @@ import {
 	useParams,
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { type MailFolder, mailFolderSchema } from "#core";
 
 import { MessageList } from "@/components/message-list";
 import {

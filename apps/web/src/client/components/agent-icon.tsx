@@ -1,5 +1,5 @@
-import type { AgentSessionProduct } from "@spantail/core";
 import { BotIcon } from "lucide-react";
+import type { AgentSessionProduct } from "#core";
 
 // Brand mark for the Claude coding agent, sized via `className` (defaults to
 // size-4). Single-color path (currentColor) sourced from simple-icons (CC0).

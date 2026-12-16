@@ -1,6 +1,6 @@
-import type { AgentSessionTokenTotals } from "@spantail/core";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { AgentSessionTokenTotals } from "#core";
 
 import { formatCompactNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";

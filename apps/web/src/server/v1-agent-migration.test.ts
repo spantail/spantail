@@ -1,8 +1,8 @@
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { normalizeRepositoryUrl } from "@spantail/core";
-import { createDb, deleteOwnAgentSessions } from "@spantail/db";
 import { beforeEach, expect, it } from "vitest";
+import { normalizeRepositoryUrl } from "#core";
+import { createDb, deleteOwnAgentSessions } from "#db";
 
 // Migrations 0020-0023 carry V1 agent sessions and their model calls over to
 // agent_sessions and agent_session_events (docs/data-model.md, Migration from

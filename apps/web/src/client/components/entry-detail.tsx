@@ -1,3 +1,6 @@
+import { CalendarIcon, ClockIcon, FolderIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	agentSessionTokenTotals,
@@ -8,10 +11,7 @@ import {
 	todayInTimezone,
 	type WorkEntry,
 	type WorkEntryGithubRefTotal,
-} from "@spantail/core";
-import { CalendarIcon, ClockIcon, FolderIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { entryGithubRefs, GithubRefList } from "@/components/github-refs";

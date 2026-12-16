@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	type AbsoluteDateRange,
 	buildReportFrontMatter,
@@ -20,7 +22,7 @@ import {
 	sendReportInputSchema,
 	todayInTimezone,
 	updateReportInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	countReportsByOwner,
 	countReportsByWorkspace,
@@ -50,9 +52,7 @@ import {
 	listWorkspacesForUser,
 	type ReportRow,
 	updateReportWithNewVersion,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";

@@ -1,4 +1,3 @@
-import { aiAgentDisplayName } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import {
 	createFileRoute,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { aiAgentDisplayName } from "#core";
 
 import {
 	ActivityPeriodProvider,

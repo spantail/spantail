@@ -1,4 +1,4 @@
-import type { WorkEntrySummary } from "@spantail/core";
+import type { WorkEntrySummary } from "#core";
 
 type Key = WorkEntrySummary["groups"][number]["key"];
 type Figures = { minutes: number; entryCount: number };

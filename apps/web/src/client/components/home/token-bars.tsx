@@ -1,7 +1,7 @@
-import type { AiAgentSummary } from "@spantail/core";
-import { aiAgentDisplayName, shiftDays } from "@spantail/core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { AiAgentSummary } from "#core";
+import { aiAgentDisplayName, shiftDays } from "#core";
 
 import { aiAgentColor } from "@/components/ai-agent-label";
 import { daysInclusive } from "@/components/dashboard/stats-math";

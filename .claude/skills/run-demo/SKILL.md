@@ -68,7 +68,7 @@ pnpm dev                     # Vite + Worker on http://localhost:5173
   the `instance_settings` singleton row: flip them at `/settings/email-sign-in` as
   the instance admin, or directly in D1 (see below). Google and GitHub buttons
   render only when the flag is on AND the provider's client id/secret are set
-  in `apps/web/.dev.vars` (blank in `.dev.vars.example`) — dummy values are
+  in `apps/web/.dev.vars` (commented out in `.dev.vars.example`) — dummy values are
   enough to show the buttons, though not to complete a sign-in.
 - **UI language** follows the browser locale. Quick switch for signed-in
   screens: `localStorage["spantail.lang"] = "ja" | "en"` and reload. Full

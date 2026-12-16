@@ -1,4 +1,3 @@
-import type { MailFolder } from "@spantail/core";
 import {
 	useInfiniteQuery,
 	useMutation,
@@ -9,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { CheckCheckIcon, InboxIcon } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { MailFolder } from "#core";
 
 import { InfiniteSentinel } from "@/components/infinite-sentinel";
 import { MessageListItem } from "@/components/message-list-item";
@@ -25,7 +25,7 @@ const PAGE_SIZE = 50;
 /**
  * Whether toggling `flag` moves the selected item out of `folder`, so the
  * keyboard shortcut should advance the selection to the next message. Mirrors
- * `flagPredicate` in packages/db/src/queries/report-deliveries.ts: every folder
+ * `flagPredicate` in src/db/queries/report-deliveries.ts: every folder
  * keys on `trashed`, only `starred` keys on `starred`, and archive membership
  * (present or absent) is what `inbox`/`sent`/`archive` key on.
  */

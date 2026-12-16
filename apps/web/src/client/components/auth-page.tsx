@@ -1,6 +1,6 @@
-import type { Instance, OauthProvider } from "@spantail/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { Instance, OauthProvider } from "#core";
 
 import { PROVIDERS } from "@/components/provider-icons";
 import { SpantailMark } from "@/components/spantail-mark";

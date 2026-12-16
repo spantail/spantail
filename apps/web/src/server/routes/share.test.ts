@@ -1,11 +1,7 @@
 import { env } from "cloudflare:workers";
-import { generateShareToken } from "@spantail/core";
-import {
-	createDb,
-	createReportShare,
-	getCurrentReportContent,
-} from "@spantail/db";
 import { expect, it } from "vitest";
+import { generateShareToken } from "#core";
+import { createDb, createReportShare, getCurrentReportContent } from "#db";
 
 import {
 	apiGet,

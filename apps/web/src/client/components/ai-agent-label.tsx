@@ -1,4 +1,4 @@
-import { type AiAgentSummary, aiAgentDisplayName } from "@spantail/core";
+import { type AiAgentSummary, aiAgentDisplayName } from "#core";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { hueFromString, projectColor } from "@/lib/hue";

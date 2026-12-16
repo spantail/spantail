@@ -1,17 +1,17 @@
+import { Hono } from "hono";
 import {
 	type ConnectedApp,
 	oauthClientHost,
 	type TokenScope,
 	tokenScopeSchema,
 	updateCredentialAccessInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	listNamedCredentialSelections,
 	listOAuthGrantsForUser,
 	revokeOAuthGrant,
 	setConsentAccess,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import {
 	accessOptionsFor,

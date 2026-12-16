@@ -1,0 +1,30 @@
+# This directory is also a repository root of its own: the Deploy to Cloudflare
+# button copies it alone, so its ignore rules live here.
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+coverage/
+
+# Cloudflare local state
+.wrangler/
+
+# TanStack Router plugin temp output
+.tanstack/
+
+# Seed tooling scratch output (generated SQL / share bodies)
+seed/.tmp/
+
+# Generated import datasets (pnpm generate-import)
+examples/*/import/
+
+# Local secrets
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Editor / OS
+.DS_Store
+*.log

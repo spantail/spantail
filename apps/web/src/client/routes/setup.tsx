@@ -1,4 +1,3 @@
-import type { Me } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	createFileRoute,
@@ -10,6 +9,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { Me } from "#sdk";
 
 import { SpantailMark } from "@/components/spantail-mark";
 import { Button } from "@/components/ui/button";

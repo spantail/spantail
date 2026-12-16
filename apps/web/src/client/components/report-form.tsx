@@ -1,4 +1,13 @@
 import {
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { FileTextIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
 	type CreateReportInput,
 	type DateRangePreset,
 	formatDuration,
@@ -9,16 +18,7 @@ import {
 	type ReportFiltersInput,
 	type ReportTemplate,
 	resolveDateRange,
-} from "@spantail/core";
-import {
-	keepPreviousData,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
-import { FileTextIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 import { DateRangePicker } from "@/components/date-range-picker";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { MarkdownView } from "@/components/markdown-view";

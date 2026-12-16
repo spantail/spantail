@@ -1,15 +1,22 @@
 # Deploying and upgrading
 
-Operational runbook for **deploying and upgrading a self-hosted Spantail instance by hand**, from a
-git checkout, using Wrangler. It is the engineer-facing companion to the user-facing
+There are three ways to run an instance:
+
+- **The Deploy to Cloudflare button** copies `apps/web` into a new repository and deploys it.
+  [`apps/web/README.md`](../apps/web/README.md), which the copy carries, describes that repository
+  and how to upgrade it.
+- **By hand, with Wrangler** — this page.
+- **A fork connected to Workers Builds** — deprecated in `v2.0.0`. Existing ones keep working with
+  the settings they have: path `apps/web`, deploy command `pnpm run deploy:ci`, and the build
+  variable `D1_DATABASE_ID`. Upgrade with **Sync fork**.
+
+This is the operational runbook for **deploying and upgrading a self-hosted Spantail instance by
+hand**, from a git checkout, using Wrangler. It is the engineer-facing companion to the user-facing
 [self-hosting guide](https://docs.spantail.com/self-hosting/) (concepts, first-time setup, and the
 configuration reference) and to [`releasing.md`](./releasing.md) (how the product is versioned).
 
-The recommended deploy path is a fork connected to **Cloudflare Workers Builds**, where an upgrade is
-GitHub's Sync fork button — see the [self-hosting guide](https://docs.spantail.com/self-hosting/deploy/).
-This runbook covers the **by-hand Wrangler flow** instead, plus the **migration-bearing upgrade** flow
-and backup/rollback, which apply to either path and are documented nowhere else. It does not restate
-the conceptual setup or the configuration reference — it links to them.
+It also covers the **upgrade to `v2.0.0`** and backup/rollback, which apply to every path. It does not
+restate the conceptual setup or the configuration reference — it links to them.
 
 All examples are instance-agnostic. Replace `spantail-db`, database IDs, and origins with your own.
 
@@ -64,13 +71,12 @@ narrative version of these steps.
 3. **Set the session secret.**
 
    ```bash
-   pnpm --filter web exec wrangler secret put BETTER_AUTH_SECRET    # >= 32 chars, e.g. openssl rand -base64 32
+   pnpm -C apps/web exec wrangler secret put BETTER_AUTH_SECRET    # >= 32 chars, e.g. openssl rand -base64 32
    ```
 
-4. **Apply migrations, then deploy.**
+4. **Deploy.** This builds the app, applies all migrations to the new database, and deploys.
 
    ```bash
-   pnpm db:migrate:remote                    # apply all migrations to the new database
    pnpm run deploy
    ```
 
@@ -80,13 +86,13 @@ becomes the instance administrator.
 
 > Use `pnpm run deploy`, not `pnpm deploy`: the latter collides with pnpm's built-in `deploy`
 > command. If `wrangler` invoked from the repo root misbehaves, run it scoped to the app:
-> `pnpm --filter web exec wrangler <args>`.
+> `pnpm -C apps/web exec wrangler <args>`.
 
 ## Upgrading an existing instance
 
 A new release may add database migrations. Spantail keeps migrations **additive and
 backward-compatible** wherever possible (in `0.x` nothing is guaranteed, but breaking schema changes
-are avoided), so the standard flow is **back up → migrate → deploy**.
+are avoided), so the standard flow is **back up → deploy**; the deploy command migrates first.
 
 1. **Pull the target release and install.** With the public repo tracked as `upstream`:
 
@@ -104,17 +110,17 @@ are avoided), so the standard flow is **back up → migrate → deploy**.
 
    ```bash
    git log --oneline v<old>..v<new>
-   ls packages/db/migrations    # new NNNN_*.sql files since your last deploy
+   ls apps/web/migrations    # new NNNN_*.sql files since your last deploy
    ```
 
-   Applied migrations are tracked in D1's `d1_migrations` table, so `pnpm db:migrate:remote` runs
+   Applied migrations are tracked in D1's `d1_migrations` table, so the deploy runs
    only the ones the database has not seen yet — it is idempotent and safe to re-run.
 
 3. **Back up the remote database first.** A migration mutates production data; take an export before
    applying it.
 
    ```bash
-   pnpm --filter web exec wrangler d1 export spantail-db --remote \
+   pnpm -C apps/web exec wrangler d1 export spantail-db --remote \
      --output=backup-vX.Y.Z-YYYYMMDD.sql
    ```
 
@@ -126,24 +132,19 @@ are avoided), so the standard flow is **back up → migrate → deploy**.
    wrangler d1 time-travel restore spantail-db --timestamp=<ISO-8601>
    ```
 
-4. **Apply the new migrations.**
-
-   ```bash
-   pnpm db:migrate:remote
-   ```
-
-5. **Deploy the new Worker.**
+4. **Migrate and deploy.**
 
    ```bash
    pnpm run deploy
    ```
 
-   **Order matters: migrate before deploy.** The new code expects the new schema, and additive
-   migrations (new columns or indexes) are invisible to the still-running old Worker, so the brief
+   It builds, applies the new migrations (`pnpm db:migrate:remote` runs that step alone), and deploys
+   the new Worker. **Order matters: migrate before deploy.** The new code expects the new schema, and
+   additive migrations (new columns or indexes) are invisible to the still-running old Worker, so the brief
    window between the two steps is safe. A genuinely breaking schema change would need a maintenance
    window and a different sequence; the release notes call that out when it happens.
 
-6. **Verify.** Smoke-test the main screens and exercise whatever the release changed.
+5. **Verify.** Smoke-test the main screens and exercise whatever the release changed.
 
 ### Upgrading to `v2.0.0`
 
@@ -168,11 +169,11 @@ these additions.
   pnpm exec wrangler d1 export spantail-db --remote --output=backup.sql
   pnpm exec wrangler d1 create spantail-dry-run
   pnpm exec wrangler d1 execute spantail-dry-run --remote --file=backup.sql
-  for f in ../../packages/db/migrations/00{19..33}_*.sql; do
+  for f in migrations/00{19..33}_*.sql; do
     pnpm exec wrangler d1 execute spantail-dry-run --remote --file="$f" || break
   done
   cd ../.. && pnpm db:check-v1-migration --remote --database spantail-dry-run
-  pnpm --filter web exec wrangler d1 delete spantail-dry-run
+  pnpm -C apps/web exec wrangler d1 delete spantail-dry-run
   ```
 
   A statement that fails with a timeout there would fail the same way on the real database; stop
@@ -186,8 +187,8 @@ these additions.
 - **Count before and after.** Note the counts of work entries, reports, report versions,
   deliveries, share links, comments, and reactions before migrating, and compare them after.
 - **Keep migrate and deploy back to back.** This upgrade is not additive: until the new Worker is
-  deployed, the old one fails on the dropped agent-token table and agents switch. Workers Builds
-  runs both steps in one build; by hand, deploy right after migrating.
+  deployed, the old one fails on the dropped agent-token table and agents switch. The deploy
+  command runs both steps, by hand and in Workers Builds alike.
 - **The API moves to `/api/v2`.** Every `/api/v1` path answers `410 gone`, so the CLI must be
   `0.3.0` or later, and scripts and SDK clients of your own move to `/api/v2`. Nothing to
   reconfigure on the instance: the GitHub App (`/api/github`), sign-in with Google or GitHub

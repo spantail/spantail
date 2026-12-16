@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
-import type { ApproveCredentialInput, ConnectStart } from "@spantail/core";
-import { createDb, updateUser } from "@spantail/db";
 import { expect, it } from "vitest";
+import type { ApproveCredentialInput, ConnectStart } from "#core";
+import { createDb, updateUser } from "#db";
 
 import {
 	apiGet,

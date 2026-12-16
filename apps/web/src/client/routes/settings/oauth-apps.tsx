@@ -1,16 +1,16 @@
-import {
-	type CreatedOAuthApp,
-	type OAuthApp,
-	type OAuthAppKind,
-	TOKEN_SCOPES,
-	type TokenScope,
-} from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppWindowIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+	type CreatedOAuthApp,
+	type OAuthApp,
+	type OAuthAppKind,
+	TOKEN_SCOPES,
+	type TokenScope,
+} from "#core";
 
 import {
 	CardNote,

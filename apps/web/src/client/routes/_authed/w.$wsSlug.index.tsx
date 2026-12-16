@@ -1,13 +1,13 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	aiAgentDisplayName,
 	type ProjectGithubItem,
 	resolveDateRange,
 	todayInTimezone,
-} from "@spantail/core";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { CountPill } from "@/components/count-pill";
 import {

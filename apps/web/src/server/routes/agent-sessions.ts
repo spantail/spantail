@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	type AgentSession,
 	type AiAgentSummary,
@@ -15,7 +17,7 @@ import {
 	parseGithubRef,
 	repoFullNameFromUrl,
 	resolveUserTimezone,
-} from "@spantail/core";
+} from "#core";
 import {
 	type AgentSessionFilter,
 	type AgentSessionRow,
@@ -36,9 +38,7 @@ import {
 	moveOwnOtherSessionsToMapping,
 	ownAgentSessionsWithWorkEntries,
 	withGithubRefs,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";

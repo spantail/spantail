@@ -1,10 +1,10 @@
-import type { ManagedUser } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { KeyRoundIcon, MailIcon, ShieldIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { ManagedUser } from "#core";
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { GitHubIcon, GoogleIcon } from "@/components/provider-icons";

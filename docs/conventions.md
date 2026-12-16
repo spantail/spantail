@@ -7,7 +7,8 @@ Code session starts with it in context.
 Spantail is an open-source work observability platform on Cloudflare Workers + D1: log human
 work and capture AI-agent activity as AI agent sessions (shown in the app as agent activity), then
 turn them into reports.
-pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoint, and the React SPA.
+A single Worker (`apps/web`) serves the REST API, the MCP endpoint, and the React SPA; the CLI and
+the plugins are released from the same repository on their own cycles.
 
 ## Language rules
 
@@ -32,41 +33,56 @@ pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoin
 
 ## Commands
 
+Run from the repository root. `pnpm install` there also installs the web app and the CLI.
+
 ```bash
 pnpm dev                # SPA + Worker dev server (Cloudflare Vite plugin, local D1)
-pnpm test               # all tests (vitest, Workers pool)
-pnpm test <pattern>     # single test file (pnpm forwards args; do not add --)
+pnpm test               # all tests of the web app and the CLI (vitest, Workers pool)
+pnpm -C apps/web test <pattern>  # single test file (or -C packages/cli; do not add --)
 pnpm lint               # biome check (use `pnpm lint:fix` to autofix)
 pnpm typecheck          # tsc across all packages
 pnpm quality            # dead code / unused deps (Knip) + architecture-boundary checks (dependency-cruiser)
-pnpm db:generate        # drizzle-kit generate (after editing packages/db/src/schema)
+pnpm db:generate        # drizzle-kit generate (after editing apps/web/src/db/schema)
 pnpm db:migrate:local   # apply migrations to local D1
 pnpm db:migrate:remote  # apply migrations to remote D1
-pnpm db:seed [name]     # seed local D1 from examples/<name>/db/seed + upload examples/<name>/r2 to local R2 (default: demo)
-pnpm db:seed:sql [name] # print a dataset's seed SQL to stdout/--out for a remote D1 (pure; touches no DB or R2)
-pnpm generate-import [name] # write examples/<name>/import/work-entries.jsonl (gitignored) for `spantail entries import`
+pnpm db:seed [name]     # seed local D1 from apps/web/examples/<name>/db/seed + upload its r2/ to local R2 (default: demo)
+pnpm db:seed:sql [name] # print a dataset's seed SQL to stdout/--out (relative to apps/web) for a remote D1 (pure; touches no DB or R2)
+pnpm generate-import [name] # write apps/web/examples/<name>/import/work-entries.jsonl (gitignored) for `spantail entries import`
 pnpm db:drop            # wipe local D1 state
 pnpm db:reset           # db:drop → db:migrate:local (schema only, no seed; local only)
-pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see docs/deploy.md
+pnpm run deploy         # build, migrate the remote D1, wrangler deploy; `run` is required — see docs/deploy.md
 ```
 
-## Monorepo map
+## Repository map
+
+The repository is not a workspace. `apps/web` and `packages/cli` are standalone projects, each with
+its own `package.json`, lockfile, and pnpm settings (`pnpm-workspace.yaml`); the root holds only the
+tooling that checks both (Biome, Knip, dependency-cruiser) and the scripts above.
 
 | Path | Role |
 |---|---|
 | `apps/web/src/server` | Hono routes (`/api/v2`), MCP handler (`/mcp`), share views. Keep handlers thin. |
 | `apps/web/src/client` | React SPA. File-based routes in `src/client/routes` (TanStack Router). |
-| `packages/core` | Domain logic, Zod schemas, report engine. Runtime-agnostic — no Workers/DOM APIs. |
-| `packages/db` | Drizzle schema, migrations, query functions. |
-| `packages/sdk` | Typed API client (reuses core schemas). |
-| `packages/templates` | Default report-template catalog (`.liquid` files). Worker reads via `?raw`; the seed via `/node` (fs). |
+| `apps/web/src/core` | Domain logic, Zod schemas, report engine. Runtime-agnostic — no Workers/DOM APIs. |
+| `apps/web/src/db` | Drizzle schema and query functions. Migrations are in `apps/web/migrations`. |
+| `apps/web/src/sdk` | Typed API client (reuses core schemas). |
+| `apps/web/src/templates` | Default report-template catalog (`.liquid` files). Worker reads via `?raw`; the seed via `/node` (fs). |
+| `apps/web/seed` | Tooling that seeds a local D1. |
+| `apps/web/examples/<name>/db/seed` | Demo seed datasets (YAML) consumed by `pnpm db:seed <name>` (`demo`, `demo-ja`). |
 | `packages/cli` | `spantail` CLI + stdio MCP server. A thin client of the REST API. |
-| `examples/<name>/db/seed` | Demo seed datasets (YAML) consumed by `pnpm db:seed <name>` (`demo`, `demo-ja`). |
+| `plugins` | Plugins for AI coding tools, released to their marketplaces. |
 
 ## Architecture invariants
 
+- **The web app stands on its own.** The Deploy to Cloudflare button copies `apps/web`, and only it,
+  into a user's new repository, so nothing in it may depend on a file outside it — not code, not a
+  config, not a lockfile. Inside it, shared code is imported as `#core`, `#db`, `#sdk`, and
+  `#templates` (`imports` in its `package.json`). The dependency goes one way: the CLI bundles `core`
+  and `sdk` from the web app, through `packages/cli/src/web` only. `pnpm quality` checks both rules,
+  and CI builds a copy of `apps/web` taken out of the repository.
 - **One API.** Web, CLI, and MCP are all clients of the same REST API. Business logic never
-  lives in a client; it lives in `packages/core`. Route handlers: validate → call core/db → respond.
+  lives in a client; it lives in `core` (`apps/web/src/core`). Route handlers: validate → call
+  core/db → respond.
 - **Web is minimal; the API is complete.** The web app shows what users need, as usable as it can
   be — nothing more. The API (and the CLI and MCP on it) provides the whole spec: a capability is
   never cut from the API because the web app has no screen for it. Add a screen only when users
@@ -86,9 +102,9 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   the oldest server it is tested against (`MIN_SERVER_VERSION` in `packages/cli/src/version.ts`)
   and warns when it meets an older one. Raise it in the same change that starts depending on
   something newer.
-- **Single source of truth for types.** Zod schemas in `packages/core` define entities and
+- **Single source of truth for types.** Zod schemas in `core` define entities and
   request/response shapes. Validate at the API boundary with them. Never redeclare these types.
-- **Data access** goes through query functions in `packages/db`. No inline SQL or ad-hoc Drizzle
+- **Data access** goes through query functions in `db` (`apps/web/src/db`). No inline SQL or ad-hoc Drizzle
   calls in route handlers. Create one Drizzle instance per request and pass it down.
 - **SPA data flow.** Server state only via TanStack Query + the typed API client — never raw
   `fetch`. UI state stays local; do not add a global state library. shadcn/ui components live in
@@ -116,7 +132,7 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   stored `entryDate` (no timezone needed). AI agent sessions (`agent_sessions`) store only timestamps (no `entryDate`) —
   their calendar day is derived from `startedAt` in the viewer's timezone at read time. Reports
   resolve relative ranges and the generation date in the running user's timezone.
-- **Date/time display goes through the shared formatters** in `packages/core/src/datetime-format.ts`
+- **Date/time display goes through the shared formatters** in `apps/web/src/core/datetime-format.ts`
   (`formatDay`, `formatDateRange`, `formatTimestamp`, `formatInstantDate`) — don't hand-format a date
   with `Date#toLocaleDateString`/`toLocaleString` in a component (formatting a *number* with
   `Number#toLocaleString`, and library-internal date rendering like the shadcn calendar, are fine).
@@ -137,13 +153,13 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   they relate. See [`security.md`](./security.md) for the Spantail-specific security threat
   model (untrusted ingest, sensitive captured content, capability-URL sharing, secure self-hosting
   defaults) and the invariants that protect it.
-- **Docs stay in sync.** When you change the data model (`packages/db` schema or `packages/core`
+- **Docs stay in sync.** When you change the data model (`db` schema or `core`
   entities) or the permissions model, update the matching reference — `docs/data-model.md`
   or `docs/permissions.md` — in the same change, so the docs never drift from the code.
 - **Report templates are instance-scoped formats.** A template is a presentation format,
   independent of any workspace, project, user, or period — a report freely combines any template
   with any scope and date range at run time. Templates are ordinary `report_templates` rows; there
-  are no code-defined builtins. The starter catalog (Daily, Weekly, Monthly, from `@spantail/templates`)
+  are no code-defined builtins. The starter catalog (Daily, Weekly, Monthly, from `#templates`)
   is seeded once at instance bootstrap — when the first user, the instance admin, signs up — in that
   request's `Accept-Language`, so reports are always composable; Daily is the instance default, and
   each starter carries a `defaultDateRange` that only pre-fills the compose dialog. The insert is
@@ -165,8 +181,8 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
 - Versioning and the release runbook live in [`releasing.md`](./releasing.md) (SemVer,
   `vX.Y.Z` tags → GitHub Releases). The documentation site has its own repository and lifecycle.
 - YAGNI: prefer the simplest implementation; do not add dependencies, abstractions, or config
-  options that current features don't need. DRY across packages — if web and CLI need the same
-  logic, it belongs in `core` or `sdk`.
+  options that current features don't need. DRY across web and CLI — if both need the same logic, it
+  belongs in `core` or `sdk`.
 - Errors: API returns structured JSON errors (`{ error: { code, message } }`) with proper HTTP
   status; no stack traces in responses.
 - Secrets only via `wrangler secret` / `.dev.vars` (gitignored). Never commit credentials;

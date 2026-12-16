@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { ClockIcon, ExternalLinkIcon, ZapIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	type AgentSessionTokenTotals,
@@ -10,11 +14,7 @@ import {
 	repoUrlFromFullName,
 	todayInTimezone,
 	type WorkEntry,
-} from "@spantail/core";
-import { useQuery } from "@tanstack/react-query";
-import { ClockIcon, ExternalLinkIcon, ZapIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { CountPill } from "@/components/count-pill";

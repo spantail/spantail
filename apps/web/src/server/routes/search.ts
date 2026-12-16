@@ -1,6 +1,6 @@
-import { searchQuerySchema } from "@spantail/core";
-import { searchReports, searchWorkEntries, withGithubRefs } from "@spantail/db";
 import { Hono } from "hono";
+import { searchQuerySchema } from "#core";
+import { searchReports, searchWorkEntries, withGithubRefs } from "#db";
 
 import {
 	credentialSelectionRef,
@@ -15,7 +15,7 @@ import type { AppEnv } from "../types";
  * Global top-bar search. Lexical (LIKE) match across the caller's visible work
  * entries and own reports, grouped by type. Work-entry results are bounded to
  * visible workspaces and refined by the project ACL; report results are
- * owner-scoped. See packages/db/src/queries/search.ts for the predicates.
+ * owner-scoped. See src/db/queries/search.ts for the predicates.
  */
 export const searchRoutes = new Hono<AppEnv>().get("/", async (c) => {
 	const auth = requireScope(c, "read");

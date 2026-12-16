@@ -1,7 +1,7 @@
-import type { Me } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { Me } from "#sdk";
 
 import { api } from "@/lib/api";
 import { useRealtimeSync } from "@/lib/realtime";

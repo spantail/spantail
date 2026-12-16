@@ -1,9 +1,10 @@
+import { Hono } from "hono";
 import {
 	createReportTemplateInputSchema,
 	setDefaultReportTemplateInputSchema,
 	updateReportTemplateInputSchema,
 	updateReportTemplateStateInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	countReportsByTemplateId,
 	createReportTemplate,
@@ -14,8 +15,7 @@ import {
 	type ReportTemplateRow,
 	setDefaultReportTemplate,
 	updateReportTemplate,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { requireTemplateManager } from "../lib/permissions";

@@ -1,4 +1,8 @@
-import type { Project, WorkEntry, WorkEntryGithubRef } from "@spantail/core";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { Project, WorkEntry, WorkEntryGithubRef } from "#core";
 import {
 	formatDuration,
 	parseDuration,
@@ -6,11 +10,7 @@ import {
 	todayInTimezone,
 	utcToZonedTime,
 	zonedDateTimeToUtc,
-} from "@spantail/core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { GithubRefsField } from "@/components/entry-link-fields";
 import { MarkdownEditor } from "@/components/markdown-editor";

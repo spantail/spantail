@@ -1,13 +1,13 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	isShareTokenFormat,
 	parseReportFrontMatter,
 	splitFrontMatter,
 	verifySharePasscode,
-} from "@spantail/core";
-import type { ReportShareRow } from "@spantail/db";
-import { getReportShareByToken, recordShareView } from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#core";
+import type { ReportShareRow } from "#db";
+import { getReportShareByToken, recordShareView } from "#db";
 
 import { renderMarkdownToHtml } from "../lib/markdown";
 import {

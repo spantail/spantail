@@ -1,11 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type {
 	CredentialAccess,
 	CredentialAccessInput,
 	CredentialAccessMode,
-} from "@spantail/core";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";

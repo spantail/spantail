@@ -1,12 +1,12 @@
-import { githubManifestInitInputSchema } from "@spantail/core";
+import { Hono } from "hono";
+import { githubManifestInitInputSchema } from "#core";
 import {
 	deleteGithubAppConfig,
 	getGithubAppConfig,
 	getGithubInstallation,
 	listAllGithubRepoMappings,
 	listGithubInstallations,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 import { AppError } from "../lib/errors";
 import { listInstallationRepos } from "../lib/github/api";
 import {

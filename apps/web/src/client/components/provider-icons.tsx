@@ -1,4 +1,4 @@
-import type { OauthProvider } from "@spantail/core";
+import type { OauthProvider } from "#core";
 
 // Brand marks for the sign-in providers, sized via `className` (defaults
 // to size-4). Used by the sign-in settings, the admin user list, and the sign-in

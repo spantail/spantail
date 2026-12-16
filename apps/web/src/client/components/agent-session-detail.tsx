@@ -1,3 +1,7 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { BotIcon, ClockIcon, FolderIcon, ZapIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	agentSessionTokenTotals,
@@ -10,11 +14,7 @@ import {
 	todayInTimezone,
 	type WorkEntry,
 	type WorkEntryGithubRefTotal,
-} from "@spantail/core";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { BotIcon, ClockIcon, FolderIcon, ZapIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import {
 	distinctGithubRefs,

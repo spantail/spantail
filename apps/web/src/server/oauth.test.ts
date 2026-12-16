@@ -1,6 +1,6 @@
-import type { CredentialAccessInput } from "@spantail/core";
-import { type Database, schema } from "@spantail/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { CredentialAccessInput } from "#core";
+import { type Database, schema } from "#db";
 import {
 	apiGet,
 	apiJson,

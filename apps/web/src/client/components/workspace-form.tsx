@@ -1,7 +1,7 @@
-import type { Workspace } from "@spantail/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Workspace } from "#core";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

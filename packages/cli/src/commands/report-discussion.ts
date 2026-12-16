@@ -1,13 +1,11 @@
 import { parseArgs } from "node:util";
-
-import type { ReactionEmoji, ReactionSummary } from "@spantail/core";
-import { reactionEmojiSchema } from "@spantail/core";
-import { SpantailApiError, type SpantailClient } from "@spantail/sdk";
-
 import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
 import { CliError, UsageError } from "../errors";
+import type { ReactionEmoji, ReactionSummary } from "../web/core";
+import { reactionEmojiSchema } from "../web/core";
+import { SpantailApiError, type SpantailClient } from "../web/sdk";
 
 /**
  * Discussion threads are keyed by content version, while the CLI keeps report

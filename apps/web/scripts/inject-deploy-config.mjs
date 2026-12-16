@@ -36,7 +36,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PLACEHOLDER = "00000000-0000-0000-0000-000000000000";
-// Defaults to apps/web/wrangler.jsonc; an explicit argv path lets the test
+// Defaults to the app's wrangler.jsonc; an explicit argv path lets the test
 // point the script at a throwaway copy instead of mutating the real config.
 const CONFIG_PATH =
 	process.argv[2] ??

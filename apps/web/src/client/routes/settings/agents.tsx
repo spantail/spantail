@@ -1,15 +1,15 @@
-import {
-	type AiAgent,
-	aiAgentDisplayName,
-	MAX_AI_AGENT_NAME_LENGTH,
-} from "@spantail/core";
-import type { Me } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { LaptopIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+	type AiAgent,
+	aiAgentDisplayName,
+	MAX_AI_AGENT_NAME_LENGTH,
+} from "#core";
+import type { Me } from "#sdk";
 
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import {

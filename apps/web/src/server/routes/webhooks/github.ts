@@ -1,3 +1,4 @@
+import { Hono } from "hono";
 import {
 	deleteGithubInstallation,
 	getGithubAppConfig,
@@ -5,8 +6,7 @@ import {
 	setGithubInstallationSuspended,
 	upsertGithubInstallation,
 	upsertGithubItem,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import {
 	handleIssueCommentCreated,

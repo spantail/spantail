@@ -1,11 +1,10 @@
+import { UsageError } from "./errors";
 import {
 	MAX_LINKED_AGENT_SESSIONS,
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	parseGithubRefInput,
 	type WorkEntryGithubRef,
-} from "@spantail/core";
-
-import { UsageError } from "./errors";
+} from "./web/core";
 
 /** `--github` values (owner/repo#123 or a URL), for `log` and `entries edit`. */
 export function parseGithubFlags(inputs: string[]): WorkEntryGithubRef[] {

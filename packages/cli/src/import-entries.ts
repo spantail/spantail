@@ -1,14 +1,13 @@
+import { z } from "zod";
+import { CliError } from "./errors";
+import { resolveWorkspace } from "./resolve";
 import {
 	type BatchWorkEntryItem,
 	batchWorkEntryItemSchema,
 	MAX_PROJECTS_PER_BATCH,
 	MAX_WORK_ENTRIES_PER_BATCH,
-} from "@spantail/core";
-import type { SpantailClient } from "@spantail/sdk";
-import { z } from "zod";
-
-import { CliError } from "./errors";
-import { resolveWorkspace } from "./resolve";
+} from "./web/core";
+import type { SpantailClient } from "./web/sdk";
 
 /**
  * One JSONL line: the batch-entry fields plus an optional project slug. The

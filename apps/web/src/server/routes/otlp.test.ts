@@ -1,11 +1,6 @@
 import { env } from "cloudflare:workers";
-import {
-	createDb,
-	deleteUser,
-	revokeUserIngestToken,
-	schema,
-} from "@spantail/db";
 import { expect, it } from "vitest";
+import { createDb, deleteUser, revokeUserIngestToken, schema } from "#db";
 
 import { appFetch, issueIngestToken, signUpUser } from "../../../test/helpers";
 

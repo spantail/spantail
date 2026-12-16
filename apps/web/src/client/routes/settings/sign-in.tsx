@@ -1,13 +1,9 @@
-import {
-	isUsableAccount,
-	type OauthProvider,
-	type UsableSignIn,
-} from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { isUsableAccount, type OauthProvider, type UsableSignIn } from "#core";
 
 import { PROVIDERS } from "@/components/provider-icons";
 import {

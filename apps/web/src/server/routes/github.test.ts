@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
 	createDb,
 	deleteGithubIdentityByUserId,
@@ -9,8 +10,7 @@ import {
 	listGithubItems,
 	schema,
 	updateUser,
-} from "@spantail/db";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+} from "#db";
 import {
 	signWebhookBody,
 	TEST_AUTH_SECRET,

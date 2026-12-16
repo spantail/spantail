@@ -1,5 +1,5 @@
-import type { WorkspaceRole, WorkspaceWithRole } from "@spantail/core";
 import { createContext, useContext, useState } from "react";
+import type { WorkspaceRole, WorkspaceWithRole } from "#core";
 
 import { useWorkspace } from "@/lib/workspace";
 

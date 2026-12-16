@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	createWorkEntriesBatchInputSchema,
 	createWorkEntryInputSchema,
@@ -13,7 +15,7 @@ import {
 	type WorkEntrySource,
 	workEntrySummaryQuerySchema,
 	workEntryTagsQuerySchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	createWorkEntriesBatch,
 	createWorkEntry,
@@ -35,9 +37,7 @@ import {
 	WorkEntryOwnershipConflictError,
 	type WorkEntryRow,
 	withGithubRefs,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";

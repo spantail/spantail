@@ -1,4 +1,4 @@
-import type { AgentSessionTokenTotals, TokensByAgent } from "@spantail/core";
+import type { AgentSessionTokenTotals, TokensByAgent } from "#core";
 
 /**
  * Tokens added up across agents, for the screens that show a trend or an

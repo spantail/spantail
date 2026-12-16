@@ -1,11 +1,4 @@
 import {
-	type Comment,
-	type ReportDiscussion as Discussion,
-	REACTION_EMOJIS,
-	type ReactionEmoji,
-	type ReactionSummary,
-} from "@spantail/core";
-import {
 	type QueryClient,
 	useMutation,
 	useQuery,
@@ -18,6 +11,13 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	type Comment,
+	type ReportDiscussion as Discussion,
+	REACTION_EMOJIS,
+	type ReactionEmoji,
+	type ReactionSummary,
+} from "#core";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { MarkdownView } from "@/components/markdown-view";
 import { PersonAvatar } from "@/components/person-avatar";

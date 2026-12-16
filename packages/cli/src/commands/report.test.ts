@@ -1,6 +1,4 @@
-import type { Report } from "@spantail/core";
 import { expect, it } from "vitest";
-
 import { runCli } from "../cli";
 import { saveSignin } from "../signin-credentials";
 import {
@@ -9,6 +7,7 @@ import {
 	templateFixture,
 	workspaceFixture,
 } from "../test-helpers";
+import type { Report } from "../web/core";
 
 function reportFixture(overrides: Partial<Report> = {}): Report {
 	return {

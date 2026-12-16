@@ -16,8 +16,8 @@ module.exports = {
 			name: "core-is-runtime-agnostic",
 			severity: "error",
 			comment:
-				"packages/core is runtime-agnostic domain logic: no Workers/DOM/framework/data-access APIs (docs/conventions.md).",
-			from: { path: "^packages/core/src" },
+				"src/core is runtime-agnostic domain logic: no Workers/DOM/framework/data-access APIs (docs/conventions.md).",
+			from: { path: "^apps/web/src/core" },
 			to: {
 				path: "node_modules/(hono|react|react-dom|better-auth|agents|drizzle-orm)/",
 			},
@@ -26,9 +26,9 @@ module.exports = {
 			name: "core-is-the-lowest-layer",
 			severity: "error",
 			comment:
-				"db/sdk/cli depend on core, never the reverse (docs/conventions.md dependency direction).",
-			from: { path: "^packages/core/src" },
-			to: { path: "^packages/(db|sdk|cli)/src" },
+				"db/sdk/server/client depend on core, never the reverse (docs/conventions.md dependency direction).",
+			from: { path: "^apps/web/src/core" },
+			to: { path: "^apps/web/src/(client|server|db|sdk|templates)" },
 		},
 		{
 			name: "client-must-not-import-server",
@@ -42,9 +42,30 @@ module.exports = {
 			name: "routes-go-through-db-queries",
 			severity: "error",
 			comment:
-				"Route handlers use @spantail/db query functions, not inline drizzle-orm calls (docs/conventions.md data access).",
+				"Route handlers use #db query functions, not inline drizzle-orm calls (docs/conventions.md data access).",
 			from: { path: "^apps/web/src/server/routes" },
 			to: { path: "node_modules/drizzle-orm/" },
+		},
+		{
+			name: "web-app-is-self-contained",
+			severity: "error",
+			comment:
+				"The Deploy to Cloudflare button copies apps/web alone, so nothing in it may depend on a file outside it (docs/conventions.md).",
+			from: { path: "^apps/web/" },
+			to: {
+				pathNot: "^apps/web/",
+				dependencyTypesNot: ["core"],
+				// "@/" aliases, which only the bundler resolves.
+				couldNotResolve: false,
+			},
+		},
+		{
+			name: "cli-reaches-the-web-app-through-one-directory",
+			severity: "error",
+			comment:
+				"The CLI bundles the web app's core and sdk through packages/cli/src/web only (docs/conventions.md).",
+			from: { path: "^packages/cli/src", pathNot: "^packages/cli/src/web/" },
+			to: { path: "^apps/web/" },
 		},
 	],
 	options: {

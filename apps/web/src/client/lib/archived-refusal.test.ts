@@ -1,5 +1,5 @@
-import { SpantailApiError } from "@spantail/sdk";
 import { expect, it } from "vitest";
+import { SpantailApiError } from "#sdk";
 
 import { isArchivedWorkspaceRefusal } from "./archived-refusal";
 

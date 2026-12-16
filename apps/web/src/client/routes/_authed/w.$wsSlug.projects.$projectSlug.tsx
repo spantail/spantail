@@ -1,3 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BotIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	agentSessionTokenTotals,
@@ -13,12 +18,7 @@ import {
 	todayInTimezone,
 	type WorkEntry,
 	type WorkspaceWithRole,
-} from "@spantail/core";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BotIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { CountPill } from "@/components/count-pill";
 import { DailyBars } from "@/components/dashboard/daily-bars";

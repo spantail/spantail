@@ -1,11 +1,11 @@
+import { PlugIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type ApproveCredentialInput,
 	TOKEN_SCOPES,
 	type TokenScope,
-} from "@spantail/core";
-import { PlugIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import {
 	type AccessDraft,

@@ -1,5 +1,5 @@
-import type { WorkEntry } from "@spantail/core";
 import { type RefObject, useEffect } from "react";
+import type { WorkEntry } from "#core";
 
 import { useEntryDialog } from "@/components/entry-dialog";
 import { useListKeyboardNav } from "@/hooks/use-list-keyboard-nav";

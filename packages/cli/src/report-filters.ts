@@ -1,11 +1,3 @@
-import type {
-	ReportDateRange,
-	ReportFilters,
-	ReportFiltersInput,
-} from "@spantail/core";
-import { absoluteDateRangeSchema, dateRangePresetSchema } from "@spantail/core";
-import type { SpantailClient } from "@spantail/sdk";
-
 import type { CliContext } from "./context";
 import { CliError, UsageError } from "./errors";
 import {
@@ -14,6 +6,13 @@ import {
 	resolveUsers,
 	resolveWorkspace,
 } from "./resolve";
+import type {
+	ReportDateRange,
+	ReportFilters,
+	ReportFiltersInput,
+} from "./web/core";
+import { absoluteDateRangeSchema, dateRangePresetSchema } from "./web/core";
+import type { SpantailClient } from "./web/sdk";
 
 /** CLI preset spellings (hyphenated) mapped from the wire enum (underscored). */
 export const RANGE_PRESETS = dateRangePresetSchema.options.map((preset) =>

@@ -1,9 +1,11 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	createReportShareInputSchema,
 	generateShareToken,
 	listInboxQuerySchema,
 	updateMessageInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	countFolders,
 	countUnreadInbox,
@@ -21,9 +23,7 @@ import {
 	type ReportDeliveryRow,
 	setDeliveryFlags,
 	userOwnsMailTarget,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";

@@ -1,19 +1,17 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"ignoreDependencies": ["cloudflare"],
-	"ignoreBinaries": ["codex"],
+	"ignoreBinaries": ["codex", "wrangler"],
 	"ignore": [
 		"**/env.d.ts",
 		"**/worker-configuration.d.ts",
-		"examples/*/scenarios/**"
+		"apps/web/examples/*/scenarios/**"
 	],
 	"workspaces": {
 		"apps/web": {
-			"entry": ["src/client/components/ui/**"]
+			"entry": ["src/client/components/ui/**", "scripts/auth-cli-config.ts"]
 		},
-		"packages/db": {
-			"entry": ["scripts/auth-cli-config.ts"]
-		}
+		"packages/cli": {}
 	},
 	"rules": {
 		"exports": "warn",

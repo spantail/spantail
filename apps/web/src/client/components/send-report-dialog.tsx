@@ -1,9 +1,9 @@
-import type { Report } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, SearchIcon, SendIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { Report } from "#core";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Button } from "@/components/ui/button";

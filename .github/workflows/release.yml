@@ -25,12 +25,22 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: "**/pnpm-lock.yaml"
       - run: pnpm install --frozen-lockfile
+      # Deployments without git tags show the version apps/web/package.json declares
+      # (apps/web/version.ts). Refuse a tag that says otherwise.
+      - name: Verify the tag matches the declared version
+        run: |
+          declared="v$(jq -r .version apps/web/package.json)"
+          if [ "$GITHUB_REF_NAME" != "$declared" ]; then
+            echo "tag is $GITHUB_REF_NAME, apps/web/package.json declares $declared" >&2
+            exit 1
+          fi
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       # Mirror CI: catch CLI bundling regressions before cutting a release.
-      - run: pnpm --filter spantail pack
+      - run: pnpm -C packages/cli pack
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

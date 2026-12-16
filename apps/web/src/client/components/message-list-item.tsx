@@ -1,7 +1,7 @@
-import type { MailFolder, MailItem } from "@spantail/core";
 import { Link } from "@tanstack/react-router";
 import { StarIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { MailFolder, MailItem } from "#core";
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { formatRelativeTime } from "@/lib/format";

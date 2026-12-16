@@ -1,5 +1,5 @@
-import { type CreateReportShareInput, hashSharePasscode } from "@spantail/core";
-import type { ReportShareRow } from "@spantail/db";
+import { type CreateReportShareInput, hashSharePasscode } from "#core";
+import type { ReportShareRow } from "#db";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

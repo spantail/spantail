@@ -1,9 +1,9 @@
-import type { SearchResponse } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { FileChartColumnIcon, NotebookPenIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { SearchResponse } from "#core";
 
 import { useEntryDialog } from "@/components/entry-dialog";
 import {

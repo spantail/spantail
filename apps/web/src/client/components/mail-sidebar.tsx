@@ -1,4 +1,3 @@
-import type { MailFolder } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import {
@@ -9,6 +8,7 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { MailFolder } from "#core";
 
 import { RailHeader } from "@/components/rail-header";
 import {

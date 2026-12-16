@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { AgentSessionIngestInput } from "@spantail/core";
+import type { AgentSessionIngestInput } from "../web/core";
 
 import { count, isoTime, obj, readJsonl, str } from "./jsonl";
 

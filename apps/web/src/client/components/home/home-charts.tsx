@@ -1,11 +1,11 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	aiAgentDisplayName,
 	formatDuration,
 	headlineTokens,
 	type Project,
-} from "@spantail/core";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { DailyBars } from "@/components/dashboard/daily-bars";
 import { Donut, type DonutItem } from "@/components/dashboard/donut";

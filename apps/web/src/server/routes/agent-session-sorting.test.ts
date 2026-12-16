@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
-import type { AgentSession } from "@spantail/core";
-import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
+import type { AgentSession } from "#core";
+import { createDb, schema } from "#db";
 
 import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
 

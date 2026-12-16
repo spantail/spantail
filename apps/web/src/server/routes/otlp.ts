@@ -1,3 +1,4 @@
+import { type Context, Hono } from "hono";
 import {
 	AgentExportTooLargeError,
 	type AgentSessionBatch,
@@ -11,9 +12,8 @@ import {
 	OtlpDecodeError,
 	type OtlpResourceLogs,
 	type OtlpResourceMetrics,
-} from "@spantail/core";
-import { ingestAgentSessionBatch } from "@spantail/db";
-import { type Context, Hono } from "hono";
+} from "#core";
+import { ingestAgentSessionBatch } from "#db";
 
 import { AppError } from "../lib/errors";
 import { requireIngestAuth } from "../middleware/auth";
@@ -33,7 +33,7 @@ import type { AppEnv } from "../types";
  * Authenticated by a user ingest token: every session belongs to the token's
  * user, whatever account the export reports. Not gated by the V1 AI agents
  * switch: in V2, signing in on a device is the opt-in. Each agent's own names are mapped
- * to Spantail's vocabulary in `@spantail/core`; everything else is dropped.
+ * to Spantail's vocabulary in `#core`; everything else is dropped.
  */
 
 class TooLarge extends Error {}

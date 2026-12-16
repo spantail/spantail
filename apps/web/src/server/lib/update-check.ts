@@ -1,4 +1,4 @@
-import { type InstanceVersion, isNewerVersion } from "@spantail/core";
+import { type InstanceVersion, isNewerVersion } from "#core";
 
 // Upstream repo whose GitHub releases define "the latest Spantail". A
 // self-hosted instance — whether cloned or forked — checks against upstream so

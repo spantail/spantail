@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	githubLogWorkNote,
 	logWorkErrorReply,
@@ -9,15 +11,13 @@ import {
 	tagSchema,
 	unmappedRepoReply,
 	type WorkEntrySource,
-} from "@spantail/core";
+} from "#core";
 import {
 	createWorkEntryWithGithubRef,
 	getGithubRepoMappingByFullName,
 	getProjectById,
 	withGithubRefs,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { GithubApiError, getIssue } from "../lib/github/api";

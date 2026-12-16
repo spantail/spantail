@@ -4,14 +4,14 @@ import type {
 	CredentialAccessInput,
 	CredentialAccessMode,
 	TokenScope,
-} from "@spantail/core";
+} from "#core";
 import {
 	type Database,
 	listAllWorkspaces,
 	listProjectsWithMembership,
 	listWorkspacesForUser,
 	type NamedSelectionEntry,
-} from "@spantail/db";
+} from "#db";
 
 import { AppError } from "./errors";
 

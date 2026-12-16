@@ -1,4 +1,4 @@
-// Locale-aware date/range/timestamp formatters live in @spantail/core so the
+// Locale-aware date/range/timestamp formatters live in #core so the
 // SPA, the report engine, and the CLI share one display policy. Re-exported here
 // as the client's single import site for human-facing date/time formatting;
 // pass `i18n.language` as the locale and `useToday()` as `now`. Clock and
@@ -8,7 +8,7 @@ export {
 	formatDay,
 	formatInstantDate,
 	formatTimestamp,
-} from "@spantail/core";
+} from "#core";
 
 // Constructing an Intl formatter is relatively costly, and these run once per
 // token cell / session-row time in large tables — so build each once and reuse.

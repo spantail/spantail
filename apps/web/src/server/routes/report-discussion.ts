@@ -1,9 +1,11 @@
-import type { AuthUser } from "@spantail/core";
+import type { Context } from "hono";
+import { Hono } from "hono";
+import type { AuthUser } from "#core";
 import {
 	createCommentInputSchema,
 	reactionInputSchema,
 	updateCommentInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	addReportReaction,
 	createReportComment,
@@ -18,9 +20,7 @@ import {
 	type ReportReactionRow,
 	removeReportReaction,
 	updateReportComment,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { resolveAvatarUrl } from "../lib/avatar";
 import { toApiComment, toReactionSummaries } from "../lib/discussion-api";

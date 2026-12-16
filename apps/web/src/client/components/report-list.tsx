@@ -1,11 +1,3 @@
-import {
-	formatDuration,
-	formatPeriodLabel,
-	type Project,
-	type ReportMeta,
-	type ReportTemplate,
-	todayInTimezone,
-} from "@spantail/core";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -16,6 +8,14 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	formatDuration,
+	formatPeriodLabel,
+	type Project,
+	type ReportMeta,
+	type ReportTemplate,
+	todayInTimezone,
+} from "#core";
 
 import { Dot } from "@/components/dot";
 import { FilterChip } from "@/components/filter-chip";

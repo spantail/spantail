@@ -1,3 +1,7 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { BotIcon, ClockIcon, GitBranchIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	agentSessionTokenTotals,
@@ -5,11 +9,7 @@ import {
 	headlineTokens,
 	type Project,
 	todayInTimezone,
-} from "@spantail/core";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { BotIcon, ClockIcon, GitBranchIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { DetailPanel } from "@/components/detail-panel";

@@ -1,4 +1,4 @@
-import { shiftDays } from "@spantail/core";
+import { shiftDays } from "#core";
 
 export interface DateBucket {
 	date: string;

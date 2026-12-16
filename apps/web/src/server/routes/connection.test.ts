@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
-import { generateUserIngestToken } from "@spantail/core";
-import { createDb, revokeUserIngestToken, updateUser } from "@spantail/db";
 import { expect, it } from "vitest";
+import { generateUserIngestToken } from "#core";
+import { createDb, revokeUserIngestToken, updateUser } from "#db";
 
 import {
 	apiGet,

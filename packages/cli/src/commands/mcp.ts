@@ -2,12 +2,11 @@ import { parseArgs } from "node:util";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { registerSpantailTools } from "@spantail/sdk/mcp";
-
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
 import { registerStdioTools } from "../mcp-tools";
 import { VERSION } from "../version";
+import { registerSpantailTools } from "../web/sdk-mcp";
 
 const USAGE = `Usage: spantail mcp
 

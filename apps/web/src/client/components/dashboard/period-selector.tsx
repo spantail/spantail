@@ -1,5 +1,5 @@
-import type { AbsoluteDateRange } from "@spantail/core";
 import { useTranslation } from "react-i18next";
+import type { AbsoluteDateRange } from "#core";
 
 import { DateRangePicker } from "@/components/date-range-picker";
 

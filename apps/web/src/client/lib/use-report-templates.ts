@@ -1,5 +1,5 @@
-import type { ReportMeta, ReportTemplate } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
+import type { ReportMeta, ReportTemplate } from "#core";
 
 import { api } from "@/lib/api";
 

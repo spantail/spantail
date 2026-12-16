@@ -1,6 +1,6 @@
-import { splitFrontMatter } from "@spantail/core";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { splitFrontMatter } from "#core";
 
 import { cn } from "@/lib/utils";
 

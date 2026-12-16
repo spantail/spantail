@@ -1,10 +1,10 @@
-import { updateAccountPreferencesInputSchema } from "@spantail/core";
+import { Hono } from "hono";
+import { updateAccountPreferencesInputSchema } from "#core";
 import {
 	deleteGithubIdentityByUserId,
 	getGithubIdentityByUserId,
 	updateUser,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import {
 	ALLOWED_AVATAR_TYPES,

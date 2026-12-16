@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
-import { todayInTimezone } from "@spantail/core";
+import { expect, it } from "vitest";
+import { todayInTimezone } from "#core";
 import {
 	createDb,
 	createWorkEntriesBatch,
 	getWorkEntryById,
 	schema,
 	WorkEntryOwnershipConflictError,
-} from "@spantail/db";
-import { expect, it } from "vitest";
+} from "#db";
 
 import {
 	apiGet,

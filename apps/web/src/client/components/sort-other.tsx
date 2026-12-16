@@ -1,14 +1,14 @@
-import {
-	type AgentSession,
-	repoFullNameFromUrl,
-	type WorkspaceWithRole,
-} from "@spantail/core";
-import { SpantailApiError } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderGitIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+	type AgentSession,
+	repoFullNameFromUrl,
+	type WorkspaceWithRole,
+} from "#core";
+import { SpantailApiError } from "#sdk";
 
 import { Button } from "@/components/ui/button";
 import {

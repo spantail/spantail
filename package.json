@@ -1,5 +1,5 @@
 {
-	"name": "spantail-monorepo",
+	"name": "spantail-repo",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@11.9.0",
@@ -7,32 +7,30 @@
 		"node": ">=24"
 	},
 	"scripts": {
-		"predev": "tsx scripts/ensure-dev-vars.ts",
-		"dev": "pnpm --filter web dev",
-		"test": "vitest run",
+		"postinstall": "pnpm -C apps/web install && pnpm -C packages/cli install",
+		"dev": "pnpm -C apps/web run dev",
+		"test": "pnpm -C apps/web test && pnpm -C packages/cli test",
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
-		"typecheck": "pnpm -r run typecheck",
+		"typecheck": "pnpm -C apps/web run typecheck && pnpm -C packages/cli run typecheck",
 		"knip": "knip",
-		"depcruise": "depcruise packages apps/web/src",
+		"depcruise": "depcruise apps/web/src apps/web/seed packages/cli/src",
 		"quality": "pnpm knip && pnpm depcruise",
-		"db:generate": "pnpm --filter @spantail/db run generate",
-		"db:migrate:local": "pnpm --filter web exec wrangler d1 migrations apply DB --local",
-		"db:migrate:remote": "pnpm --filter web exec wrangler d1 migrations apply DB --remote",
-		"db:drop": "tsx packages/db/seed/drop.ts",
-		"db:seed": "tsx packages/db/seed/seed.ts",
-		"db:seed:sql": "tsx packages/db/seed/seed-sql.ts",
-		"db:check-v1-migration": "tsx packages/db/seed/check-v1-migration.ts",
-		"db:reset": "pnpm db:drop && pnpm db:migrate:local",
-		"generate-import": "tsx packages/db/seed/generate-import.ts",
-		"deploy": "pnpm --filter web run deploy"
+		"db:generate": "pnpm -C apps/web run db:generate",
+		"db:migrate:local": "pnpm -C apps/web run db:migrate:local",
+		"db:migrate:remote": "pnpm -C apps/web run db:migrate:remote",
+		"db:drop": "pnpm -C apps/web run db:drop",
+		"db:seed": "pnpm -C apps/web run db:seed",
+		"db:seed:sql": "pnpm -C apps/web run db:seed:sql",
+		"db:check-v1-migration": "pnpm -C apps/web run db:check-v1-migration",
+		"db:reset": "pnpm -C apps/web run db:reset",
+		"generate-import": "pnpm -C apps/web run generate-import",
+		"deploy": "pnpm -C apps/web run deploy:ci"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.5",
 		"dependency-cruiser": "^18.1.0",
 		"knip": "^6.29.0",
-		"tsx": "^4.23.1",
-		"typescript": "^6.0.3",
-		"vitest": "^4.1.12"
+		"typescript": "^6.0.3"
 	}
 }

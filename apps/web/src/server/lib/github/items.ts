@@ -1,4 +1,4 @@
-import { type GithubItemFacts, githubItemKey } from "@spantail/core";
+import { type GithubItemFacts, githubItemKey } from "#core";
 import {
 	type Database,
 	type GithubItemRow,
@@ -9,7 +9,7 @@ import {
 	listGithubItems,
 	listGithubRepoMappingsByWorkspace,
 	upsertGithubItem,
-} from "@spantail/db";
+} from "#db";
 
 import { GithubApiError, type GithubIssue, getIssue } from "./api";
 import { getInstallationToken } from "./app-auth";

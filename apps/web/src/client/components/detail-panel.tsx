@@ -1,8 +1,8 @@
-import type { AgentSession, GithubItemFacts, WorkEntry } from "@spantail/core";
-import { aiAgentDisplayName } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { AgentSession, GithubItemFacts, WorkEntry } from "#core";
+import { aiAgentDisplayName } from "#core";
 
 import { AgentTypeIcon } from "@/components/agent-icon";
 import { AgentSessionDeleteAction } from "@/components/agent-session-delete";

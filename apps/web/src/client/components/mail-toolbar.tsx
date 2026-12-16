@@ -1,4 +1,3 @@
-import type { MailFolder, MailItemDetail } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -12,6 +11,7 @@ import {
 	XIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { MailFolder, MailItemDetail } from "#core";
 
 import { Button } from "@/components/ui/button";
 import { usePagedWalk } from "@/hooks/use-paged-walk";

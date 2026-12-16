@@ -1,3 +1,5 @@
+import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import {
 	approveCredentialInputSchema,
 	CONNECT_POLL_INTERVAL_SECONDS,
@@ -14,7 +16,7 @@ import {
 	normalizeConnectUserCode,
 	pollConnectInputSchema,
 	startConnectInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	consumeConnectRequest,
 	createConnectRequest,
@@ -26,9 +28,7 @@ import {
 	findUserIngestTokenByHash,
 	getUserById,
 	revokeUserIngestToken,
-} from "@spantail/db";
-import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
+} from "#db";
 
 import { appBaseUrl } from "../lib/app-base-url";
 import {
