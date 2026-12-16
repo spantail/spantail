@@ -276,7 +276,8 @@ The sources within those paths:
   name is kept as reported on the session (`claimedBotName`) and is the session's
   [bot](#domain-agent-activity).
 - **Re-read (backfill).** Re-reading the agent's local session record — Claude Code's
-  transcript, Codex's session files — fills in what did not arrive, as in V1. Neither agent
+  transcript and the records beside it of the model calls it lacks (its subagents' and
+  compactions'), Codex's session files — fills in what did not arrive, as in V1. Neither agent
   keeps a failed export on disk or sends it later (Claude Code only retries a batch a few times
   within the process, on HTTP 429/502/503/504), so whatever is exported while Spantail is
   unreachable is lost to OTel, and the re-read is the **required** backfill, not an optional

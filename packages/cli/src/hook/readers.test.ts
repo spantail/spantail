@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -33,6 +33,134 @@ it("re-reads a Claude Code transcript into one call per request id", () => {
 	expect(facts.accountId).toBe("00000000-0000-4000-8000-0000000000aa");
 	// The name Claude Code gave the session wins over the plan's title.
 	expect(facts.title).toBe("Refactor the auth flow");
+});
+
+/** A model call's line in a Claude Code transcript. */
+const callLine = (
+	requestId: string,
+	timestamp: string,
+	extra: Record<string, unknown> = {},
+) => ({
+	type: "assistant",
+	sessionId: "sess-1",
+	timestamp,
+	gitBranch: "main",
+	version: "2.1.347",
+	requestId,
+	message: {
+		model: "claude-opus-5-5",
+		usage: { input_tokens: 10, output_tokens: 2 },
+	},
+	...extra,
+});
+
+/** Writes a session's record files, relative to a new projects directory. */
+function writeRecords(files: Record<string, object[]>): string {
+	const dir = mkdtempSync(path.join(os.tmpdir(), "spantail-transcript-"));
+	for (const [name, records] of Object.entries(files)) {
+		const file = path.join(dir, name);
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, records.map((r) => `${JSON.stringify(r)}\n`).join(""));
+	}
+	return path.join(dir, "sess-1.jsonl");
+}
+
+it("adds the model calls of a Claude Code session's subagents and compactions", () => {
+	const compaction = (uuid: string, model: string, requestId: string) => [
+		{
+			type: "attachment",
+			uuid: `${uuid}-sent`,
+			parentUuid: null,
+			timestamp: "2026-06-21T10:20:00.000Z",
+			attachment: { type: "model_call", source: "compact", sent: { model } },
+		},
+		{ type: "user", uuid: `${uuid}-user`, parentUuid: `${uuid}-sent` },
+		{
+			type: "attachment",
+			uuid: `${uuid}-came`,
+			parentUuid: `${uuid}-user`,
+			timestamp: "2026-06-21T10:21:00.000Z",
+			version: "2.1.347",
+			attachment: {
+				type: "model_call",
+				source: "compact",
+				came: {
+					requestId,
+					usage: {
+						input_tokens: 5,
+						output_tokens: 6,
+						cache_read_input_tokens: 7,
+						cache_creation_input_tokens: 8,
+					},
+				},
+			},
+		},
+	];
+	const [sentA, userA, cameA] = compaction("a", "claude-opus-5-5", "req_ca");
+	const [sentB, userB, cameB] = compaction("b", "claude-haiku-5-5", "req_cb");
+	const transcript = writeRecords({
+		"sess-1.jsonl": [
+			callLine("req_main", "2026-06-21T10:00:00.000Z"),
+			{ type: "ai-title", aiTitle: "The session" },
+		],
+		"sess-1/subagents/agent-a1.jsonl": [
+			// A subagent's other records are not the session's facts.
+			{ type: "user", timestamp: "2026-06-21T09:00:00.000Z" },
+			callLine("req_sub", "2026-06-21T10:01:00.000Z", { gitBranch: "wt" }),
+			callLine("req_sub", "2026-06-21T10:01:01.000Z", { gitBranch: "wt" }),
+			{ type: "ai-title", aiTitle: "The subagent" },
+			{ type: "pr-link", prRepository: "acme/site", prNumber: 9 },
+			{ type: "user", timestamp: "2026-06-21T12:00:00.000Z" },
+		],
+		"sess-1/subagents/agent-a1.meta.json": [{ agentType: "Explore" }],
+		// A subagent of a subagent, and one in a folder of its own.
+		"sess-1/subagents/agent-a2.jsonl": [
+			callLine("req_nested", "2026-06-21T10:02:00.000Z"),
+		],
+		"sess-1/subagents/group/agent-a3.jsonl": [
+			callLine("req_group", "2026-06-21T10:03:00.000Z"),
+		],
+		// Two compactions whose lines interleave.
+		"sess-1/subagents/model-calls/calls.jsonl.record": [
+			sentA,
+			sentB,
+			userA,
+			userB,
+			cameB,
+			cameA,
+		] as object[],
+		// Another session's subagent.
+		"sess-2/subagents/agent-a4.jsonl": [
+			callLine("req_other", "2026-06-21T10:04:00.000Z"),
+		],
+	});
+
+	const facts = readClaudeTranscript(transcript);
+	expect(facts.events.map((e) => [e.requestId, e.model]).sort()).toEqual([
+		["req_ca", "claude-opus-5-5"],
+		["req_cb", "claude-haiku-5-5"],
+		["req_group", "claude-opus-5-5"],
+		["req_main", "claude-opus-5-5"],
+		["req_nested", "claude-opus-5-5"],
+		["req_sub", "claude-opus-5-5"],
+	]);
+	expect(facts.events.find((e) => e.requestId === "req_ca")).toEqual({
+		requestId: "req_ca",
+		timestamp: "2026-06-21T10:21:00.000Z",
+		model: "claude-opus-5-5",
+		inputTokens: 5,
+		outputTokens: 6,
+		cacheReadTokens: 7,
+		cacheCreationTokens: 8,
+		appVersion: "2.1.347",
+	});
+	expect(facts).toMatchObject({
+		startedAt: "2026-06-21T10:00:00.000Z",
+		endedAt: "2026-06-21T10:00:00.000Z",
+		branch: "main",
+		title: "The session",
+		refs: [],
+	});
 });
 
 it("falls back to a renamed title, then the plan's heading", () => {
