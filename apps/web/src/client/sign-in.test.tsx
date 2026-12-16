@@ -327,6 +327,25 @@ it("locks the provider that is the last way in while password is off", async () 
 	expect(screen.getByText(/the last way in can't be turned off/)).toBeDefined();
 });
 
+it("saves only the Google domains from their own form", async () => {
+	openSignedIn("/settings/email-sign-in");
+	const domains = await screen.findByLabelText<HTMLTextAreaElement>(
+		"Google: who can join without an invitation",
+	);
+	const form = within(domains.closest("form") as HTMLFormElement);
+	expect(form.queryByRole("switch")).toBeNull();
+
+	fireEvent.change(domains, { target: { value: "example.com" } });
+	fireEvent.click(form.getByRole("button", { name: "Discard" }));
+	expect(domains.value).toBe("");
+
+	fireEvent.change(domains, { target: { value: "example.com" } });
+	fireEvent.click(form.getByRole("button", { name: "Save" }));
+	await waitFor(() =>
+		expect(patches).toEqual([{ googleAllowedDomains: ["example.com"] }]),
+	);
+});
+
 it("hides the password card and judges Remove by what works now", async () => {
 	passwordEnabled = false;
 	github = false;

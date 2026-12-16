@@ -15,7 +15,7 @@ at deploy time, not in this UI. See [Configuration](/self-hosting/configuration)
 ## Email & sign-in
 
 **Settings → Email & sign-in.** Each card shows its state in one word: **On**, **Needs setup**, or
-**Off**. A switch applies at once; typed fields save with the card's **Save**.
+**Off**. A switch applies at once; typed fields save with **Save**.
 
 ### AI agents
 

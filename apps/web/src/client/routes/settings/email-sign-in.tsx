@@ -319,21 +319,6 @@ function SignInMethodsCard({
 		<SettingsCard
 			title={t("settings.emailSignIn.methods")}
 			description={t("settings.emailSignIn.methodsDescription")}
-			onSubmit={
-				usable.google
-					? () =>
-							mutation.mutate({ googleAllowedDomains: parseDomains(domains) })
-					: undefined
-			}
-			footer={
-				usable.google && (
-					<SaveRow
-						dirty={domains !== savedDomains}
-						pending={mutation.isPending}
-						onDiscard={() => setDomains(savedDomains)}
-					/>
-				)
-			}
 		>
 			<SettingsList>
 				{ROWS.map(({ id, name, icon }) => {
@@ -381,7 +366,13 @@ function SignInMethodsCard({
 				})}
 			</SettingsList>
 			{usable.google && (
-				<div className="border-border mt-4 max-w-md border-t pt-4">
+				<form
+					className="border-border mt-4 max-w-md border-t pt-4"
+					onSubmit={(e) => {
+						e.preventDefault();
+						mutation.mutate({ googleAllowedDomains: parseDomains(domains) });
+					}}
+				>
 					<Field
 						id="g-domains"
 						label={t("settings.emailSignIn.domains")}
@@ -396,7 +387,15 @@ function SignInMethodsCard({
 							onChange={(e) => setDomains(e.target.value)}
 						/>
 					</Field>
-				</div>
+					{/* Here, not in a card footer: it saves the domains only. */}
+					<div className="mt-3 flex items-center justify-end gap-3">
+						<SaveRow
+							dirty={domains !== savedDomains}
+							pending={mutation.isPending}
+							onDiscard={() => setDomains(savedDomains)}
+						/>
+					</div>
+				</form>
 			)}
 			<ConfirmDialog
 				open={confirming}
