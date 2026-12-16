@@ -1,53 +1,44 @@
 ---
 title: Managing templates
-description: Manage the instance-wide report templates — the list, the starter catalog, and the default.
+description: Keep the list of report templates, and choose the default.
 ---
 
-**Settings → Report templates.** Open to **instance admins** and users with the
-**template-author** capability.
+After this page you can decide which templates people choose from when they make a report.
 
-A template is a **presentation format** — nothing more. It is independent of any workspace,
-project, user, or period: when someone composes a report they freely pair any template with any
-scope and date range. Templates are instance-wide, so every workspace draws from the same list.
+Open **Settings → Report templates**. Instance admins and template authors see it.
 
-![The Report templates list: each template's name, its default badge, its default period, and
-whether it is in use.](../../../assets/admin/templates-list.png)
+![The Report templates page: each template with its default period and
+status.](../../../assets/admin/templates-list.png)
 
-## Starter templates
+Everyone in this Spantail uses the same list. A template decides only how a report looks. Whoever makes the
+report chooses the workspaces, projects, people, and period.
 
-When the first user signs up and becomes the instance admin, Spantail seeds the **starter
-catalog** in that admin's language, so reports are always composable from the start. You can edit,
-disable, or replace them like any other template. An instance later emptied of every template is
-not re-seeded — the next template you create becomes the default.
+## The templates you start with
 
-| Template | Purpose | Default date range |
+| Template | For | Default period |
 |---|---|---|
-| **Daily report** | One day's work across your workspaces, entry by entry — for a daily meeting. | Today |
-| **Weekly report** | The week's activity grouped by project — for an iteration meeting. | This week |
-| **Monthly report** | A monthly work report to submit to a client — summary first, then the work log. | This month |
+| **Daily report** | A daily meeting: the day's work, entry by entry. | Today |
+| **Weekly report** | A weekly meeting: the week's work by project. | This week |
+| **Monthly report** | A client: a summary, then the work in detail. | This month |
 
-Each starter carries a default date range that pre-fills the composer; the template itself stays
-period-agnostic, so any template still renders any date range.
+They are in the language the first admin used when signing up. You can change or delete them like any other.
 
-## The default template
+## Add or change a template
 
-One template can be marked the **default** — the one the report composer preselects for a new
-report. Use **Make default** on a template to move the flag to it; at most one template holds
-it at a time, and it shows a **Default** badge in the list. The default template cannot be
-deleted or hidden while it holds the flag — make another template the default first. The seeded **Daily report** starts out as the default, so a fresh instance always has one.
+Choose **New template**, or choose a template in the list. To start from an existing one, choose **Duplicate** in
+its **⋯** menu. Writing the template is covered in [Editing templates](/admin/editing-templates/).
 
-## Managing templates
+Changing a template does not change reports already made with it.
 
-Each template's ⋯ menu offers:
+## Choose the default
 
-- **Edit** — its name, description, body, and what a new report starts with. **New template**
-  opens the same editor empty.
-- **Duplicate** — a copy named "(copy)".
-- **Make default** — make this the template the report composer opens with (see
-  [The default template](#the-default-template)).
-- **Hide from new reports / Use again** — a hidden template stays in the list but leaves the
-  report composer's picker.
-- **Delete…** — a template you no longer need. Reports already made with it stay as they are.
+A new report opens with the template marked **Default**. To change it, choose **Make default** in another
+template's **⋯** menu.
 
-Writing the body itself — the Markdown, the Liquid data and filters, date formatting, and a
-template's report defaults — is covered in [Editing templates](/admin/editing-templates).
+## Hide or delete a template
+
+- **Hide from new reports** — nobody can choose it for a new report, but it stays in your list. **Use again**
+  brings it back.
+- **Delete…** — removes it for good. Reports already made with it stay as they are.
+
+You can't hide or delete the default template. Make another one the default first.

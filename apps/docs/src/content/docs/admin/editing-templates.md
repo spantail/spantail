@@ -1,20 +1,22 @@
 ---
 title: Editing templates
-description: Reference for the Liquid syntax, variables, and filters available when writing a Spantail report template.
+description: Write a report template, with the data and filters you can use in it.
 ---
 
-Open a template from [Managing templates](/admin/report-templates) to edit it. The editor has the
-template's name and an optional description, its **body** — the Markdown + Liquid that defines
-what a report rendered with it looks like — and what a new report starts with. **Insert data**
-beside a field puts a variable or filter in at the cursor.
+After this page you can change what a report says, or write a template of your own.
 
-![The template editor showing the name, description, and the Markdown + Liquid
-body.](../../../assets/admin/template-editor.png)
+Open **Settings → Report templates**, and choose a template or **New template**.
 
-A template body is **Markdown** with **Liquid** placeholders. At render time Spantail fills in the
-report's data — the period, the entries, agent activity, and totals — runs the Liquid, and produces
-Markdown. The rest of this page is the reference. To see what a template produces, compose a
-[report](/guides/reports/) with it.
+![The template editor: the name and description, then the body with Insert
+data.](../../../assets/admin/template-editor.png)
+
+- **Name** and **Description** — shown to people when they choose a template.
+- **Body** — what the report says. Write it in Markdown, and put in the report's data with `{{ }}`. **Insert
+  data** adds a piece of data or a filter at the cursor, so you don't have to remember names.
+- **When a report is made** — what a new report [starts with](#what-a-new-report-starts-with).
+
+The easiest way to start is to **Duplicate** a template close to what you want and change the copy. To check
+the result, make a [report](/guides/reports/) with it. The rest of this page is the reference.
 
 ## The template language
 
@@ -26,17 +28,14 @@ are available: `{{ output }}` and `{% tag %}`; `assign`, `capture`, `if` / `elsi
 string/number/array filters such as `upcase`, `size`, `first`, `join`, `map`, `where`, `sort`,
 `uniq`, `slice`, `truncate`, `replace`, `plus`, `round`, and `default`.
 
-On top of that Spantail applies a few rules, because a template is untrusted input:
+Some things work differently from plain Liquid:
 
-- **Output is HTML-escaped.** Every interpolated value has `< > & " '` escaped. Authored Markdown
-  (headings, bold, lists, `[text](url)` links) still works; raw HTML and angle-bracket autolinks
-  (`<https://…>`) do not.
-- **Unknown filters error** (strict filters), but an **unknown variable renders empty** rather than
-  failing — so a typo'd `{{ totls }}` yields nothing instead of breaking the report.
-- **No prototype access** — only a value's own properties are reachable.
-- **The `include`, `render`, `layout`, and `block` tags are disabled**, so a template can't pull in
-  other files.
-- **Parse, render, and memory limits** are enforced (a runaway loop or huge output is stopped).
+- **A name that does not exist shows nothing.** `{{ totls }}` does not fail, so check for typing mistakes when
+  something is missing. A filter that does not exist is an error.
+- **HTML does not work.** Headings, bold, lists, tables, and `[text](url)` links do. Raw HTML and
+  `<https://…>` links do not.
+- **`include`, `render`, `layout`, and `block` are not available.** A template can't use other files.
+- **Very long loops and very large output are stopped**, and the report is not made.
 
 ## Variables
 
@@ -45,8 +44,8 @@ These are the variables in scope in a template body.
 | Variable | Type | Description |
 |---|---|---|
 | `report.name` | string | The report's name. |
-| `report.note` | string \| null | The report's free-form note, or `null`. |
-| `user.name` | string | The name of the user generating the report. |
+| `report.note` | string \| null | The report's note, or `null`. |
+| `user.name` | string | The name of the person making the report. |
 | `period.from` | string | Range start, `YYYY-MM-DD`. |
 | `period.to` | string | Range end, `YYYY-MM-DD`. |
 | `period.preset` | string \| null | `today`, `yesterday`, `this_week`, `last_week`, `this_month`, `last_month`, or `null` for a custom range. |
@@ -58,11 +57,10 @@ These are the variables in scope in a template body.
 | `workspaces` | array | Workspaces in scope: `{ id, slug, name }`. |
 | `projects` | array | Projects in scope: `{ id, slug, name, workspace_id }`. |
 | `users` | array | Users in scope: `{ id, name }`. |
-| `agents` | array | Registered agents whose sessions appear: `{ id, name, type }`. This and the agent fields below are V1's shape; they change when the report engine moves to V2 AI agent sessions (#324). |
 | `entries` | array | The work entries — see [the entry object](#the-entry-object). |
-| `agent_entries` | array | The AI agent sessions — see [the agent-session object](#the-agent-session-object). |
+| `agent_sessions` | array | The agent activity, one item per session — see [the agent session object](#the-agent-session-object). |
 | `groups` | object | Work entries pre-grouped — see [Groups](#groups). |
-| `agent_groups` | object | AI agent sessions pre-grouped — see [Groups](#groups). |
+| `agent_groups` | object | Agent activity pre-grouped — see [Groups of agent activity](#groups-of-agent-activity). |
 | `totals` | object | Rollup totals — see [Totals](#totals). |
 
 ### The entry object
@@ -85,62 +83,92 @@ Each item in `entries` (and in a group's `entries`):
 | `user_name` | string | Author name. |
 | `entry_date` | string | Local date `YYYY-MM-DD` in the author's timezone. |
 | `duration_minutes` | number | Minutes worked. |
-| `description` | string | What the author logged. |
-| `note` | string \| null | Long-form note, or `null`. |
+| `description` | string | The entry's title. |
+| `note` | string \| null | Note, or `null`. |
 | `tags` | string[] | Tags on the entry. |
 
-### The agent-session object
+### The agent session object
 
-Each item in `agent_entries` (and in an agent group's `entries`):
+Each item in `agent_sessions` (and in an agent group's `sessions`). A report has the sessions that started in
+its period, in its workspaces, projects, and users. Activity in **Other** is never in a report, and a report's
+tags do not narrow agent activity.
 
 | Field | Type | Description |
 |---|---|---|
 | `id` | string | Session id. |
-| `workspace_id` / `workspace_name` | string | Owning workspace. |
+| `workspace_id` / `workspace_name` | string | The session's workspace. |
 | `project_id` / `project_name` | string | Project, or `""` / `"(no project)"`. |
-| `user_id` / `user_name` | string | The user the agent acted for. |
-| `agent_id` / `agent_name` | string | The agent that produced the session. |
-| `entry_date` | string | Local date `YYYY-MM-DD` of the session's start in the report timezone. |
-| `duration_minutes` | number | Session duration. |
-| `total_tokens` | number | Total tokens (0 when the source exposes no usage). |
-| `input_tokens` / `output_tokens` | number | Input / output tokens. `input + output` may be **less** than `total` — never derive one from the others. |
-| `cache_creation_tokens` / `cache_read_tokens` | number | Cache token buckets. |
-| `cost_usd` | number \| null | Cost in USD, or `null`. |
-| `model` | string \| null | Model name, or `null`. |
-| `description` | string \| null | Session summary, or `null`. |
-| `started_at` / `ended_at` | string \| null | ISO 8601 instants, or `null`. |
+| `user_id` / `user_name` | string | Whose agent it was. |
+| `agent_id` / `agent_name` | string | The agent. A session whose agent is not known is under `Claude Code - Unknown` or the like. |
+| `product` | string | The AI tool, such as `claude_code`. |
+| `bot_name` | string \| null | The bot's name, or `null` when it was not a bot. |
+| `title` | string \| null | The session's title, or `null`. |
+| `date` | string | The day it started, `YYYY-MM-DD`, in the report's timezone. |
+| `started_at` / `ended_at` | string \| null | ISO 8601 instants. `ended_at` is `null` when not known. |
+| `agent_time_minutes` | number \| null | [Agent time](/guides/glossary/), in minutes. |
+| `agent_time_ms` | number \| null | The same in milliseconds, for adding up exactly. |
+| `input_tokens` / `output_tokens` | number \| null | Input and output tokens. |
+| `cache_read_tokens` / `cache_creation_tokens` | number \| null | Cache tokens. |
+| `models` | string[] | The models used. |
+| `refs` | string[] | The GitHub issues and pull requests it worked on. |
+
+Agent time and tokens are `null` when the agent did not report them. That means "not known", not 0.
 
 ### Groups
 
-`groups` holds work entries pre-grouped three ways; `agent_groups` holds AI agent sessions grouped
-four ways. Each is an **array of groups**, sorted (by name, or by key for `by_date`):
-
-- `groups.by_date`, `groups.by_project`, `groups.by_user`
-- `agent_groups.by_date`, `agent_groups.by_project`, `agent_groups.by_user`, `agent_groups.by_agent`
-
-A work-entry group has:
+`groups` has the work entries grouped three ways. Each is an array, sorted by name, or by date for `by_date`:
+`groups.by_date`, `groups.by_project`, and `groups.by_user`. Each group has:
 
 | Field | Type | Description |
 |---|---|---|
-| `key` | string | The grouping key (a date, project id, or user id). |
-| `name` | string | The group's display name (project or user name). Absent for `by_date` — use `key`. |
+| `key` | string | The date, project id, or user id. |
+| `name` | string | The project's or user's name. `by_date` has none — use `key`. |
 | `entries` | array | The [entries](#the-entry-object) in this group. |
 | `total_minutes` | number | Sum of the group's durations. |
 
-An agent group adds `total_tokens` and `session_count`, and its `entries` are
-[AI agent sessions](#the-agent-session-object).
+### Groups of agent activity
+
+`agent_groups` has the sessions grouped five ways: `by_agent`, `by_date`, `by_project`, `by_user`, and `by_bot`
+(only sessions of bots). Each group has:
+
+| Field | Type | Description |
+|---|---|---|
+| `key` / `name` | string | What it is grouped by, and the name to show. |
+| `sessions` | array | The [sessions](#the-agent-session-object) in this group. |
+| `session_count` | number | Number of sessions. |
+| `agent_time_minutes` | number \| null | Agent time, added up over the sessions that reported it. |
+| `unknown_agent_time_count` | number | Number of sessions that did not report agent time. |
+| `tokens_by_agent` | array | Tokens per agent: `{ agent_id, agent_name, product, session_count, input_tokens, output_tokens, unknown_tokens_count }`. |
+
+A `by_agent` group also has `product`, `input_tokens`, `output_tokens`, and `unknown_tokens_count` itself.
+
+Tokens are counted per agent and never added up across agents, so the other groups have them only in
+`tokens_by_agent`. This lists each agent with its sessions and tokens, and shows nothing when there is no
+agent activity:
+
+```liquid
+{% if agent_groups.by_agent.size > 0 %}
+## Agent activity
+
+{% for agent in agent_groups.by_agent -%}
+- {{ agent.name }}: {{ agent.session_count }} sessions, {{ agent.output_tokens | default: "unknown" }} output tokens
+{% endfor %}
+{% endif %}
+```
 
 ### Totals
 
 | Field | Type | Description |
 |---|---|---|
-| `totals.minutes` | number | Total human minutes. |
-| `totals.hours` | number | Total human hours (2 decimals). |
+| `totals.minutes` | number | Total minutes of work entries. |
+| `totals.hours` | number | The same in hours (2 decimals). |
 | `totals.entries` | number | Number of work entries. |
-| `totals.agents.sessions` | number | Number of AI agent sessions. |
-| `totals.agents.minutes` / `totals.agents.hours` | number | Agent-session duration. |
-| `totals.agents.tokens` | number | Total agent tokens. |
-| `totals.agents.input_tokens` / `totals.agents.output_tokens` | number | Agent input / output tokens. |
+| `totals.agents.sessions` | number | Number of agent sessions. |
+| `totals.agents.agent_time_minutes` | number \| null | Agent time, over the sessions that reported it. |
+| `totals.agents.unknown_agent_time_count` | number | Number of sessions that did not report agent time. |
+| `totals.agents.unknown_tokens_count` | number | Number of sessions that did not report tokens. |
+
+Agents' work is not part of `totals.minutes`, `totals.hours`, or `totals.entries`.
 
 ## Custom filters
 
@@ -177,7 +205,7 @@ Adds up numbers, or a numeric property across a list of objects:
 ### `group_by`
 
 Groups a list of objects by a property, returning `{ key, items }` groups — for a grouping the
-built-in `groups` / `agent_groups` don't already provide (for example, by tag after a `map`):
+built-in `groups` / `agent_groups` don't have:
 
 ```liquid
 {% assign by_ws = entries | group_by: "workspace_name" %}
@@ -186,30 +214,13 @@ built-in `groups` / `agent_groups` don't already provide (for example, by tag af
 {% endfor %}{% endfor %}
 ```
 
-## Report defaults from a template
+## What a new report starts with
 
-Besides the body, a template can pre-fill how a new report composed with it starts out
-(**When a report is made**):
+Under **When a report is made**, a template can fill in the form for a new report. The person making the report
+can change all of it.
 
-- **Report name** and **Note** — Liquid that generates the report's initial
-  name and note. The report form adopts them and keeps them in sync until the author edits the
-  field by hand. These render with the **same variables** as the body, except that the report has
-  no entries yet: `entries`, `agent_entries`, `groups`, `agent_groups`, and `agents` are empty and
-  `totals` are zero. What's useful here is `user`, `workspaces`, `projects`, `users`, and `period`
-  (including `period.label`).
-- **Period** — the range a new report starts with: Today, Yesterday, This Week, Last
-  Week, This Month, or Last Month. Leave it unset to fall back to Today.
-
-## Safety
-
-Report templates are user input, so rendering runs in a locked-down sandbox you do not need to
-configure but should be aware of:
-
-- Only a template's own data is reachable — no prototype access — and only the safe built-in
-  filters are available.
-- Parse, render, and memory limits are enforced.
-- File/include tags (`include`, `render`, `layout`, `block`) are disabled, so a template cannot
-  pull in other files.
-- Rendered Markdown is displayed **without raw-HTML passthrough** — embedded HTML is not executed.
-
-These protections cannot be turned off.
+- **Report name** and **Note** — text, with data in `{{ }}`. The report has no content yet at that point, so
+  only `user`, `workspaces`, `projects`, `users`, and `period` are useful here. `{{ period.label }}` gives a short
+  name for the period, such as `2026-06`.
+- **Period** — Today, Yesterday, This week, Last week, This month, or Last month. **Not set (today)** starts with
+  today.

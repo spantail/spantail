@@ -7,7 +7,7 @@ After this page you can log work by commenting on a GitHub issue or pull request
 `@spantail 2h`.
 
 An admin of your Spantail has to connect GitHub and link the repository to a project first. If you are
-that admin, see [GitHub integration](/admin/github-integration/).
+that admin, see [GitHub App](/admin/github-app/).
 
 ## Add your GitHub account
 

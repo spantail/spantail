@@ -29,7 +29,7 @@ Claude Code 2.1.143 以降と、[Spantail にサインインした](/ja/guides/c
 /spantail:log-work #123 2h yesterday
 ```
 
-Issue や PR の番号を付けると、リポジトリの[紐付け先](/ja/admin/github-integration/)のプロジェクトに、Issue のタイトルとラベル付きで記録されます。
+Issue や PR の番号を付けると、リポジトリの[紐付け先](/ja/admin/github-repositories/)のプロジェクトに、Issue のタイトルとラベル付きで記録されます。
 
 ## レポートを作る
 

@@ -1,72 +1,59 @@
 ---
-title: User management
-description: Create or invite users, grant capabilities, and disable or delete accounts.
+title: Users and workspaces
+description: Invite people, give them permissions, stop their access, and create a workspace for a team.
 ---
 
-**Settings → Users.** Instance admin only.
+After this page you can bring people into your Spantail, hand a workspace to its admin, and end someone's access.
 
-This is the instance-wide list of every user. From here you onboard new people, grant or revoke
-capabilities, and lock or remove accounts. (Workspace membership is separate — see
-[Members & roles](/admin/members).)
+Open **Settings → Users**. Only instance admins see it.
 
-![The Users page: the invite card above the user list, with each user's sign-in methods and
+![The Users page: Invite someone, then everyone with how they sign in and their
 permissions.](../../../assets/admin/users.png)
 
-## Adding users
+## Add a user
 
-How you add a user depends on whether [email](/admin/system-settings#email) is configured:
+The page shows one of two forms, depending on whether [email](/admin/email-sign-in/#email) is on.
 
-- **Email on — Invite someone.** Enter the person's email and **Send invitation**. They receive
-  a link (valid for 7 days), open it, join with Google or GitHub or set a name and
-  password, and their account is ready.
-- **Email off — Add someone.** Enter an email and name and Spantail creates the account
-  immediately, showing a **password once**. Pass it to the person through a secure channel — it
-  is never shown again.
+- **Invite someone** (email is on) — enter their email and choose **Send invitation**. They open the link in the
+  email and set their own name and password, or join with Google or GitHub. The link works for 7 days.
+- **Add someone** (email is off) — enter their email and name and choose **Add**. Spantail shows a password once.
+  Give it to them in a safe way; it can't be shown again.
 
-While [password sign-in is off](/admin/system-settings#turn-off-password-sign-in), nobody gets a
-password:
+When [password sign-in is off](/admin/email-sign-in/#turn-off-password-sign-in), nobody gets a password. They sign in
+with the Google or GitHub account of the same email. If email is off too, tell them so yourself.
 
-- **Email on** — the invitation link opens a page with only the Google and GitHub buttons. They join
-  with the account of the invited email, and their name comes from that account.
-- **Email off** — Spantail creates the account and no invitation is sent. Tell the person they can
-  sign in with the Google or GitHub account of the same email.
+Invitations not accepted yet are under **Pending invitations**. **Cancel invitation** stops the link from working.
 
-You can also grant capabilities up front with the **Instance admin** and **Template author**
-checkboxes (see below).
+A new user can sign in but sees no workspace. Add them to one in [Members](/admin/members/), or ask its admin to.
 
-## Capabilities
+## Create a workspace for a team
 
-Two capabilities can be granted to any user, on creation or later:
+Only an instance admin can create a workspace.
 
-- **Instance admin** — full instance administration (this page, system settings, and every
-  workspace's containers).
-- **Template author** — may author instance-wide [report templates](/admin/report-templates)
-  without being an instance admin. Instance admins manage templates already, so this is offered
-  only for non-admins.
+1. Open the workspace switcher at the top of the sidebar and choose **Create workspace**.
+2. Enter the name and slug, and choose **Create**. You become its owner.
+3. Open **Settings → Members**, pick the new workspace, and add the person who will run it, with the role
+   **Admin**.
 
-## Managing existing users
+They can take it from there: [settings](/admin/workspace-settings/), [members](/admin/members/),
+[projects](/admin/projects/), and [GitHub repositories](/admin/github-repositories/). You stay its owner, which
+can't be changed.
 
-The list shows each user's email and workspaces, how they sign in (password, Google, GitHub), and
-their permissions. While password sign-in is off, passwords are not listed, and someone who has not
-signed in with either provider shows **No Google or GitHub yet**. Each other user's ⋯ menu lets you:
+## Give permissions
 
-- **Grant or revoke instance admin.** You cannot revoke your own admin, and the **last** instance
-  admin cannot be removed — the instance always keeps at least one.
-- **Grant or revoke template author** (non-admins only).
-- **Stop or allow sign-in.** Stopping locks the user out of every path — web session, signed-in
-  devices (their ingest and device API tokens), approved apps, and MCP — and drops their active
-  sessions immediately. It is reversible: **Allow sign-in** restores access. You cannot stop
-  yourself or the last admin.
-- **Delete.** Permanent. You cannot delete yourself or the last admin, and a user who **owns a
-  workspace** cannot be deleted until ownership is resolved.
+Select a permission when you add someone, or use their **⋯** menu later.
 
-Reach for **Stop sign-in** to off-board someone while preserving their data; reserve **delete** for
-accounts created in error.
+- **Instance admin** — can do everything in this guide, in every workspace.
+- **Template author** — can manage [report templates](/admin/report-templates/). Instance admins already can.
 
-## Pending invitations
+You can't remove the role from yourself.
 
-Sent-but-not-yet-accepted invitations are listed with their email and when they were sent.
-**Cancel invitation** invalidates its link before it is accepted.
+## End someone's access
 
-For how the very first admin account comes to exist on a new instance, see
-[Initial setup wizard](/self-hosting/setup-wizard/) in the Setup Guide.
+When someone leaves, choose **Stop sign-in…** in their **⋯** menu. They are signed out everywhere at once, and their
+devices and apps stop too. Their work stays. **Allow sign-in** lets them back in.
+
+**Delete user…** is for accounts made by mistake. It deletes the person's work entries and reports for good. Someone
+who owns a workspace can't be deleted until that workspace is deleted.
+
+You can't stop or delete yourself.

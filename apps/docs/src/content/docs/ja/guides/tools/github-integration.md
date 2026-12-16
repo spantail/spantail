@@ -5,7 +5,7 @@ description: Issue や PR に @spantail とコメントして、かかった時�
 
 このページを読むと、GitHub の Issue や PR に `@spantail 2h` のようにコメントするだけで、作業を記録できるようになります。
 
-先に、管理者が Spantail と GitHub をつなぎ、リポジトリをプロジェクトに紐付けておく必要があります。自分がその管理者なら、[GitHub 連携](/ja/admin/github-integration/)を参照してください。
+先に、管理者が Spantail と GitHub をつなぎ、リポジトリをプロジェクトに紐付けておく必要があります。自分がその管理者なら、[GitHub App](/ja/admin/github-app/)を参照してください。
 
 ## 自分の GitHub アカウントを追加する
 

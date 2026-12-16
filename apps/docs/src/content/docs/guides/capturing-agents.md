@@ -74,7 +74,7 @@ Spantail places each session when it starts:
 1. If the repository has a **link file**, the session goes to the workspace and project named there. You
    can create one yourself with
    [`/spantail:link`](/guides/tools/claude-plugin/#choose-where-a-repositorys-sessions-go).
-2. Otherwise, if an admin has [linked the repository](/admin/github-integration/) to a project, the
+2. Otherwise, if an admin has [linked the repository](/admin/github-repositories/) to a project, the
    session goes to that project.
 3. Otherwise it goes to **Other**, which only you can see.
 
