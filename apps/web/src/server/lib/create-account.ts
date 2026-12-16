@@ -14,7 +14,7 @@ export async function createAccount(
 	c: Context<AppEnv>,
 	input: { email: string; name: string; password: string },
 ): Promise<string> {
-	const auth = createAuth(c.env, c.var.db);
+	const auth = createAuth(c.env, c.var.db, c.req.raw);
 	try {
 		const result = await auth.api.signUpEmail({
 			body: {
@@ -41,7 +41,8 @@ export async function createPasswordlessAccount(
 	c: Context<AppEnv>,
 	input: { email: string; name: string },
 ): Promise<string> {
-	const { internalAdapter } = await createAuth(c.env, c.var.db).$context;
+	const { internalAdapter } = await createAuth(c.env, c.var.db, c.req.raw)
+		.$context;
 	const user = await internalAdapter.createUser(
 		{ ...input, emailVerified: true },
 		{ method: "admin" },
