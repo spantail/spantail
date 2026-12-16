@@ -94,7 +94,7 @@ const SETTINGS_PAGES: SettingsPage[] = [
 		key: "githubAccount",
 		icon: GitHubIcon,
 		group: "account",
-		docs: { path: "getting-started/github/" },
+		docs: { path: "guides/tools/github-integration/" },
 	},
 	{
 		to: "/settings/agents",

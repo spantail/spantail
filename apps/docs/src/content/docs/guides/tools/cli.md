@@ -1,88 +1,49 @@
 ---
 title: CLI
-description: The spantail command-line client.
+description: Use Spantail from the terminal or a script.
 ---
 
-`spantail` is the command-line client. It signs a machine in so the Claude Code
-and Codex sessions you run there are [captured](/guides/capturing-agents/), and
-it talks to the REST API of a running Spantail instance, so it does the same
-things the web app does — log and manage work entries, create and send reports,
-share them, discuss them, and read your inbox — from your terminal or scripts.
-Administration (users, workspaces, projects, templates) stays in the web app.
+After this page you can log work, look through your records, and create and send reports from the
+terminal.
 
-## Install
+The `spantail` command is also what [records your agents' activity](/guides/capturing-agents/), so you may
+already have it.
 
-```bash
-npm install -g spantail
-```
+## Install and sign in
 
-Requires Node.js 24 or later. To run it once without installing, use
-`npx spantail` in place of `spantail` — except for `spantail signin`: your
-agents run the installed `spantail` command, so install it first.
-
-The CLI is versioned and released independently of the Spantail server, so its
-version number has nothing to do with your instance's. The two meet only at the
-REST API, which grows by addition — a newer server always works with an older
-CLI. The reverse can fall short, so the CLI prints a warning when it is pointed
-at a server older than the oldest one it is tested against. It is only a
-warning: most commands still work.
-
-## Sign in on a machine
-
-Sign each machine in once. One sign-in both captures its agents and lets
-every other command act as you:
+You need Node.js 24 or later.
 
 ```bash
+npm install --global spantail
 spantail signin
-# Server URL: https://spantail.example.com
-# To sign in, open this page in a browser and approve the code BCDF-GHJK: …
 ```
 
-Open the page, check that it shows the same code, choose what the CLI may do
-(**Read**, **Write**, and, only if you tick it, **Administer**) and its
-**Access** (all your workspaces, or only selected workspaces and projects), and
-approve. The machine
-becomes one of your **signed-in devices**, and the CLI receives its two
-credentials:
-
-- the write-only **ingest token**, which the agents send their activity with.
-  The CLI writes the OpenTelemetry settings into Claude Code's and Codex's
-  user settings, which ask the CLI for the authorization header
-  (`spantail otel-headers`), so the token is never written there.
-- an **API token**, which the other commands and `spantail mcp` use to act
-  as you, with the permissions and access you approved. It stays with the CLI:
-  it is never written into the agents' settings, returned by the header
-  helper, or sent by the hooks. It cannot manage your signed-in devices.
-  Change its access later under **Settings → Devices & apps**.
-
-If you belong to several workspaces, `signin` also asks which one commands
-use by default (`--workspace` names it). For Codex it also adds hooks to `hooks.json`; run `/hooks`
-in Codex once and trust them. Restart running agent sessions afterwards. See
-[Capturing agent activity](/guides/capturing-agents/#sign-in-on-a-machine) for
-what is written and what happens when OpenTelemetry is already configured.
+The sign-in page asks what the command may do as you. The steps are in
+[Capturing agent activity](/guides/capturing-agents/#sign-in-on-a-machine). If you belong to several
+workspaces, `signin` also asks which one to use by default.
 
 | Command | Description |
 |---|---|
-| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name` for the device list, `--workspace` for the default workspace, `--replace-otel`, `--no-claude-code`, `--no-codex`). Signing in again replaces the machine's earlier sign-in, both credentials included. |
-| `spantail status` | Show the machine's sign-in, your workspaces and default workspace, and whether each agent sends to Spantail. |
-| `spantail signout` | Revoke the machine's sign-in (both credentials) and remove what `signin` wrote. |
-| `spantail hook <claude-code\|codex>` | Run by the agents' hooks: send a session's facts. You do not run it yourself. |
+| `spantail signin` | Sign this computer in. Options: `--server` (address), `--name` (its name in the device list), `--workspace` (default workspace), `--no-claude-code` and `--no-codex` (leave an agent out), `--replace-otel` (replace OpenTelemetry settings you made yourself). |
+| `spantail status` | Show who you are signed in as, your workspaces, and whether each agent sends its activity. |
+| `spantail signout` | Sign this computer out and undo what `signin` set up. |
 
-Both credentials and the default workspace are saved in one file,
-`~/.config/spantail/signin.json`, readable only by you (mode `0600`). The
-machine is listed once under **Settings → Devices & apps**; revoking it
-there, or `spantail signout`, stops both credentials at once.
-
-## Common commands
+## Examples
 
 ```bash
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
-spantail log "Reviewed the fix" --project website --duration 45m --github acme/website#316 --github acme/website#352
+spantail log "Reviewed the fix" --project website --duration 45m --github acme/website#316
 spantail entries list --from 2026-06-01 --to 2026-06-30
 spantail report create --template <template-id> --range last-week
-spantail report view <report-id> > weekly.md
 spantail report send <report-id> --to teammate@example.com --message "FYI"
 ```
+
+Write a duration as `90`, `90m`, `2h`, or `1h30m`. Commands use your default workspace unless you add
+`--workspace <slug>`. Commands that delete ask first; add `--yes` in a script.
+
+## Commands
+
+`spantail <command> --help` shows every option.
 
 ### Lookup
 
@@ -113,37 +74,6 @@ spantail report send <report-id> --to teammate@example.com --message "FYI"
 | `spantail sessions list` | List agent sessions, most recently active first: a workspace's that you can read, or your own in Other (`--other`). Narrow by `--project`, `--agent`, `--product`, `--bot`, `--from`, `--to`; page with `--limit` and `--offset`. The ID column is what `--session` takes. A quantity the agent did not report shows as `unknown`, never 0. |
 | `spantail sessions summary` | Summarize agent sessions grouped by up to four keys (`--group-by agent,date`; keys: `agent`, `product`, `date`, `workspace`, `project`, `user`, `bot`), with the same filters as `sessions list`, or `--mine` for all your own. One row per group and agent: sessions, agent time, input/output tokens, and how many sessions left agent time or tokens unknown. Tokens are never added up across agents. |
 | `spantail agents list` | List your agents, with the name built from the account or the one you gave it. The ID column is what `--agent` takes. |
-
-#### Bulk import (JSONL)
-
-`spantail entries import` migrates work entries from another system. The file
-holds one JSON object per line:
-
-```json
-{"project":"website","entryDate":"2024-07-15","durationMinutes":90,"description":"Reviewed onboarding flow","tags":["review"]}
-```
-
-Fields per line: `entryDate` (required — dates are taken verbatim, no timezone
-conversion), `durationMinutes`, `description`, and optional `project` (slug;
-lines without one use `--project`), `user` (author email; lines without one use
-`--user`), `note`, `tags`, `startedAt`, `endedAt`, `externalId`.
-
-By default every entry is authored by you. A `user` field (or `--user`)
-attributes an entry to another account by email — the way to import a whole
-team's history in one pass — but only an **instance admin** may name an author
-other than themselves, and the email must belong to a member of the target
-workspace. Non-admins can only import their own entries.
-
-The whole file is validated first — any bad line fails the run with its line
-number before anything is sent. Entries are then posted in atomic batches of
-100 (each request fully succeeds or fully fails). Use `--dry-run` to validate
-and resolve project slugs and author emails without importing.
-
-`externalId` is normally omitted. Set it to keep the source system's id: it
-becomes the entry's id (unique across the instance; charset `A-Za-z0-9._:-`;
-prefix weak ids, e.g. `legacy-123`), and re-importing the same file then
-updates those entries instead of duplicating them. Lines without an
-`externalId` duplicate when imported again.
 
 ### Reports
 
@@ -181,27 +111,49 @@ updates those entries instead of duplicating them. Lines without an
 | `spantail inbox read <id>` / `unread <id>` / `read-all` | Manage read state. |
 | `spantail inbox flag <id>` | Star/archive/trash an item (`--sent` for sent batches). |
 
-Run `spantail <command> --help` for the full options. Durations accept minutes
-or hours/minutes forms: `90`, `90m`, `2h`, `1h30m`. Destructive commands ask
-for confirmation; pass `--yes` in scripts.
+### Bulk import (JSONL)
 
-## Configuration
+`spantail entries import` migrates work entries from another system. The file
+holds one JSON object per line:
 
-Commands that need a workspace use `--workspace <slug>`, falling back to the
-default chosen at sign-in.
+```json
+{"project":"website","entryDate":"2024-07-15","durationMinutes":90,"description":"Reviewed onboarding flow","tags":["review"]}
+```
+
+Fields per line: `entryDate` (required — dates are taken verbatim, no timezone
+conversion), `durationMinutes`, `description`, and optional `project` (slug;
+lines without one use `--project`), `user` (author email; lines without one use
+`--user`), `note`, `tags`, `startedAt`, `endedAt`, `externalId`.
+
+By default every entry is authored by you. A `user` field (or `--user`)
+attributes an entry to another account by email — the way to import a whole
+team's history in one pass — but only an **instance admin** may name an author
+other than themselves, and the email must belong to a member of the target
+workspace. Non-admins can only import their own entries.
+
+The whole file is validated first — any bad line fails the run with its line
+number before anything is sent. Entries are then posted in atomic batches of
+100 (each request fully succeeds or fully fails). Use `--dry-run` to validate
+and resolve project slugs and author emails without importing.
+
+`externalId` is normally omitted. Set it to keep the source system's id: it
+becomes the entry's id (unique across the instance; charset `A-Za-z0-9._:-`;
+prefix weak ids, e.g. `legacy-123`), and re-importing the same file then
+updates those entries instead of duplicating them. Lines without an
+`externalId` duplicate when imported again.
+
+## Environment variables
 
 | Variable | Meaning |
 |---|---|
-| `SPANTAIL_API_URL` | The server `signin` offers when none is given. The commands always use the machine's sign-in; there is no token variable. |
-| `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json`. |
-| `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Read by the hooks: the workspace and project to send a session to, ahead of the repository's link file. |
-| `SPANTAIL_BOT_NAME` | Read by the hooks: the name of the bot running the agent, sent with each report of the session. Unset or empty for a session you run yourself. |
+| `SPANTAIL_API_URL` | The address `signin` offers when you give none. |
+| `SPANTAIL_CONFIG_DIR` | Where to keep the sign-in, instead of `~/.config/spantail`. |
+| `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Where to send the sessions of an agent started with them. They win over the repository's [link file](/guides/tools/claude-plugin/#choose-where-a-repositorys-sessions-go). |
+| `SPANTAIL_BOT_NAME` | The name of the [bot](/self-hosting/agent-telemetry/#bots) that starts an agent. |
 
-A script that runs where nobody signs in calls the REST API with an
-[OAuth app](/api/authentication/#oauth-apps) instead of the CLI.
+A script on a machine where nobody signs in uses the [REST API](/api/authentication/#oauth-apps) instead.
 
-## Use with AI clients
+## If it warns about an older server
 
-`spantail mcp` serves the Spantail tools over stdio, as the user the machine
-is signed in as. The [Claude Code plugin](/guides/tools/claude-plugin/) uses
-it for its skills and agents. See [MCP](/guides/tools/mcp/).
+The CLI is updated separately from your Spantail. When your Spantail is older than the CLI expects, it
+prints a warning. Most commands still work.

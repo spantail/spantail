@@ -1,11 +1,9 @@
 ---
 title: Spantail
-description: Work observability for humans and AI agents — log work and capture agent activity, then turn them into reports.
+description: How to use, manage, and run Spantail, where people and AI agents record their work.
 template: splash
 hero:
-  tagline: Log human work and capture AI-agent activity, then turn them into reports.
-  image:
-    html: '<div class="video-embed"><iframe src="https://demo.arcade.software/MpDCT7qG619fvY0kmWRz?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true" title="Spantail product tour (interactive demo)" loading="lazy" allow="clipboard-write; autoplay" allowfullscreen></iframe></div>'
+  tagline: Log your work, record what your AI agents do, and turn both into reports.
   actions:
     - text: Get started
       link: /getting-started/
@@ -17,7 +15,6 @@ hero:
 ---
 
 import PathCards from "../../components/PathCards.astro";
-import ToolRows from "../../components/ToolRows.astro";
 import SupportCta from "../../components/SupportCta.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
 
@@ -28,74 +25,44 @@ import SiteFooter from "../../components/SiteFooter.astro";
 	href="https://spantail.com/plans/"
 />
 
-## Choose your path
+## Where to start
 
 <PathCards
 	items={[
 		{
+			icon: "rocket",
+			title: "Quick start",
+			body: "Set up your own Spantail and try it, in about fifteen minutes.",
+			href: "/getting-started/",
+			more: "Try it yourself",
+		},
+		{
 			icon: "open-book",
 			title: "User Guide",
-			body: "Log work in the web UI, capture agent activity, and read reports.",
+			body: "For everyone on a team with Spantail: log work, see what your AI agents did, and send reports.",
 			href: "/guides/",
 			more: "Open the User Guide",
 		},
 		{
 			icon: "setting",
 			title: "Admin Guide",
-			body: "Manage workspaces, members, projects, users, and instance-wide settings.",
+			body: "For admins: people, projects, GitHub, report templates, and sign-in.",
 			href: "/admin/",
 			more: "Open the Admin Guide",
 		},
 		{
-			icon: "rocket",
+			icon: "cloud-download",
 			title: "Setup Guide",
-			body: "Deploy and operate Spantail on Cloudflare.",
+			body: "For engineers: deploy, configure, and upgrade Spantail on Cloudflare.",
 			href: "/self-hosting/",
 			more: "Open the Setup Guide",
 		},
 		{
-			icon: "window",
-			title: "Template Guide",
-			body: "Build reusable report templates for your team.",
-			href: "/admin/report-templates/",
-			more: "Open the Template Guide",
-		},
-		{
-			icon: "random",
-			title: "Migration Guide",
-			body: "Bring your existing work history into Spantail.",
-			href: "/self-hosting/migration/",
-			more: "Open the Migration Guide",
-		},
-		{
 			icon: "seti:json",
 			title: "API Reference",
-			body: "Automate Spantail over the REST API.",
+			body: "For developers: automate Spantail over the REST API.",
 			href: "/api/",
 			more: "Open the API Reference",
-		},
-	]}
-/>
-
-## Tools & automation
-
-Feed and pull your data however you like — these clients all talk to the same API.
-
-<ToolRows
-	items={[
-		{ id: "cli", title: "CLI", body: "The spantail command-line client.", href: "/guides/tools/cli/" },
-		{ id: "mcp", title: "MCP", body: "Remote /mcp and stdio servers for AI clients.", href: "/guides/tools/mcp/" },
-		{
-			id: "claude",
-			title: "Claude Plugin",
-			body: "Capture Claude Code activity (coming soon).",
-			href: "/guides/tools/claude-plugin/",
-		},
-		{
-			id: "github",
-			title: "GitHub Integration",
-			body: "Log work from an issue or a pull request.",
-			href: "/guides/tools/github-integration/",
 		},
 	]}
 />

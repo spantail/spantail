@@ -188,7 +188,7 @@ erDiagram
 ## Domain: Agent activity
 
 > **V2 target state** (see the note at the top of this page). This section fixes the core
-> concepts only; the vocabulary is the [glossary](../apps/docs/src/content/docs/guides/index.md).
+> concepts only; the vocabulary is the [glossary](../apps/docs/src/content/docs/guides/glossary.md).
 > Screen and storage details are decided as each feature is developed, and the issue that decides
 > each one is named where it comes up (see [Open points (V2)](#open-points-v2)).
 
@@ -410,9 +410,9 @@ repository; its sessions are sent and resolved like any other.
 ### Quantities, title, and references
 
 - **Tokens** per model and per kind (input, output, cache read, cache write), as in V1.
-- **Agent time**: the total time the agent was responding or running tools, excluding time spent
-  waiting for a person's input or approval. It replaces V1's active time (consecutive gaps of
-  ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
+- **Agent time**: the total time the agent was responding or running tools. Time spent waiting for a
+  person is excluded, except a Codex turn's wait for approval (below). It replaces V1's active time
+  (consecutive gaps of ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
   `claude_code.active_time.total` metric with `type=cli` (tool execution and model responses;
   `type=user` is keyboard time and is not counted). Codex: the sum of turn durations, from hooks
   or the re-read of its session files — Codex's export has no per-session time. A Codex turn's

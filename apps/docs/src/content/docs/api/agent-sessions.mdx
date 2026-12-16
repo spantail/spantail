@@ -17,7 +17,7 @@ product, such as Claude Code or Codex — with the subagents it started counted 
 | `id` | string | Spantail's id for the session. |
 | `product` | string | The AI coding tool the session ran in: `claude_code` or `codex`. |
 | `agent` | object \| null | The [agent](/api/agents/) the session ran as — `{ id, product, kind, name, ordinal }` — as everyone who can read the session sees it; nothing about its account. `kind` is `seat`, `api_key`, or `unknown`; `name` is the name its user gave it, or `null` when there is none, and the app then builds one from the product, the kind, and `ordinal` (the seat's place among its user's seats of the product, when there are several). Ingest always sets it. |
-| `botName` | string \| null | The [bot](/guides/capturing-agents/#bots) that ran the session, by the name it claimed (`botName` on [ingest](/api/agent-session-ingest/)); null when its user ran it directly or no bot name arrived. Visible to everyone who can read the session. |
+| `botName` | string \| null | The [bot](/self-hosting/agent-telemetry/#bots) that ran the session, by the name it claimed (`botName` on [ingest](/api/agent-session-ingest/)); null when its user ran it directly or no bot name arrived. Visible to everyone who can read the session. |
 | `productSessionId` | string | The agent's own session id (Claude Code's `session.id`). |
 | `userId` | string \| null | The session's user. Every session has one: V2 captures no activity without a user. |
 | `workspaceId` | string \| null | The workspace; null while the session is in **Other**. |
@@ -27,7 +27,7 @@ product, such as Claude Code or Codex — with the subagents it started counted 
 | `branches` | string[] \| null | Branch names, in order of first appearance; null when unknown. |
 | `refs` | string[] \| null | Other references such as pull requests and issues (`github:acme/app#12`); null when none were reported. |
 | `usage` | object[] \| null | Tokens per model: `{ model, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens }`. The four kinds are disjoint. **Null means unknown.** |
-| `agentTimeMs` | integer \| null | Agent time in milliseconds: the time the agent spent generating responses and running tools. **Null means unknown.** |
+| `agentTimeMs` | integer \| null | Agent time in milliseconds: the time the agent spent generating responses and running tools. For Codex it includes time spent waiting for approval. **Null means unknown.** |
 | `startedAt` | string | ISO 8601 UTC. |
 | `endedAt` | string \| null | ISO 8601 UTC: the last activity received, or the end the agent reported. |
 | `hasWorkEntry` | boolean | Whether a [work entry](/api/work-entries/) of the session's user is linked to it. |

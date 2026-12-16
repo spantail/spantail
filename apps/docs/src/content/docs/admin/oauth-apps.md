@@ -54,6 +54,6 @@ app again to start over, and each person approves it again.
 
 People approve an app on the same consent screen as any other app, and see it in
 **Settings → Devices & apps**, where they can revoke it. See
-[Approving an app](/guides/account-preferences/#oauth-apps) in the User Guide. For the flows an
+[Approving an app](/guides/account-preferences/#allow-an-app-to-act-as-you) in the User Guide. For the flows an
 app's developer implements, see [OAuth apps](/api/authentication/#oauth-apps) in the API
 Reference.

@@ -115,8 +115,12 @@ their agent access tokens. Work entries and reports are never lost in the upgrad
   the upgrade on a copy of the database first. The steps are in the
   [upgrade runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
 - **After the upgrade, tell your users to sign in again.** The V1 Claude Code plugin stops sending
-  at once; each user updates the plugin and signs in on each machine (see
-  [Upgrading from V1](/guides/capturing-agents/#upgrading-from-v1)).
+  at once, and activity from then on is not recorded until each user, on every machine:
+  1. updates the [Claude plugin](/guides/tools/claude-plugin/), and
+  2. installs the CLI and [signs in](/guides/capturing-agents/#sign-in-on-a-machine) with `spantail signin`.
+- **V1 sessions look a little different.** They keep their project, times, and tokens, and belong to each
+  user's "Claude Code - Unknown" agent. Their agent time reads **Unknown**, because V1 counted waiting
+  time too, and they have no title.
 
 ## Deploy manually with Wrangler
 

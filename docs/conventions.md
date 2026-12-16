@@ -17,10 +17,17 @@ pnpm monorepo: a single Worker (`apps/web`) serves the REST API, the MCP endpoin
 - All user-facing UI strings go through i18n catalogs (`en`, `ja`). Never hardcode UI text.
   A feature is not done until both locales are provided.
 - User-facing terminology — in the UI, the docs, and the marketing site — follows the glossary
-  in [`apps/docs/src/content/docs/guides/index.md`](../apps/docs/src/content/docs/guides/index.md).
+  in [`apps/docs/src/content/docs/guides/glossary.md`](../apps/docs/src/content/docs/guides/glossary.md).
   It is the single source of truth for what a thing is called in `en` and `ja`. When you name a
   new concept, add it there first. Code, the API, MCP, and the CLI follow it too: an agent is
   `agent`, and the AI coding tool it runs (Claude Code, Codex) is `product`.
+- The glossary is written for people who use Spantail, so it says only what a word means. Concepts
+  and credentials are specified in [`data-model.md`](./data-model.md). When you write UI text or
+  docs:
+  - A repository is **linked** to a project (`紐付け`), never "mapped" (`マッピング`). A **link
+    file** in a repository is a different thing; do not shorten it to "link".
+  - For one run of an agent, UI text and user docs say **session**. "AI agent session" is for
+    developer and admin docs.
 
 ## Commands
 

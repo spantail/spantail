@@ -116,8 +116,13 @@ Cloudflare の [D1 Time Travel](https://developers.cloudflare.com/d1/reference/t
   [アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200)
   にあります。
 - **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインは
-  その時点で送信できなくなります。各ユーザーはプラグインを更新し、マシンごとにサインインし直します
-  ([V1 からアップグレードする](/ja/guides/capturing-agents/#v1-からアップグレードする)を参照)。
+  その時点で送信できなくなります。各ユーザーがマシンごとに次の 2 つを済ませるまで、活動は記録されません。
+  1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
+  2. CLI をインストールし、`spantail signin` で
+     [サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
+- **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの
+  「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**に
+  なります。タイトルはありません。
 
 ## Wrangler による手動デプロイ
 

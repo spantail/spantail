@@ -11,8 +11,8 @@ import starlightThemeNova from "starlight-theme-nova";
 const beaconToken = process.env.CF_BEACON_TOKEN;
 
 // The top bar switches audience: User Guide, Admin Guide, Setup Guide, and the
-// API Reference (the logo/home also lands on User Guide). Content types (CLI,
-// MCP, Claude Plugin, reports, …) are sidebar items under the relevant audience.
+// API Reference (the logo/home also lands on User Guide). The Quick start is a
+// group at the top of the User Guide's sidebar, not a top-bar entry.
 export default defineConfig({
 	site: "https://docs.spantail.com",
 	integrations: [
@@ -81,18 +81,15 @@ export default defineConfig({
 						label: { en: "User Guide", ja: "ユーザーガイド" },
 						link: "/guides/",
 						icon: "open-book",
-						// The Getting started hands-on comes first, then the guide's own
-						// overview, then two always-expanded groups (Core features, Your
-						// account) and standalone top items: the four clients (CLI, MCP,
-						// Claude Plugin, GitHub Integration) lifted up one level rather
-						// than nested under a Tools group. Group `collapsed: false` keeps
-						// the tree open on load. Group labels use Starlight's `label` +
-						// `translations`; the topic label above uses the plugin's own
-						// `{ en, ja }` shape — two different schemas, both intentional.
+						// The Quick start hands-on comes first, then the guide's own overview,
+						// then one always-expanded group per thing a reader wants to do.
+						// Group labels use Starlight's `label` + `translations`; the topic
+						// label above uses the plugin's own `{ en, ja }` shape — two
+						// different schemas, both intentional.
 						items: [
 							{
-								label: "Getting started",
-								translations: { ja: "はじめに" },
+								label: "Quick start",
+								translations: { ja: "クイックスタート" },
 								collapsed: false,
 								items: [
 									{ slug: "getting-started" },
@@ -102,30 +99,45 @@ export default defineConfig({
 							},
 							{ slug: "guides" },
 							{
-								label: "Core features",
-								translations: { ja: "基本機能" },
+								label: "Log work",
+								translations: { ja: "記録する" },
 								collapsed: false,
 								items: [
 									{ slug: "guides/logging-work" },
-									{ slug: "guides/projects-timeline" },
-									{ slug: "guides/reports" },
-									{ slug: "guides/capturing-agents" },
-									{ slug: "guides/capturing-ci" },
+									{ slug: "guides/tools/github-integration" },
 								],
 							},
 							{
-								label: "Your account",
-								translations: { ja: "アカウント" },
+								label: "See and share",
+								translations: { ja: "見る・伝える" },
+								collapsed: false,
+								items: [
+									{ slug: "guides/projects-timeline" },
+									{ slug: "guides/agent-activity" },
+									{ slug: "guides/reports" },
+								],
+							},
+							{
+								label: "Connect AI agents",
+								translations: { ja: "AI エージェントとつなぐ" },
+								collapsed: false,
+								items: [
+									{ slug: "guides/capturing-agents" },
+									{ slug: "guides/tools/claude-plugin" },
+									{ slug: "guides/tools/mcp" },
+									{ slug: "guides/tools/cli" },
+								],
+							},
+							{
+								label: "Settings & reference",
+								translations: { ja: "設定と参照" },
 								collapsed: false,
 								items: [
 									{ slug: "guides/account-preferences" },
 									{ slug: "guides/keyboard-shortcuts" },
+									{ slug: "guides/glossary" },
 								],
 							},
-							{ slug: "guides/tools/cli" },
-							{ slug: "guides/tools/mcp" },
-							{ slug: "guides/tools/claude-plugin" },
-							{ slug: "guides/tools/github-integration" },
 						],
 					},
 					{
@@ -174,6 +186,7 @@ export default defineConfig({
 							{ slug: "self-hosting/setup-wizard" },
 							{ slug: "self-hosting/migration" },
 							{ slug: "self-hosting/security" },
+							{ slug: "self-hosting/agent-telemetry" },
 						],
 					},
 					{

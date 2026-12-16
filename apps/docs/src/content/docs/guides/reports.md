@@ -1,99 +1,81 @@
 ---
 title: Reports & messages
-description: Create, view, share, and discuss reports; manage the messages sent to you.
+description: Make a report from your work, send or share it, and read the ones sent to you.
 ---
 
-A **report** turns your entries into a readable document. It combines a
-**template** (the format), **filters** (which workspaces, projects, and tags),
-and a **date range** into an immutable snapshot you can read, share,
-download, and discuss. Reports are user-owned and live under **Reports** in the
-header's top-right corner.
+After this page you can turn your work into a report, get it to other people, and handle the reports you
+receive.
 
-:::note
-A report you create in the web app always covers **only your own work
-records** — even an instance-scope report that spans every workspace, and even
-if you are an instance admin. (Including other authors is an API-only feature;
-see the [API reference](/api/reports/).)
-:::
+A **report** is a document made from your own work entries and agent activity for a period. It keeps
+what it said when you created it, even if your entries change later.
 
 ## Create a report
 
-From the reports list (or the **New report** action), open the report form. It
-has two panes — the form on the left, a live preview on the right.
+1. Choose **Reports** at the top right, then the **+** button (**New report**). The arrow next to it lets
+   you pick the template first.
+2. Fill in the form on the left. The preview on the right follows as you go.
+3. Choose **Create report**.
 
-![The new-report dialog: filters and template picker on the left, the live
-Markdown preview on the right.](../../../assets/reports/01-new-report.png)
+![The New report dialog: the form on the left, the preview on the
+right.](../../../assets/reports/01-new-report.png)
 
-Set:
+- **Template** — the layout, such as a daily or a weekly report. It also suggests the period, the name,
+  and the note.
+- **Workspace** — **No workspace** covers all your workspaces. Choose one to cover only that workspace;
+  you can then narrow it to some of its **Projects**.
+- **Date range** — today, this week, last month, and so on, or days you pick on the calendar, up to 366
+  days.
+- **Tags** — only entries with at least one of these tags.
+- **Note** — your own words, added to the report in
+  [Markdown](/guides/keyboard-shortcuts/#formatting-markdown).
 
-- **Template** — the presentation format. If your instance has a **default
-  template**, the form opens with it preselected; if your instance has none yet, the
-  starter templates are provided automatically so you can always compose a report.
-- **Scope** — a single choice: one **workspace**, or **all your workspaces**
-  (*instance scope*). Projects can be narrowed only when a single workspace is
-  selected.
-- **Filters** — the project(s) and tags to include within that scope. The report
-  always covers only your own work records.
-- **Date range** — a preset (today, yesterday, this week, last week, this month,
-  last month) or a custom range from the calendar. Relative presets resolve in your
-  timezone. Opening **New report** from the Reports page starts at *instance scope*,
-  with the range taken from the template's
-  [default range](/admin/report-templates/) — *today* when the template sets none.
-- **Note** *(optional)* — free-form
-  [Markdown](/guides/keyboard-shortcuts/#formatting-markdown) included in the report.
+The report includes nobody else's work, even if you are an admin.
 
-The **name** and **note** start from the selected template — each template can
-define a Liquid name and note — and keep updating as you change the scope, range,
-or template, until you edit the field by hand. The preview re-renders as you change
-filters and the note. Save to render the report and open it.
+## Read, change, or delete it
 
-## Read a report
+![A report with its toolbar above it.](../../../assets/reports/02-rendered.png)
 
-A saved report shows its rendered Markdown body and a toolbar. Re-rendering a
-report (by editing it) appends a new **version**; each version is frozen, so a
-report always reflects the data as of when it was rendered.
+The toolbar above the report sends, shares, and prints it. The ⋮ menu has the rest: **Edit**,
+**Download** (a Markdown file), and **Delete**.
 
-![A rendered report with its toolbar (send, share, print, and a more-actions
-menu).](../../../assets/reports/02-rendered.png)
+- **Edit** builds the report again from today's data. Copies you already sent do not change; send it again
+  if people need the new one.
+- **Delete** also removes its share links and the copies you sent. It cannot be undone.
 
-The toolbar lets you **edit**, **send**, **share**, **download** (Markdown),
-**duplicate**, **print**, and **delete**.
+**History**, below the report, lists whom you sent it to, how many have read it, and its share links.
 
-## Share and send
+## Send it to people in Spantail
 
-There are two ways to distribute a report:
+Choose **Send to** in the toolbar, pick the recipients, and add a message if you like. You can send to
+members of the report's workspaces. Tick **Also send to my inbox** to keep a copy with the reports you
+receive.
 
-- **Share link** — generate a read-only public link that needs no login. You can
-  protect it with a **passcode**, set an **expiry**, and **revoke** it at any
-  time. Filters and internal ids are stripped from the public view. Anyone who
-  knows the link can open it, so treat it as a secret.
-- **Send** — pick recipients from the report's workspace(s) and send them a
-  frozen copy as a message, with an optional Markdown message shown above the
-  report. The snapshot is captured at send time, so later membership changes
-  don't alter what they received.
+The report arrives in their [Messages](#messages), not by email.
 
-![The share dialog with the passcode and expiry
-options.](../../../assets/reports/03-share.png)
+## Share it with anyone by link
 
-## Discuss
+Choose **Share** in the toolbar, then **Create share link**. Anyone who has the link can read the
+report, without signing in.
 
-Every sent report version carries a **discussion**: Markdown comments and
-emoji reactions on the message, visible to the sender and the recipients of
-that version. Open it from the message (Inbox or Sent). Editing a report and
-sending it again starts a fresh thread for the new version, so a conversation
-always refers to the exact body its participants received. You can edit your
-own comments.
+![The Share dialog, with its expiry and passcode.](../../../assets/reports/03-share.png)
+
+- **Expires in** — 1, 7, or 30 days, or no expiry.
+- **Passcode** — optional. Readers must enter it, so send it separately from the link.
+
+The same dialog lists the links you made and how often each was viewed. **Revoke** stops a link at once.
 
 ## Messages
 
-**Messages** (in the header's top-right corner) is where everything sent to you
-arrives. Two folders hold the reports:
+Reports people send you arrive in **Messages**, behind the inbox icon at the top right. The icon shows
+how many are unread.
 
-- **Inbox** — reports sent to you.
-- **Sent** — reports you sent, grouped by send batch.
+![Messages: the folders, the list, and a report with its
+discussion.](../../../assets/reports/04-messages.png)
 
-Each message can be **starred**, **archived**, or moved to **trash**, and you can
-search the list.
+Star a message, archive it, or move it to the trash from the toolbar or
+[from the keyboard](/guides/keyboard-shortcuts/). **Sent** has the reports you sent.
 
-![Messages: the folder list, the message list, and the reading
-pane.](../../../assets/reports/04-messages.png)
+### Discuss a report
+
+Add comments and emoji reactions below a report you sent or received. The sender and everyone it was
+sent to can see them. If the report is changed and sent again, that copy starts a discussion of its own.

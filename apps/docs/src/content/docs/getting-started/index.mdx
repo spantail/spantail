@@ -5,28 +5,21 @@ description: Deploy Spantail to your own Cloudflare account, log a day of work, 
 
 import { Steps } from "@astrojs/starlight/components";
 
-Spantail is a work observability platform: it records what people do as **work
-entries** and captures AI-agent activity as **agent activity**, then turns both
-into **reports**. It is self-hosted — one deployment, on your own Cloudflare account,
-serving one organization.
+This page is for trying Spantail with your own hands. In about fifteen minutes you have your own Spantail
+running on Cloudflare, with a day of work in it and a daily report in your inbox.
 
-This page is a hands-on walkthrough. In about fifteen minutes you go from an
-empty Cloudflare account to a live instance with a workspace, a project, a day
-of logged work, and a daily report sitting in your own inbox. Each step links to
-the reference page that covers it in depth.
+If your team already has a Spantail, you do not need this. Start at the [User Guide](/guides/).
 
 ## Before you start
 
-A **GitHub account** and a **Cloudflare account**. Nothing else: everything below
-happens in a browser, and no code runs on your machine.
+You need a **GitHub account** and a **Cloudflare account**. Everything happens in the browser.
 
 :::note
-Spantail stores uploaded avatars and logos in an R2 bucket, so **R2 must be
-enabled on your Cloudflare account** before you start. R2 has a free tier, but
-Cloudflare requires a payment method to enable it.
+Enable **R2** on your Cloudflare account first; Spantail keeps uploaded images there. It has a free tier,
+but Cloudflare asks for a payment method to enable it.
 :::
 
-## Deploy and set up your instance
+## Set it up and use it
 
 <Steps>
 
@@ -92,130 +85,62 @@ Cloudflare requires a payment method to enable it.
    Wrangler instead, see [Deploy to Cloudflare](/self-hosting/deploy/) and
    [Configuration](/self-hosting/configuration/).
 
-2. **Become the instance administrator.**
+2. **Become the first admin.**
 
-   Open your instance's `*.workers.dev` URL from step 1. A fresh
-   instance shows **Create the first admin**: **the first person to create an
-   account, with a name, an email, and a password, becomes the instance
-   administrator**. After that, nobody else can, and everyone else joins by
+   Open your instance's URL from step 1. Enter your name, email, and a password, and choose **Create
+   account**. The first person to do this becomes the instance admin. Everyone after that joins by
    invitation.
 
    ![The "Create the first admin" page of a fresh
    instance.](../../../assets/getting-started/01-signup.png)
 
-   Create the account. You land in the setup wizard, which has five steps. The first two
-   are the ones that matter here:
+   A short setup follows:
 
-   - **Create your first workspace** — a name and a slug. A workspace is the
-     organizational unit that holds your projects and your work.
-   - **Create a project** — a name and a slug. Projects group the work you log;
-     an entry can also stay workspace-wide.
+   - **Create your first workspace** — a name, and a slug for its address. A workspace is usually a team
+     or a client.
+   - **Create a project** — a name and a slug. Your work goes into projects.
+   - Choose **Skip for now** for the rest. You can do it later in **Settings**.
 
-   Skip **Instance settings** and **Invite your team** for now. Email delivery
-   needs a Workers Paid plan and a verified sending domain, and you can invite
-   people later from [User management](/admin/users/). Finish the wizard to land
-   on your new workspace's Home.
-
-   ![Wizard step 1, "Create your first workspace", with the name and slug
-   fields.](../../../assets/getting-started/02-wizard-workspace.png)
-
-   The wizard only covers the first run; everything it sets up is editable later
-   from Settings. See [Initial setup wizard](/self-hosting/setup-wizard/),
-   [Workspace settings](/admin/workspace-settings/), and [Projects](/admin/projects/).
+   ![The first step, "Create your first workspace", with its name and
+   slug.](../../../assets/getting-started/02-wizard-workspace.png)
 
 3. **Log today's work.**
 
-   Home lists your work entries under **Work entries**. Click **Log work** in the header (or
-   press <kbd>C</kbd>) to open the entry dialog, and fill in:
+   Choose **Log work** at the top, or press <kbd>C</kbd>. Pick your project, say what you did and how long
+   it took, and choose **Log work**. Log two or three, so the report has something to say.
 
-   - **Project** — the one you just created.
-   - **Date** — today, in your timezone, by default.
-   - **Description** — what you worked on.
-   - **Duration** — `90`, `90m`, `1.5h`, and `1h30m` all mean the same thing.
-
-   Save, and the entry appears under **Work entries**. Log two or three so the report
-   in the next step has something to say; the **Keep entering** toggle keeps the
-   dialog open between them.
-
-   ![The Log work dialog with the project, date, description, duration, and tag
-   fields filled in.](../../../assets/getting-started/03-log-work.png)
-
-   Entry dates are frozen in the author's timezone, so set yours under
-   [Account & preferences](/guides/account-preferences/) if it isn't right. The
-   full details are in [Logging work](/guides/logging-work/).
+   ![The Log work dialog, filled in.](../../../assets/getting-started/03-log-work.png)
 
 4. **Create a daily report.**
 
-   Reports are user-scoped, so they live in the header's top-right corner, not in
-   the workspace sidebar. Open **Reports** and click **New report**. The form is
-   on the left, a live preview on the right. Set:
+   Choose **Reports** at the top right, then the **+** button. **Daily report** and **Today** are already
+   chosen. Pick your workspace, look at the preview on the right, and choose **Create report**.
 
-   - **Template** — the presentation format. Your instance has none yet, so the
-     starter templates are seeded automatically and **Daily report** is
-     preselected.
-   - **Workspace** — the one you created.
-   - **Date range** — the **Today** preset, already pre-filled by the Daily
-     template. That is what makes this a daily report.
-
-   The name and the note fill themselves in from the template. Save to render
-   the report.
-
-   ![The new-report dialog: template picker and filters on the left, the live
-   Markdown preview on the right.](../../../assets/getting-started/04-new-report.png)
-
-   A saved report is an immutable snapshot: editing it appends a new version
-   rather than rewriting the old one, so a report always reflects the data as of
-   when it was rendered. See [Reports & messages](/guides/reports/) and
-   [Report templates](/admin/report-templates/).
+   ![The New report dialog: the form on the left, the preview on the
+   right.](../../../assets/getting-started/04-new-report.png)
 
 5. **Send it to yourself.**
 
-   Click **Send** in the report's toolbar. Leave **Recipients** empty, tick
-   **Also send to my inbox**, and send. Spantail confirms with _"Saved to your
-   inbox."_
+   Choose **Send to** in the toolbar above the report, tick **Also send to my inbox**, and choose
+   **Send**.
 
-   ![The send dialog with no recipients and the "Also send to my inbox" checkbox
+   ![The send dialog with "Also send to my inbox"
    ticked.](../../../assets/getting-started/05-send-dialog.png)
 
-   :::note
-   Sending a report delivers a frozen copy to a Spantail **inbox**, in the app —
-   it is not an email. Spantail sends email only for invitations and password
-   resets, and only once you have configured email delivery.
-   :::
+   Open the inbox icon at the top right. The report is there, with room for comments below it. This is how
+   your teammates will receive your reports.
 
-   Open your inbox from the header's top-right corner to read the copy you just
-   sent. Every sent version carries its own discussion thread: Markdown comments
-   and emoji reactions, visible to the sender and that version's recipients.
-
-   ![The inbox showing the delivered report, its frozen body, and the discussion
-   thread below it.](../../../assets/getting-started/06-inbox.png)
+   ![The report in the inbox, with the comment field below
+   it.](../../../assets/getting-started/06-inbox.png)
 
 </Steps>
 
-## What you built
+## Next
 
-A Spantail instance on your own Cloudflare account, with a workspace, a project,
-a day of work, and a daily report delivered to your inbox. Everything you logged
-lives in the workspace; the report is yours, and yours to share.
-
-Every word you just met — workspace, project, work entry, report — is defined in
-the [User Guide overview](/guides/).
-
-## Where to go next
-
-- [Setup Claude Plugin](/getting-started/claude-code/) — the next hands-on:
-  capture your agent activity and turn them into work entries and reports.
-- [Logging work](/guides/logging-work/) — log work entries in the web UI.
-- [Home & project pages](/guides/projects-timeline/) — your own work on Home,
-  and everyone's work on a project's page.
-- [Reports & messages](/guides/reports/) — create, share, and discuss reports.
-- [Capturing agent activity](/guides/capturing-agents/) — capture the sessions
-  your AI agents run.
-- [Account & preferences](/guides/account-preferences/) — devices and apps,
-  language, theme, and timezone.
-- [CLI](/guides/tools/cli/) and [MCP](/guides/tools/mcp/) — log and read your
-  data from outside the web app.
-
-To bring your team in, turn on email delivery and sign-in with Google or GitHub (recommended
-over passwords) in [System settings](/admin/system-settings/), then invite people from
-[User management](/admin/users/).
+- [Connect Claude Code](/getting-started/claude-code/) — see what your AI agent does next to your own
+  work.
+- [Connect GitHub](/getting-started/github/) — log work by commenting on an issue.
+- **Bring in your team** — turn on email and sign-in with Google or GitHub in
+  [System settings](/admin/system-settings/), then invite people from [Users](/admin/users/).
+- **Learn the rest** — the [User Guide](/guides/) covers everyday use, and the
+  [Setup Guide](/self-hosting/) covers running Spantail for real.
