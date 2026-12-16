@@ -4,19 +4,19 @@
  */
 export const AAT_PREFIX = "spantail_aat_";
 /**
- * User ingest token: a write-only credential a machine receives when it
- * connects. It belongs to a user and carries that user's agent activity.
+ * User ingest token: a write-only credential a device receives when its
+ * user signs in on it. It belongs to a user and carries that user's agent activity.
  */
 export const UIT_PREFIX = "spantail_uit_";
 /**
- * Device API token: the credential a signed-in machine's CLI uses for the
- * REST API (commands and `spantail mcp`). Issued together with the machine's
+ * Device API token: the credential a signed-in device's CLI uses for the
+ * REST API (commands and `spantail mcp`). Issued together with the device's
  * ingest token, held by the same signed-in device, and revoked with it.
  */
 export const DAT_PREFIX = "spantail_dat_";
 /**
  * OAuth access and refresh tokens, issued by Spantail's authorization server to
- * a client the user approved on the consent screen (an MCP client, for
+ * a client the user allowed on the consent screen (an MCP client, for
  * example). The prefixes mark them for secret scanners and route a Bearer
  * value to the OAuth check.
  */

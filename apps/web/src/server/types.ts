@@ -17,7 +17,7 @@ export type CredentialAccessScope =
 
 export type AuthContext =
 	| { user: AuthUser; via: "session" }
-	// OAuth access token issued to a client the user approved (an MCP client or
+	// OAuth access token issued to a client the user allowed (an MCP client or
 	// an OAuth app). `scopes` are those both the token and the user's grant
 	// carry. `tokenId` (here and below) is the credential's row id, used to
 	// rate-limit per credential rather than per principal (one leaked token must
@@ -31,7 +31,7 @@ export type AuthContext =
 			clientId: string;
 	  }
 	// A signed-in device's API token (the CLI's credential), with the scopes
-	// and access approved for the device. `tokenId` is the device's id.
+	// and access allowed for the device. `tokenId` is the device's id.
 	| {
 			user: AuthUser;
 			via: "device";
@@ -39,7 +39,7 @@ export type AuthContext =
 			access: CredentialAccessScope;
 			tokenId: string;
 	  }
-	// User ingest token: a machine's write-only credential. Carries only the
+	// User ingest token: a device's write-only credential. Carries only the
 	// token's user id — never an AuthUser, so it cannot act as the user on read
 	// or management routes. Consumed solely by requireIngestAuth.
 	| {

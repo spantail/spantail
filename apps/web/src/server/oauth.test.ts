@@ -76,7 +76,7 @@ interface Tokens {
 /**
  * Drives the authorization-code flow an MCP client runs: authorize (signed
  * in), consent, and the token exchange. `accept` is the scope the person
- * approves on the consent screen (default: everything asked for).
+ * allows on the consent screen (default: everything asked for).
  */
 async function authorize(
 	cookie: string,
@@ -250,7 +250,7 @@ it("serves the discovery documents", async () => {
 	expect(metadata.registration_endpoint).toBeUndefined();
 });
 
-it("lets an approved MCP client call tools, only on /mcp", async () => {
+it("lets an allowed MCP client call tools, only on /mcp", async () => {
 	const cookie = await signUpUser("Admin", "admin@example.com");
 	await apiJson(
 		"POST",
@@ -276,7 +276,7 @@ it("lets an approved MCP client call tools, only on /mcp", async () => {
 	});
 	expect(direct.status).toBe(401);
 
-	// The approval is listed with the signed-in devices.
+	// The app is listed with the signed-in devices.
 	const apps = (await (
 		await apiGet("/api/v2/connected-apps", cookie)
 	).json()) as Array<{
@@ -293,7 +293,7 @@ it("lets an approved MCP client call tools, only on /mcp", async () => {
 	]);
 });
 
-it("keeps a token within the scopes the person approved", async () => {
+it("keeps a token within the scopes the person allowed", async () => {
 	const cookie = await signUpUser("Admin", "admin@example.com");
 	const tokens = await authorize(cookie, {
 		scope: "read write admin offline_access",

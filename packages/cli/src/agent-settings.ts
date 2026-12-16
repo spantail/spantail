@@ -9,7 +9,7 @@ import { CliError } from "./errors";
 
 /**
  * The agent user settings that signing in writes (docs/data-model.md,
- * "Signing in on a machine"): Claude Code's `settings.json` and Codex's
+ * "Signing in on a device"): Claude Code's `settings.json` and Codex's
  * `config.toml` and `hooks.json`. Each agent gets the OTLP destination and a
  * header helper that runs this CLI, so the ingest token never lands in a
  * settings file.

@@ -114,7 +114,7 @@ it("sends nothing for a repository excluded from Spantail", async () => {
 	expect(calls).toHaveLength(0);
 });
 
-it("does nothing, quietly, on a machine that is not signed in", async () => {
+it("does nothing, quietly, on a device that is not signed in", async () => {
 	const { ctx, calls, stderr } = hookContext(
 		{ session_id: "s", cwd: repo() },
 		false,

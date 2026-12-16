@@ -21,7 +21,7 @@ function check(token?: string) {
 	});
 }
 
-it("reports the token's user and machine", async () => {
+it("reports the token's user and device", async () => {
 	const { token, user } = await connect("ada@example.com", "ada-mac");
 	const res = await check(token);
 	expect(res.status).toBe(200);
@@ -62,7 +62,7 @@ it("rejects a session cookie on the check endpoint", async () => {
 	expect((await apiGet("/api/v2/connection", cookie)).status).toBe(401);
 });
 
-it("signs a machine out by revoking its own token", async () => {
+it("signs a device out by revoking its own token", async () => {
 	const { token } = await connect("fay@example.com", "fay-mac");
 	const other = await issueIngestToken(
 		await signUpUser("gus", "gus@example.com"),

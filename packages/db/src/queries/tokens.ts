@@ -27,8 +27,8 @@ export async function createUserIngestToken(
 }
 
 /**
- * Signs a machine in: its device row, holding both credentials' hashes and
- * the scopes and access approved for its API credential, and its selection,
+ * Signs a device in: its device row, holding both credentials' hashes and
+ * the scopes and access allowed for its API credential, and its selection,
  * in one batch.
  */
 export async function createSignedInDevice(
@@ -54,10 +54,10 @@ export async function createSignedInDevice(
 
 /**
  * The user's signed-in devices: their tokens that are not revoked — signed-in
- * machines and environment tokens, expired ones included — each with the
+ * devices and environment tokens, expired ones included — each with the
  * number of the user's agent sessions it carried. With `includeRevoked`,
  * revoked tokens that still carry sessions are listed too, so what a lost
- * machine sent can be found and cleaned up after its token is revoked.
+ * device sent can be found and cleaned up after its token is revoked.
  */
 export async function listUserIngestTokensForUser(
 	db: Database,
@@ -109,8 +109,8 @@ export async function findUserIngestTokenByApiTokenHash(
 }
 
 /**
- * Revokes one of the user's tokens. The row is kept (with its machine name) so
- * what the machine sent stays attributable to it. Returns false when there is
+ * Revokes one of the user's tokens. The row is kept (with its device name) so
+ * what the device sent stays attributable to it. Returns false when there is
  * no such active token.
  */
 export async function revokeUserIngestToken(

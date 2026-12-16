@@ -11,18 +11,18 @@ There are four ways to authenticate, and the right one depends on who is calling
 | Method | Credential | Used by | Scopes |
 | --- | --- | --- | --- |
 | Session cookie | Better Auth session set at sign-in | The web app (browser) | Not restricted |
-| OAuth access token | `spantail_oat_…` as a Bearer token | A connected app the user approved in the browser — an [MCP client](/guides/tools/mcp/#connect) on `/mcp`, or an [OAuth app](#oauth-apps) (an integration or a script) on `/api/v2` — on the resource it was issued for | The scopes the user approved |
-| Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in machine](/api/connect/) The scopes the user approved |
-| Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in machine](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
+| OAuth access token | `spantail_oat_…` as a Bearer token | A connected app the user allowed in the browser — an [MCP client](/guides/tools/mcp/#connect) on `/mcp`, or an [OAuth app](#oauth-apps) (an integration or a script) on `/api/v2` — on the resource it was issued for | The scopes the user allowed |
+| Device API token | `spantail_dat_…` as a Bearer token | The [CLI](/guides/tools/cli/) and its stdio MCP server on a [signed-in device](/api/connect/) The scopes the user allowed |
+| Ingest token | `spantail_uit_…` as a Bearer token | The agents on a [signed-in device](/api/connect/) or in an environment that holds an [environment token](/api/connect/#issue-an-environment-token), ingest only (`/api/v2`) | None (ingest-only) |
 
-Every credential a person uses is received by approving it in the browser; nobody creates a
+Every credential a person uses is received by allowing it in the browser; nobody creates a
 token on the web and pastes it elsewhere. Your own integration or script calls `/api/v2` through an
 [OAuth app](#oauth-apps) an instance admin registered. Any other Bearer value — including a
 personal API token (`spantail_pat_…`), which Spantail v2 no longer has — is rejected with `401`.
 
 Only OAuth access tokens are issued through OAuth, and Spantail follows the published OAuth
 specifications for them (see [Standards](#standards)). Device API tokens and ingest tokens are
-Spantail's own credentials, received by [signing in on a machine](/api/connect/) or issued as an
+Spantail's own credentials, received by [signing in on a device](/api/connect/) or issued as an
 environment token. Every token is an opaque string, not a JWT: send it exactly as you received it,
 and do not parse it or depend on anything in it.
 
@@ -39,7 +39,7 @@ do anything their role allows.
 A few endpoints are **session-only**: they reject every token and require an interactive
 session. These are profile and credential-management operations — updating account
 preferences, uploading an avatar, listing and revoking signed-in devices and connected apps,
-approving a sign-in, and registering OAuth apps. See [Account](/api/account/) and
+allowing a sign-in, and registering OAuth apps. See [Account](/api/account/) and
 [Signed-in devices](/api/connect/).
 
 ## Scopes
@@ -57,12 +57,12 @@ token lacks fails with `403 insufficient_scope`. Scopes are cumulative — `writ
 Each endpoint page marks the scope it requires with one of these badges. A scope only widens
 what a token may attempt; it never grants a permission the underlying user does not already
 have. Session callers ignore scopes entirely. `admin` is never granted by default: a device API
-token or a connected app has it only when the person ticks it when approving it.
+token or a connected app has it only when the person ticks it when allowing it.
 
 ## Access
 
 A device API token and an OAuth access token also carry the **access** of the signed-in device
-or connected app they belong to, which the person chooses when approving it and can change
+or connected app they belong to, which the person chooses when allowing it and can change
 later in **Settings → Devices & apps**:
 
 - **All** (the default) — everything the person can reach.
@@ -95,13 +95,13 @@ with `401` and a `WWW-Authenticate` challenge naming its protected-resource meta
 (`/.well-known/oauth-protected-resource/mcp`), which names the authorization server, whose metadata
 is at `/.well-known/oauth-authorization-server/api/auth`. The client identifies itself with a
 Client ID Metadata Document — its `client_id` is the document's HTTPS URL — so nothing is
-registered in advance; dynamic client registration is off. The user signs in and approves the
+registered in advance; dynamic client registration is off. The user signs in and allows the
 client on the consent screen; the client exchanges the code (with PKCE) at
 `POST /api/auth/oauth2/token`.
 
 - **Scopes** — [`read` / `write` / `admin`](#scopes), plus `offline_access` for a refresh
   token. The user picks which to allow; `admin` is never granted
-  unless the user ticks it. The user also chooses the app's [access](#access). Approving a client
+  unless the user ticks it. The user also chooses the app's [access](#access). Allowing a client
   again that asks for nothing new is skipped, and its access stays as chosen.
 - **Tokens** — an access token (`spantail_oat_…`, valid for an hour) and, with
   `offline_access`, a refresh token (`spantail_ort_…`, 30 days).
@@ -115,15 +115,15 @@ client on the consent screen; the client exchanges the code (with PKCE) at
   curl "https://<your-instance>/api/v2/work-entries?workspaceId=wrk_demo" \
     -H "Authorization: Bearer spantail_oat_yourtoken"
   ```
-- **Revocation is immediate** — a token is accepted only while the user's approval of that client
-  stands and the user is enabled. Revoking the app in **Settings → Devices & apps** (see
-  [Connected apps](/api/connect/#connected-apps)) removes the approval and every token issued under
+- **Revocation is immediate** — a token is accepted only while the user still allows that client
+  and the user is enabled. Revoking the app in **Settings → Devices & apps** (see
+  [Connected apps](/api/connect/#connected-apps)) removes what the user allowed and every token issued under
   it at once.
 
 ## OAuth apps
 
 An **OAuth app** lets an integration or a script call `/api/v2` with OAuth, as the person who
-approves it. Only an instance admin registers apps (see [OAuth apps](/admin/oauth-apps/) in the
+allows it. Only an instance admin registers apps (see [OAuth apps](/admin/oauth-apps/) in the
 Admin Guide); nobody registers one for themselves. There are two kinds:
 
 - a **server app**, which keeps a secret and signs people in with the authorization code flow and
@@ -131,7 +131,7 @@ Admin Guide); nobody registers one for themselves. There are two kinds:
 - a **script app**, which has no secret and signs people in with the device authorization grant,
   for places without a browser.
 
-Each person who uses an app approves it on the consent screen. Its tokens are OAuth access tokens
+Each person who uses an app allows it on the consent screen. Its tokens are OAuth access tokens
 as above, bound to the REST API: send `resource=https://<your-instance>/api/v2` on every
 authorization and token request. A token issued without it, or for `/mcp`, is refused on
 `/api/v2` (`401`), and an app's token is refused on `/mcp`.
@@ -145,10 +145,10 @@ endpoints from a signed-in admin session (a token, even with `admin`, cannot reg
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /api/v2/oauth-apps` | Lists the apps: `clientId`, `name`, `kind` (`server` / `script`), `redirectUris`, `scopes` (what the app may ask for), `createdAt`, and `approvalCount` (how many people approved it). Never a secret. |
+| `GET /api/v2/oauth-apps` | Lists the apps: `clientId`, `name`, `kind` (`server` / `script`), `redirectUris`, `scopes` (what the app may ask for), `createdAt`, and `approvalCount` (how many people allowed it). Never a secret. |
 | `POST /api/v2/oauth-apps` | Registers an app: `name`, `kind`, `redirectUris` (HTTPS; at least one for a server app, none for a script app), and `scopes` (one or more of `read`, `write`, `admin`). Answers `201` with the app and `clientSecret`: a server app's secret (`spantail_ocs_…`), returned this once; `null` for a script app. |
 | `POST /api/v2/oauth-apps/:clientId/secret` | Issues a server app a new secret, returned once as `{ "clientSecret": "…" }`. The old secret stops working at once. |
-| `DELETE /api/v2/oauth-apps/:clientId` | Deletes the app with every approval of it and every token issued to it, at once (`204`). |
+| `DELETE /api/v2/oauth-apps/:clientId` | Deletes the app with everything people allowed it and every token issued to it, at once (`204`). |
 
 ### Server apps: authorization code with PKCE
 
@@ -166,7 +166,7 @@ endpoints from a signed-in admin session (a token, even with `admin`, cannot reg
      &resource=https://<your-instance>/api/v2
    ```
 
-   The person signs in (any sign-in method the instance offers) and approves the app on the
+   The person signs in (any sign-in method the instance offers) and allows the app on the
    consent screen. Spantail sends the browser back to `redirect_uri` with `code` and `state`.
 2. Exchange the code. A server app authenticates with HTTP Basic (`client_secret_basic`): the
    client ID and secret as the user name and password.
@@ -204,9 +204,9 @@ endpoints from a signed-in admin session (a token, even with `admin`, cannot reg
    ```
 
 2. Show the person `user_code` and `verification_uri` (or `verification_uri_complete`). They open it
-   in any browser, sign in, check the code, choose the scopes and [access](#access), and approve
+   in any browser, sign in, check the code, choose the scopes and [access](#access), and allow
    the app.
-3. Poll the token endpoint every `interval` seconds until the person approves (the answer is
+3. Poll the token endpoint every `interval` seconds until the person allows it (the answer is
    `authorization_pending` until then, `slow_down` if you poll too fast, and `access_denied` or
    `expired_token` when it is over). The code expires after 10 minutes.
 
@@ -218,14 +218,14 @@ endpoints from a signed-in admin session (a token, even with `admin`, cannot reg
    ```
 
 Only a registered script app can start a device authorization. It is separate from
-[signing in on a machine](/api/connect/) (`/connect`), which gives a machine an ingest token.
+[signing in on a device](/api/connect/) (`/connect`), which gives a device an ingest token.
 
 ### Scopes, tokens, and refreshing
 
 - **Scopes** — an app can ask only for the scopes the admin allowed it (plus `offline_access`), and
-  the person can approve fewer; `admin` is never ticked for them by default. Always send `scope`:
-  a device authorization without it is approved with no scope at all. The token response's `scope`
-  is what was approved.
+  the person can allow fewer; `admin` is never ticked for them by default. Always send `scope`:
+  a device authorization without it is allowed with no scope at all. The token response's `scope`
+  is what was allowed.
 - **Tokens** — the same as for MCP clients: an access token (`spantail_oat_…`, one hour) and, with
   `offline_access`, a refresh token (`spantail_ort_…`, 30 days). Script apps get refresh tokens
   too.
@@ -245,12 +245,12 @@ Only a registered script app can start a device authorization. It is separate fr
 An app's tokens stop at once, not when they expire, when:
 
 - the person revokes the app in **Settings → Devices & apps** (see
-  [Connected apps](/api/connect/#connected-apps)), which removes their approval and every token
+  [Connected apps](/api/connect/#connected-apps)), which removes what they allowed and every token
   issued under it;
-- an instance admin deletes the app, which removes every approval and token of it;
+- an instance admin deletes the app, which removes everything people allowed it and every token of it;
 - the person's account is disabled.
 
-The app then has to ask for approval again (after a deletion, an admin registers it again first).
+The app then has to ask again (after a deletion, an admin registers it again first).
 
 ## Standards
 
@@ -262,7 +262,7 @@ tokens are Spantail's own and follow none of them.
 | --- | --- |
 | [OAuth 2.0 (RFC 6749)](https://www.rfc-editor.org/rfc/rfc6749) and the [OAuth 2.1 draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) | The authorization code grant and refresh tokens. In line with OAuth 2.1, PKCE is required, there is no implicit or password grant, and a refresh token is replaced each time it is used. |
 | [PKCE (RFC 7636)](https://www.rfc-editor.org/rfc/rfc7636) | Required on every authorization request, with `S256` only. |
-| [Device Authorization Grant (RFC 8628)](https://www.rfc-editor.org/rfc/rfc8628) | [Script apps](#script-apps-device-authorization-grant) only. [Signing in on a machine](/api/connect/) is a separate flow of Spantail's own. |
+| [Device Authorization Grant (RFC 8628)](https://www.rfc-editor.org/rfc/rfc8628) | [Script apps](#script-apps-device-authorization-grant) only. [Signing in on a device](/api/connect/) is a separate flow of Spantail's own. |
 | [Bearer Token Usage (RFC 6750)](https://www.rfc-editor.org/rfc/rfc6750) | Access tokens are sent in the `Authorization: Bearer` header. `/mcp` answers a missing or invalid token with a `WWW-Authenticate: Bearer` challenge; `/api/v2` answers with Spantail's [JSON errors](/api/#errors) and no challenge. |
 | [Resource Indicators (RFC 8707)](https://www.rfc-editor.org/rfc/rfc8707) | The `resource` parameter. A token works only on the resource it was issued for. |
 | [Authorization Server Metadata (RFC 8414)](https://www.rfc-editor.org/rfc/rfc8414) | Served at `/.well-known/oauth-authorization-server/api/auth`. |
@@ -274,29 +274,29 @@ tokens are Spantail's own and follow none of them.
 
 Agent Access Tokens (`spantail_aat_…`), V1's per-agent ingest credential, were retired in
 Spantail v2 together with [registered agents](/api/agents/). Any request that presents one
-answers `410 gone`; a machine sends with an ingest token instead.
+answers `410 gone`; a device sends with an ingest token instead.
 
 ## Ingest tokens
 
-An ingest token is the write-only credential a machine receives when you
+An ingest token is the write-only credential a device receives when you
 [sign in on it](/api/connect/), or that you [issue for an environment](/api/connect/#issue-an-environment-token)
 where nobody can sign in, such as CI. It is a Spantail credential, not an OAuth token. It belongs
-to the user who approved the sign-in or issued it, and carries no scopes: everything it sends belongs to that user, whatever the payload claims. A
-machine's token does not expire; an environment token expires when its user chose, and is then
+to the user who allowed the sign-in or issued it, and carries no scopes: everything it sends belongs to that user, whatever the payload claims. A
+device's token does not expire; an environment token expires when its user chose, and is then
 rejected with `401`, like a revoked one. It is rejected on every endpoint that reads or manages
 anything (`403 forbidden`).
 
 ## Device API tokens
 
-A device API token is the credential the CLI on a [signed-in machine](/api/connect/) uses for
+A device API token is the credential the CLI on a [signed-in device](/api/connect/) uses for
 everything but ingest — its commands and its stdio MCP server. It is issued together with the
-machine's ingest token in the same approval and held by the same signed-in device, so revoking
+device's ingest token when the user allows the sign-in, and the two belong together, so revoking
 the device (or `spantail signout`) stops both at once. It is a Spantail credential, not an OAuth
-token, and acts as the user who approved the sign-in, within that user's permissions, with the
-scopes ticked when approving it (an endpoint that needs a scope it lacks answers
+token, and acts as the user who allowed the sign-in, within that user's permissions, with the
+scopes ticked when allowing it (an endpoint that needs a scope it lacks answers
 `403 insufficient_scope`), and within the device's [access](#access). Like
 every token, it cannot reach the session-only endpoints, so it can neither manage devices nor
-approve a sign-in. It is not accepted on the remote `/mcp` endpoint. It does not expire.
+allow a sign-in. It is not accepted on the remote `/mcp` endpoint. It does not expire.
 
 ## Disabled accounts
 

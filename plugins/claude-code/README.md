@@ -4,7 +4,7 @@ A [Claude Code](https://code.claude.com) plugin for [Spantail](https://spantail.
 complete the sessions Spantail captures from Claude Code, and skills and agents for logging work
 and building reports.
 
-Capturing agent activity starts with the **Spantail CLI**, not with the plugin. Sign each machine
+Capturing agent activity starts with the **Spantail CLI**, not with the plugin. Sign each device
 in once:
 
 ```bash
@@ -12,7 +12,7 @@ npm install --global spantail
 spantail signin
 ```
 
-`spantail signin` shows a code to approve in the browser. The approval signs the machine in as
+`spantail signin` shows a code, and you allow the sign-in in the browser. That signs the device in as
 one **signed-in device** that holds two credentials, kept by the CLI:
 
 - a write-only **ingest token**: `spantail signin` writes Claude Code's (and Codex's)
@@ -22,7 +22,7 @@ one **signed-in device** that holds two credentials, kept by the CLI:
 - an **API token** the CLI uses for everything else, including `spantail mcp`, the MCP server the
   plugin's skills and agents use. It never goes to the agents, their settings, or the hooks.
 
-Revoking the machine under **Settings → Devices & apps** (or `spantail signout`) stops both. See
+Revoking the device under **Settings → Devices & apps** (or `spantail signout`) stops both. See
 [Capturing agent activity](https://docs.spantail.com/guides/capturing-agents/).
 
 ## What the plugin adds
@@ -33,10 +33,10 @@ Revoking the machine under **Settings → Devices & apps** (or `spantail signout
   OpenTelemetry lacks — the title, the branch, the pull requests, the end, the account the session
   ran on, and the model calls, which fill in a session whose export was lost (a call that arrived
   both ways is counted once). Conversation text, tool input and output, and source code are never
-  read into what is sent. The hooks return at once and never fail a turn: on a machine without
+  read into what is sent. The hooks return at once and never fail a turn: on a device without
   the CLI, or that is not signed in, they do nothing.
 - **Skills** (through the bundled Spantail MCP server, `spantail mcp`, which acts as you with the
-  machine's sign-in):
+  device's sign-in):
   - `/spantail:log-work` — log a work entry, or capture the current session's work. The `#N` form
     (`/spantail:log-work #123 2h yesterday`) logs against a GitHub issue.
   - `/spantail:create-report` — compose a report; previews before saving, and can send it.
@@ -54,7 +54,7 @@ Revoking the machine under **Settings → Devices & apps** (or `spantail signout
 ```
 
 The plugin has no settings. Its hooks and its MCP server both need the Spantail CLI on your `PATH`
-and a signed-in machine (`spantail signin`), and use that sign-in.
+and a signed-in device (`spantail signin`), and use that sign-in.
 
 ## Where sessions go
 
@@ -96,7 +96,7 @@ The hooks and the re-read check the same setting and send nothing for that repos
 
 | File | Purpose |
 |---|---|
-| `.mcp.json` | Registers the bundled MCP server (`spantail mcp`, stdio, the machine's sign-in) for the skills and agents. |
+| `.mcp.json` | Registers the bundled MCP server (`spantail mcp`, stdio, the device's sign-in) for the skills and agents. |
 | `hooks/hooks.json` | Runs `spantail hook claude-code` on `Stop` and `SessionEnd`. |
 | `skills/`, `agents/` | The skills and agents listed above. |
 

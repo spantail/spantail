@@ -6,7 +6,7 @@ description: List and read AI agent sessions — product, agent, title, agent ti
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 An **AI agent session** (shown in the app as agent activity) is one run of an agent — on one
-product, such as Claude Code or Codex — with the subagents it started counted in. Sessions are written only by the ingest paths — a signed-in machine's
+product, such as Claude Code or Codex — with the subagents it started counted in. Sessions are written only by the ingest paths — a signed-in device's
 [OpenTelemetry export](/guides/capturing-agents/), for example — and are read here, and their user deletes their own. Reading needs the `read` scope and deleting the
 `write` scope (or a signed-in session).
 
@@ -57,7 +57,7 @@ first, or most recently started first with `sort=started`.
 | `workspaceId` | string | The workspace's sessions that you can read. |
 | `destination` | `other` | Your own sessions in Other. Cannot be combined with `projectId`. |
 | `scope` | `mine` | All your own sessions: in Other and in every workspace you are a member of. Cannot be combined with `projectId`. |
-| `ingestTokenId` | string | Your own sessions that arrived through one of your signed-in devices (the id from [listing signed-in devices](/api/connect/)), in any workspace or in Other, revoked or not. Another user's machine answers `404`. |
+| `ingestTokenId` | string | Your own sessions that arrived through one of your signed-in devices (the id from [listing signed-in devices](/api/connect/)), in any workspace or in Other, revoked or not. Another user's device answers `404`. |
 | `projectId` | string, optional | Only this project's sessions. |
 | `noProject` | `true`, optional | Only the workspace's sessions without a project. Needs `workspaceId`; cannot be combined with `projectId`. |
 | `product` | string, optional | Only this product's sessions: `claude_code` or `codex`. |
@@ -280,7 +280,7 @@ Send one of:
 | Body | Deletes |
 | --- | --- |
 | `{ "ids": ["…"] }` (1–100) | These sessions. All or nothing: if any id is missing or not yours, nothing is deleted and the answer is `404`. |
-| `{ "ingestTokenId": "…" }` | Every session that arrived through this signed-in device, revoked or not — for example after a machine is lost or stolen. |
+| `{ "ingestTokenId": "…" }` | Every session that arrived through this signed-in device, revoked or not — for example after a device is lost or stolen. |
 
 Answers `200` with `{ "count": <deleted> }`. A session in an archived workspace is read-only: if
 any is included, nothing is deleted and the answer is `409 conflict`.

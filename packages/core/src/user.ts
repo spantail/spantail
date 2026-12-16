@@ -29,6 +29,8 @@ export const managedUserSchema = z.object({
 	id: z.string(),
 	name: z.string(),
 	email: z.email(),
+	// Ready-to-use avatar URL, or null when the user has no avatar.
+	imageUrl: z.string().nullable(),
 	isAdmin: z.boolean(),
 	// Whether this user may manage instance-wide report templates.
 	canManageTemplates: z.boolean(),

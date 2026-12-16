@@ -4,19 +4,13 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ConsentCard } from "@/components/consent-card";
 import {
 	ConsentForm,
 	ConsentSubject,
 	requestedConsentScopes,
 } from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
 import { signedOAuthQuery } from "@/lib/oauth-request";
@@ -25,7 +19,7 @@ import { signedOAuthQuery } from "@/lib/oauth-request";
  * The OAuth consent screen: a client (an MCP client, or an OAuth app an
  * instance admin registered) asks to act as the signed-in user. The
  * authorization server sends the browser here with the signed authorization
- * request in the URL; approving or denying sends it back to the client.
+ * request in the URL; allowing or denying sends it back to the client.
  * `admin` is never ticked by default.
  */
 export const Route = createFileRoute("/consent")({
@@ -95,29 +89,28 @@ function ConsentPage() {
 	return (
 		<div className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
 			<SpantailMark size={44} />
-			<Card className="w-full max-w-sm">
-				<CardHeader>
-					<CardTitle className="font-heading text-xl">
-						{t("consent.title")}
-					</CardTitle>
-					<CardDescription>{t("consent.description")}</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{client.isPending && request.clientId !== "" ? (
-						<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
-					) : client.isError || request.clientId === "" ? (
-						<p className="text-destructive text-sm">{t("consent.notFound")}</p>
-					) : (
-						<ConsentForm
-							subject={<ConsentSubject name={name} host={host} />}
-							scopes={request.scopes}
-							deciding={decide.isPending}
-							failed={decide.isError}
-							onDecide={(approval) => decide.mutate(approval)}
-						/>
-					)}
-				</CardContent>
-			</Card>
+			{client.isPending && request.clientId !== "" ? (
+				<ConsentCard title={t("consent.title")}>
+					<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
+				</ConsentCard>
+			) : client.isError || request.clientId === "" ? (
+				<ConsentCard title={t("consent.title")}>
+					<p className="text-destructive text-sm">{t("consent.notFound")}</p>
+				</ConsentCard>
+			) : (
+				<ConsentCard
+					title={t("consent.title")}
+					description={t("consent.description")}
+				>
+					<ConsentForm
+						subject={<ConsentSubject name={name} host={host} />}
+						scopes={request.scopes}
+						deciding={decide.isPending}
+						failed={decide.isError}
+						onDecide={(approval) => decide.mutate(approval)}
+					/>
+				</ConsentCard>
+			)}
 		</div>
 	);
 }

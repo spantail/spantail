@@ -25,7 +25,7 @@ import { requireSession } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
 /**
- * The clients a user approved on the consent screen (connected apps), listed
+ * The clients a user allowed on the consent screen (connected apps), listed
  * and revoked with their signed-in devices. Interactive only, like the
  * devices themselves.
  */
@@ -62,7 +62,7 @@ export const connectedAppRoutes = new Hono<AppEnv>()
 		}
 		return c.json(apps);
 	})
-	// Changes what an approved client reaches, within what the user can reach
+	// Changes what an allowed client reaches, within what the user can reach
 	// with the scopes they granted it; its next request follows it, without
 	// a new token. Its scopes are not changed here: the client asks again.
 	.put("/:id/access", async (c) => {
@@ -88,7 +88,7 @@ export const connectedAppRoutes = new Hono<AppEnv>()
 		return c.body(null, 204);
 	})
 	// Revoking removes the grant and every token issued under it: the app stops
-	// at once and must ask for approval again.
+	// at once and must ask again.
 	.delete("/:id", async (c) => {
 		const { user } = requireSession(c);
 		const revoked = await revokeOAuthGrant(

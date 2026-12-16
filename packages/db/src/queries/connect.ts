@@ -25,7 +25,7 @@ export async function createConnectRequest(
 	return row;
 }
 
-/** Drops requests past their expiry; they can no longer be approved or polled. */
+/** Drops requests past their expiry; they can no longer be allowed or polled. */
 export async function deleteExpiredConnectRequests(
 	db: Database,
 	now: Date,
@@ -33,7 +33,7 @@ export async function deleteExpiredConnectRequests(
 	await db.delete(connectRequests).where(lt(connectRequests.expiresAt, now));
 }
 
-/** A live (unexpired) request still waiting for approval, by user code. */
+/** A live (unexpired) request still waiting for a decision, by user code. */
 export async function findPendingConnectRequest(
 	db: Database,
 	userCode: string,
@@ -71,7 +71,7 @@ export async function findConnectRequestByDeviceCodeHash(
 }
 
 /**
- * Approves (with the scopes and access the user chose for the device's API
+ * Allows (with the scopes and access the user chose for the device's API
  * credential) or denies a live pending request. Returns false when the request
  * is gone, expired, or already decided.
  */

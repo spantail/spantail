@@ -1,24 +1,24 @@
 ---
-title: マシンでのサインイン
-description: ブラウザでコードを承認してマシンにサインインし、取り込み用トークンと端末 API トークンを受け取り、環境用トークンを発行し、サインインした端末を一覧・失効させます。
+title: 端末でのサインイン
+description: ブラウザで許可して端末でサインインし、取り込み用トークンと端末 API トークンを受け取り、環境用トークンを発行し、サインインした端末を一覧・失効させます。
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-マシンで一度サインインすると、そのマシンは 2 つの資格情報を持つ**サインインした端末**になります。
-書き込み専用の**取り込み用トークン**は、そのマシンのエージェントすべてが、サインインを承認した
-ユーザーの活動を送るのに使います。**端末 API トークン**は、そのマシンの CLI がそれ以外のすべての
+端末で一度サインインすると、その端末は 2 つの資格情報を持つ**サインインした端末**になります。
+書き込み専用の**取り込み用トークン**は、その端末のエージェントすべてが、サインインを許可した
+ユーザーの活動を送るのに使います。**端末 API トークン**は、その端末の CLI がそれ以外のすべての
 API 呼び出しに使います。端末を失効させると両方が止まります。
-マシンが表示するコードをブラウザで承認するので、ブラウザの無いマシンやリモートのマシンでもサインイン
+端末がコードを表示し、ブラウザでサインインを許可するので、ブラウザの無い端末やリモートの端末でもサインイン
 できます。この流れとトークンは Spantail 独自のもので、OAuth ではありません（OAuth アプリは
 [デバイス認可グラント](/ja/api/authentication/#スクリプトアプリ-デバイス認可グラント)を使います）。
 エンドポイントは `connect` の名前のままです。
 
-1. クライアントがマシンの名前を付けて[サインインを始め](#サインインを始める)、返ってきたユーザーコードと
-   承認ページを表示します。
+1. クライアントが端末の名前を付けて[サインインを始め](#サインインを始める)、返ってきたユーザーコードと
+   開くページを表示します。
 2. ユーザーがページを開いてサインインし、コードを確かめ、端末 API トークンのスコープと
-   [アクセス範囲](/ja/api/authentication/#アクセス範囲)を選んで承認（または拒否）します。
-3. その間、クライアントは `interval` 秒ごとに[ポーリング](#トークンを受け取る)し、承認されると
+   [アクセス範囲](/ja/api/authentication/#アクセス範囲)を選んで許可（または拒否）します。
+3. その間、クライアントは `interval` 秒ごとに[ポーリング](#トークンを受け取る)し、許可されると
    2 つのトークンを受け取ります。
 
 取り込み用トークンは取り込みのリクエストで `Authorization: Bearer spantail_uit_…` として、端末 API
@@ -34,8 +34,8 @@ API 呼び出しに使います。端末を失効させると両方が止まり�
 
 | フィールド | 型 | 説明 |
 | --- | --- | --- |
-| `machineName` | string（1〜100） | マシンの名前。承認ページとサインインした端末の一覧に表示されます。 |
-| `currentToken` | string、任意 | サインインし直すときの、マシンの現在の取り込み用トークン。承認したユーザーのものであれば、新しいトークンの発行時にその端末（2 つのトークンとも）が失効します。 |
+| `machineName` | string（1〜100） | 端末の名前。`/connect` ページとサインインした端末の一覧に表示されます。 |
+| `currentToken` | string、任意 | サインインし直すときの、端末の現在の取り込み用トークン。許可したユーザーのものであれば、新しいトークンの発行時に以前のサインイン（2 つのトークンとも）が失効します。 |
 
 <Tabs>
 <TabItem label="curl">
@@ -72,7 +72,7 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 | 応答 | 意味 |
 | --- | --- |
 | `200` `{ "status": "pending" }` | まだ決まっていません。もう一度ポーリングします。 |
-| `200` `{ "status": "connected", "ingestToken", "apiToken", "machineName", "user": { "id", "name" } }` | 承認されました。2 つのトークンはこの一度だけ返り、二度と返りません。保存されるのはハッシュだけです。`ingestToken` はエージェントに渡し、`apiToken` はクライアントの手元に置きます。 |
+| `200` `{ "status": "connected", "ingestToken", "apiToken", "machineName", "user": { "id", "name" } }` | 許可されました。2 つのトークンはこの一度だけ返り、二度と返りません。保存されるのはハッシュだけです。`ingestToken` はエージェントに渡し、`apiToken` はクライアントの手元に置きます。 |
 | `403 forbidden` | ユーザーが拒否しました。 |
 | `404 not_found` | 不明か期限切れのリクエスト、またはトークンを渡し済みです。最初からやり直します。 |
 
@@ -81,7 +81,7 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 `GET /api/v2/connection` <Badge text="ingest token" variant="note" />
 
 有効な取り込み用トークンなら `200` で `{ "user": { "id", "name" }, "machineName" }` を返し、
-そうでなければ（失効済み、不明、アカウントが無効）`401` を返します。クライアントは、マシンで
+そうでなければ（失効済み、不明、アカウントが無効）`401` を返します。クライアントは、端末で
 サインインしていないことをユーザーに知らせるのに使います。
 
 ## サインアウトする
@@ -93,14 +93,14 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 残ります。取り込み用トークンにできる失効はこれだけで、ほかの端末には及びません。`spantail signout` が
 呼び出します。
 
-## リクエストを承認する
+## リクエストを許可する
 
-承認ページが呼び出すもので、**セッション専用**です。OAuth アクセストークン・端末 API トークン・取り込み用トークンの
-どれでもマシンを承認できません。ユーザーコードは入力されたままで受け付けます（大文字・小文字とダッシュは
+`/connect` ページが呼び出すもので、**セッション専用**です。OAuth アクセストークン・端末 API トークン・取り込み用トークンの
+どれでも端末を許可できません。ユーザーコードは入力されたままで受け付けます（大文字・小文字とダッシュは
 問いません）。
 
-- `GET /api/v2/connect/requests/:userCode` — 承認待ちのリクエスト: `{ "userCode", "machineName", "expiresAt" }`。
-- `POST /api/v2/connect/requests/:userCode/approve` — サインイン中のユーザーとして承認します（`204`）。
+- `GET /api/v2/connect/requests/:userCode` — まだ許可も拒否もされていないリクエスト: `{ "userCode", "machineName", "expiresAt" }`。
+- `POST /api/v2/connect/requests/:userCode/approve` — サインイン中のユーザーとして許可します（`204`）。
   本文は `scopes`（`read`・`write`・`admin` の 1 つ以上）と `access` です。`access` は
   `{ "mode": "all" }` か `{ "mode": "selected", "workspaces": [{ "workspaceId", "projectIds" }] }` で、
   `projectIds` はそのワークスペースのプロジェクトの一覧、ワークスペースごとなら `null` です（全体で最大
@@ -114,32 +114,32 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 
 セッション専用です。端末 API トークンを含め、どのトークンでも端末を一覧・発行・失効できません。
 
-- `GET /api/v2/ingest-tokens` — 自分のサインインした端末: `id`、`kind`（サインインしたマシンは
-  `machine`、[環境用トークン](#環境用トークンを発行する)は `environment`）、`machineName`（マシンの
+- `GET /api/v2/ingest-tokens` — 自分のサインインした端末: `id`、`kind`（サインインした端末は
+  `machine`、[環境用トークン](#環境用トークンを発行する)は `environment`）、`machineName`（端末の
   名前か環境用トークンのラベル）、`createdAt`、`lastUsedAt`、`revokedAt`、`expiresAt`（null は
   無期限）、`sessionCount`（そのトークンが送った AI エージェントセッションの数）、サインインした
-  マシンなら `scopes` と `access`（環境用トークンは null）。`access` は `{ "mode": "all" }` か
+  端末なら `scopes` と `access`（環境用トークンは null）。`access` は `{ "mode": "all" }` か
   `{ "mode": "selected", "workspaces": [{ "workspaceId", "name", "projects" }], "reachesNothing" }`
   で、`projects` は `{ "projectId", "name" }` の一覧かワークスペースごとなら null、`reachesNothing` は
   いまはどこにも届かないこと（メンバーシップを失ったあとなど）を示します。期限切れの
-  環境用トークンも、失効させるまで並びます。サインインしたマシンの `lastUsedAt` は 2 つのトークンの
+  環境用トークンも、失効させるまで並びます。サインインした端末の `lastUsedAt` は 2 つのトークンの
   どちらの使用も含みます。
   トークン自体は返しません。`?includeRevoked=true` を付けると、セッションが残っている失効済みの
-  端末も並ぶので、紛失したマシンが送ったものを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
+  端末も並ぶので、紛失した端末が送ったものを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
   できます。インスタンス管理者は `?ownerUserId=<id>` で他のユーザーの一覧を読めます。
-- `PUT /api/v2/ingest-tokens/:id/access` — サインインしたマシンのアクセス範囲を変更します。本文は
-  承認時と同じ `{ "access" }` です（`204`）。端末 API トークンの次のリクエストから反映されます。
+- `PUT /api/v2/ingest-tokens/:id/access` — サインインした端末のアクセス範囲を変更します。本文は
+  許可時と同じ `{ "access" }` です（`204`）。端末 API トークンの次のリクエストから反映されます。
 - `DELETE /api/v2/ingest-tokens/:id` — 失効させます（`204`）。すぐに使えなくなり、送られたものは
   そのトークンに紐づいたまま残ります。
 
 <Aside type="note">
-サインインしたマシンのトークンに有効期限はありません。使わなくなった端末は失効させ、紛失・盗難に
-あったマシンはすぐに失効させてください。
+サインインした端末のトークンに有効期限はありません。使わなくなった端末は失効させ、紛失・盗難に
+あった端末はすぐに失効させてください。
 </Aside>
 
 ## 連携アプリ
 
-セッション専用です。同意画面でユーザーが承認したアプリ — MCP クライアントと
+セッション専用です。同意画面でユーザーが許可したアプリ — MCP クライアントと
 [OAuth アプリ](/ja/api/authentication/#oauth-アプリ) — で（[OAuth アクセストークン](/ja/api/authentication/#oauth-アクセストークン)
 を参照）、サインインした端末と同じ一覧に並びます。
 
@@ -149,15 +149,15 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
   `lastUsedAt`、`clientId`、`access`（端末と同じ形）。
 - `PUT /api/v2/connected-apps/:id/access` — アプリのアクセス範囲を変更します。本文は `{ "access" }`
   です（`204`）。アプリの次のリクエストから反映されます。
-- `DELETE /api/v2/connected-apps/:id` — 失効させます（`204`）。承認とその下で発行したすべての
-  トークンがすぐに消え、アプリはもう一度承認を求める必要があります。
+- `DELETE /api/v2/connected-apps/:id` — 失効させます（`204`）。許可した内容とその下で発行したすべての
+  トークンがすぐに消え、アプリはもう一度許可を求める必要があります。
 
 ## 環境用トークンを発行する
 
 `POST /api/v2/ingest-tokens` <Badge text="session only" variant="default" />
 
 CI など、サインインできない環境に置く取り込み用トークンを発行します（
-[CI でエージェント活動を記録する](/ja/self-hosting/agent-telemetry/#github-actions-の-claude-code)を参照）。サインインしたマシンの
+[CI でエージェント活動を記録する](/ja/self-hosting/agent-telemetry/#github-actions-の-claude-code)を参照）。サインインした端末の
 取り込み用トークンと同じ書き込み専用の種類で、サインインした端末の一覧に並びますが、端末 API
 トークンは持たず、送ることしかできません。セッション専用です。
 

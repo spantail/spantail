@@ -9,23 +9,17 @@ import { LaptopIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ConsentCard } from "@/components/consent-card";
 import { ConsentForm } from "@/components/consent-form";
 import { SpantailMark } from "@/components/spantail-mark";
 import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useDocumentTitle } from "@/lib/document-title";
 
-// The approval page for connecting a machine: a standalone consent screen
+// Allows a device to sign in: a standalone consent screen
 // outside the workspace shell. The terminal opens it with ?code=XXXX-XXXX.
 export const Route = createFileRoute("/connect")({
 	validateSearch: (search: Record<string, unknown>): { code?: string } =>
@@ -50,24 +44,19 @@ function ConnectPage() {
 	return (
 		<div className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
 			<SpantailMark size={44} />
-			<Card className="w-full max-w-sm">
-				<CardHeader>
-					<CardTitle className="font-heading text-xl">
-						{t("connect.title")}
-					</CardTitle>
-					<CardDescription>{t("connect.description")}</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{userCode ? (
-						<ApproveRequest key={userCode} userCode={userCode} />
-					) : (
-						<EnterCode
-							invalid={code !== undefined}
-							onSubmit={(value) => navigate({ search: { code: value } })}
-						/>
-					)}
-				</CardContent>
-			</Card>
+			{userCode ? (
+				<ApproveRequest key={userCode} userCode={userCode} />
+			) : (
+				<ConsentCard
+					title={t("connect.title")}
+					description={t("connect.description")}
+				>
+					<EnterCode
+						invalid={code !== undefined}
+						onSubmit={(value) => navigate({ search: { code: value } })}
+					/>
+				</ConsentCard>
+			)}
 		</div>
 	);
 }
@@ -128,45 +117,60 @@ function ApproveRequest({ userCode }: { userCode: string }) {
 
 	if (decide.isSuccess) {
 		return (
-			<p className="text-sm">
-				{decide.variables ? t("connect.approved") : t("connect.denied")}
-			</p>
+			<ConsentCard title={t("connect.title")}>
+				<p className="text-sm">
+					{decide.variables ? t("connect.approved") : t("connect.denied")}
+				</p>
+			</ConsentCard>
 		);
 	}
 	if (request.isPending || me.isPending) {
-		return <p className="text-muted-foreground text-sm">{t("app.loading")}</p>;
+		return (
+			<ConsentCard title={t("connect.title")}>
+				<p className="text-muted-foreground text-sm">{t("app.loading")}</p>
+			</ConsentCard>
+		);
 	}
 	if (request.isError || me.isError) {
-		return <p className="text-destructive text-sm">{t("connect.notFound")}</p>;
+		return (
+			<ConsentCard title={t("connect.title")}>
+				<p className="text-destructive text-sm">{t("connect.notFound")}</p>
+			</ConsentCard>
+		);
 	}
 	const offersAdmin =
 		me.data.user.isAdmin ||
 		me.data.memberships.some((m) => m.role === "owner" || m.role === "admin");
 
 	return (
-		<ConsentForm
-			subject={
-				<div className="flex flex-col gap-3">
-					<div className="bg-muted flex items-center gap-3 rounded-md p-3">
-						<LaptopIcon className="text-muted-foreground size-5 shrink-0" />
-						<div className="min-w-0">
-							<p className="truncate text-sm font-medium">
-								{request.data.machineName}
-							</p>
-							<p className="text-muted-foreground font-mono text-xs tracking-widest">
-								{request.data.userCode}
-							</p>
+		<ConsentCard
+			title={t("connect.title")}
+			description={t("connect.description")}
+		>
+			<ConsentForm
+				subject={
+					<div className="flex flex-col gap-3">
+						<div className="bg-muted flex items-center gap-3 rounded-md p-3">
+							<LaptopIcon className="text-muted-foreground size-5 shrink-0" />
+							<div className="min-w-0">
+								<p className="truncate text-sm font-medium">
+									{request.data.machineName}
+								</p>
+								<p className="text-muted-foreground font-mono text-xs tracking-widest">
+									{request.data.userCode}
+								</p>
+							</div>
 						</div>
+						<p className="text-sm">{t("connect.grantActivity")}</p>
+						<p className="text-sm">{t("connect.grantCli")}</p>
 					</div>
-					<p className="text-sm">{t("connect.grantActivity")}</p>
-					<p className="text-sm">{t("connect.grantCli")}</p>
-				</div>
-			}
-			scopes={offersAdmin ? TOKEN_SCOPES : ["read", "write"]}
-			deciding={decide.isPending}
-			failed={decide.isError}
-			hint={t("connect.confirmHint")}
-			onDecide={(approval) => decide.mutate(approval)}
-		/>
+				}
+				scopes={offersAdmin ? TOKEN_SCOPES : ["read", "write"]}
+				deciding={decide.isPending}
+				failed={decide.isError}
+				hint={t("connect.confirmHint")}
+				onDecide={(approval) => decide.mutate(approval)}
+			/>
+		</ConsentCard>
 	);
 }

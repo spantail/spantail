@@ -170,7 +170,7 @@ export async function apiJson(
 }
 
 /**
- * Issues a user ingest token for the cookie's user, as connecting a machine
+ * Issues a user ingest token for the cookie's user, as signing in on a device
  * does, and returns the plaintext with the row id and the user.
  */
 export async function issueIngestToken(cookie: string, machineName = "laptop") {
@@ -187,7 +187,7 @@ export async function issueIngestToken(cookie: string, machineName = "laptop") {
 }
 
 /**
- * Issues an OAuth access token for the cookie's user, as approving a client on
+ * Issues an OAuth access token for the cookie's user, as allowing a client on
  * the consent screen does: a client, the user's grant of `scopes`, and a token
  * bound to `resource` (`/api/v2` by default, or `/mcp`), reaching `access`
  * (everything by default). Returns the bearer
@@ -278,8 +278,8 @@ export async function insertAgentSession(
 }
 
 /**
- * Signs a machine in for the cookie's user, as `spantail signin` and the
- * approval page do, approving `approval` (read + write and access to
+ * Signs a device in for the cookie's user, as `spantail signin` and the
+ * consent page do, allowing what `approval` says (read + write and access to
  * everything by default). Returns the device's API token and its id.
  */
 export async function signInDevice(

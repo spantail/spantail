@@ -31,7 +31,7 @@
 		"name": "Name",
 		"email": "Email",
 		"password": "Password",
-		"logout": "Log out",
+		"logout": "Sign out",
 		"forgotPassword": "Forgot password?",
 		"forgotPasswordTitle": "Reset your password",
 		"forgotPasswordDescription": "Enter your email and we'll send you a link to reset your password.",
@@ -337,7 +337,7 @@
 		"name": "Report name",
 		"template": "Template",
 		"workspace": "Workspace",
-		"noWorkspace": "No workspace",
+		"noWorkspace": "All workspaces",
 		"dateRange": "Date range",
 		"projects": "Projects",
 		"allProjects": "Leave all unchecked to include every project.",
@@ -694,7 +694,7 @@
 			},
 			"oauthApps": {
 				"title": "OAuth apps",
-				"description": "Tools and scripts that use Spantail's API as the person who approves them."
+				"description": "Tools and scripts that use Spantail's API as the person who allows them."
 			},
 			"templates": {
 				"title": "Report templates",
@@ -807,7 +807,7 @@
 			"environment": "Environment tokens",
 			"environmentDescription": "For CI and other places where you can't sign in. They can only send activity, as you.",
 			"addToken": "Add token",
-			"apps": "Approved apps",
+			"apps": "Allowed apps",
 			"appsDescription": "Apps, such as MCP clients, that you allowed to use Spantail as you.",
 			"seeAgentsBefore": "Which AI tool and account did the work: ",
 			"seeAgentsAfter": "",
@@ -820,7 +820,7 @@
 			"accessProjects_other": "{{count}} projects",
 			"accessJoin": ", ",
 			"signedInOn": "Signed in {{date}}",
-			"approvedOn": "Approved {{date}}",
+			"approvedOn": "Allowed {{date}}",
 			"expires": "Expires {{date}}",
 			"noExpiry": "No expiry",
 			"lastUsed": "Last used {{when}}",
@@ -1091,17 +1091,17 @@
 			"registerAction": "Register app",
 			"empty": "No apps yet.",
 			"registeredOn": "Registered {{date}}",
-			"approvals_one": "Approved by {{count}}",
-			"approvals_other": "Approved by {{count}}",
-			"note": "An app never gets more than the person who approved it can do.",
+			"approvals_one": "Allowed by {{count}}",
+			"approvals_other": "Allowed by {{count}}",
+			"note": "An app never gets more than the person who allowed it can do.",
 			"newSecretAction": "Reissue secret…",
 			"deleteAction": "Delete app…",
 			"deleteTitle": "Delete {{name}}?",
-			"deleteDescription": "Everyone who approved it loses access at once.",
+			"deleteDescription": "Everyone who allowed it loses access at once.",
 			"deleteConfirm": "Delete",
 			"deleted": "Deleted.",
 			"registerTitle": "Register app",
-			"registerDescription": "Each person approves the app; it can ask only for what you allow here.",
+			"registerDescription": "Each person allows the app for themselves; it can ask only for what you choose here.",
 			"name": "Name",
 			"kind": "Kind",
 			"kinds": {
@@ -1111,7 +1111,7 @@
 				},
 				"script": {
 					"title": "Script / CLI",
-					"description": "No browser: people approve with a code shown on screen."
+					"description": "No browser: people allow it with a code shown on screen."
 				}
 			},
 			"redirectUris": "Return URL",
@@ -1241,20 +1241,17 @@
 		}
 	},
 	"connect": {
-		"title": "Connect a machine",
-		"description": "Approve this machine to sign it in to Spantail as you.",
-		"grantsTitle": "Once signed in, this machine can:",
+		"title": "Allow a device to sign in",
+		"description": "Allow this device to sign in to Spantail as you.",
 		"grantActivity": "Send its agents' activity to Spantail as yours.",
 		"grantCli": "Use the Spantail CLI and its local MCP server as you, with only the permissions and access you choose below. It cannot manage your signed-in devices.",
 		"codeLabel": "Code shown in the terminal",
 		"continueAction": "Continue",
 		"invalidCode": "That code is not valid. Check the code shown in the terminal.",
-		"confirmHint": "Approve only if this code matches the one shown in your terminal.",
-		"approveAction": "Approve",
-		"denyAction": "Deny",
-		"approved": "The machine is connected. You can return to the terminal.",
-		"denied": "The connection was denied. Nothing was connected.",
-		"notFound": "This request was not found or has expired. Start connecting again from the terminal."
+		"confirmHint": "Allow only if this code matches the one shown in your terminal.",
+		"approved": "You allowed the device to sign in. You can return to the terminal.",
+		"denied": "You denied the sign-in. The device was not signed in.",
+		"notFound": "This request was not found or has expired. Start signing in again from the terminal."
 	},
 	"credentialAccess": {
 		"label": "Access",
@@ -1268,7 +1265,8 @@
 		},
 		"noOptions": "You are not a member of any workspace.",
 		"configureTitle": "Access for {{name}}",
-		"configureDescription": "Outside this, it can't send activity or act as you.",
+		"configureDescription": "It can't see or change anything outside this.",
+		"configureDeviceNote": "Agent activity is sent regardless of this.",
 		"cancel": "Cancel",
 		"save": "Save",
 		"wholeWorkspace": "(all its projects)"
@@ -1411,7 +1409,7 @@
 		"continueAction": "Continue",
 		"invalidCode": "This code is not valid, has expired, or was already used. Check the code the app shows, or start again from the app.",
 		"retryAction": "Enter another code",
-		"approved": "The app is approved. Return to it to continue.",
+		"approved": "You allowed the app. Return to it to continue.",
 		"denied": "You denied the app. It has no access."
 	}
 }

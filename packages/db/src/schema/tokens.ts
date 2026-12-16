@@ -10,11 +10,11 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
 /**
- * A signed-in device: one row per machine sign-in, or per environment token
+ * A signed-in device: one row per sign-in, or per environment token
  * the user issues in Settings for an environment where nobody can sign in
  * (CI). Each holds a write-only ingest token, which every agent sends its
  * activity with (that activity always belongs to the row's user); a signed-in
- * machine also holds an API token its CLI uses. Revoking sets revokedAt, which
+ * device also holds an API token its CLI uses. Revoking sets revokedAt, which
  * stops both credentials at once, and keeps the row, so what the device sent
  * stays attributable to it.
  */
@@ -25,20 +25,20 @@ export const userIngestTokens = sqliteTable(
 		userId: text("user_id")
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
-		// What the token was issued for: a signed-in machine, or an environment.
+		// What the token was issued for: a signed-in device, or an environment.
 		kind: text("kind", { enum: INGEST_TOKEN_KINDS })
 			.notNull()
 			.default("machine"),
-		// The machine the token was issued for, as the connecting client names
+		// The device the token was issued for, as the connecting client names
 		// it, or the label the user gave an environment token.
 		machineName: text("machine_name").notNull(),
 		// SHA-256 hex digest of the ingest token; the plaintext is shown once
 		// and never stored.
 		tokenHash: text("token_hash").notNull().unique(),
-		// SHA-256 hex digest of a signed-in machine's API token (the CLI's
+		// SHA-256 hex digest of a signed-in device's API token (the CLI's
 		// credential); null for an environment token, which only sends.
 		apiTokenHash: text("api_token_hash").unique(),
-		// A signed-in machine's API credential: the scopes approved for it, and
+		// A signed-in device's API credential: the scopes allowed for it, and
 		// whether it reaches everything its user can (`all`) or only its
 		// selection (`device_access`). Null for an environment token.
 		scopes: text("scopes", { mode: "json" }).$type<TokenScope[]>(),
@@ -57,9 +57,9 @@ export const userIngestTokens = sqliteTable(
 );
 
 /**
- * A pending request to connect a machine (device authorization). The client
- * holds the device code and polls with it; the user approves the user code in
- * the browser. The token itself is minted only when the approved request is
+ * A pending request to sign in on a device (device authorization). The client
+ * holds the device code and polls with it; the user allows it by its user code
+ * in the browser. The token itself is minted only when the allowed request is
  * polled, so no plaintext token is ever stored. Rows are short-lived.
  */
 export const connectRequests = sqliteTable(
@@ -74,15 +74,15 @@ export const connectRequests = sqliteTable(
 			.notNull()
 			.default("pending"),
 		// The token the client presented when starting (it is reconnecting):
-		// revoked when the new token is issued, if the approving user owns it.
+		// revoked when the new token is issued, if the user who allows it owns it.
 		replacesTokenId: text("replaces_token_id").references(
 			() => userIngestTokens.id,
 			{ onDelete: "cascade" },
 		),
-		// The approving user; set on approval.
+		// The user who allowed it.
 		userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-		// What the user approved for the device's API credential; set on
-		// approval and carried to the device when the machine polls.
+		// What the user allowed for the device's API credential; set
+		// then and carried to the device when it polls.
 		scopes: text("scopes", { mode: "json" }).$type<TokenScope[]>(),
 		access: text("access", { mode: "json" }).$type<CredentialAccessInput>(),
 		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),

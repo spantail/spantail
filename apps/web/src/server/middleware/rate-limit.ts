@@ -6,8 +6,8 @@ import type { AppEnv } from "../types";
 /**
  * Per-credential rate limit for the untrusted write path (ingestion).
  *
- * Ingestion is driven by long-lived, write-only ingest tokens that live on dev
- * machines and CI, so token leakage is a realistic threat: one leaked
+ * Ingestion is driven by long-lived, write-only ingest tokens that live on
+ * signed-in devices and CI, so token leakage is a realistic threat: one leaked
  * token could otherwise flood D1 with no backoff. We bucket by the calling
  * credential so one principal can't exhaust the operator's storage/cost while
  * leaving legitimate, separately-keyed callers unaffected.

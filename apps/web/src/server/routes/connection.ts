@@ -11,9 +11,9 @@ import { requireIngestAuth } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
 export const connectionRoutes = new Hono<AppEnv>()
-	// Lets a connected machine check its user ingest token. Any request
+	// Lets a signed-in device check its user ingest token. Any request
 	// without a valid one answers 401, which the client reports as "this
-	// machine is not connected". Reveals only the token's own user and machine.
+	// device is not signed in". Reveals only the token's own user and device.
 	.get("/", async (c) => {
 		const auth = requireIngestAuth(c);
 		const [user, token] = await Promise.all([
@@ -30,9 +30,9 @@ export const connectionRoutes = new Hono<AppEnv>()
 		};
 		return c.json(body);
 	})
-	// Signing out: a machine revokes its own token. The only revoke an ingest
+	// Signing out: a device revokes its own token. The only revoke an ingest
 	// token can do — it reaches no other token, and the row stays, so what the
-	// machine sent remains attributable to it.
+	// device sent remains attributable to it.
 	.delete("/", async (c) => {
 		const auth = requireIngestAuth(c);
 		await revokeUserIngestToken(c.var.db, auth.userId, auth.tokenId);

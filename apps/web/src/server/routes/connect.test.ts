@@ -21,7 +21,7 @@ function poll(deviceCode: string) {
 	return apiJson("POST", "/api/v2/connect/token", { deviceCode });
 }
 
-/** The approval form's defaults: read and write, and access to everything. */
+/** The consent form's defaults: read and write, and access to everything. */
 const DEFAULT_APPROVAL: ApproveCredentialInput = {
 	scopes: ["read", "write"],
 	access: { mode: "all" },
@@ -65,7 +65,7 @@ type Connected = {
 	user: { id: string; name: string };
 };
 
-/** Signs a machine in for the cookie's user, start to finish. */
+/** Signs a device in for the cookie's user, start to finish. */
 async function signIn(
 	cookie: string,
 	machineName = "laptop",
@@ -84,7 +84,7 @@ async function signIn(
 	return (await res.json()) as Connected;
 }
 
-it("connects a machine: start, approve in the browser, receive the token once", async () => {
+it("signs a device in: start, allow in the browser, receive the token once", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const req = await start({ machineName: "ada-mac" });
 	expect(req.userCode).toMatch(/^[A-Z]{4}-[A-Z]{4}$/);
@@ -97,7 +97,7 @@ it("connects a machine: start, approve in the browser, receive the token once", 
 		status: "pending",
 	});
 
-	// The approval page reads the request, accepting the code as typed.
+	// The consent page reads the request, accepting the code as typed.
 	const typed = req.userCode.toLowerCase().replace("-", " ");
 	const shown = await apiGet(`/api/v2/connect/requests/${typed}`, ada);
 	expect(shown.status).toBe(200);
@@ -141,7 +141,7 @@ it("tells the client when the user denies the request", async () => {
 	expect((await poll(req.deviceCode)).status).toBe(404);
 });
 
-it("requires a browser session to read or approve a request", async () => {
+it("requires a browser session to read or allow a request", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const req = await start({ machineName: "box" });
 	expect(
@@ -156,7 +156,7 @@ it("requires a browser session to read or approve a request", async () => {
 			)
 		).status,
 	).toBe(401);
-	// An ingest token cannot approve another machine.
+	// An ingest token cannot allow another device to sign in.
 	const { token } = await issueIngestToken(ada);
 	const res = await appFetch(
 		`/api/v2/connect/requests/${req.userCode}/approve`,
@@ -174,7 +174,7 @@ it("answers 404 for an unknown device code or user code", async () => {
 	expect((await apiGet("/api/v2/connect/requests/nope", ada)).status).toBe(404);
 });
 
-it("replaces the token a reconnecting machine presents", async () => {
+it("replaces the token a reconnecting device presents", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const old = await issueIngestToken(ada, "ada-mac");
 	const other = await issueIngestToken(ada, "ada-server");
@@ -217,7 +217,7 @@ it("never revokes another user's token presented by a client", async () => {
 	expect((await check(adaToken.token)).status).toBe(200);
 });
 
-it("validates the machine name", async () => {
+it("validates the device name", async () => {
 	expect(
 		(await apiJson("POST", "/api/v2/connect", { machineName: "" })).status,
 	).toBe(400);
@@ -227,7 +227,7 @@ it("validates the machine name", async () => {
 	).toBe(400);
 });
 
-it("replaces both credentials when a machine signs in again", async () => {
+it("replaces both credentials when a device signs in again", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const first = await signIn(ada, "ada-mac");
 	const second = await signIn(ada, "ada-mac", first.ingestToken);
@@ -253,7 +253,7 @@ it("keeps each credential to its own use", async () => {
 	expect((await bearer(device.apiToken, "/api/v2/workspaces")).status).toBe(
 		200,
 	);
-	// Never admin, even for the instance admin who approved it.
+	// Never admin, even for the instance admin who allowed it.
 	const created = await bearer(device.apiToken, "/api/v2/workspaces", {
 		method: "POST",
 		body: JSON.stringify({ name: "New", slug: "new" }),
@@ -261,7 +261,7 @@ it("keeps each credential to its own use", async () => {
 	expect(created.status).toBe(403);
 });
 
-it("lets a device's API token neither manage devices nor approve a sign-in", async () => {
+it("lets a device's API token neither manage devices nor allow a sign-in", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const device = await signIn(ada);
 	const [row] = (await (await apiGet("/api/v2/ingest-tokens", ada)).json()) as {
@@ -335,7 +335,7 @@ it("stops both credentials when the device is revoked", async () => {
 	expect((await bearer(device.apiToken, "/api/v2/me")).status).toBe(401);
 });
 
-it("stops both credentials when the machine signs out", async () => {
+it("stops both credentials when the device signs out", async () => {
 	const ada = await signUpUser("ada", "ada@example.com");
 	const device = await signIn(ada);
 	const out = await bearer(device.ingestToken, "/api/v2/connection", {

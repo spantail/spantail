@@ -1,7 +1,7 @@
 # spantail
 
 Command-line client for [Spantail](https://github.com/spantail/spantail), the
-open-source work observability platform. It signs a machine in so its Claude
+open-source work observability platform. It signs a device in so its Claude
 Code and Codex sessions are captured, and it talks to the REST API of
 a running Spantail instance — self-hosted on Cloudflare Workers — so you need
 one (or its URL) before the CLI is useful.
@@ -18,13 +18,13 @@ the agents run the installed command.
 
 ## Sign in
 
-Sign each machine in once:
+Sign each device in once:
 
 ```bash
 spantail signin
 ```
 
-It shows a code to approve in the browser. The approval makes the machine one
+It shows a code, and you allow the sign-in in the browser. That makes the device one
 of your signed-in devices and gives the CLI its two credentials: a write-only
 ingest token the agents send their activity with, and an API token every
 other command and `spantail mcp` use to read and write as you (never `admin`,
@@ -44,12 +44,12 @@ or the hooks.
 The hooks — the Claude Code plugin's, and the Codex hooks `signin` adds — run
 `spantail hook <claude-code|codex>`, which re-reads the session's local record
 and sends its title, branch, repository, account, end, and model calls in the
-background. It never fails the agent and does nothing on a machine that is not
+background. It never fails the agent and does nothing on a device that is not
 signed in.
 
 ## Quick start (work logging)
 
-Once the machine is signed in, log work and look at it:
+Once the device is signed in, log work and look at it:
 
 ```bash
 spantail log "Fixed the build" --project website --duration 1h30m --tag ci
@@ -63,9 +63,9 @@ spantail report view <report-id> > weekly.md
 
 | Command | Description |
 |---|---|
-| `spantail signin` | Sign this machine in and set up its agents (`--server`, `--name`, `--workspace`, `--replace-otel`, `--no-claude-code`, `--no-codex`) |
-| `spantail status` | Show the machine's sign-in, your workspaces, and each agent's settings |
-| `spantail signout` | Revoke the machine's sign-in and remove what `signin` wrote |
+| `spantail signin` | Sign this device in and set up its agents (`--server`, `--name`, `--workspace`, `--replace-otel`, `--no-claude-code`, `--no-codex`) |
+| `spantail status` | Show the device's sign-in, your workspaces, and each agent's settings |
+| `spantail signout` | Revoke the device's sign-in and remove what `signin` wrote |
 | `spantail workspaces list` | List the workspaces you belong to |
 | `spantail projects list` | List the projects in a workspace |
 | `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github` — repeatable, `owner/repo#123` or a URL) |
@@ -94,7 +94,7 @@ credentials in plaintext — the same trust level as `~/.npmrc`.
 
 | Variable | Meaning |
 |---|---|
-| `SPANTAIL_API_URL` | The server `signin` uses when none is given; the commands always use the machine's sign-in |
+| `SPANTAIL_API_URL` | The server `signin` uses when none is given; the commands always use the device's sign-in |
 | `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json` |
 | `SPANTAIL_BOT_NAME` | Read by the hooks: the bot running the agent, sent with each report of its session |
 
@@ -104,7 +104,7 @@ default chosen at sign-in.
 ## MCP
 
 `spantail mcp` serves the Spantail tools (log work, list entries, run reports, …)
-over stdio, as the user the machine is signed in as. The Claude Code plugin
+over stdio, as the user the device is signed in as. The Claude Code plugin
 uses it for its skills and agents; to add it to another client:
 
 ```bash

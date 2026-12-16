@@ -5,7 +5,7 @@ githubOAuthEnabled: true
 # Registered but not installed anywhere, with placeholder keys: the settings
 # page shows it, and the app has no installation to call GitHub with.
 githubApp: { slug: azumino-spantail-demo, owner: azumino }
-# Apps that use Spantail for the people who approved them. `server` and
+# Apps that use Spantail for the people who allowed them. `server` and
 # `script` apps are registered by the instance admin; an `mcp` client brings its
 # own address. None has a secret, so none can sign in.
 oauthApps:

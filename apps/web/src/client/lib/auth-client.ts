@@ -16,7 +16,7 @@ export const authClient = createAuthClient({
 		// and consent pages pass the signed request themselves (oauth-request.ts).
 		oauthProviderClient(),
 		// The device authorization a script app starts; the person enters its
-		// code and approves it on /device.
+		// code and allows it on /device.
 		oauthDeviceAuthorizationClient(),
 	],
 });

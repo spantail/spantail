@@ -15,7 +15,7 @@ async function list(cookie: string, query = ""): Promise<Response> {
 	return apiGet(`/api/v2/ingest-tokens${query}`, cookie);
 }
 
-it("lists the user's own connected machines without secrets", async () => {
+it("lists the user's own signed-in devices without secrets", async () => {
 	const admin = await signUpUser("admin", "admin@example.com");
 	const ada = await signUpUser("ada", "ada@example.com");
 	await issueIngestToken(ada, "ada-mac");

@@ -45,9 +45,9 @@ const FAN_OUT_HINT =
 
 const SIGNIN_USAGE = `Usage: spantail signin [options]
 
-Signs this machine in to Spantail. Shows a code to approve in the browser;
-the approval gives the machine two credentials, kept in one file readable
-only by you:
+Signs this device in to Spantail. Shows a code, and you allow the
+sign-in in the browser; that gives the device two credentials, kept in one
+file readable only by you:
   - an ingest token, which the Claude Code and Codex sessions you run here
     send their activity with. Signing in writes the OpenTelemetry settings
     into each agent's user settings; the agents get the authorization header
@@ -55,11 +55,11 @@ only by you:
   - an API token, which this CLI's other commands and \`spantail mcp\` use
     to read and write as you. It never goes to the agents.
 Both are listed as one device under Settings → Devices & apps and revoked
-together. Signing in again replaces the machine's earlier sign-in.
+together. Signing in again replaces the device's earlier sign-in.
 
 Options:
   --server <url>     Instance URL, e.g. https://spantail.example.com
-  --name <name>      The machine's name on the signed-in devices list
+  --name <name>      The device's name on the signed-in devices list
                      (default: its host name)
   --workspace <slug> Default workspace for commands that need one (asked
                      interactively when you belong to several)
@@ -72,16 +72,16 @@ Options:
 
 const SIGNOUT_USAGE = `Usage: spantail signout
 
-Signs this machine out: revokes its device (both its ingest token and its API
+Signs this device out: revokes its sign-in (both its ingest token and its API
 token) and removes what \`spantail signin\` wrote, the agents' settings
 included. Sessions already sent are kept.
 `;
 
 const STATUS_USAGE = `Usage: spantail status
 
-Shows whether this machine is signed in, as whom, its workspaces and default
+Shows whether this device is signed in, as whom, its workspaces and default
 workspace, and whether each agent's settings send to Spantail. Exits non-zero
-when the machine is not signed in.
+when the device is not signed in.
 `;
 
 const sleepFor = (ms: number) =>
@@ -152,7 +152,7 @@ async function pickDefaultWorkspace(
 	return picked.slug;
 }
 
-/** The agents installed on this machine, minus those the user left out. */
+/** The agents installed on this device, minus those the user left out. */
 function agentsToSetUp(
 	ctx: CliContext,
 	skip: Record<AgentProduct, boolean>,
@@ -244,7 +244,7 @@ async function waitForApproval(
 		...(currentToken ? { currentToken } : {}),
 	});
 	ctx.stdout.write(
-		`To sign in, open this page in a browser and approve the code ${start.userCode}:\n  ${start.verificationUriComplete}\n\nApprove only if the page shows the same code. Waiting for approval…\n`,
+		`To sign in, open this page in a browser and allow this device (code ${start.userCode}):\n  ${start.verificationUriComplete}\n\nAllow it only if the page shows the same code. Waiting for you to allow it…\n`,
 	);
 	const sleep = ctx.sleep ?? sleepFor;
 	const deadline = Date.now() + start.expiresIn * 1000;
@@ -331,7 +331,7 @@ export async function signinCommand(
 	const signin: Signin = { baseUrl, machineName, ingestToken, apiToken };
 	saveSignin(ctx.configDir, signin);
 	ctx.stdout.write(
-		`\nSigned in to ${baseUrl} as ${userName} (machine: ${machineName}).\n`,
+		`\nSigned in to ${baseUrl} as ${userName} (device: ${machineName}).\n`,
 	);
 
 	const me = await createClient(ctx, { baseUrl, token: apiToken }).me();
@@ -402,9 +402,7 @@ export async function signoutCommand(
 		try {
 			// Revokes the device: its ingest token and its API token at once.
 			await client.revokeIngestConnection();
-			ctx.stdout.write(
-				`Revoked this machine's sign-in on ${signin.baseUrl}.\n`,
-			);
+			ctx.stdout.write(`Revoked this device's sign-in on ${signin.baseUrl}.\n`);
 		} catch (error) {
 			// Already revoked: nothing left to stop.
 			if (!(error instanceof SpantailApiError && error.status === 401)) {
@@ -424,7 +422,7 @@ export async function signoutCommand(
 	if (deleteSignin(ctx.configDir)) {
 		ctx.stdout.write(`Removed ${signinPath(ctx.configDir)}\n`);
 	} else if (!signin) {
-		ctx.stdout.write("This machine is not signed in.\n");
+		ctx.stdout.write("This device is not signed in.\n");
 	}
 	return 0;
 }
@@ -489,7 +487,7 @@ export async function statusCommand(
 	let signedIn = false;
 	if (!signin) {
 		ctx.stdout.write(
-			"Sign-in: not signed in — run `spantail signin` so this machine's agents send their activity\n",
+			"Sign-in: not signed in — run `spantail signin` so this device's agents send their activity\n",
 		);
 	} else {
 		try {
@@ -499,7 +497,7 @@ export async function statusCommand(
 			}).getIngestConnection();
 			signedIn = true;
 			ctx.stdout.write(
-				`Sign-in: ${signin.baseUrl} as ${connection.user.name} (machine: ${connection.machineName})\n`,
+				`Sign-in: ${signin.baseUrl} as ${connection.user.name} (device: ${connection.machineName})\n`,
 			);
 			describeAccount(
 				ctx,

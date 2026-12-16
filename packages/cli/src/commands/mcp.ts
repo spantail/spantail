@@ -12,7 +12,7 @@ import { VERSION } from "../version";
 const USAGE = `Usage: spantail mcp
 
 Runs a stdio MCP server bridging AI clients to a Spantail instance, as the
-user this machine is signed in as (\`spantail signin\`).
+user this device is signed in as (\`spantail signin\`).
 `;
 
 export async function mcpCommand(

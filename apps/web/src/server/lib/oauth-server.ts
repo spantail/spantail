@@ -75,7 +75,7 @@ const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 /** The SPA pages the authorization request is sent to. */
 const LOGIN_PAGE = "/login";
 const CONSENT_PAGE = "/consent";
-/** The SPA page where a person enters a script app's code and approves it. */
+/** The SPA page where a person enters a script app's code and allows it. */
 const DEVICE_VERIFICATION_PAGE = "/device";
 
 /** The MCP endpoint's resource identifier (RFC 8707): tokens are bound to it. */
@@ -171,7 +171,7 @@ export function oauthServerPlugins(baseUrl: string, db: Database) {
 			clientPrivileges: ({ user }) => user?.isAdmin === true,
 		}),
 		cimd({ fetchClientMetadataResource }),
-		// A code lives 10 minutes, like a machine sign-in request.
+		// A code lives 10 minutes, like a device sign-in request.
 		oauthDeviceAuthorization({
 			verificationUri: DEVICE_VERIFICATION_PAGE,
 			expiresIn: "10m",
@@ -182,9 +182,9 @@ export function oauthServerPlugins(baseUrl: string, db: Database) {
 }
 
 /**
- * Reads the access a person chose on the approval form (`access` in the
+ * Reads the access a person chose on the consent form (`access` in the
  * request body, beside the scopes) and requires it to stay within what they
- * can reach with the scopes they approve. Throws the OAuth error the
+ * can reach with the scopes they allow. Throws the OAuth error the
  * provider's endpoints answer with.
  */
 async function approvedAccess(
@@ -229,7 +229,7 @@ type ConsentBody = {
 	access?: unknown;
 };
 
-/** The scopes a consent approves: those sent, or all the client asked for. */
+/** The scopes a consent allows: those sent, or all the client asked for. */
 function consentScopes(body: ConsentBody): string[] {
 	if (typeof body.scope === "string") return body.scope.split(" ");
 	const query =
@@ -300,10 +300,10 @@ function consentAccess(db: Database) {
  * Spantail's rules for the device authorization grant:
  * - only a script app an instance admin registered may start one (an MCP
  *   client's metadata document could otherwise claim the grant);
- * - approving it is a consent: the person may approve fewer scopes than the
+ * - allowing it is a consent: the person may allow fewer scopes than the
  *   app asked for and chooses its access, and their grant to the app is
- *   recorded before the authorization turns approved, so the app's tokens are accepted (and
- *   listed in Devices & apps) like those of any approved client.
+ *   recorded before the authorization turns `approved`, so the app's tokens are accepted (and
+ *   listed in Devices & apps) like those of any allowed client.
  */
 function oauthAppDeviceGrant(db: Database) {
 	return {
@@ -361,7 +361,7 @@ function oauthAppDeviceGrant(db: Database) {
 							throw new APIError("BAD_REQUEST", {
 								error: "invalid_scope",
 								error_description:
-									"Approve at least one of the scopes the app asked for, and no others",
+									"Allow at least one of the scopes the app asked for, and no others",
 							});
 						}
 						await recordDeviceApproval(db, {

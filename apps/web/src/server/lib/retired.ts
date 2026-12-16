@@ -9,7 +9,7 @@ import { AppError } from "./errors";
 export function retiredV1Agents(): never {
 	throw new AppError(
 		"gone",
-		"V1 agents and agent access tokens were retired in Spantail v2. Update the Spantail plugin and connect this machine again.",
+		"V1 agents and agent access tokens were retired in Spantail v2. Update the Spantail plugin and sign in on this device again.",
 	);
 }
 

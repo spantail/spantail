@@ -9,7 +9,7 @@ sessions show their title, branch, and pull requests in Spantail.
 ## Install
 
 You need Claude Code 2.1.143 or later, and a computer where you have
-[signed in to Spantail](/guides/capturing-agents/#sign-in-on-a-machine). In Claude Code, run:
+[signed in to Spantail](/guides/capturing-agents/#sign-in-on-a-device). In Claude Code, run:
 
 ```
 /plugin marketplace add spantail/spantail

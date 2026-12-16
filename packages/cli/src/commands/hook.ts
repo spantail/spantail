@@ -30,7 +30,7 @@ Run by the agents' hooks (the Claude Code plugin, and the Codex hooks
 session's local record and sends what OpenTelemetry does not carry — the
 title, branch, repository, account, end, and the model calls and turns — to
 Spantail. Returns at once and sends in the background; does nothing on a
-machine that is not signed in, and never fails the agent.
+device that is not signed in, and never fails the agent.
 
 Options:
   --sync       Send before returning (for troubleshooting)
@@ -300,17 +300,17 @@ export async function otelHeadersCommand(
 	});
 	const signin = loadSignin(ctx.configDir);
 	// The agent pauses its export while the helper fails, so nothing is sent
-	// from a machine that is not signed in, nor to a server it is not signed
+	// from a device that is not signed in, nor to a server it is not signed
 	// in to.
 	if (!signin) {
 		ctx.stderr.write(
-			"spantail: this machine is not signed in; run `spantail signin`\n",
+			"spantail: this device is not signed in; run `spantail signin`\n",
 		);
 		return 1;
 	}
 	if (values.server !== signin.baseUrl) {
 		ctx.stderr.write(
-			`spantail: this machine is signed in to ${signin.baseUrl}, not ${String(values.server)}; run \`spantail signin\`\n`,
+			`spantail: this device is signed in to ${signin.baseUrl}, not ${String(values.server)}; run \`spantail signin\`\n`,
 		);
 		return 1;
 	}

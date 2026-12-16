@@ -953,7 +953,7 @@ export async function generateDataset(
 				kind: device.kind,
 				machineName: device.name,
 				tokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
-				// A signed-in machine's CLI acts as its user; CI only sends.
+				// A signed-in device's CLI acts as its user; CI only sends.
 				apiTokenHash:
 					device.kind === "machine"
 						? createHash("sha256").update(randomUUID()).digest("hex")

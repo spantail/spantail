@@ -72,7 +72,7 @@ Spantail はテンプレートを [LiquidJS](https://liquidjs.com/) でレンダ
 | `entry_date` | string | 作業した日 `YYYY-MM-DD`（本人のタイムゾーン）。 |
 | `duration_minutes` | number | 作業時間（分）。 |
 | `description` | string | 作業記録のタイトル。 |
-| `note` | string \| null | メモ、無ければ `null`。 |
+| `note` | string \| null | ノート、無ければ `null`。 |
 | `tags` | string[] | 作業記録のタグ。 |
 
 ### エージェントセッションオブジェクト

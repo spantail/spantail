@@ -540,7 +540,7 @@ export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
 		(scope.kind === "ingestToken" || scope.kind === "own") && scope.selection
 			? selectionCondition(agentSessions, scope.selection)
 			: undefined;
-	// What one of the user's machines sent: only the user's own sessions, in
+	// What one of the user's devices sent: only the user's own sessions, in
 	// any workspace or unclassified.
 	if (scope.kind === "ingestToken") {
 		return and(

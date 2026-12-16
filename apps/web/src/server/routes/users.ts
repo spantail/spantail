@@ -21,7 +21,7 @@ import {
 } from "@spantail/db";
 import { Hono } from "hono";
 
-import { avatarObjectKey } from "../lib/avatar";
+import { avatarObjectKey, resolveAvatarUrl } from "../lib/avatar";
 import {
 	createAccount,
 	createPasswordlessAccount,
@@ -42,6 +42,7 @@ function toManagedUser(
 		id: row.id,
 		name: row.name,
 		email: row.email,
+		imageUrl: resolveAvatarUrl(row.id, row.image),
 		isAdmin: row.isAdmin ?? false,
 		canManageTemplates: row.canManageTemplates ?? false,
 		disabled: row.disabled ?? false,

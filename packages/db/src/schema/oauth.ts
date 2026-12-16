@@ -11,7 +11,7 @@ import { session, user } from "./auth";
  * how the Drizzle adapter finds them; the columns mirror the plugin's schema.
  * Spantail reads them only to check an OAuth access token
  * (apps/web/src/server/middleware/auth.ts) and to list and revoke a person's
- * approved clients (Settings → Devices & apps).
+ * allowed clients (Settings → Devices & apps).
  *
  * The plugin stores array fields (`scopes`, `resources`, `redirectUris`, …)
  * as JSON text and `json` fields as JSON text; it reads and writes them itself.
@@ -202,7 +202,7 @@ export const oauthAccessToken = sqliteTable(
 );
 
 /**
- * A person's grant to a client: the scopes they approved on the consent
+ * A person's grant to a client: the scopes they allowed on the consent
  * screen. A token is accepted only while its grant exists, so deleting the
  * grant (revoking it in Devices & apps) stops the client at once.
  */
@@ -230,7 +230,7 @@ export const oauthConsent = sqliteTable(
 		// inserts a grant without it, so it defaults to `selected` with nothing
 		// selected — reaching nothing — until the person's choice is recorded
 		// (apps/web/src/server/lib/oauth-server.ts): a grant is never wider than
-		// what they approved.
+		// what they allowed.
 		access: text("access", { enum: CREDENTIAL_ACCESS_MODES })
 			.notNull()
 			.default("selected"),
@@ -251,7 +251,7 @@ export const oauthClientAssertion = sqliteTable("oauth_client_assertion", {
  * A device authorization (RFC 8628), owned by Better Auth's device
  * authorization plugin through the OAuth provider (`oauthDeviceAuthorization`):
  * a script app an instance admin registered asks for one, the person enters
- * its user code on the verification page and approves it, and the app
+ * its user code on the verification page and allows it, and the app
  * exchanges the device code for tokens. Codes are short-lived.
  */
 export const deviceCode = sqliteTable(

@@ -8,7 +8,7 @@ you know what is recorded and which project it lands in.
 
 You sign in once on each computer. There is nothing to set up for each agent or each repository.
 
-## Sign in on a machine
+## Sign in on a device
 
 You need [Node.js](https://nodejs.org/) 24 or later and, for Codex, Codex 0.174.0 or later.
 
@@ -21,7 +21,7 @@ You need [Node.js](https://nodejs.org/) 24 or later and, for Codex, Codex 0.174.
 
 2. Enter the address of your Spantail. The terminal shows a short code and a page to open. If the
    computer has no browser, open the page on another device.
-3. On the page, check that the machine's name and the code match your terminal, and choose what the
+3. On the page, check that the device's name and the code match your terminal, and choose what the
    Spantail command may do as you:
    - **Read** and **Write** are ticked. Both are needed to log work from Claude Code or the terminal.
      **Administer** appears only for admins; leave it off unless you need it.
@@ -30,7 +30,7 @@ You need [Node.js](https://nodejs.org/) 24 or later and, for Codex, Codex 0.174.
 5. Restart Claude Code, Codex, and any editor that runs them. In Codex, run `/hooks` once and trust the
    Spantail hooks.
 
-![The "Connect a machine" page: the machine's name and code, what it may do, and its
+![The "Allow a device to sign in" page: the device's name and code, what it may do, and its
 access.](../../../assets/capturing-agents/01-approve.png)
 
 If you use Claude Code, also install the [Claude plugin](/guides/tools/claude-plugin/). It adds each

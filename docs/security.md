@@ -38,7 +38,7 @@ Standing rules:
 - **Rate-limit and quota the write path.** Ingestion endpoints must not let one token
   exhaust D1 or inflate the operator's storage/cost. Today a per-credential rate limit
   (`INGEST_RATE_LIMITER`) guards every ingest route; there is no storage quota yet.
-  Signing in on a machine is open to every user of an instance, so where anyone can sign up (a
+  Signing in on a device is open to every user of an instance, so where anyone can sign up (a
   public demo), the operator turns agent capture off for the whole deployment with
   `AGENT_INGEST_ENABLED=false`: signing in, the sign-in check, and every V2 agent ingest
   route then answer 403 and store nothing.
@@ -63,7 +63,7 @@ Standing rules:
   (the shell command) and the start of its output in clear unless told otherwise.
 - **Claimed values never decide who.** The account id or email an agent reports, a claimed bot
   name, and a claimed workspace never decide which user a session belongs to: that comes from
-  the ingest token alone — always the user who signed in on the machine. A reported account only
+  the ingest token alone — always the user who signed in on the device. A reported account only
   tells which of that user's agents ran the session.
   Deciding the user from a claimed value would let anyone write activity as someone else.
 - **A claimed repository is not proof of membership.** The repository URL a client reports is
@@ -77,28 +77,28 @@ An ingest token is write-only — it cannot read anything — but that only gove
 exposes, not *what* the holder may write. A leaked token allows writing agent activity as that
 user, into workspaces they are a member of or into Other.
 
-The bounds above are what protect the data itself. When a machine is lost or stolen, its user
+The bounds above are what protect the data itself. When a device is lost or stolen, its user
 revokes it on the signed-in devices list: both of its tokens stop working at once, and every
 session and event it carried keeps a reference to it, so what it wrote can be found and deleted
 afterwards.
 
 **Keep the ingest token out of agent settings files.** Agent user settings
 (`~/.claude/settings.json`, Codex's `config.toml`) are often synced or published as dotfiles. So
-signing in on a machine does not write the token there by default: the agent runs the Spantail CLI
+signing in on a device does not write the token there by default: the agent runs the Spantail CLI
 as its header helper to obtain the authorization header, so the token stays with the CLI. A
 static header with the token in plain text is written only where no CLI is
 available (CI, for example) — there, keep the settings file out of anything shared. See
 [`data-model.md`](./data-model.md#ingest-paths-and-who-a-session-belongs-to).
 
-**Keep the device API token out of the agents' path.** A signed-in machine also holds a device
+**Keep the device API token out of the agents' path.** A signed-in device also holds a device
 API token, which the CLI uses to read and write as its user (commands and `spantail mcp`). It is
 a separate credential precisely so that a credential that can read the user's data never travels
 where the ingest token goes: it is never written into agent settings, never returned by the
 header helper (`spantail otel-headers`), never sent to the OTLP or ingest endpoints, and never
 used by the hooks, which run inside cloned, untrusted repositories. It stays in the CLI's own
 sign-in file (mode `0600`), and its reach is bounded: the scopes ticked when the sign-in was
-approved (`admin` never by default), the workspaces and projects its access selects, no
-session-only endpoint (it cannot manage devices or tokens, or approve a sign-in), and
+allowed (`admin` never by default), the workspaces and projects its access selects, no
+session-only endpoint (it cannot manage devices or tokens, or allow a sign-in), and
 not the remote MCP endpoint (`/mcp`), which only OAuth clients reach.
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
@@ -142,7 +142,7 @@ and output, multi-line summaries, and source code are never ingested.
 
 **Activity in Other brings private repository facts to the server.** Sessions whose
 destination cannot be resolved are not rejected but kept in Other, so every session on a
-signed-in machine reaches the server — including ones in private or another organization's
+signed-in device reaches the server — including ones in private or another organization's
 repositories. What arrives is the repository URL, the branch name, the working directory, token
 counts, and the title —
 never conversation text or code. Two controls bound this: a repository can be excluded on the
@@ -247,7 +247,7 @@ invariants:
   workspaces and projects its user selected when that is narrower than everything
   ([access](./permissions.md#credential-access)), and revocable. The access is checked on every
   request, and narrowing it in Settings applies at once. An environment token can expire, and an
-  OAuth access token lasts an hour; a signed-in machine's tokens do not — they live on a machine where
+  OAuth access token lasts an hour; a signed-in device's tokens do not — they live on a device where
   agents and the CLI use them unattended, so their user revokes the device instead (one revoke
   stops both), and the signed-in devices list shows when each was last used to spot one that
   should not be. A **share token is stored in plaintext** on
@@ -255,23 +255,23 @@ invariants:
   hashing it would protect nothing, while plaintext lets the UI show the link again after
   creation. A share passcode, which does guard something the database does not already hold, is
   PBKDF2-hashed.
-- **Signing in on a machine is Spantail's own code-approval flow, not OAuth.** The client never
-  sees a password or a session: it shows a short code, the user approves it at `/connect` in a signed-in browser
+- **Signing in on a device is Spantail's own flow with a short code, not OAuth.** The client never
+  sees a password or a session: it shows a short code, the user allows it at `/connect` in a signed-in browser
   session, and the client then receives the device's ingest token and device API token once.
-  The approval page says what the machine gets — sending agent activity, and acting as the user
+  The page says what the device gets — sending agent activity, and acting as the user
   from the CLI and its local MCP server with the scopes and access the user chooses there — since
-  approving grants both. The risk of this flow is consent
-  phishing — someone starting a request and talking a user into approving it — so the approval
-  page names the machine and the code and asks the user to approve only a code shown in their
+  allowing grants both. The risk of this flow is consent
+  phishing — someone starting a request and talking a user into allowing it — so the
+  page names the device and the code and asks the user to allow only a code shown in their
   own terminal. A request expires after 10 minutes; only the device code's hash is stored, the
-  tokens are minted when the approved request is consumed (never stored in plaintext), and the
+  tokens are minted when the allowed request is consumed (never stored in plaintext), and the
   unauthenticated start and poll calls are rate-limited per client address.
 - **Remote MCP clients sign in through Spantail's OAuth authorization server**, which follows the
   specifications listed once, in the API reference's
   [Standards](https://docs.spantail.com/api/authentication/#standards). The client identifies
-  itself with a Client ID Metadata Document, and the user approves it on a consent
+  itself with a Client ID Metadata Document, and the user allows it on a consent
   screen that names the client, the host it identified itself from, and the scopes it asks for —
-  the same consent-phishing risk as machine sign-in, so the screen asks the user to allow only apps
+  the same consent-phishing risk as device sign-in, so the screen asks the user to allow only apps
   they trust, and `admin` is never ticked by default. The user also chooses the grant's access
   there. The provider inserts the grant before Spantail records that choice, so a new grant
   defaults to reaching nothing (fail-closed) until the choice is written. Fetching a client's metadata document is a
@@ -287,16 +287,16 @@ invariants:
   session-only admin API; the provider's client-management endpoints are not served, so nobody
   registers a client for themselves, and dynamic registration stays off. An app's tokens are bound
   to `/api/v2` alone (its resource link to `/mcp` is replaced at registration) and pass the same
-  per-request grant check, so revoking an approval, deleting the app (which deletes every grant,
+  per-request grant check, so revoking the app, deleting the app (which deletes every grant,
   token, and pending device authorization of it in one batch), or disabling the user stops them at
   once. A server app's secret is shown once and stored encrypted with the instance secret (the
   provider refuses hashed secrets when it issues opaque tokens); issuing a new one replaces it at
   once. A script app uses the device authorization grant, which carries the same phishing risk as
-  machine sign-in: only a registered script app can start one (a hook refuses any other client,
+  device sign-in: only a registered script app can start one (a hook refuses any other client,
   so an MCP client's metadata document cannot claim the grant), a code lives 10 minutes, the
-  verification page (`/device`) shows the app's name and scopes and asks the person to approve
-  only an app they started, and the person can approve fewer scopes than the app asked for — the
-  approval narrows the authorization and records the grant before it turns approved.
+  verification page (`/device`) shows the app's name and scopes and asks the person to allow
+  only an app they started, and the person can allow fewer scopes than the app asked for — allowing
+  it narrows the authorization and records the grant before its status turns `approved`.
 - A **disabled account is locked out at every auth path** — session, OAuth access token,
   ingest token, device API token, and MCP —
   not just on next login.

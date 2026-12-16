@@ -49,7 +49,7 @@ it("turns connecting and V2 agent ingest off when the deployment says so", async
 		});
 	}
 
-	// The user can still see and revoke their connected machines.
+	// The user can still see and revoke their signed-in devices.
 	const list = await appFetch("/api/v2/ingest-tokens", { headers: { cookie } });
 	expect(list.status).toBe(200);
 });

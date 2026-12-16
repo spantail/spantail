@@ -1,24 +1,24 @@
 ---
-title: Signing in on a machine
-description: Sign in on a machine by approving a code in the browser, receive its ingest token and device API token, issue environment tokens, and list or revoke signed-in devices.
+title: Signing in on a device
+description: Sign in on a device by allowing it in the browser, receive its ingest token and device API token, issue environment tokens, and list or revoke signed-in devices.
 ---
 
 import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Signing in on a machine once makes it a **signed-in device** holding two credentials: a
+Signing in on a device once makes it a **signed-in device** holding two credentials: a
 write-only **ingest token**, which every agent on it uses to send activity as the user who
-approved the sign-in, and a **device API token**, which the CLI on it uses for every other API
-call. Revoking the device stops both. The machine shows a code that you approve in a browser, so signing
-in works on a headless or remote machine. This flow and its tokens are Spantail's own, not OAuth
+allowed the sign-in, and a **device API token**, which the CLI on it uses for every other API
+call. Revoking the device stops both. The device shows a code, and you allow the sign-in in a browser, so signing
+in works on a headless or remote device. This flow and its tokens are Spantail's own, not OAuth
 (an OAuth app uses the [device authorization grant](/api/authentication/#script-apps-device-authorization-grant)
 instead). The endpoints keep the `connect` name:
 
-1. The client [starts a sign-in request](#start-signing-in) with the machine's name and shows
-   the returned user code and approval page.
+1. The client [starts a sign-in request](#start-signing-in) with the device's name and shows
+   the returned user code and the page to open.
 2. The user opens the page, signs in, checks the code, chooses the device API token's scopes and
-   [access](/api/authentication/#access), and approves (or denies).
+   [access](/api/authentication/#access), and allows (or denies).
 3. Meanwhile the client [polls](#poll-for-the-tokens) every `interval` seconds and receives both
-   tokens once the request is approved.
+   tokens once the request is allowed.
 
 The ingest token is sent as `Authorization: Bearer spantail_uit_…` on ingest requests, and the
 device API token as `Authorization: Bearer spantail_dat_…` on everything else. See
@@ -33,8 +33,8 @@ Needs no credential. Rate-limited per client address.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `machineName` | string (1–100) | The machine's name, shown on the approval page and the signed-in devices list. |
-| `currentToken` | string, optional | The machine's current ingest token, when it is signing in again. Its device — both tokens — is revoked when the new one is issued, if it belongs to the approving user. |
+| `machineName` | string (1–100) | The device's name, shown on the `/connect` page and in the signed-in devices list. |
+| `currentToken` | string, optional | The device's current ingest token, when it is signing in again. The earlier sign-in — both tokens — is revoked when the new one is issued, if it belongs to the user who allows the request. |
 
 <Tabs>
 <TabItem label="curl">
@@ -70,7 +70,7 @@ Send `{ "deviceCode": "…" }` no more often than every `interval` seconds.
 | Response | Meaning |
 | --- | --- |
 | `200` `{ "status": "pending" }` | Not decided yet; poll again. |
-| `200` `{ "status": "connected", "ingestToken", "apiToken", "machineName", "user": { "id", "name" } }` | Approved. Both tokens are returned this once and never again; only their hashes are stored. Give `ingestToken` to the agents and keep `apiToken` with the client. |
+| `200` `{ "status": "connected", "ingestToken", "apiToken", "machineName", "user": { "id", "name" } }` | Allowed. Both tokens are returned this once and never again; only their hashes are stored. Give `ingestToken` to the agents and keep `apiToken` with the client. |
 | `403 forbidden` | The user denied the request. |
 | `404 not_found` | Unknown or expired request, or the tokens were already handed out. Start again. |
 
@@ -80,7 +80,7 @@ Send `{ "deviceCode": "…" }` no more often than every `interval` seconds.
 
 Answers `200` with `{ "user": { "id", "name" }, "machineName" }` for a valid ingest token,
 and `401` otherwise — revoked, unknown, or the account is disabled. A client uses it to tell the
-user that the machine is not signed in.
+user that the device is not signed in.
 
 ## Sign out
 
@@ -92,13 +92,13 @@ sent stays attributed to it. This is the only revoke an ingest token can do; it 
 device.
 `spantail signout` calls it.
 
-## Approve a request
+## Allow a request
 
-These are called by the approval page and are **session-only**: no token — an OAuth access token, a device
-API token, or an ingest token — can approve a machine. The user code is accepted as typed (case and the dash do not matter).
+These are called by the `/connect` page and are **session-only**: no token — an OAuth access token, a device
+API token, or an ingest token — can allow a device. The user code is accepted as typed (case and the dash do not matter).
 
 - `GET /api/v2/connect/requests/:userCode` — the pending request: `{ "userCode", "machineName", "expiresAt" }`.
-- `POST /api/v2/connect/requests/:userCode/approve` — approve it for the signed-in user (`204`),
+- `POST /api/v2/connect/requests/:userCode/approve` — allow it for the signed-in user (`204`),
   with `scopes` (one or more of `read`, `write`, `admin`) and `access`: `{ "mode": "all" }`, or
   `{ "mode": "selected", "workspaces": [{ "workspaceId", "projectIds" }] }`, where `projectIds` is
   a list of the workspace's projects, or `null` for the whole workspace (up to 200 entries in all).
@@ -113,31 +113,31 @@ Each answers `404` when the request is unknown, expired, or already decided.
 Session-only: no token, a device API token included, can list, issue, or revoke devices.
 
 - `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `kind` (`machine` for a signed-in
-  machine, `environment` for an [environment token](#issue-an-environment-token)), `machineName`
-  (the machine's name or the environment token's label), `createdAt`, `lastUsedAt`, `revokedAt`,
+  device, `environment` for an [environment token](#issue-an-environment-token)), `machineName`
+  (the device's name or the environment token's label), `createdAt`, `lastUsedAt`, `revokedAt`,
   `expiresAt` (null: it does not expire), `sessionCount` (the AI agent sessions it sent), and for
-  a signed-in machine `scopes` and `access` (null for an environment token). `access` is
+  a signed-in device `scopes` and `access` (null for an environment token). `access` is
   `{ "mode": "all" }`, or `{ "mode": "selected", "workspaces": [{ "workspaceId", "name",
   "projects" }], "reachesNothing" }`, where `projects` is a list of `{ "projectId", "name" }` or
   null for the whole workspace, and `reachesNothing` says that none of it is reachable now (for
   example after losing the memberships).
-  `lastUsedAt` covers both of a signed-in machine's tokens. Expired environment tokens stay
+  `lastUsedAt` covers both of a signed-in device's tokens. Expired environment tokens stay
   listed until revoked. No token is ever returned. `?includeRevoked=true` also lists revoked devices that still carry sessions, so
-  you can [find and delete](/api/agent-sessions/#delete-sessions) what a lost machine sent. An
+  you can [find and delete](/api/agent-sessions/#delete-sessions) what a lost device sent. An
   instance admin may pass `?ownerUserId=<id>` to read another user's.
-- `PUT /api/v2/ingest-tokens/:id/access` — change a signed-in machine's access: `{ "access" }`,
-  as when approving (`204`). It applies to the device API token's next request.
+- `PUT /api/v2/ingest-tokens/:id/access` — change a signed-in device's access: `{ "access" }`,
+  as when allowing the sign-in (`204`). It applies to the device API token's next request.
 - `DELETE /api/v2/ingest-tokens/:id` — revoke one (`204`). Its tokens stop working at once;
   what it sent stays attributed to it.
 
 <Aside type="note">
-A signed-in machine's tokens do not expire. Revoke a device you no longer use, and revoke a lost
+A signed-in device's tokens do not expire. Revoke a device you no longer use, and revoke a lost
 or stolen device right away.
 </Aside>
 
 ## Connected apps
 
-Session-only. The apps the user approved on the consent screen — MCP clients and
+Session-only. The apps the user allowed on the consent screen — MCP clients and
 [OAuth apps](/api/authentication/#oauth-apps) (see
 [OAuth access tokens](/api/authentication/#oauth-access-tokens)) — listed with the signed-in devices.
 
@@ -147,8 +147,8 @@ Session-only. The apps the user approved on the consent screen — MCP clients a
   `createdAt` (when you allowed it), `lastUsedAt`, `clientId`, and `access` (as for a device).
 - `PUT /api/v2/connected-apps/:id/access` — change an app's access: `{ "access" }` (`204`). It
   applies to the app's next request.
-- `DELETE /api/v2/connected-apps/:id` — revoke one (`204`). The approval and every token issued
-  under it go at once; the app has to ask for approval again.
+- `DELETE /api/v2/connected-apps/:id` — revoke one (`204`). What the user allowed and every token issued
+  under it go at once; the app has to ask again.
 
 ## Issue an environment token
 
@@ -156,7 +156,7 @@ Session-only. The apps the user approved on the consent screen — MCP clients a
 
 Issues an ingest token to place in an environment where nobody can sign in, such as CI (see
 [Capturing agent activity in CI](/self-hosting/agent-telemetry/#claude-code-in-github-actions)). It is the same write-only kind as a
-signed-in machine's ingest token and is listed with the signed-in devices, but it has no device
+signed-in device's ingest token and is listed with the signed-in devices, but it has no device
 API token: it can only send. Session-only.
 
 | Field | Type | Description |

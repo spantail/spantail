@@ -126,7 +126,7 @@ Sessions it ran show the bot's name next to the agent, to everyone who can see t
   any repository, or wants a particular place, names its destination in the same report
   (`workspaceId`, and optionally `projectId`); otherwise the repository decides, or the session
   goes to Other.
-- **To name a bot** that runs Claude Code or Codex on a signed-in machine, set `SPANTAIL_BOT_NAME` in the
+- **To name a bot** that runs Claude Code or Codex on a signed-in device, set `SPANTAIL_BOT_NAME` in the
   environment it starts the agent in.
 - **A bot's name arrives only with the hooks.** Activity that reaches Spantail only over
   OpenTelemetry — such as [CI](#claude-code-in-github-actions) — cannot name a bot, and shows as yours
@@ -136,7 +136,7 @@ Sessions it ran show the bot's name next to the agent, to everyone who can see t
 
 ## Configure OpenTelemetry by hand
 
-Signing in writes these settings for you. To set them yourself — on a machine where you cannot
+Signing in writes these settings for you. To set them yourself — on a device where you cannot
 run the sign-in client, for example — add them to the `env` of your Claude Code **user**
 settings (`~/.claude/settings.json`); Claude Code ignores them in a repository's settings.
 
@@ -154,8 +154,8 @@ settings (`~/.claude/settings.json`); Claude Code ignores them in a repository's
 }
 ```
 
-- The token is an **ingest token**, obtained by signing in on the machine (see
-  [Signing in on a machine](/api/connect/) in the API Reference to do it with `curl`). Written
+- The token is an **ingest token**, obtained by signing in on the device (see
+  [Signing in on a device](/api/connect/) in the API Reference to do it with `curl`). Written
   this way it sits in the settings file in plain text, so keep that file out of anything shared.
 - Spantail accepts **logs and metrics**, in JSON (`http/json`) or protobuf (`http/protobuf`),
   optionally gzip-compressed. Traces are not accepted: leave `OTEL_TRACES_EXPORTER` unset.
@@ -179,7 +179,7 @@ elsewhere or off. As for Claude Code, a token written this way sits in the file 
 ### Send a copy from your own collector
 
 If your organization already collects Claude Code's telemetry with an OpenTelemetry Collector,
-add Spantail as a second destination there instead of changing each machine — for example with
+add Spantail as a second destination there instead of changing each device — for example with
 an `otlphttp` exporter:
 
 ```yaml

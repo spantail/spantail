@@ -22,9 +22,9 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * Changes what a signed-in device or an approved app may access, with the
- * same choice as on approval. It applies to the credential's next request;
- * its scopes are not edited here (the person approves it again).
+ * Changes what a signed-in device or an allowed app may access, with the
+ * same choice as when allowing it. It applies to the credential's next request;
+ * its scopes are not edited here (the person allows it again).
  */
 export function CredentialAccessDialog({
 	open,
@@ -33,6 +33,7 @@ export function CredentialAccessDialog({
 	access,
 	admin,
 	queryKey,
+	sendsActivity = false,
 	save,
 }: {
 	open: boolean;
@@ -41,6 +42,8 @@ export function CredentialAccessDialog({
 	access: CredentialAccess;
 	admin: boolean;
 	queryKey: string;
+	/** Whether it also sends agent activity, which the access does not limit. */
+	sendsActivity?: boolean;
 	save: (access: CredentialAccessInput) => Promise<void>;
 }) {
 	const { t } = useTranslation();
@@ -79,6 +82,11 @@ export function CredentialAccessDialog({
 					</DialogTitle>
 					<DialogDescription>
 						{t("credentialAccess.configureDescription")}
+						{sendsActivity && (
+							<span className="block">
+								{t("credentialAccess.configureDeviceNote")}
+							</span>
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<CredentialAccessPicker

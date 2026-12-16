@@ -533,8 +533,8 @@ it("requires exactly one of a workspace or the unclassified scope", async () => 
 	}
 });
 
-// One of the member's machines sent two sessions (one in the workspace, one
-// unclassified); another machine sent a third.
+// One of the member's devices sent two sessions (one in the workspace, one
+// unclassified); another device sent a third.
 async function seedMachines() {
 	const ctx = await seed();
 	const lost = await issueIngestToken(ctx.member, "lost-mac");
@@ -562,7 +562,7 @@ async function seedMachines() {
 const deleteSessions = (cookie: string, body: unknown) =>
 	apiJson("POST", "/api/v2/agent-sessions/delete", body, cookie);
 
-it("lists and counts what one connected machine sent, for its user only", async () => {
+it("lists and counts what one signed-in device sent, for its user only", async () => {
 	const { admin, member, lost } = await seedMachines();
 	expect(ids(await list(member, `ingestTokenId=${lost.tokenId}`))).toEqual([
 		"m-unclassified",
@@ -590,7 +590,7 @@ it("lists and counts what one connected machine sent, for its user only", async 
 	]);
 });
 
-it("deletes one machine's sessions, also after its token is revoked", async () => {
+it("deletes one device's sessions, also after its token is revoked", async () => {
 	const { member, lost } = await seedMachines();
 	await apiJson(
 		"DELETE",
@@ -598,7 +598,7 @@ it("deletes one machine's sessions, also after its token is revoked", async () =
 		undefined,
 		member,
 	);
-	// A revoked machine is listed only while it still carries sessions.
+	// A revoked device is listed only while it still carries sessions.
 	const listed = async () =>
 		(
 			(await (
@@ -639,7 +639,7 @@ it("deletes only the caller's own sessions, all or nothing", async () => {
 	expect((await apiGet("/api/v2/agent-sessions/s-member", member)).status).toBe(
 		200,
 	);
-	// Another user's machine is not found.
+	// Another user's device is not found.
 	expect(
 		(await deleteSessions(admin, { ingestTokenId: other.tokenId })).status,
 	).toBe(404);

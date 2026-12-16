@@ -24,11 +24,11 @@ thing.
 | **Other** | Where your agent activity goes when it belongs to no workspace. Only you can see it. There is nothing to fix. |
 | **Sign-in** | Connecting your computer to Spantail, once. After that its agent activity is recorded as yours, and the `spantail` command works as you. |
 | **Signed-in device** | A computer you signed in on. You can stop it at any time in **Settings → Devices & apps**. |
-| **Approved app** (connected app) | An app you allowed to use Spantail as you, such as Claude. It can do only what you allowed, and you can stop it at any time in **Settings → Devices & apps**. |
-| **OAuth app** | A tool or script that an admin registered, so that people can approve it to use Spantail as them. |
+| **Allowed app** (connected app) | An app you allowed to use Spantail as you, such as Claude. It can do only what you allowed, and you can stop it at any time in **Settings → Devices & apps**. |
+| **OAuth app** | A tool or script that an admin registered, so that people can allow it to use Spantail as them. |
 | **Environment token** | A key you make in **Settings → Devices & apps** for a place where nobody can sign in, such as CI. Agent activity sent with it is yours. |
 | **Device API token** | What lets the `spantail` command on your computer read and write as you. You get it by signing in, and it stops with the device. |
-| **Access** | The workspaces and projects a signed-in device or approved app can read and change. You choose it when you approve, and can change it later. |
+| **Access** | The workspaces and projects a signed-in device or allowed app can read and change. You choose it when you allow the device or app, and can change it later. |
 | **Ingest token** | A key that can only send agent activity to Spantail. You get it by signing in. |
 | **Report** | A document made from the work in a period, with a template. You can edit, share, and discuss it. |
 | **Starter templates** | The report templates every Spantail begins with: **Daily report**, **Weekly report**, and **Monthly report**. |

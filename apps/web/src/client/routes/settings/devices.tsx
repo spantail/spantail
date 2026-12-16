@@ -46,7 +46,7 @@ function isExpired(expiresAt: string | null, now = Date.now()): boolean {
 /**
  * Everything that can act as the user: the devices they signed in on, the
  * environment tokens they placed where nobody signs in (CI), and the apps
- * they approved (MCP clients). Each is revocable; a device's and an app's
+ * they allowed (MCP clients). Each is revocable; a device's and an app's
  * access can be narrowed, and what a device or token sent can be deleted.
  * Revoked ones stay listed while they still carry sessions, so what a lost
  * device sent can be deleted after revoking it.
@@ -302,6 +302,7 @@ function TokenRow({ token }: { token: UserIngestToken }) {
 					access={token.access}
 					admin={token.scopes.includes("admin")}
 					queryKey="ingest-tokens"
+					sendsActivity
 					save={(access) => api.updateIngestTokenAccess(token.id, { access })}
 				/>
 			)}
@@ -330,7 +331,7 @@ function TokenRow({ token }: { token: UserIngestToken }) {
 	);
 }
 
-/** An app the user approved through OAuth, such as an MCP client. */
+/** An app the user allowed through OAuth, such as an MCP client. */
 function AppRow({ app }: { app: ConnectedApp }) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();

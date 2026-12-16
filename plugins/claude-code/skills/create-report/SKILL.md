@@ -14,11 +14,11 @@ Check that the Spantail MCP tools (`preview_report`, `list_report_templates`,
 ...) are available. If they are not, tell the user how to connect and stop:
 
 - With this plugin: its bundled MCP server runs `spantail mcp`, which needs
-  the Spantail CLI on the `PATH` and this machine signed in. Run
-  `spantail signin` in a terminal (it shows a code to approve in the
-  browser; `spantail status` checks an existing sign-in), then restart
-  Claude Code.
-- Outside the plugin: sign the machine in the same way, then
+  the Spantail CLI on the `PATH` and this device signed in. Run
+  `spantail signin` in a terminal (it shows a code; the user allows the
+  sign-in in the browser; `spantail status` checks an existing sign-in),
+  then restart Claude Code.
+- Outside the plugin: sign the device in the same way, then
   `claude mcp add spantail -- spantail mcp`.
 
 ## Creating a report

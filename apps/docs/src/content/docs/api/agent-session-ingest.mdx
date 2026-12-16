@@ -122,7 +122,7 @@ comes from its OpenTelemetry export only. Codex's comes from `turns`.
 `POST /api/otlp/v1/metrics` <Badge text="ingest token" variant="note" />
 
 The OTLP/HTTP receiver an agent's OpenTelemetry exporter sends to: point the exporter's endpoint
-at `https://<your-instance>/api/otlp` (`spantail signin` writes it on each machine) and it adds
+at `https://<your-instance>/api/otlp` (`spantail signin` writes it on each device) and it adds
 the `/v1/logs` and `/v1/metrics` paths itself. It sits outside `/api/v2` because the
 OpenTelemetry specification, not Spantail, decides its shape. The same ingest token
 authenticates it, and the session is always the token's user's.

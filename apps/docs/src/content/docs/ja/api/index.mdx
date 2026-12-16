@@ -58,7 +58,7 @@ https://<your-instance>/api/v2
 ヘルス、共有ビュー、サインイン、招待の受諾といった一部の公開エンドポイントを除き、すべての
 エンドポイントは認証が必要です。Web アプリはセッション cookie を、連携やスクリプトは
 [OAuth アプリ](/ja/api/authentication/#oauth-アプリ)の OAuth アクセストークンを使います。サインインした
-マシンの CLI は端末 API トークンを使い、マシンは取り込み用トークンでエージェント活動を送信します。モデル全体、準拠する OAuth の仕様、スコープは [認証](/ja/api/authentication/) を
+端末の CLI は端末 API トークンを使い、端末は取り込み用トークンでエージェント活動を送信します。モデル全体、準拠する OAuth の仕様、スコープは [認証](/ja/api/authentication/) を
 参照してください。
 
 各エンドポイントのバッジは、呼び出せる人を表します。
@@ -69,7 +69,7 @@ https://<your-instance>/api/v2
 | <Badge text="scope: read" variant="note" />、<Badge text="scope: write" variant="caution" />、<Badge text="scope: admin" variant="danger" /> | サインイン済みのユーザー。トークン（OAuth アクセストークンか端末 API トークン）はそのスコープも必要です。操作に要る役割（ワークスペース管理者など）は各ページに書いています。 |
 | <Badge text="instance admin" variant="danger" /> | インスタンス管理者。トークンは `admin` スコープが必要です。 |
 | <Badge text="session only" variant="default" /> | ブラウザのセッションだけ。どのトークンも拒否します。 |
-| <Badge text="ingest token" variant="note" /> | サインインしたマシンの取り込み用トークンだけ。 |
+| <Badge text="ingest token" variant="note" /> | サインインした端末の取り込み用トークンだけ。 |
 
 ## 日付と時刻
 

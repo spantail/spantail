@@ -43,14 +43,14 @@ The plan and account of an agent are visible only to you.
 
 Everything that can act as you, in one place.
 
-![The Devices & apps page: signed-in devices, environment tokens, and approved
+![The Devices & apps page: signed-in devices, environment tokens, and allowed
 apps.](../../../assets/account/03-devices-apps.png)
 
 - **Signed-in devices** — computers where you ran `spantail signin`. See
   [Capturing agent activity](/guides/capturing-agents/).
 - **Environment tokens** — for places where nobody can sign in, such as CI. They can only send activity.
   See [Sending from CI, bots, and collectors](/self-hosting/agent-telemetry/).
-- **Approved apps** — apps you allowed to use Spantail as you, such as Claude.
+- **Allowed apps** — apps you allowed to use Spantail as you, such as Claude.
 
 The ⋯ menu of each row can:
 

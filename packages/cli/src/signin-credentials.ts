@@ -11,7 +11,7 @@ import { slugSchema } from "@spantail/core";
 import { z } from "zod";
 
 /**
- * The machine's sign-in: the signed-in device's two credentials, received
+ * The device's sign-in: its two credentials, received
  * together from `spantail signin`, kept in one file at mode 0600. The ingest
  * token only sends agent activity, and the agents get it only through the
  * header helper; the API token is the CLI's own credential (commands and
@@ -32,7 +32,7 @@ export function signinPath(configDir: string): string {
 	return path.join(configDir, "signin.json");
 }
 
-/** Returns null when the machine is not signed in or the file is unreadable. */
+/** Returns null when the device is not signed in or the file is unreadable. */
 export function loadSignin(configDir: string): Signin | null {
 	try {
 		const result = signinSchema.safeParse(

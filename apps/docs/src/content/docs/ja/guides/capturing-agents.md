@@ -25,7 +25,7 @@ description: パソコンで一度サインインする。何が記録され、�
 4. **許可**を押します。許可してよいのは、自分で始めたコードだけです。許可したパソコンは、あなたとして操作できるようになります。
 5. Claude Code、Codex、それらを動かしているエディターを再起動します。Codex では一度 `/hooks` を実行し、Spantail のフックを信頼します。
 
-![「マシンを接続」のページ。パソコンの名前とコード、許可すること、アクセス範囲。](../../../../assets/capturing-agents/01-approve.ja.png)
+![「端末のサインインを許可」のページ。パソコンの名前とコード、許可すること、アクセス範囲。](../../../../assets/capturing-agents/01-approve.ja.png)
 
 Claude Code を使うなら、[Claude プラグイン](/ja/guides/tools/claude-plugin/)も入れてください。セッションのタイトル、ブランチ、PR が加わり、Spantail につながらなかった間の分もあとから補われます。
 

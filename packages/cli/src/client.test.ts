@@ -42,7 +42,7 @@ it("ignores credentials in the environment", () => {
 	});
 });
 
-it("returns null when the machine is not signed in", () => {
+it("returns null when the device is not signed in", () => {
 	const { ctx, configDir } = createTestContext();
 	expect(resolveConnection(ctx)).toBeNull();
 	writeFileSync(signinPath(configDir), "corrupt");

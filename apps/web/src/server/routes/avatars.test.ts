@@ -101,6 +101,22 @@ it("removes the avatar object when the user is deleted", async () => {
 	).toBe(404);
 });
 
+it("gives each user's avatar URL in the admin user list", async () => {
+	const adminCookie = await signUpUser("Admin", "admin@example.com");
+	const bobCookie = await signUpUser("Bob", "bob3@example.com");
+	const uploaded = (await (
+		await uploadAvatar(bobCookie, "image/png", PNG_BYTES)
+	).json()) as { user: { imageUrl: string } };
+
+	const users = (await (
+		await apiGet("/api/v2/users", adminCookie)
+	).json()) as Array<{ email: string; imageUrl: string | null }>;
+	const urlOf = (email: string) =>
+		users.find((u) => u.email === email)?.imageUrl;
+	expect(urlOf("bob3@example.com")).toBe(uploaded.user.imageUrl);
+	expect(urlOf("admin@example.com")).toBeNull();
+});
+
 it("requires authentication to upload", async () => {
 	const res = await appFetch("/api/v2/me/avatar", {
 		method: "PUT",

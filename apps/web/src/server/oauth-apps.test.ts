@@ -76,7 +76,7 @@ function token(
 	});
 }
 
-/** A server app's authorization code flow with PKCE, approved by `cookie`. */
+/** A server app's authorization code flow with PKCE, allowed by `cookie`. */
 async function authorizeServerApp(
 	cookie: string,
 	app: App,
@@ -140,8 +140,8 @@ async function authorizeServerApp(
 
 /**
  * A script app's device authorization grant: the app asks for a code, the
- * person enters it on the verification page and approves (`accept`: the
- * scopes they approve), and the app exchanges the device code.
+ * person enters it on the verification page and allows it (`accept`: the
+ * scopes they allow), and the app exchanges the device code.
  */
 async function authorizeScriptApp(
 	cookie: string,
@@ -332,7 +332,7 @@ it("lets only an instance admin register, list, rotate, and delete apps", async 
 	expect(after.map((app) => app.clientId)).toEqual([server.clientId]);
 });
 
-it("lets a server app call /api/v2 as the approving person, within the approved scopes", async () => {
+it("lets a server app call /api/v2 as the person who allowed it, within the allowed scopes", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	const member = await signUpUser("Member", "member@example.com");
 	const app = await registerServerApp(admin, ["read", "write", "admin"]);
@@ -349,7 +349,7 @@ it("lets a server app call /api/v2 as the approving person, within the approved 
 	expect(((await res.json()) as { user: { email: string } }).user.email).toBe(
 		"member@example.com",
 	);
-	// `admin` was not approved.
+	// `admin` was not allowed.
 	const create = await appFetch("/api/v2/workspaces", {
 		method: "POST",
 		headers: {
@@ -363,7 +363,7 @@ it("lets a server app call /api/v2 as the approving person, within the approved 
 	// A token bound to /api/v2 is not an MCP credential.
 	expect((await mcpInitialize(tokens.access_token)).status).toBe(401);
 
-	// The approval is listed with the person's signed-in devices, and counted.
+	// The app is listed with the person's signed-in devices, and counted.
 	const connected = (await (
 		await apiGet("/api/v2/connected-apps", member)
 	).json()) as Array<{ name: string; clientHost: string | null }>;
@@ -428,7 +428,7 @@ it("lets a script app sign in with the device authorization grant", async () => 
 		expect.objectContaining({ name: "Nightly export", scopes: ["read"] }),
 	]);
 
-	// Revoking the approval stops the app at once.
+	// Revoking the grant stops the app at once.
 	const revoked = await appFetch(`/api/v2/connected-apps/${connected[0]?.id}`, {
 		method: "DELETE",
 		headers: { cookie: member },
@@ -437,7 +437,7 @@ it("lets a script app sign in with the device authorization grant", async () => 
 	expect((await me(tokens.access_token)).status).toBe(401);
 });
 
-it("refuses a device approval wider than the request, and a device grant for an unregistered client", async () => {
+it("refuses a device grant wider than the request, and a device grant for an unregistered client", async () => {
 	const admin = await signUpUser("Admin", "admin@example.com");
 	const app = await registerScriptApp(admin);
 

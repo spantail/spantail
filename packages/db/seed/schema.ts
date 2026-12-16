@@ -161,7 +161,7 @@ const allocationLineSchema = z.object({
 		.optional(),
 });
 
-// A member's signed-in device: a machine they signed in on, or an
+// A member's signed-in device: one they signed in on, or an
 // environment token they placed in CI. `revokedAfterDays` revokes it that many
 // days into the window; what it sent stays.
 const deviceSchema = z.object({
@@ -261,7 +261,7 @@ const instanceConfigSchema = z.object({
 	// The instance's GitHub App, registered with placeholder keys and installed
 	// nowhere: an installation would make the app call GitHub with them.
 	githubApp: z.object({ slug: slugSchema, owner: slugSchema }).optional(),
-	// Apps approved through OAuth: `server` and `script` ones registered by the
+	// Apps allowed through OAuth: `server` and `script` ones registered by the
 	// instance admin, and `mcp` clients named by their own address.
 	oauthApps: z
 		.array(
@@ -392,7 +392,7 @@ function validateReferences(config: SeedConfig): void {
 	for (const app of config.instance.oauthApps)
 		for (const userKey of app.approvedBy)
 			if (!userKeys.has(userKey))
-				fail(`${app.name} is approved by unknown user ${userKey}`);
+				fail(`${app.name} is allowed by unknown user ${userKey}`);
 	const { devices, agents, bots } = config.workPatterns;
 	for (const [userKey, lines] of Object.entries(agents)) {
 		if (!config.workPatterns.allocations[userKey])

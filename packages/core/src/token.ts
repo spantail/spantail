@@ -3,11 +3,11 @@ import { z } from "zod";
 export const tokenScopeSchema = z.enum(["read", "write", "admin"]);
 export type TokenScope = z.infer<typeof tokenScopeSchema>;
 
-/** The scopes in display order, as the approval form offers them. */
+/** The scopes in display order, as the consent form offers them. */
 export const TOKEN_SCOPES = tokenScopeSchema.options;
 
 /**
- * The scopes a person approves for a credential: at least one, each once,
+ * The scopes a person allows for a credential: at least one, each once,
  * in display order.
  */
 export const grantedScopesSchema = z
@@ -22,7 +22,7 @@ export const grantedScopesSchema = z
 export const MAX_ACCESS_SELECTION_ENTRIES = 200;
 
 /**
- * What a credential a person approved in the browser (a signed-in device, an
+ * What a credential a person allowed in the browser (a signed-in device, an
  * MCP client, or an OAuth app) may reach, as they choose it: everything they
  * can reach (`all`, which includes workspaces and projects added later), or
  * only the selected workspaces, each whole (`projectIds: null`, its projects
@@ -98,7 +98,7 @@ export type CredentialAccess = z.infer<typeof credentialAccessSchema>;
 
 /**
  * Changes a credential's access from Settings. Its scopes are not edited
- * later: the person approves the credential again for that.
+ * later: the person allows the credential again for that.
  */
 export const updateCredentialAccessInputSchema = z.strictObject({
 	access: credentialAccessInputSchema,
@@ -108,7 +108,7 @@ export type UpdateCredentialAccessInput = z.infer<
 >;
 
 /**
- * What a person chooses when approving a credential in the browser: its
+ * What a person chooses when allowing a credential in the browser: its
  * scopes (among those asked for) and its access.
  */
 export const approveCredentialInputSchema = z.strictObject({
@@ -120,8 +120,8 @@ export type ApproveCredentialInput = z.input<
 >;
 
 /**
- * What the approval form offers in "Only selected": the workspaces the person
- * can reach with the scopes being approved, each with the projects they can
+ * What the consent form offers in "Only selected": the workspaces the person
+ * can reach with the scopes being allowed, each with the projects they can
  * read in it. With `admin`, an instance admin reaches every workspace.
  */
 export const accessOptionsSchema = z.array(
@@ -133,11 +133,11 @@ export const accessOptionsSchema = z.array(
 );
 export type AccessOptions = z.infer<typeof accessOptionsSchema>;
 
-/** The machine a user ingest token was issued for, as the client names it. */
+/** The device a user ingest token was issued for, as the client names it. */
 export const machineNameSchema = z.string().trim().min(1).max(100);
 
 /**
- * What an ingest token was issued for: a machine its user signed in on, or an
+ * What an ingest token was issued for: a device its user signed in on, or an
  * environment where nobody can sign in (CI, for example), where the user
  * placed a token they issued in Settings. Both are the same write-only kind.
  */
@@ -152,7 +152,7 @@ export const ENVIRONMENT_TOKEN_EXPIRY_DAYS = [30, 90, 365] as const;
 export const userIngestTokenSchema = z.object({
 	id: z.string(),
 	kind: ingestTokenKindSchema,
-	// The machine's name, or the label the user gave an environment token.
+	// The device's name, or the label the user gave an environment token.
 	machineName: machineNameSchema,
 	lastUsedAt: z.string().nullable(),
 	createdAt: z.string(),
@@ -160,9 +160,9 @@ export const userIngestTokenSchema = z.object({
 	revokedAt: z.string().nullable(),
 	// When an environment token stops working; null: it does not expire.
 	expiresAt: z.string().nullable(),
-	// The user's agent sessions this machine's token carried.
+	// The user's agent sessions this device's token carried.
 	sessionCount: z.number().int().min(0),
-	// A signed-in machine's API credential: the scopes approved for it and
+	// A signed-in device's API credential: the scopes allowed for it and
 	// what it may reach. Null for an environment token, which only sends.
 	scopes: z.array(tokenScopeSchema).nullable(),
 	access: credentialAccessSchema.nullable(),
@@ -195,8 +195,8 @@ export type CreatedEnvironmentToken = z.infer<
 >;
 
 /**
- * What a connected machine learns by checking its own user ingest token: whose
- * activity it sends, and which machine the token was issued for.
+ * What a signed-in device learns by checking its own user ingest token: whose
+ * activity it sends, and which device the token was issued for.
  */
 export const ingestConnectionSchema = z.object({
 	user: z.object({ id: z.string(), name: z.string() }),
@@ -205,7 +205,7 @@ export const ingestConnectionSchema = z.object({
 export type IngestConnection = z.infer<typeof ingestConnectionSchema>;
 
 /**
- * A connected app: a client the user approved on the consent screen to act as
+ * A connected app: a client the user allowed on the consent screen to act as
  * them (an MCP client, for example), listed and revoked with their signed-in
  * devices. `clientHost` is the host of the client's metadata document, when it
  * identified itself with one.
@@ -246,7 +246,7 @@ export type OAuthAppKind = z.infer<typeof oauthAppKindSchema>;
 
 /**
  * An OAuth app an instance admin registered for the REST API. `scopes` are
- * the scopes it may request; `approvalCount` is how many people approved it.
+ * the scopes it may request; `approvalCount` is how many people allowed it.
  * Its secret is never returned after it is issued.
  */
 export const oauthAppSchema = z.object({

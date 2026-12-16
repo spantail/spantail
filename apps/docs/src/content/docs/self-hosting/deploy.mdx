@@ -115,9 +115,9 @@ their agent access tokens. Work entries and reports are never lost in the upgrad
   the upgrade on a copy of the database first. The steps are in the
   [upgrade runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
 - **After the upgrade, tell your users to sign in again.** The V1 Claude Code plugin stops sending
-  at once, and activity from then on is not recorded until each user, on every machine:
+  at once, and activity from then on is not recorded until each user, on every device:
   1. updates the [Claude plugin](/guides/tools/claude-plugin/), and
-  2. installs the CLI and [signs in](/guides/capturing-agents/#sign-in-on-a-machine) with `spantail signin`.
+  2. installs the CLI and [signs in](/guides/capturing-agents/#sign-in-on-a-device) with `spantail signin`.
 - **V1 sessions look a little different.** They keep their project, times, and tokens, and belong to each
   user's "Claude Code - Unknown" agent. Their agent time reads **Unknown**, because V1 counted waiting
   time too, and they have no title.
@@ -243,7 +243,7 @@ action, or a separate Access application, scoped to them):
 | `/mcp` | The MCP endpoint itself. It answers a client without a valid credential with the MCP authorization challenge. |
 | `/.well-known/oauth-protected-resource*` | The endpoint's protected-resource metadata, where the client finds the authorization server. |
 | `/.well-known/oauth-authorization-server*` | The authorization server's metadata. |
-| `/api/auth/oauth2/token` | The token endpoint, where the client exchanges the approval for its token and refreshes it. |
+| `/api/auth/oauth2/token` | The token endpoint, where the client exchanges the authorization for its token and refreshes it. |
 
 Everything else, including the sign-in and consent pages and `/api/auth/oauth2/authorize`, stays
 behind Access. Spantail checks every credential itself, so a bypassed path accepts nothing without
@@ -252,6 +252,6 @@ above — so clients are sent to the custom domain.
 
 [OAuth apps](/admin/oauth-apps/) an admin registers call the instance from outside a browser too.
 Besides `/api/auth/oauth2/token`, they need `/api/v2/*` (the REST API they call) and, for script
-apps, `/api/auth/device/code` (where they ask for a code) to bypass Access. People still approve
+apps, `/api/auth/device/code` (where they ask for a code) to bypass Access. People still allow
 them in the browser, behind Access, including on the `/device` page where they enter a script
 app's code.

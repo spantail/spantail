@@ -19,7 +19,7 @@ spantail signin
 ```
 
 The sign-in page asks what the command may do as you. The steps are in
-[Capturing agent activity](/guides/capturing-agents/#sign-in-on-a-machine). If you belong to several
+[Capturing agent activity](/guides/capturing-agents/#sign-in-on-a-device). If you belong to several
 workspaces, `signin` also asks which one to use by default.
 
 | Command | Description |
@@ -151,7 +151,7 @@ updates those entries instead of duplicating them. Lines without an
 | `SPANTAIL_WORKSPACE_ID`, `SPANTAIL_PROJECT_ID` | Where to send the sessions of an agent started with them. They win over the repository's [link file](/guides/tools/claude-plugin/#choose-where-a-repositorys-sessions-go). |
 | `SPANTAIL_BOT_NAME` | The name of the [bot](/self-hosting/agent-telemetry/#bots) that starts an agent. |
 
-A script on a machine where nobody signs in uses the [REST API](/api/authentication/#oauth-apps) instead.
+A script on a device where nobody signs in uses the [REST API](/api/authentication/#oauth-apps) instead.
 
 ## If it warns about an older server
 
