@@ -110,8 +110,8 @@ export const BODY_FILTERS: FilterItem[] = [
 export const START_FILTERS: FilterItem[] = [FORMAT_DATE];
 
 /**
- * The text that puts a filter in at `cursor`: only the filter inside `{{ }}`,
- * a complete expression anywhere else. Empty braces have nothing to filter, so
+ * The text that puts a filter in at `cursor`: only the filter inside `{{ }}`
+ * or a tag (`{% assign %}` takes filters), a complete expression anywhere else. Empty braces have nothing to filter, so
  * they get the expression too, without a second pair of braces.
  */
 export function filterText(
@@ -120,8 +120,9 @@ export function filterText(
 	cursor: number,
 ): string {
 	const before = template.slice(0, cursor);
-	const open = before.lastIndexOf("{{");
-	if (open === -1 || open < before.lastIndexOf("}}")) {
+	const open = Math.max(before.lastIndexOf("{{"), before.lastIndexOf("{%"));
+	const close = Math.max(before.lastIndexOf("}}"), before.lastIndexOf("%}"));
+	if (open <= close) {
 		return `{{ ${expression} }}`;
 	}
 	const isEmpty =

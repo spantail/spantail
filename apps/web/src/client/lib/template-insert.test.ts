@@ -119,7 +119,12 @@ describe.each(MENUS)(
 		});
 
 		it.each(filters)("inserts $name outside braces", async (item) => {
-			for (const template of ["^", "Before ^ after", "{{ user.name }}^"]) {
+			for (const template of [
+				"^",
+				"Before ^ after",
+				"{{ user.name }}^",
+				"{% assign x = 1 %}^",
+			]) {
 				await renderReadable(insertFilter(item, template), context);
 			}
 			expect(insertFilter(item, "^")).toContain(`| ${item.name}`);
@@ -136,6 +141,14 @@ describe.each(MENUS)(
 			for (const template of ["{{^}}", "{{ ^ }}", "{{- ^ -}}"]) {
 				await renderReadable(insertFilter(item, template), context);
 			}
+		});
+
+		it.each(filters)("inserts $name inside an assign tag", async (item) => {
+			const [source] = item.expression.split(" |");
+			const template = `{% assign x = ${source}^ %}{{ x }}`;
+			const inserted = insertFilter(item, template);
+			expect(inserted).toBe(template.replace("^", ` | ${item.filter}`));
+			await renderReadable(inserted, context);
 		});
 
 		it("has a label for every item", () => {
