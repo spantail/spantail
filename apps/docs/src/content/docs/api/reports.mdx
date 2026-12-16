@@ -183,6 +183,9 @@ Renders the document and persists it as version `1`. The caller must belong to e
 `400`. A template rendering error also returns `400`, so a report is never persisted in an
 un-renderable state.
 
+Templates receive the work entries oldest first, by the rule in
+[the entry object](/admin/editing-templates/#the-entry-object).
+
 **Request body**
 
 | Field | Type | Required | Description |
