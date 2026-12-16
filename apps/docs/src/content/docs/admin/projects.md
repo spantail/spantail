@@ -49,5 +49,6 @@ work entries can go to it. **Restore** brings it back.
 Delete only a project made by mistake; to end one, archive it. Archive the project first, then choose
 **Delete…**. Deleting can't be undone.
 
-The work entries and agent activity in it are not deleted. They stay in the workspace without a project, where
-every member of the workspace can see them.
+The work entries and agent activity in it are not deleted. They stay in the workspace without a project, and
+who can see them changes: every member of the workspace can see the work entries, but only the person it belongs to
+and the workspace's admins can see the agent activity.
