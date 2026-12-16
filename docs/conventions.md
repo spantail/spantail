@@ -73,7 +73,7 @@ pnpm run deploy         # wrangler deploy (apps/web); `run` is required — see 
   need it. For what this means for access, see [`permissions.md`](./permissions.md).
 - **One API, one path.** Spantail's own API — the one its clients (web, CLI, SDK, MCP) call — is
   `/api/v2`. Endpoints whose shape an outside specification decides sit outside it at fixed,
-  unversioned paths, because a new API version must never force every machine, GitHub App,
+  unversioned paths, because a new API version must never force every device, GitHub App,
   OAuth app, or MCP client to be reconfigured: authentication (`/api/auth`), OpenTelemetry
   ingest (`/api/otlp`), the GitHub App (`/api/github`), MCP (`/mcp`), and the share pages people
   open (`/share`). `v2.0.0` replaced main's V1 API (`/api/v1`) instead of extending it; every

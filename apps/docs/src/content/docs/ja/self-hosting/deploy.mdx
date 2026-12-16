@@ -116,7 +116,7 @@ Cloudflare の [D1 Time Travel](https://developers.cloudflare.com/d1/reference/t
   [アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200)
   にあります。
 - **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインは
-  その時点で送信できなくなります。各ユーザーがマシンごとに次の 2 つを済ませるまで、活動は記録されません。
+  その時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
   1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
   2. CLI をインストールし、`spantail signin` で
      [サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
@@ -245,7 +245,7 @@ Access の内側で行いますが、次のパスは Access をバイパスさ�
 | `/mcp` | MCP エンドポイント本体。有効な資格情報のないクライアントには MCP の認可チャレンジを返します。 |
 | `/.well-known/oauth-protected-resource*` | エンドポイントの保護リソースメタデータ。クライアントはここで認可サーバーを見つけます。 |
 | `/.well-known/oauth-authorization-server*` | 認可サーバーのメタデータ。 |
-| `/api/auth/oauth2/token` | トークンエンドポイント。クライアントは承認をトークンに交換し、更新します。 |
+| `/api/auth/oauth2/token` | トークンエンドポイント。クライアントは認可コードなどをトークンに交換し、更新します。 |
 
 サインイン画面や同意画面、`/api/auth/oauth2/authorize` を含むそれ以外は Access の内側のままです。
 Spantail はすべての資格情報を自分で確かめるので、バイパスしたパスも資格情報なしでは何も受け付けません。
@@ -255,4 +255,4 @@ Spantail はすべての資格情報を自分で確かめるので、バイパ�
 管理者が登録した [OAuth アプリ](/ja/admin/oauth-apps/)も、ブラウザの外からインスタンスを呼びます。
 `/api/auth/oauth2/token` に加えて、`/api/v2/*`(アプリが呼ぶ REST API)と、スクリプトアプリでは
 `/api/auth/device/code`(コードを求める場所)を Access からバイパスさせる必要があります。利用者による
-承認は、スクリプトアプリのコードを入力する `/device` ページも含め、ブラウザで Access の内側で行います。
+アプリの許可は、スクリプトアプリのコードを入力する `/device` ページも含め、ブラウザで Access の内側で行います。

@@ -8,7 +8,7 @@ you know what is recorded and which project it lands in.
 
 You sign in once on each computer. There is nothing to set up for each agent or each repository.
 
-## Sign in on a machine
+## Sign in on a device
 
 You need [Node.js](https://nodejs.org/) 24 or later and, for Codex, Codex 0.174.0 or later.
 

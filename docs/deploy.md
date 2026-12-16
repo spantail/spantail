@@ -192,7 +192,7 @@ these additions.
   `0.3.0` or later, and scripts and SDK clients of your own move to `/api/v2`. Nothing to
   reconfigure on the instance: the GitHub App (`/api/github`), sign-in with Google or GitHub
   (`/api/auth`), MCP (`/mcp`), and share links (`/share`) keep their URLs. OpenTelemetry ingest
-  moves to `/api/otlp`, which `spantail signin` writes on each machine. Migration `0032` points
+  moves to `/api/otlp`, which `spantail signin` writes on each device. Migration `0032` points
   stored workspace logos and project icons at `/api/v2`.
 - **Report templates read V2 agent activity.** The agent fields of report templates change
   (see [`report-templates.md`](./report-templates.md#available-data)): `agents` and
@@ -203,7 +203,7 @@ these additions.
   has not edited. An edited starter, or a template of your own, that uses the old fields leaves
   its agent section out until it is changed. Saved and sent reports keep their content.
 - **Tell your users to sign in again.** The V1 Claude Code plugin stops sending the moment the
-  instance is upgraded. Each user updates the plugin and signs in on each machine (see
+  instance is upgraded. Each user updates the plugin and signs in on each device (see
   [Upgrading from V1 to V2](https://docs.spantail.com/self-hosting/deploy/#upgrading-from-v1-to-v2)).
 - **Rolling back** to `v1.x` restores the database (below), so activity captured by V2 since the
   upgrade is lost.

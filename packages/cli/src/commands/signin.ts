@@ -45,8 +45,8 @@ const FAN_OUT_HINT =
 
 const SIGNIN_USAGE = `Usage: spantail signin [options]
 
-Signs this machine in to Spantail. Shows a code to approve in the browser;
-the approval gives the machine two credentials, kept in one file readable
+Signs this machine in to Spantail. Shows a code to allow in the browser;
+that gives the machine two credentials, kept in one file readable
 only by you:
   - an ingest token, which the Claude Code and Codex sessions you run here
     send their activity with. Signing in writes the OpenTelemetry settings
@@ -244,7 +244,7 @@ async function waitForApproval(
 		...(currentToken ? { currentToken } : {}),
 	});
 	ctx.stdout.write(
-		`To sign in, open this page in a browser and approve the code ${start.userCode}:\n  ${start.verificationUriComplete}\n\nApprove only if the page shows the same code. Waiting for approval…\n`,
+		`To sign in, open this page in a browser and allow the code ${start.userCode}:\n  ${start.verificationUriComplete}\n\nAllow it only if the page shows the same code. Waiting for you to allow it…\n`,
 	);
 	const sleep = ctx.sleep ?? sleepFor;
 	const deadline = Date.now() + start.expiresIn * 1000;

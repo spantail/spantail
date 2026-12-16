@@ -71,7 +71,7 @@ curl "https://<your-instance>/api/v2/me" \
 
 `GET /api/v2/me/access-options` <Badge text="session only" variant="default" />
 
-サインインした端末や連携アプリを承認するとき、またはその[アクセス範囲](/ja/api/authentication/#アクセス範囲)を
+サインインした端末や連携アプリを許可するとき、またはその[アクセス範囲](/ja/api/authentication/#アクセス範囲)を
 変更するときに選べるワークスペースとプロジェクトです: `[{ "id", "name", "projects": [{ "id", "name" }] }]`。
 メンバーであるワークスペースと、それぞれで読めるプロジェクト（ワークスペース管理者ならすべて、それ以外は
 所属するプロジェクト）を返します。`?admin=true` は `admin` スコープを持つ資格情報が届く範囲を返し、

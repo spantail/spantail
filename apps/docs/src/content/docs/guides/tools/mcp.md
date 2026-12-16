@@ -48,7 +48,7 @@ the [app](/guides/reports/#share-it-with-anyone-by-link) or with the
 ## If your client cannot open a browser
 
 Run the server on a computer where you have
-[signed in](/guides/capturing-agents/#sign-in-on-a-machine). Set your client to start this command:
+[signed in](/guides/capturing-agents/#sign-in-on-a-device). Set your client to start this command:
 
 ```bash
 spantail mcp

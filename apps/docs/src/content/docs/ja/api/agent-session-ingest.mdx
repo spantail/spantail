@@ -122,7 +122,7 @@ curl -X POST "https://<your-instance>/api/v2/ingest/agent-sessions" \
 `POST /api/otlp/v1/metrics` <Badge text="ingest token" variant="note" />
 
 エージェントの OpenTelemetry エクスポーターが送る先の OTLP/HTTP の受け口です。エクスポーターの送り先に
-`https://<your-instance>/api/otlp` を設定すると（`spantail signin` が各マシンに書きます）、`/v1/logs` と
+`https://<your-instance>/api/otlp` を設定すると（`spantail signin` が各端末に書きます）、`/v1/logs` と
 `/v1/metrics` はエクスポーターが自分で足します。形を決めるのは Spantail ではなく OpenTelemetry の仕様なので、
 `/api/v2` の外にあります。認証は同じ取り込み用トークンで、セッションは常にトークンのユーザーのものです。
 

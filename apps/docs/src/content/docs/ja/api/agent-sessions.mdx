@@ -7,7 +7,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 **AI エージェントセッション**（画面ではエージェント活動）は、エージェントの 1 回の実行で、製品（Claude Code、Codex など）を 1 つ持ちます。その中で
 起動したサブエージェントの分も含みます。セッションを書き込むのは取り込みの経路（たとえばサインインした
-マシンの [OpenTelemetry の送信](/ja/guides/capturing-agents/)）だけで、ここでは読み出し、
+端末の [OpenTelemetry の送信](/ja/guides/capturing-agents/)）だけで、ここでは読み出し、
 そのユーザーが自分のセッションを削除します。読み出しには `read` スコープ、削除には `write` スコープ
 （またはサインイン中のセッション）が要ります。
 
@@ -60,7 +60,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `workspaceId` | string | そのワークスペースの、自分が読めるセッション。 |
 | `destination` | `other` | 自分のその他のセッション。`projectId` とは一緒に使えません。 |
 | `scope` | `mine` | 自分のすべてのセッション（その他と、メンバーになっているすべてのワークスペース）。`projectId` とは一緒に使えません。 |
-| `ingestTokenId` | string | 自分のサインインした端末（[サインインした端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーのマシンには `404` を返します。 |
+| `ingestTokenId` | string | 自分のサインインした端末（[サインインした端末の一覧](/ja/api/connect/)の ID）から届いた自分のセッション。ワークスペースかその他か、失効済みかどうかを問いません。他のユーザーの端末には `404` を返します。 |
 | `projectId` | string、任意 | このプロジェクトのセッションだけ。 |
 | `noProject` | `true`、任意 | ワークスペースのセッションのうち、プロジェクトのないものだけ。`workspaceId` が必要で、`projectId` とは一緒に使えません。 |
 | `product` | string、任意 | この製品のセッションだけ。`claude_code` か `codex`。 |
@@ -279,7 +279,7 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 | 本文 | 削除するもの |
 | --- | --- |
 | `{ "ids": ["…"] }`（1〜100） | これらのセッション。全部か無しかで、1 つでも存在しないか自分のものでない ID があれば何も削除せず `404` を返します。 |
-| `{ "ingestTokenId": "…" }` | この端末から届いたすべてのセッション。失効済みでもかまいません。マシンを紛失したり盗まれたりした後に使います。 |
+| `{ "ingestTokenId": "…" }` | この端末から届いたすべてのセッション。失効済みでもかまいません。端末を紛失したり盗まれたりした後に使います。 |
 
 `200` と `{ "count": <削除した数> }` を返します。アーカイブされたワークスペースのセッションは
 読み取り専用なので、1 つでも含まれていれば何も削除せず `409 conflict` を返します。

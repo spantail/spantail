@@ -99,7 +99,7 @@ flowchart LR
     ws -->|"contains"| proj
     user -->|"logs"| we
     we -. "optionally assigned to" .-> proj
-    user -->|"signs in on a machine (ingest token)"| ae
+    user -->|"signs in on a device (ingest token)"| ae
     user -->|"owns"| bot
     bot -->|"runs agents"| ae
     ae -. "scoped to (unless in Other)" .-> ws
@@ -117,7 +117,7 @@ The five domains below give the precise relationships within each area.
 
 Accounts, authentication substrate, OAuth clients and grants, and instance configuration. There are
 no personal API tokens: migration `0039` dropped `api_tokens` (#403), and every credential a person
-uses is received by approving it in the browser — a signed-in device (below, under AI activity) or
+uses is received by allowing it in the browser — a signed-in device (below, under AI activity) or
 an OAuth grant.
 
 Schema: [`packages/db/src/schema/auth.ts`](../packages/db/src/schema/auth.ts), [`tokens.ts`](../packages/db/src/schema/tokens.ts), [`oauth.ts`](../packages/db/src/schema/oauth.ts), [`instance.ts`](../packages/db/src/schema/instance.ts) ·
@@ -128,16 +128,16 @@ erDiagram
     user ||--o{ session : "authenticates"
     user ||--o{ account : "OAuth / password link"
     user ||--o{ user_invitations : "invitedBy"
-    user ||--o{ oauth_consent : "approves"
+    user ||--o{ oauth_consent : "allows"
     oauth_consent ||--o{ oauth_consent_access : "selects"
-    oauth_client ||--o{ oauth_consent : "approved by"
+    oauth_client ||--o{ oauth_consent : "allowed by"
     oauth_client ||--o{ oauth_access_token : "issued"
     oauth_client ||--o{ oauth_refresh_token : "issued"
     oauth_refresh_token ||--o{ oauth_access_token : "refreshes"
     oauth_client ||--o{ oauth_client_resource : "may request"
     oauth_resource ||--o{ oauth_client_resource : "requested by"
-    oauth_client ||--o{ device_code : "asks approval"
-    user ||--o{ device_code : "approves"
+    oauth_client ||--o{ device_code : "asks to allow"
+    user ||--o{ device_code : "allows"
 ```
 
 | Entity | Scope | Purpose | Key relationships |
@@ -149,13 +149,13 @@ erDiagram
 | `oauth_client` | Instance | An OAuth client of Spantail's authorization server (Better Auth's OAuth provider, which owns these tables). Two kinds. An **MCP client** is created the first time it asks for authorization, from its Client ID Metadata Document: `client_id` is the document's HTTPS URL (`client_discovery_id` set), `name` its `client_name`. An **OAuth app** is registered by an instance admin for the REST API: `reference_id = "instance"` (it belongs to the instance, not to the admin; `user_id` null), a random `client_id`, and `grant_types` telling its kind — a server app (`authorization_code`, `refresh_token`; `client_secret_basic`, its secret stored encrypted with the instance secret) or a script app (the device-code grant and `refresh_token`; public, no secret). `scopes` are those the app may request. Deleting an app deletes its grants, tokens, device authorizations, and resource links in the same batch. | `user` (owner, unused by Spantail; set null on delete) |
 | `oauth_resource` | Instance | A protected resource tokens are issued for: `/mcp`'s identifier (`<base URL>/mcp`) and the REST API's (`<base URL>/api/v2`), seeded from the server's configuration. | linked to clients through `oauth_client_resource` |
 | `oauth_client_resource` | Instance | Which resources a client may request a token for: `/mcp` for an MCP client, `/api/v2` alone for an OAuth app. | `oauth_client`, `oauth_resource` (cascade) |
-| `device_code` | Instance | A device authorization a script app started (the OAuth device authorization grant), owned by Better Auth's device-authorization plugin: the device and user codes, the person who opened the code (`user_id`), `status` (`pending` / `approved` / `denied`), the requested `scope` (narrowed to what the person approved), `oauth_client_id`, and the `resources` the tokens will be bound to. Lives 10 minutes. Approving it records the person's grant (`oauth_consent`) in the same batch. | `user`, `oauth_client` (cascade) |
+| `device_code` | Instance | A device authorization a script app started (the OAuth device authorization grant), owned by Better Auth's device-authorization plugin: the device and user codes, the person who opened the code (`user_id`), `status` (`pending` / `approved` / `denied`), the requested `scope` (narrowed to what the person allowed), `oauth_client_id`, and the `resources` the tokens will be bound to. Lives 10 minutes. Allowing it records the person's grant (`oauth_consent`) in the same batch. | `user`, `oauth_client` (cascade) |
 | `oauth_consent` | User | A user's grant to a client — a **connected app**: the scopes they allowed on the consent screen (or on the device verification page, for a script app) (`read` / `write` / `admin`, plus `offline_access`), `last_used_at`, Spantail's own column, touched when a token issued under it is accepted, and `access` (`all` / `selected`), Spantail's own column for the grant's [access](./permissions.md#credential-access): with `selected` it reaches what its `oauth_consent_access` rows name. A new grant defaults to `selected` with no rows — nothing — until Spantail records the user's choice. One per (user, client). A token is accepted only while its grant exists; revoking the app deletes the grant together with every token issued to that client for that user. Listed with the user's signed-in devices. | `user`, `oauth_client` (cascade) |
 | `oauth_consent_access` | User | One workspace or project a connected app's grant is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace (its projects added later and its work without a project included). | `oauth_consent`, `workspaces`, `projects` (cascade) |
 | `oauth_access_token` | User | An opaque access token (`spantail_oat_…`, one hour), stored as its SHA-256 hash. `resources` is the resource it is bound to; `scopes` are those the user allowed when it was issued (narrowed at use by the grant's current scopes). | `user`, `oauth_client`, `oauth_refresh_token` (cascade); `session` (set null) |
 | `oauth_refresh_token` | User | A refresh token (`spantail_ort_…`, 30 days), issued when the client asked for `offline_access`; rotated on use. Hashed. | `user`, `oauth_client` (cascade); `session` (set null) |
 | `oauth_client_assertion` | Instance | Replay protection for `private_key_jwt` client assertions (unused by MCP clients, which are public clients). | none |
-| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email delivery, the sign-in methods (Google, GitHub, and `password_enabled`, on by default), and the Google self-join domains; realtime updates are always on, and V1's realtime toggle (`realtime_enabled`) was dropped. There is no switch for agent activity — nothing is captured until a user signs in on a machine, so each user opts in for themselves; V1's agents toggle (`agents_enabled`) was dropped in `v2.0.0`. | none |
+| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email delivery, the sign-in methods (Google, GitHub, and `password_enabled`, on by default), and the Google self-join domains; realtime updates are always on, and V1's realtime toggle (`realtime_enabled`) was dropped. There is no switch for agent activity — nothing is captured until a user signs in on a device, so each user opts in for themselves; V1's agents toggle (`agents_enabled`) was dropped in `v2.0.0`. | none |
 | `user_invitations` | Instance | Pending email invitations; may grant admin or template-author on accept. | invited by `user` (cascade) |
 
 ## Domain: Workspaces & work
@@ -206,7 +206,7 @@ Core types: [`packages/core/src/agent-session.ts`](../packages/core/src/agent-se
 
 ```mermaid
 erDiagram
-    user ||--o{ ingest_token : "owns (one per signed-in machine or environment)"
+    user ||--o{ ingest_token : "owns (one per signed-in device or environment)"
     ingest_token ||--o{ agent_session : "carried (kept after revoke)"
     user ||--o{ ai_provider_account : "owns"
     ai_provider_account ||--o{ agent : "registered as (one per product)"
@@ -229,20 +229,20 @@ erDiagram
 | Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. Bots with no user (team bots) are not part of V2. **A bot is recognized by the name it claims** when its session is reported through the hooks endpoint (`botName`, kept on the session as `agent_sessions.claimed_bot_name`), and is its user's (user, name). It is not a table of its own: a bot has nothing to store beyond its name, since there is no rename and stopping a bot means revoking the ingest token it sends with. Activity that arrives only over OTel cannot claim a bot. A bot names its destination with the same explicit destination hooks send (`workspaceId` / `projectId`). Everyone who can see a session sees its bot name. | `user` (through its sessions) |
 | AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it. Carries: its user (always — the column stays nullable only because tightening it would rebuild the table, which D1 cannot do safely); the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. It is identified by its user, product, and the id its product gave it (`productSessionId`, column `product_session_id`; Claude Code's `session.id`, Codex's `conversation.id`). Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
-| Signed-in device / ingest token (`user_ingest_tokens`) | User | One row per signed-in device. Its ingest token (`tokenHash`) is a write-only credential for sending agent activity; it cannot read anything. A signed-in machine also holds a **device API token** (`apiTokenHash`, prefix `spantail_dat_`): the CLI's credential for every other API call (its commands and `spantail mcp`), acting as the user with the scopes ticked when the sign-in was approved (`scopes`: `read` / `write` / `admin`) and within its [access](./permissions.md#credential-access) (`access`: `all`, or `selected` and its `device_access` rows; both null for an environment token), and unable to reach the session-only endpoints. Both are issued in the same approval, stored only as hashes, share `lastUsedAt`, and stop together when the device is revoked or its user disabled. There is one kind of ingest token, issued in two ways (`kind`): when the user [signs in on a machine](#ingest-paths-and-who-a-session-belongs-to) (`machine`) — one per machine, shared by every agent on it, labelled with the name the client reports (`machineName`), with a device API token, and without expiry — or, for an environment where nobody can sign in such as CI, by the user in Settings (`environment`, an **environment token**): labelled by the user (stored in `machineName`), it expires after 30, 90 (the default), or 365 days, or never (`expiresAt`), and an expired one is rejected like a revoked one; it has no device API token (`apiTokenHash` is null), so it only sends. Each plaintext is shown once at issue. The user's **signed-in devices** list both so they can be revoked; revoking stops one — both its tokens — at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. An environment token is independent of bots. | `user`; recorded on every AI agent session and event it carried |
+| Signed-in device / ingest token (`user_ingest_tokens`) | User | One row per signed-in device. Its ingest token (`tokenHash`) is a write-only credential for sending agent activity; it cannot read anything. A signed-in device also holds a **device API token** (`apiTokenHash`, prefix `spantail_dat_`): the CLI's credential for every other API call (its commands and `spantail mcp`), acting as the user with the scopes ticked when the sign-in was allowed (`scopes`: `read` / `write` / `admin`) and within its [access](./permissions.md#credential-access) (`access`: `all`, or `selected` and its `device_access` rows; both null for an environment token), and unable to reach the session-only endpoints. Both are issued together, stored only as hashes, share `lastUsedAt`, and stop together when the device is revoked or its user disabled. There is one kind of ingest token, issued in two ways (`kind`): when the user [signs in on a device](#ingest-paths-and-who-a-session-belongs-to) (`machine`) — one per device, shared by every agent on it, labelled with the name the client reports (`machineName`), with a device API token, and without expiry — or, for an environment where nobody can sign in such as CI, by the user in Settings (`environment`, an **environment token**): labelled by the user (stored in `machineName`), it expires after 30, 90 (the default), or 365 days, or never (`expiresAt`), and an expired one is rejected like a revoked one; it has no device API token (`apiTokenHash` is null), so it only sends. Each plaintext is shown once at issue. The user's **signed-in devices** list both so they can be revoked; revoking stops one — both its tokens — at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. An environment token is independent of bots. | `user`; recorded on every AI agent session and event it carried |
 | Device access (`device_access`) | User | One workspace or project a signed-in device is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace. Kept when the user loses the membership (it reaches nothing until the membership returns); removed with the workspace or project. | `user_ingest_tokens`, `workspaces`, `projects` (cascade) |
-| Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a machine: the client holds a device code (stored only as its hash) and the user approves the request's short user code in the browser. It expires after 10 minutes. Approving it records the scopes and access the user chose (`scopes`, `access`). The device's ingest token and device API token are minted when the client polls the approved request, so their plaintext is never stored; the request is consumed at that point. | approving `user`; optional device (by its ingest token) it replaces |
+| Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a device: the client holds a device code (stored only as its hash) and the user allows the request's short user code in the browser. It expires after 10 minutes. Allowing it records the scopes and access the user chose (`scopes`, `access`). The device's ingest token and device API token are minted when the client polls the allowed request, so their plaintext is never stored; the request is consumed at that point. | allowing `user`; optional device (by its ingest token) it replaces |
 | `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions (`agentSessionId`; migration `0025` repointed it from V1's `agent_entries`). A link is the user's own: only their own sessions in the entry's workspace can be linked, and reading the links never shows a session the viewer could not read otherwise. The entry's author changes them at any time after the entry is created, as a whole set on update; anyone else only reads them. | joins `work_entries` and `agent_sessions` (cascade on both sides) |
 
 ### Ingest paths and who a session belongs to
 
 Every session has a user, and it is decided by the **ingest token** that carried it — the user
-who signed in on the machine — never by a value the client claims. Account ids or emails an agent
+who signed in on the device — never by a value the client claims. Account ids or emails an agent
 reports never identify the Spantail user; they only tell which of the user's agents ran the
 session. A bot named by the client belongs to the same user.
 
-A machine nobody has signed in on sends nothing, and the user is told that the machine is not
-signed in. Borrowing a signed-in machine records the activity as the signed-in user's until the
+A device nobody has signed in on sends nothing, and the user is told that the device is not
+signed in. Borrowing a signed-in device records the activity as the signed-in user's until the
 sign-in is switched.
 
 A shared server is treated like a PC: whoever signs in on it, the activity is theirs. Activity not
@@ -255,7 +255,7 @@ results of environments that cannot hold a token is decided in #320.
 
 **Which device sent it.** Every AI agent session and agent event records the ingest token it
 arrived with. The reference is never cascaded or nulled when the token is revoked, so after a
-machine is lost or stolen its user revokes the token and can still find, and delete, what that
+device is lost or stolen its user revokes the token and can still find, and delete, what that
 device sent.
 
 The sources within those paths:
@@ -287,27 +287,27 @@ Each product's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's v
 server**; clients stay thin, and supporting another product means adding a server-side mapping.
 Conversation content that reaches the OTLP endpoint is never stored.
 
-**Signing in on a machine.** One sign-in per machine (`spantail signin`, the CLI) writes the
+**Signing in on a device.** One sign-in per device (`spantail signin`, the CLI) writes the
 OTLP destination and credentials into each agent's **user** settings — Claude Code's
 `~/.claude/settings.json` (the OTel `env` and `otelHeadersHelper`), and Codex's `config.toml`
 (`otel.exporter` and `otel.headers_helper`, which Codex runs from 0.174.0) and `hooks.json`
 (SessionStart and Stop); both agents ignore a repository's own OTel settings. The CLI does the
 work for both agents; Claude Code's plugin adds only its hooks (Stop and SessionEnd), skills, and
 MCP server. Every hook runs `spantail hook <product>`, which re-reads the session's local record
-and sends its facts in the background, and does nothing on a machine that is not signed in.
+and sends its facts in the background, and does nothing on a device that is not signed in.
 Codex runs a new hook only after its user trusts it (`/hooks` in Codex). `spantail signout`
-revokes the machine's device, both tokens (`DELETE /api/v2/connection`, the one revoke an
+revokes the device, both tokens (`DELETE /api/v2/connection`, the one revoke an
 ingest token can do: its own device), and removes what signing in wrote.
 
-- **Sign-in.** Signing in is Spantail's own code-approval flow (not OAuth), so it also works on a
-  headless or remote machine. The client starts a sign-in request with the machine's name and shows a
+- **Sign-in.** Signing in is Spantail's own flow with a short code (not OAuth), so it also works on a
+  headless or remote device. The client starts a sign-in request with the device's name and shows a
   short code; the user opens `/connect` in a browser, signs in, checks that the code matches,
-  and approves; the client polls and receives the device's new ingest token and device API
+  and allows it; the client polls and receives the device's new ingest token and device API
   token exactly once, and keeps both in one file readable only by the user. The device API
   token stays with the CLI: hooks and the header helper use only the ingest token. A client
   signing in again presents its current ingest token, whose device is revoked when the new one is
   issued, so the device is listed once; without it, the earlier token stays listed until the user revokes it.
-  A client checks its token with `GET /api/v2/connection`, and tells the user the machine is not
+  A client checks its token with `GET /api/v2/connection`, and tells the user the device is not
   signed in when that is rejected.
 
 - **Credentials.** By default the agent obtains the authorization header from the Spantail CLI

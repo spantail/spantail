@@ -361,7 +361,7 @@ function oauthAppDeviceGrant(db: Database) {
 							throw new APIError("BAD_REQUEST", {
 								error: "invalid_scope",
 								error_description:
-									"Approve at least one of the scopes the app asked for, and no others",
+									"Allow at least one of the scopes the app asked for, and no others",
 							});
 						}
 						await recordDeviceApproval(db, {
