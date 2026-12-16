@@ -67,6 +67,16 @@ function addCall(
 	});
 }
 
+/**
+ * Whether an `assistant` line was copied into a fork: Claude Code then names
+ * the session that made the call. Versions that do not leave a copy
+ * indistinguishable from the session's own call.
+ */
+function isCopied(record: Record_, sessionId: string): boolean {
+	const madeBy = str(record.requestSessionId);
+	return madeBy !== undefined && madeBy !== sessionId;
+}
+
 /** Adds the model call an `assistant` line of a transcript records. */
 function addAssistantCall(
 	calls: Map<string, IngestEvent>,
@@ -106,6 +116,7 @@ function addStandaloneCalls(
 function addSubagentCalls(
 	calls: Map<string, IngestEvent>,
 	transcript: string,
+	sessionId: string,
 ): void {
 	const dir = path.join(transcript.replace(/\.jsonl$/, ""), "subagents");
 	let files: string[];
@@ -120,7 +131,9 @@ function addSubagentCalls(
 			addStandaloneCalls(calls, file);
 		} else if (/^agent-.*\.jsonl$/.test(path.basename(name))) {
 			for (const record of readJsonl(file)) {
-				if (record.type === "assistant") addAssistantCall(calls, record);
+				if (record.type === "assistant" && !isCopied(record, sessionId)) {
+					addAssistantCall(calls, record);
+				}
 			}
 		}
 	}
@@ -132,8 +145,17 @@ function addSubagentCalls(
  * session's start and end; the last branch; the session's name (`/rename`,
  * else the name Claude Code gave it), else its plan's title; the pull requests
  * it touched; and the account uuid.
+ *
+ * A fork (`--fork-session`, `/branch`) starts as a copy of another session's
+ * transcript under its own session id, the model calls included. Those calls,
+ * their times, and their branch stay with the session that made them; the name
+ * and the pull requests the copy carries are kept, as the fork goes on with
+ * that work.
  */
-export function readClaudeTranscript(file: string): ClaudeTranscriptFacts {
+export function readClaudeTranscript(
+	file: string,
+	sessionId: string,
+): ClaudeTranscriptFacts {
 	const records = readJsonl(file);
 	const calls = new Map<string, IngestEvent>();
 	const times: string[] = [];
@@ -143,6 +165,7 @@ export function readClaudeTranscript(file: string): ClaudeTranscriptFacts {
 	let aiTitle: string | undefined;
 	let planFile: string | undefined;
 	let accountId: string | undefined;
+	let forked = false;
 
 	for (const record of records) {
 		const time = isoTime(record.timestamp);
@@ -170,19 +193,29 @@ export function readClaudeTranscript(file: string): ClaudeTranscriptFacts {
 				break;
 			}
 			case "assistant":
+				if (isCopied(record, sessionId)) {
+					forked = true;
+					break;
+				}
 				branch = str(record.gitBranch) ?? branch;
 				addAssistantCall(calls, record);
 				break;
 		}
 	}
-	addSubagentCalls(calls, file);
+	addSubagentCalls(calls, file, sessionId);
 
 	times.sort();
+	const events = [...calls.values()];
+	// Other copied lines are not marked, so a fork starts at its first own call
+	// (as in OTel), and has no time to report before it.
+	const startedAt = forked
+		? events.map((event) => event.timestamp).sort()[0]
+		: times[0];
 	const title = customTitle ?? aiTitle ?? (planFile && planTitle(planFile));
 	return {
-		events: [...calls.values()],
-		startedAt: times[0],
-		endedAt: times.at(-1),
+		events,
+		startedAt,
+		endedAt: startedAt && times.at(-1),
 		branch,
 		title: title || undefined,
 		refs: [...refs].slice(0, 20),

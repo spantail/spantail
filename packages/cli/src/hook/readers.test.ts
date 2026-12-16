@@ -11,7 +11,10 @@ const fixture = (name: string) =>
 	path.join(import.meta.dirname, "__fixtures__", name);
 
 it("re-reads a Claude Code transcript into one call per request id", () => {
-	const facts = readClaudeTranscript(fixture("claude-transcript.jsonl"));
+	const facts = readClaudeTranscript(
+		fixture("claude-transcript.jsonl"),
+		"sess-1",
+	);
 	// msg_A is written over two lines with the same request id: counted once.
 	// The sidechain call has no request id, so it cannot be matched with its
 	// OTel event and is left out.
@@ -135,7 +138,7 @@ it("adds the model calls of a Claude Code session's subagents and compactions", 
 		],
 	});
 
-	const facts = readClaudeTranscript(transcript);
+	const facts = readClaudeTranscript(transcript, "sess-1");
 	expect(facts.events.map((e) => [e.requestId, e.model]).sort()).toEqual([
 		["req_ca", "claude-opus-5-5"],
 		["req_cb", "claude-haiku-5-5"],
@@ -163,6 +166,88 @@ it("adds the model calls of a Claude Code session's subagents and compactions", 
 	});
 });
 
+it("leaves the calls a forked Claude Code session copied to the sessions that made them", () => {
+	// Claude Code names the session that made a copied call in
+	// `requestSessionId`, and gives every copied line the fork's session id.
+	const copied = (requestId: string, time: string, from: string) =>
+		callLine(requestId, time, { requestSessionId: from, gitBranch: "old" });
+	const inherited = [
+		{ type: "custom-title", customTitle: "Login (Branch)" },
+		{ type: "pr-link", prRepository: "acme/site", prNumber: 7 },
+		{ type: "user", timestamp: "2026-06-20T09:00:00.000Z" },
+		copied("req_1", "2026-06-20T09:00:01.000Z", "sess-0"),
+	];
+
+	// Its own call, and one its subagent made.
+	const fork = readClaudeTranscript(
+		writeRecords({
+			"sess-1.jsonl": [
+				...inherited,
+				callLine("req_2", "2026-06-21T10:00:00.000Z"),
+				{ type: "system", timestamp: "2026-06-21T10:05:00.000Z" },
+			],
+			"sess-1/subagents/agent-a1.jsonl": [
+				// A subagent that starts from the fork's conversation.
+				copied("req_1", "2026-06-20T09:00:01.000Z", "sess-0"),
+				callLine("req_3", "2026-06-21T10:01:00.000Z"),
+			],
+		}),
+		"sess-1",
+	);
+	expect(fork.events.map((e) => e.requestId)).toEqual(["req_2", "req_3"]);
+	expect(fork).toMatchObject({
+		// The copied lines before its first call do not move its start back.
+		startedAt: "2026-06-21T10:00:00.000Z",
+		endedAt: "2026-06-21T10:05:00.000Z",
+		branch: "main",
+		// What the fork goes on with stays.
+		title: "Login (Branch)",
+		refs: ["github:acme/site#7"],
+	});
+
+	// A fork of a fork: each copied call names the session that made it.
+	const second = readClaudeTranscript(
+		writeRecords({
+			"sess-1.jsonl": [
+				...inherited,
+				copied("req_2", "2026-06-21T10:00:00.000Z", "sess-00"),
+				callLine("req_4", "2026-06-22T10:00:00.000Z"),
+			],
+		}),
+		"sess-1",
+	);
+	expect(second.events.map((e) => e.requestId)).toEqual(["req_4"]);
+	expect(second.startedAt).toBe("2026-06-22T10:00:00.000Z");
+
+	// A fork with no call of its own yet has no time or branch of its own.
+	const unused = readClaudeTranscript(
+		writeRecords({ "sess-1.jsonl": inherited }),
+		"sess-1",
+	);
+	expect(unused.events).toEqual([]);
+	expect(unused.startedAt).toBeUndefined();
+	expect(unused.endedAt).toBeUndefined();
+	expect(unused.branch).toBeUndefined();
+});
+
+it("keeps every call of a resumed Claude Code session", () => {
+	const facts = readClaudeTranscript(
+		writeRecords({
+			"sess-1.jsonl": [
+				{ type: "user", timestamp: "2026-06-20T09:00:00.000Z" },
+				callLine("req_1", "2026-06-20T09:00:01.000Z"),
+				// Resumed the next day, in the same file.
+				callLine("req_2", "2026-06-21T10:00:00.000Z", {
+					requestSessionId: "sess-1",
+				}),
+			],
+		}),
+		"sess-1",
+	);
+	expect(facts.events.map((e) => e.requestId)).toEqual(["req_1", "req_2"]);
+	expect(facts.startedAt).toBe("2026-06-20T09:00:00.000Z");
+});
+
 it("falls back to a renamed title, then the plan's heading", () => {
 	const dir = mkdtempSync(path.join(os.tmpdir(), "spantail-transcript-"));
 	const plan = path.join(dir, "plan.md");
@@ -173,7 +258,9 @@ it("falls back to a renamed title, then the plan's heading", () => {
 		attachment: { type: "plan_mode", planFilePath: plan },
 	});
 	writeFileSync(transcript, `${attachment}\n`);
-	expect(readClaudeTranscript(transcript).title).toBe("Ship the login page");
+	expect(readClaudeTranscript(transcript, "sess-1").title).toBe(
+		"Ship the login page",
+	);
 
 	const renamed = JSON.stringify({
 		type: "custom-title",
@@ -181,7 +268,7 @@ it("falls back to a renamed title, then the plan's heading", () => {
 	});
 	const named = JSON.stringify({ type: "ai-title", aiTitle: "Auto" });
 	writeFileSync(transcript, `${attachment}\n${named}\n${renamed}\n`);
-	expect(readClaudeTranscript(transcript).title).toBe("Login");
+	expect(readClaudeTranscript(transcript, "sess-1").title).toBe("Login");
 });
 
 it("re-reads a Codex session file in disjoint token buckets", () => {
