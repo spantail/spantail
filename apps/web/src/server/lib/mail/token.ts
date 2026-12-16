@@ -1,4 +1,4 @@
-import { hashToken } from "@spantail/core";
+import { hashToken } from "#core";
 
 /**
  * Generates an invitation token: 32 random bytes, base64url. The raw token

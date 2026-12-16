@@ -1,3 +1,8 @@
+import { enUS, ja } from "date-fns/locale";
+import { CalendarIcon, CheckIcon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
+import type { DateRange } from "react-day-picker";
+import { useTranslation } from "react-i18next";
 import {
 	type DateRangePreset,
 	MAX_REPORT_SPAN_DAYS,
@@ -5,12 +10,7 @@ import {
 	resolveDateRange,
 	shiftDays,
 	todayInTimezone,
-} from "@spantail/core";
-import { enUS, ja } from "date-fns/locale";
-import { CalendarIcon, CheckIcon, ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
-import type { DateRange } from "react-day-picker";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { Calendar } from "@/components/ui/calendar";
 import {

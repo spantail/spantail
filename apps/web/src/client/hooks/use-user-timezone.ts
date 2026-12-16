@@ -1,5 +1,5 @@
-import { resolveUserTimezone } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
+import { resolveUserTimezone } from "#core";
 
 import { api } from "@/lib/api";
 

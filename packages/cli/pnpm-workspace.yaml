@@ -1,0 +1,7 @@
+# pnpm settings only: this is a standalone project, not a workspace.
+allowBuilds:
+  esbuild: true
+
+# Pin vulnerable transitive dependencies to their patched versions.
+overrides:
+  esbuild: ^0.28.1

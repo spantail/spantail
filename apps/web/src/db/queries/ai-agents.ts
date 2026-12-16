@@ -1,10 +1,10 @@
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
 	type AgentProviderAccountFacts,
 	type AiAgent,
 	type AiAgentSummary,
 	aiAgentAccount,
-} from "@spantail/core";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+} from "#core";
 
 import type { Database } from "../index";
 import { agentSessions, aiAgents } from "../schema/agent-sessions";

@@ -8,8 +8,8 @@ layered on top.
 It is a **map, not a field reference**. The single source of truth for exact columns, types, and
 validation stays in code:
 
-- **Database tables** — Drizzle schema in `packages/db/src/schema` (one file per domain).
-- **Domain types & request/response shapes** — Zod schemas in `packages/core/src`.
+- **Database tables** — Drizzle schema in `apps/web/src/db/schema` (one file per domain).
+- **Domain types & request/response shapes** — Zod schemas in `apps/web/src/core`.
 
 Where this page names a table in prose or catalogs it uses the SQL name (`work_entries`), and
 where it names a column it uses that column's Zod field name (`entryDate`) — noting the SQL name
@@ -120,8 +120,8 @@ no personal API tokens: migration `0039` dropped `api_tokens` (#403), and every 
 uses is received by allowing it in the browser — a signed-in device (below, under AI activity) or
 an OAuth grant.
 
-Schema: [`packages/db/src/schema/auth.ts`](../packages/db/src/schema/auth.ts), [`tokens.ts`](../packages/db/src/schema/tokens.ts), [`oauth.ts`](../packages/db/src/schema/oauth.ts), [`instance.ts`](../packages/db/src/schema/instance.ts) ·
-Core types: [`packages/core/src/user.ts`](../packages/core/src/user.ts), [`token.ts`](../packages/core/src/token.ts), [`instance.ts`](../packages/core/src/instance.ts), [`invitation.ts`](../packages/core/src/invitation.ts)
+Schema: [`apps/web/src/db/schema/auth.ts`](../apps/web/src/db/schema/auth.ts), [`tokens.ts`](../apps/web/src/db/schema/tokens.ts), [`oauth.ts`](../apps/web/src/db/schema/oauth.ts), [`instance.ts`](../apps/web/src/db/schema/instance.ts) ·
+Core types: [`apps/web/src/core/user.ts`](../apps/web/src/core/user.ts), [`token.ts`](../apps/web/src/core/token.ts), [`instance.ts`](../apps/web/src/core/instance.ts), [`invitation.ts`](../apps/web/src/core/invitation.ts)
 
 ```mermaid
 erDiagram
@@ -162,8 +162,8 @@ erDiagram
 
 The organizational structure and the core human-work unit.
 
-Schema: [`packages/db/src/schema/domain.ts`](../packages/db/src/schema/domain.ts) ·
-Core types: [`packages/core/src/workspace.ts`](../packages/core/src/workspace.ts), [`project.ts`](../packages/core/src/project.ts), [`work-entry.ts`](../packages/core/src/work-entry.ts)
+Schema: [`apps/web/src/db/schema/domain.ts`](../apps/web/src/db/schema/domain.ts) ·
+Core types: [`apps/web/src/core/workspace.ts`](../apps/web/src/core/workspace.ts), [`project.ts`](../apps/web/src/core/project.ts), [`work-entry.ts`](../apps/web/src/core/work-entry.ts)
 
 ```mermaid
 erDiagram
@@ -201,8 +201,8 @@ and PRs). Human time stays a separate, self-reported record: [work entries](#dom
 For a session a person starts directly, both can be recorded: the person's time as a work entry
 and the agent's as the session.
 
-Schema: [`packages/db/src/schema/agent-sessions.ts`](../packages/db/src/schema/agent-sessions.ts) ·
-Core types: [`packages/core/src/agent-session.ts`](../packages/core/src/agent-session.ts)
+Schema: [`apps/web/src/db/schema/agent-sessions.ts`](../apps/web/src/db/schema/agent-sessions.ts) ·
+Core types: [`apps/web/src/core/agent-session.ts`](../apps/web/src/core/agent-session.ts)
 
 ```mermaid
 erDiagram
@@ -529,7 +529,7 @@ merged per field — from OTel, for Claude Code the account, organization, and p
 and auth mode (no plan name); from the re-read, the `account` the client read from the session
 record (Claude Code's transcript `accountUuid`; Codex's `creator_account_id` and
 `rate_limits.plan_type`). They decide the session's [agent](#domain-agent-activity) (`aiAgentAccountKey`
-in `packages/core`), never its user.
+in `apps/web/src/core`), never its user.
 
 Event `attributes` keys. The server keeps only metadata keys it knows and drops every other
 attribute — including content-bearing ones (prompts, tool input and output) that an exporter may
@@ -602,8 +602,8 @@ V2 carries V1 AI agent sessions over (migrations `0019`–`0023`; the upgrade st
 The bring-your-own GitHub App (each instance registers its own via the App Manifest flow) and
 the server-side state that turns `@spantail` comments and `#N` log-work calls into work entries.
 
-Schema: [`packages/db/src/schema/github.ts`](../packages/db/src/schema/github.ts) ·
-Core types: [`packages/core/src/github/api.ts`](../packages/core/src/github/api.ts)
+Schema: [`apps/web/src/db/schema/github.ts`](../apps/web/src/db/schema/github.ts) ·
+Core types: [`apps/web/src/core/github/api.ts`](../apps/web/src/core/github/api.ts)
 
 ```mermaid
 erDiagram
@@ -647,8 +647,8 @@ change the links afterwards, like any other entry's.
 A report combines a template with freely chosen filters, renders to an immutable snapshot, and is
 distributed by sharing, sending, or discussing.
 
-Schema: [`packages/db/src/schema/reports.ts`](../packages/db/src/schema/reports.ts), [`shares.ts`](../packages/db/src/schema/shares.ts), [`deliveries.ts`](../packages/db/src/schema/deliveries.ts), [`delivery-flags.ts`](../packages/db/src/schema/delivery-flags.ts), [`discussions.ts`](../packages/db/src/schema/discussions.ts) ·
-Core types: [`packages/core/src/report.ts`](../packages/core/src/report.ts) (reports and templates), [`share.ts`](../packages/core/src/share.ts), [`delivery.ts`](../packages/core/src/delivery.ts), [`discussion.ts`](../packages/core/src/discussion.ts)
+Schema: [`apps/web/src/db/schema/reports.ts`](../apps/web/src/db/schema/reports.ts), [`shares.ts`](../apps/web/src/db/schema/shares.ts), [`deliveries.ts`](../apps/web/src/db/schema/deliveries.ts), [`delivery-flags.ts`](../apps/web/src/db/schema/delivery-flags.ts), [`discussions.ts`](../apps/web/src/db/schema/discussions.ts) ·
+Core types: [`apps/web/src/core/report.ts`](../apps/web/src/core/report.ts) (reports and templates), [`share.ts`](../apps/web/src/core/share.ts), [`delivery.ts`](../apps/web/src/core/delivery.ts), [`discussion.ts`](../apps/web/src/core/discussion.ts)
 
 ```mermaid
 erDiagram
@@ -786,5 +786,5 @@ developed, by the issue named. Open points about access are listed in
 
 - [`permissions.md`](./permissions.md) — who can read and write each resource (the access model).
 - [`security.md`](./security.md) — the security threat model and Spantail-specific security invariants.
-- `packages/db/src/schema` — Drizzle tables, the source of truth for columns and indexes.
-- `packages/core/src` — Zod schemas, the source of truth for domain types and API shapes.
+- `apps/web/src/db/schema` — Drizzle tables, the source of truth for columns and indexes.
+- `apps/web/src/core` — Zod schemas, the source of truth for domain types and API shapes.

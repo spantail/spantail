@@ -1,8 +1,3 @@
-import type {
-	ConnectedApp,
-	CredentialAccess,
-	UserIngestToken,
-} from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -15,6 +10,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { ConnectedApp, CredentialAccess, UserIngestToken } from "#core";
 
 import { CredentialAccessDialog } from "@/components/credential-access-dialog";
 import { describeCredentialAccess } from "@/components/credential-access-picker";

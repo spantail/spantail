@@ -1,4 +1,4 @@
-import type { Project } from "@spantail/core";
+import type { Project } from "#core";
 
 import { projectColor } from "@/lib/hue";
 import { cn } from "@/lib/utils";

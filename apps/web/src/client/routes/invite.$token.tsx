@@ -1,9 +1,9 @@
-import type { Instance, OauthProvider } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Instance, OauthProvider } from "#core";
 
 import {
 	AuthDivider,

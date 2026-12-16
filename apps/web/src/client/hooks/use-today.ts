@@ -1,4 +1,4 @@
-import { todayInTimezone } from "@spantail/core";
+import { todayInTimezone } from "#core";
 
 import { useUserTimezone } from "./use-user-timezone";
 

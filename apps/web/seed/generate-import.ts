@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { availableDatasets, repoRoot, seedDataDir } from "./exec";
+import { appRoot, availableDatasets, seedDataDir } from "./exec";
 import { loadConfig } from "./schema";
 
 /**
@@ -119,7 +119,7 @@ function main(): void {
 		}
 	}
 
-	const outDir = join(repoRoot, "examples", name, "import");
+	const outDir = join(appRoot, "examples", name, "import");
 	mkdirSync(outDir, { recursive: true });
 	const outFile = join(outDir, "work-entries.jsonl");
 	writeFileSync(outFile, `${lines.join("\n")}\n`, "utf8");
@@ -128,7 +128,7 @@ function main(): void {
 		`Wrote ${lines.length} entries (${YEARS} years of weekdays, ${memberEmails.length} authors, workspace "${workspace.slug}") to ${outFile}`,
 	);
 	console.log(
-		`Import as an instance admin with: spantail entries import ${join("examples", name, "import/work-entries.jsonl")} --workspace ${workspace.slug}`,
+		`Import as an instance admin with: spantail entries import ${outFile} --workspace ${workspace.slug}`,
 	);
 }
 

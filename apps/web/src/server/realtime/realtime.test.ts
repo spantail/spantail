@@ -1,7 +1,7 @@
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import type { RealtimeEvent } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { RealtimeEvent } from "#core";
 
 import {
 	apiGet,

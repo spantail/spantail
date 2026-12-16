@@ -1,7 +1,7 @@
-import type { WorkEntry } from "@spantail/core";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import type { WorkEntry } from "#core";
 
 import { useEntryRowNav } from "./use-entry-row-nav";
 

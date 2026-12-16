@@ -54,14 +54,11 @@ Three docs go deeper:
 - **[Permissions](docs/permissions.md)** — the role-based permissions and resource visibility model
 - **[Security](docs/security.md)** — the Spantail-specific security properties and standing threats
 
-## Monorepo
+## Repository
 
 | Path | Description |
 |---|---|
-| `apps/web` | Main application (Worker: API + MCP + SPA) |
-| `packages/core` | Domain logic, Zod schemas, report engine |
-| `packages/db` | Drizzle schema, migrations, queries |
-| `packages/sdk` | Typed API client |
+| `apps/web` | The web app (Worker: API + MCP + SPA), with its domain logic, database, and API client. Stands on its own |
 | `packages/cli` | `spantail` CLI (includes `spantail mcp` stdio server) |
 | `plugins/claude-code` | Claude Code plugin: telemetry hooks, work-logging and reporting skills |
 

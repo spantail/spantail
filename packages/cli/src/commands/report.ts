@@ -1,10 +1,4 @@
 import { parseArgs } from "node:util";
-
-import type { AbsoluteDateRange, Report, ReportTemplate } from "@spantail/core";
-import { formatDuration, localDateSchema } from "@spantail/core";
-import type { SpantailClient } from "@spantail/sdk";
-import { SpantailApiError } from "@spantail/sdk";
-
 import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
@@ -20,6 +14,10 @@ import {
 	resolveProject,
 	resolveWorkspace,
 } from "../resolve";
+import type { AbsoluteDateRange, Report, ReportTemplate } from "../web/core";
+import { formatDuration, localDateSchema } from "../web/core";
+import type { SpantailClient } from "../web/sdk";
+import { SpantailApiError } from "../web/sdk";
 
 const LIST_USAGE = `Usage: spantail report list [options]
 

@@ -1,8 +1,5 @@
-import { type Database, seedCatalogReportTemplates } from "@spantail/db";
-import {
-	type CatalogLocale,
-	catalogTemplatesForLocale,
-} from "@spantail/templates";
+import { type Database, seedCatalogReportTemplates } from "#db";
+import { type CatalogLocale, catalogTemplatesForLocale } from "#templates";
 
 /**
  * Seed the starter catalog (Daily, Weekly, Monthly; Daily is the default) in

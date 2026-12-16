@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 
-/** Monorepo root (…/packages/db/seed/ → up three). */
-export const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+/** The web app's directory (seed/ → up one). */
+export const appRoot = fileURLToPath(new URL("../", import.meta.url));
 
 /** Root holding the example datasets (one directory per dataset). */
-const examplesRoot = join(repoRoot, "examples");
+const examplesRoot = join(appRoot, "examples");
 
 /** Directory holding a named dataset's seed YAML files. */
 export function seedDataDir(name: string): string {
@@ -41,12 +41,12 @@ export function ensureTmpDir(): string {
 }
 
 /**
- * Runs wrangler against the local Miniflare state used by `pnpm dev`. Routed
- * through `pnpm --filter web exec` so it picks up apps/web/wrangler.jsonc.
+ * Runs wrangler against the local Miniflare state used by `pnpm dev`. Run from
+ * the app's directory so it picks up wrangler.jsonc.
  */
 export function wranglerLocal(args: string[]): void {
-	execFileSync("pnpm", ["--filter", "web", "exec", "wrangler", ...args], {
-		cwd: repoRoot,
+	execFileSync("pnpm", ["exec", "wrangler", ...args], {
+		cwd: appRoot,
 		stdio: "inherit",
 	});
 }

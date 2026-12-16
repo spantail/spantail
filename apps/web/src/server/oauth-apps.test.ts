@@ -1,5 +1,5 @@
-import type { CredentialAccessInput } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { CredentialAccessInput } from "#core";
 import {
 	apiGet,
 	apiJson,

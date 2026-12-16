@@ -12,8 +12,8 @@ export interface CatalogTemplate extends CatalogEntry {
 
 // Node entry for the local `db:seed` (tsx), which has filesystem access and
 // cannot resolve Vite's `?raw` imports. Reads the same `.liquid` files the
-// Worker bundles via `@spantail/templates`.
-const CATALOG_DIR = fileURLToPath(new URL("../catalog/", import.meta.url));
+// Worker bundles via `#templates`.
+const CATALOG_DIR = fileURLToPath(new URL("./catalog/", import.meta.url));
 
 export const defaultTemplates: CatalogTemplate[] = templateCatalog.map(
 	(entry) => ({

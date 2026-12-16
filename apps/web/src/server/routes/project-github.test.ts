@@ -1,10 +1,7 @@
 import { env } from "cloudflare:workers";
-import type {
-	ProjectGithubItem,
-	ProjectGithubItemDetail,
-} from "@spantail/core";
-import { createDb, schema, upsertGithubItem } from "@spantail/db";
 import { expect, it } from "vitest";
+import type { ProjectGithubItem, ProjectGithubItemDetail } from "#core";
+import { createDb, schema, upsertGithubItem } from "#db";
 
 import { apiGet, apiJson, signUpUser } from "../../../test/helpers";
 

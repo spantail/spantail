@@ -1,6 +1,6 @@
-import { formatDuration } from "@spantail/core";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatDuration } from "#core";
 
 import type { DailyBar } from "@/components/dashboard/stats-math";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

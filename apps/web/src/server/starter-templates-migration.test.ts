@@ -1,7 +1,7 @@
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { catalogTemplatesForLocale } from "@spantail/templates";
 import { beforeEach, expect, it } from "vitest";
+import { catalogTemplatesForLocale } from "#templates";
 
 // Migration 0031 moves the starter templates' agent-activity section to the
 // V2 report fields: a starter nobody edited gets the catalog's current body,

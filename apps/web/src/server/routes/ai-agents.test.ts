@@ -1,5 +1,5 @@
-import type { AgentSession, AiAgent } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { AgentSession, AiAgent } from "#core";
 
 import {
 	apiGet,

@@ -1,4 +1,5 @@
-import { createGithubMappingInputSchema } from "@spantail/core";
+import { Hono } from "hono";
+import { createGithubMappingInputSchema } from "#core";
 import {
 	deleteGithubRepoMapping,
 	getGithubAppConfig,
@@ -7,8 +8,7 @@ import {
 	listAllGithubRepoMappings,
 	listGithubInstallations,
 	listGithubRepoMappingsByWorkspace,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { listInstallationRepos } from "../lib/github/api";

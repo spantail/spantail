@@ -1,17 +1,17 @@
-import {
-	ICON_IMAGE_MAX_BYTES,
-	ICON_IMAGE_MIME_TYPES,
-	isIconImageMimeType,
-	type WorkspaceAccentColor,
-	type WorkspaceWithRole,
-} from "@spantail/core";
-import type { Me } from "@spantail/sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArchiveIcon, ArchiveRestoreIcon, CheckIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+	ICON_IMAGE_MAX_BYTES,
+	ICON_IMAGE_MIME_TYPES,
+	isIconImageMimeType,
+	type WorkspaceAccentColor,
+	type WorkspaceWithRole,
+} from "#core";
+import type { Me } from "#sdk";
 
 import {
 	ConfirmDialog,

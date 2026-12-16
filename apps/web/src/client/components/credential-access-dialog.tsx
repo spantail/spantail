@@ -1,8 +1,8 @@
-import type { CredentialAccess, CredentialAccessInput } from "@spantail/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { CredentialAccess, CredentialAccessInput } from "#core";
 
 import {
 	type AccessDraft,

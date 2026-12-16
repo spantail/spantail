@@ -1,8 +1,9 @@
+import { Hono } from "hono";
 import {
 	createUserInputSchema,
 	type ManagedUser,
 	updateUserInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	countAdmins,
 	deleteUser,
@@ -18,8 +19,7 @@ import {
 	type UserRow,
 	updateUser,
 	userOwnsAnyWorkspace,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { avatarObjectKey, resolveAvatarUrl } from "../lib/avatar";
 import {

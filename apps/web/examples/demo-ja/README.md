@@ -4,7 +4,7 @@
 スペースが日本語で、キャストは `demo` と**重複しない別ユーザー**
 （名前もメールも異なる）なので、2 つのデータセットがログイン情報を共有することは
 ありません。`pnpm db:seed demo-ja` で投入します。投入コマンドやデータセットの
-読み込み方法は [`packages/db/seed/README.md`](../../packages/db/seed/README.md)
+読み込み方法は [`seed/README.md`](../../seed/README.md)
 を参照してください。
 
 seed 用 YAML は [`db/seed/`](./db/seed) にあります。**宣言的なデータのみ**で、
@@ -64,7 +64,7 @@ seed 用 YAML は [`db/seed/`](./db/seed) にあります。**宣言的なデー
 
 ```sh
 pnpm generate-import demo-ja
-spantail entries import examples/demo-ja/import/work-entries.jsonl --workspace azumino
+spantail entries import apps/web/examples/demo-ja/import/work-entries.jsonl --workspace azumino
 ```
 
 生成される行には `externalId` を付けていないため、同じファイルを再インポート
@@ -79,13 +79,13 @@ spantail entries import examples/demo-ja/import/work-entries.jsonl --workspace a
 置く（ドキュメントは含めない）ので、単一の sync でバケットを再現できます:
 
 ```sh
-aws s3 sync examples/demo-ja/r2 s3://<bucket> --content-type image/webp
+aws s3 sync apps/web/examples/demo-ja/r2 s3://<bucket> --content-type image/webp
 ```
 
 `pnpm db:seed` がローカルバケットへ自動でアップロードします。画像はすべて架空の
 オリジナルです。差し替えは 256px 正方形の WebP に置き換えるだけで、コード変更は
 不要です。ファイルを消すとアプリ側の既定表示に戻ります。リモートシードの全手順は
-[`packages/db/seed/README.md`](../../packages/db/seed/README.md#r2-assets)
+[`seed/README.md`](../../seed/README.md#r2-assets)
 を参照してください。
 
 ## ファイル
@@ -94,4 +94,4 @@ aws s3 sync examples/demo-ja/r2 s3://<bucket> --content-type image/webp
 `members` / `projects` / `tasks` / `work-patterns` / `report-routes` / `messages` /
 `instance`（機能トグル。本データセットではすべて有効。GitHub App と OAuth アプリも
 ここ）。
-いずれも読み込み時に `packages/db/seed/schema.ts` で検証されます。
+いずれも読み込み時に `seed/schema.ts` で検証されます。

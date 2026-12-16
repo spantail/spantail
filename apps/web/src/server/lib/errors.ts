@@ -1,5 +1,5 @@
-import type { ErrorCode } from "@spantail/core";
 import type { Context } from "hono";
+import type { ErrorCode } from "#core";
 
 const STATUS_BY_CODE: Record<
 	ErrorCode,

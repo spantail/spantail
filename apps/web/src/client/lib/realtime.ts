@@ -1,6 +1,6 @@
-import type { RealtimeEvent } from "@spantail/core";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { RealtimeEvent } from "#core";
 
 import {
 	invalidateMail,

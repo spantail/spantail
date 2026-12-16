@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import {
 	createDb,
 	getGithubRepoMappingForRepo,
 	schema,
 	sumWorkEntryMinutesForGithubIssue,
-} from "@spantail/db";
-import { afterEach, beforeEach, expect, it } from "vitest";
+} from "#db";
 
 import {
 	TEST_AUTH_SECRET,

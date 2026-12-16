@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	formatDuration,
 	headlineTokens,
@@ -5,11 +9,7 @@ import {
 	shiftDays,
 	todayInTimezone,
 	type WorkEntry,
-} from "@spantail/core";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { DetailPanel } from "@/components/detail-panel";
 import {

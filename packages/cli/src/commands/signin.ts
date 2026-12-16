@@ -2,10 +2,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import { parseArgs } from "node:util";
-
-import { isNewerVersion, type WorkspaceWithRole } from "@spantail/core";
-import { type Me, SpantailApiError } from "@spantail/sdk";
-
 import {
 	AGENT_LABELS,
 	type AgentProduct,
@@ -36,6 +32,8 @@ import {
 	saveSignin,
 	signinPath,
 } from "../signin-credentials";
+import { isNewerVersion, type WorkspaceWithRole } from "../web/core";
+import { type Me, SpantailApiError } from "../web/sdk";
 
 /** The first Codex release that runs a header helper from user settings. */
 const MIN_CODEX_VERSION = "0.174.0";

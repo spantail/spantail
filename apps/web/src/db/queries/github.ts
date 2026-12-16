@@ -1,5 +1,5 @@
-import { githubItemKey, parseGithubRef } from "@spantail/core";
 import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { githubItemKey, parseGithubRef } from "#core";
 
 import type { Database } from "../index";
 import { agentSessions } from "../schema/agent-sessions";

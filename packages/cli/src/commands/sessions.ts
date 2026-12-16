@@ -1,22 +1,4 @@
 import { parseArgs } from "node:util";
-
-import type {
-	AgentSession,
-	AgentSessionGroupKey,
-	AgentSessionProduct,
-	AgentSessionSummary,
-	ListAgentSessionsQueryData,
-} from "@spantail/core";
-import {
-	agentSessionGroupKeys,
-	agentSessionProductSchema,
-	aiAgentDisplayName,
-	formatDuration,
-	localDateSchema,
-} from "@spantail/core";
-
-import type { SpantailClient } from "@spantail/sdk";
-
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
 import { integerFlag, UsageError } from "../errors";
@@ -26,6 +8,21 @@ import {
 	resolveProject,
 	resolveWorkspace,
 } from "../resolve";
+import type {
+	AgentSession,
+	AgentSessionGroupKey,
+	AgentSessionProduct,
+	AgentSessionSummary,
+	ListAgentSessionsQueryData,
+} from "../web/core";
+import {
+	agentSessionGroupKeys,
+	agentSessionProductSchema,
+	aiAgentDisplayName,
+	formatDuration,
+	localDateSchema,
+} from "../web/core";
+import type { SpantailClient } from "../web/sdk";
 
 const DEFAULT_LIMIT = 20;
 

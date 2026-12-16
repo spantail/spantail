@@ -1,17 +1,4 @@
 import {
-	type AgentProviderAccountFacts,
-	type AgentSessionBatch,
-	type AgentSessionDestinationSource,
-	type AgentSessionProduct,
-	type AgentSessionSummaryFact,
-	aiAgentAccount,
-	aiAgentAccountKey,
-	CODEX_OTEL_REQUEST_ID_PREFIX,
-	repoFullNameFromUrl,
-	shiftDays,
-	zonedDateTimeToUtc,
-} from "@spantail/core";
-import {
 	type AnyColumn,
 	and,
 	asc,
@@ -27,6 +14,19 @@ import {
 	type SQL,
 	sql,
 } from "drizzle-orm";
+import {
+	type AgentProviderAccountFacts,
+	type AgentSessionBatch,
+	type AgentSessionDestinationSource,
+	type AgentSessionProduct,
+	type AgentSessionSummaryFact,
+	aiAgentAccount,
+	aiAgentAccountKey,
+	CODEX_OTEL_REQUEST_ID_PREFIX,
+	repoFullNameFromUrl,
+	shiftDays,
+	zonedDateTimeToUtc,
+} from "#core";
 
 import type { Database } from "../index";
 import {

@@ -1,10 +1,10 @@
-import type { GithubAppStatus } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLinkIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { GithubAppStatus } from "#core";
 
 import { GithubSteps } from "@/components/github-steps";
 import { GitHubIcon } from "@/components/provider-icons";

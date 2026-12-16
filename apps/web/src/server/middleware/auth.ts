@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+import { createMiddleware } from "hono/factory";
 import {
 	AAT_PREFIX,
 	DAT_PREFIX,
@@ -8,7 +10,7 @@ import {
 	type TokenScope,
 	tokenScopeSchema,
 	UIT_PREFIX,
-} from "@spantail/core";
+} from "#core";
 import {
 	type CredentialSelectionRef,
 	findOAuthAccessTokenGrant,
@@ -19,9 +21,7 @@ import {
 	touchOAuthGrant,
 	touchUserIngestToken,
 	type UserRow,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { createMiddleware } from "hono/factory";
+} from "#db";
 
 import { createAuth } from "../auth";
 import { appBaseUrl } from "../lib/app-base-url";

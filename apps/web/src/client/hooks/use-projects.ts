@@ -1,5 +1,5 @@
-import type { Project } from "@spantail/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import type { Project } from "#core";
 
 import { api } from "@/lib/api";
 import { useWorkspace } from "@/lib/workspace";

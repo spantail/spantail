@@ -1,9 +1,11 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	addProjectMemberInputSchema,
 	createProjectInputSchema,
 	listWorkspaceProjectMembersQuerySchema,
 	updateProjectInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	addProjectMember,
 	createProject,
@@ -16,9 +18,7 @@ import {
 	listProjects,
 	removeProjectMember,
 	updateProject,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";

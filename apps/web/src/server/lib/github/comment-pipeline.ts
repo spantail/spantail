@@ -9,7 +9,7 @@ import {
 	resolveUserTimezone,
 	tagSchema,
 	unmappedRepoReply,
-} from "@spantail/core";
+} from "#core";
 import {
 	createWorkEntryWithGithubRef,
 	type Database,
@@ -21,7 +21,7 @@ import {
 	getWorkEntryGithubRefByCommentId,
 	isProjectMember,
 	sumWorkEntryMinutesForGithubIssue,
-} from "@spantail/db";
+} from "#db";
 
 import {
 	createCommentReaction,

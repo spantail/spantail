@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
-import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
+import { createDb, schema } from "#db";
 
 import { appFetch, issueIngestToken, signUpUser } from "../../../test/helpers";
 

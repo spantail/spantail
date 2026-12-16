@@ -1,4 +1,9 @@
-# Copy to .dev.vars (gitignored) and fill in the values.
+# Copy to .dev.vars (gitignored) and fill in the values; `pnpm dev` does both for
+# you on its first run.
+#
+# The Deploy to Cloudflare button asks for every variable that is set in this
+# file, so only the required one is. Keep the optional ones commented out; on a
+# deployed instance, add the ones you need as Worker secrets.
 
 # Required. Signs session tokens; if it is missing or shorter than 32
 # characters, auth/session requests fail closed (error out) rather than signing
@@ -9,19 +14,19 @@ BETTER_AUTH_SECRET=
 # unset, the app derives it from each incoming request — enough for local dev
 # and for a deploy served from its own origin. Set it to pin a canonical origin
 # behind a custom domain or a proxy that rewrites the host.
-BETTER_AUTH_URL=http://localhost:5173
+# BETTER_AUTH_URL=
 
 # Social login (optional). Set a provider's client id + secret to let an
-# instance admin enable it under Settings > Email & sign-in. Leave blank to keep
+# instance admin enable it under Settings > Email & sign-in. Leave unset to keep
 # the provider unavailable. Register the callback URL with the provider as
-# ${BETTER_AUTH_URL}/api/auth/callback/google and .../callback/github.
-GOOGLE_OAUTH_CLIENT_ID=
-GOOGLE_OAUTH_CLIENT_SECRET=
-GITHUB_OAUTH_CLIENT_ID=
-GITHUB_OAUTH_CLIENT_SECRET=
+# https://<your origin>/api/auth/callback/google and .../callback/github.
+# GOOGLE_OAUTH_CLIENT_ID=
+# GOOGLE_OAUTH_CLIENT_SECRET=
+# GITHUB_OAUTH_CLIENT_ID=
+# GITHUB_OAUTH_CLIENT_SECRET=
 
 # Optional. Set to false to turn agent capture off on this deployment:
 # signing in on a device, the connection check, and all V2 agent ingest answer
 # 403. Meant for a public demo where anyone can sign up. Unset (or any other
 # value) keeps it on.
-AGENT_INGEST_ENABLED=
+# AGENT_INGEST_ENABLED=

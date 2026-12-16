@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
-import type { ApproveCredentialInput } from "@spantail/core";
+import { expect, it } from "vitest";
+import type { ApproveCredentialInput } from "#core";
 import {
 	createDb,
 	listNamedCredentialSelections,
 	removeMember,
 	schema,
-} from "@spantail/db";
-import { expect, it } from "vitest";
+} from "#db";
 
 import {
 	apiGet,

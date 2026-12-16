@@ -1,37 +1,38 @@
 import { execFileSync } from "node:child_process";
+import pkg from "./package.json";
 
-// The running instance's product version, resolved from git at build time. The
-// `vX.Y.Z` tag is the source of truth (see docs/releasing.md); on a clean tag
-// `git describe` yields e.g. "v0.1.0", off-tag "v0.1.0-7-gfe9cc5b". Builds
-// without git history fall back to "unknown". Shared by the Vite build and the
-// test build so `__APP_VERSION__` resolves the same way in both.
+// The running instance's product version, resolved at build time. Shared by the
+// Vite build and the test build so `__APP_VERSION__` resolves the same way in
+// both.
 //
-// Two deploy-path accommodations (issue #254):
-// - Deploy clones may carry no release tags — Workers Builds clones none at
-//   all, and a self-hosted fork's origin never receives tags created upstream
-//   after the fork (Sync fork moves only the branch). When describe yields a
-//   bare SHA the tags are fetched once from the canonical repository and
-//   describe retried; any failure keeps the SHA.
-// - Dirtiness is computed excluding apps/web/wrangler.jsonc, which the
-//   sanctioned deploy-config injection (scripts/inject-deploy-config.mjs)
-//   rewrites before every build; a per-instance D1 id must not mark an
-//   otherwise pristine release build "-dirty".
-const TAGGED = /^v\d+\.\d+\.\d+/;
-const UPSTREAM_REPO = "https://github.com/spantail/spantail.git";
+// package.json declares the product version, and the release workflow refuses a
+// `vX.Y.Z` tag that does not match it (see docs/releasing.md). It is all a deploy
+// usually has: a repository made by the Deploy to Cloudflare button shares no
+// history with the upstream one, and Workers Builds clones no tags. A checkout
+// that does have a release tag in its history uses `git describe` instead, which
+// tells builds between two releases apart, e.g. "v2.0.0-7-gfe9cc5b".
 
 function git(args: string[]): string {
-	return execFileSync("git", args, { encoding: "utf8" }).trim();
+	return execFileSync("git", args, {
+		cwd: import.meta.dirname,
+		encoding: "utf8",
+		// Keep "fatal: No names found" out of the build log.
+		stdio: ["ignore", "pipe", "ignore"],
+	}).trim();
 }
 
 // Only product tags count: the CLI ships on its own `cli-vX.Y.Z` tags, which
 // would otherwise win whenever one is newer.
 function describe(): string {
-	return git(["describe", "--tags", "--match", "v[0-9]*", "--always"]);
+	return git(["describe", "--tags", "--match", "v[0-9]*"]);
 }
 
+// wrangler.jsonc is excluded: the deploy-config injection
+// (scripts/inject-deploy-config.mjs) rewrites it before every build, and a
+// per-instance D1 id must not mark an otherwise pristine release build "-dirty".
 function isDirty(): boolean {
-	// -uno matches `git describe --dirty` semantics (tracked files only); the
-	// `top` magic makes the pathspecs repo-root-relative regardless of cwd.
+	// -uno matches `git describe --dirty` semantics (tracked files only); `top`
+	// covers the whole repository whatever the cwd.
 	return (
 		git([
 			"status",
@@ -39,32 +40,16 @@ function isDirty(): boolean {
 			"-uno",
 			"--",
 			":(top)",
-			":(top,exclude)apps/web/wrangler.jsonc",
+			":(exclude)wrangler.jsonc",
 		]) !== ""
 	);
 }
 
 export function resolveAppVersion(): string {
 	try {
-		let version = describe();
-		if (!TAGGED.test(version)) {
-			try {
-				execFileSync(
-					"git",
-					["fetch", "--tags", "--force", "--quiet", UPSTREAM_REPO],
-					{
-						timeout: 15_000,
-						// Keep a failed fetch's "fatal: ..." out of the build log.
-						stdio: ["ignore", "pipe", "ignore"],
-					},
-				);
-				version = describe();
-			} catch {
-				// Offline or unreachable upstream: keep the bare-SHA fallback.
-			}
-		}
+		const version = describe();
 		return isDirty() ? `${version}-dirty` : version;
 	} catch {
-		return "unknown";
+		return `v${pkg.version}`;
 	}
 }

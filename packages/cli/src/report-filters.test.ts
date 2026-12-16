@@ -1,6 +1,4 @@
-import type { ReportFilters } from "@spantail/core";
 import { expect, it } from "vitest";
-
 import { createClient } from "./client";
 import { buildReportFilters } from "./report-filters";
 import { saveSignin } from "./signin-credentials";
@@ -11,6 +9,7 @@ import {
 	projectFixture,
 	workspaceFixture,
 } from "./test-helpers";
+import type { ReportFilters } from "./web/core";
 
 const acme = workspaceFixture("acme");
 const beta = workspaceFixture("beta");

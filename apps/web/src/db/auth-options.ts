@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 
 /**
- * Better Auth options shared between the Worker runtime (apps/web) and the
+ * Better Auth options shared between the Worker runtime (src/server) and the
  * schema-generation CLI stub (scripts/auth-cli-config.ts). Keeping them in one
  * place prevents the generated schema from drifting from the runtime config.
  */

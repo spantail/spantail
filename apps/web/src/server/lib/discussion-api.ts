@@ -1,6 +1,6 @@
-import type { Comment, ReactionEmoji, ReactionSummary } from "@spantail/core";
-import { REACTION_EMOJIS } from "@spantail/core";
-import type { ReportCommentRow, ReportReactionRow } from "@spantail/db";
+import type { Comment, ReactionEmoji, ReactionSummary } from "#core";
+import { REACTION_EMOJIS } from "#core";
+import type { ReportCommentRow, ReportReactionRow } from "#db";
 
 /**
  * Aggregates raw reaction rows for one target into per-emoji summaries, ordered

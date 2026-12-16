@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
-import { splitFrontMatter, todayInTimezone } from "@spantail/core";
-import { createDb, schema } from "@spantail/db";
 import { expect, it } from "vitest";
+import { splitFrontMatter, todayInTimezone } from "#core";
+import { createDb, schema } from "#db";
 
 import {
 	apiGet,

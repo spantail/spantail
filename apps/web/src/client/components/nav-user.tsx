@@ -1,7 +1,7 @@
-import type { AuthUser } from "@spantail/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpenIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { AuthUser } from "#core";
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { Button } from "@/components/ui/button";

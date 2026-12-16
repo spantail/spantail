@@ -1,0 +1,4 @@
+# pnpm settings only: the repository is not a workspace. The web app (apps/web) and
+# the CLI (packages/cli) are standalone projects with their own lockfiles.
+allowBuilds:
+  "@biomejs/biome": true

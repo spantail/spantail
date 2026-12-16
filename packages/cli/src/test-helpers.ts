@@ -1,7 +1,8 @@
 import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-
+import type { CliContext } from "./context";
+import type { Prompter } from "./prompt";
 import type {
 	Comment,
 	MailItem,
@@ -13,10 +14,7 @@ import type {
 	WorkEntry,
 	WorkspaceMember,
 	WorkspaceWithRole,
-} from "@spantail/core";
-
-import type { CliContext } from "./context";
-import type { Prompter } from "./prompt";
+} from "./web/core";
 
 export interface Buffer {
 	write(text: string): void;

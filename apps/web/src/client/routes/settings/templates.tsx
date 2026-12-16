@@ -1,11 +1,11 @@
-import type { DateRangePreset, ReportTemplate } from "@spantail/core";
-import { dateRangePresetSchema } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeftIcon, CodeIcon, FileTextIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { DateRangePreset, ReportTemplate } from "#core";
+import { dateRangePresetSchema } from "#core";
 
 import {
 	ConfirmDialog,

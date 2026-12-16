@@ -1,13 +1,13 @@
-import {
-	type ApproveCredentialInput,
-	normalizeConnectUserCode,
-	TOKEN_SCOPES,
-} from "@spantail/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { LaptopIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	type ApproveCredentialInput,
+	normalizeConnectUserCode,
+	TOKEN_SCOPES,
+} from "#core";
 
 import { ConsentCard } from "@/components/consent-card";
 import { ConsentForm } from "@/components/consent-form";

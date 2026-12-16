@@ -6,14 +6,14 @@ import {
 	hashToken,
 	OAT_PREFIX,
 	type TokenScope,
-} from "@spantail/core";
+} from "#core";
 import {
 	consentAccessWrites,
 	createDb,
 	createUserIngestToken,
 	findUserIngestTokenByHash,
 	schema,
-} from "@spantail/db";
+} from "#db";
 
 export const BASE = "https://example.com";
 

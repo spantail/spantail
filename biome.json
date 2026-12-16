@@ -12,7 +12,7 @@
 			"!**/routeTree.gen.ts",
 			"!**/worker-configuration.d.ts",
 			"!apps/web/src/client/components/ui",
-			"!packages/db/migrations"
+			"!apps/web/migrations"
 		]
 	},
 	"formatter": {

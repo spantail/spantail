@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
-import { createDb, findUserByEmail, listReportTemplates } from "@spantail/db";
 import { expect, it } from "vitest";
+import { createDb, findUserByEmail, listReportTemplates } from "#db";
 
 import { assertAuthSecret, backfillAvatarUrl, socialProviderOf } from "./auth";
 

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parse } from "yaml";
+import { z } from "zod";
 import {
 	slugSchema,
 	tagSchema,
@@ -7,9 +9,7 @@ import {
 	tokenScopeSchema,
 	workspaceAccentColorSchema,
 	workspaceRoleSchema,
-} from "@spantail/core";
-import { parse } from "yaml";
-import { z } from "zod";
+} from "#core";
 
 /** Content language of a workspace / template. */
 export const languageSchema = z.enum(["en", "ja"]);

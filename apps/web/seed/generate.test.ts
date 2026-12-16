@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from "node:url";
-import { splitFrontMatter } from "@spantail/core";
 import { describe, expect, it } from "vitest";
+import { splitFrontMatter } from "#core";
 
 import { compareReportEntries, generateDataset } from "./generate";
 import { loadConfig } from "./schema";
@@ -13,7 +13,7 @@ type Filters = {
 };
 
 const dataDir = (name: string) =>
-	fileURLToPath(new URL(`../../../examples/${name}/db/seed/`, import.meta.url));
+	fileURLToPath(new URL(`../examples/${name}/db/seed/`, import.meta.url));
 
 // A Thursday evening in mid-June: the activity window covers all of May, so May
 // is the one completed month and weekday entries land throughout.

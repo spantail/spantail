@@ -1,10 +1,10 @@
-import type { IngestConnection } from "@spantail/core";
+import { Hono } from "hono";
+import type { IngestConnection } from "#core";
 import {
 	getUserById,
 	getUserIngestTokenById,
 	revokeUserIngestToken,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { requireIngestAuth } from "../middleware/auth";

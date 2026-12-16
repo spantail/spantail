@@ -1,3 +1,5 @@
+import { ClockIcon, ExternalLinkIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
 	formatDuration,
 	type GithubIssueRef,
@@ -7,9 +9,7 @@ import {
 	repoUrlFromFullName,
 	type WorkEntryGithubRef,
 	type WorkEntryGithubRefTotal,
-} from "@spantail/core";
-import { ClockIcon, ExternalLinkIcon } from "lucide-react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import { GitHubIcon } from "@/components/provider-icons";
 import { cn } from "@/lib/utils";

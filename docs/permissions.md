@@ -15,7 +15,7 @@ For the entities this model governs — what they are and how they relate — se
 > workspace permissions, and activity in Other is visible only to its user. Details are decided
 > as each feature is developed; see [Open points (V2)](#open-points-v2).
 
-Business logic lives in `packages/core`/`packages/db`; the REST API (`/api/v2`) is the only
+Business logic lives in `apps/web/src/core` and `apps/web/src/db`; the REST API (`/api/v2`) is the only
 enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
 intentionally exposes only a usability-driven subset of what the API allows — **the API and
 MCP are not constrained by the UI and follow this spec directly** (the "Web is minimal; the API is
@@ -25,12 +25,12 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 
 | Role | Where it lives | Meaning |
 |---|---|---|
-| Instance admin | `user.isAdmin` (`packages/db/src/schema/auth.ts`) | System-wide super admin. |
+| Instance admin | `user.isAdmin` (`apps/web/src/db/schema/auth.ts`) | System-wide super admin. |
 | Template author | `user.canManageTemplates` | May author instance-wide report templates without being an instance admin. |
 | Workspace owner | `workspace_members.role = "owner"` | Workspace creator. Same powers as workspace admin, but cannot be removed. The only workspace role that can **delete** the workspace. |
 | Workspace admin | `workspace_members.role = "admin"` | Manages a workspace and its resources/settings. |
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
-| Project member | `project_members` (`packages/db/src/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
+| Project member | `project_members` (`apps/web/src/db/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
 | Connected app | an OAuth access token issued to a client the user allowed on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`) and the grant's [access](#credential-access). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like every token it cannot manage credentials (session-only routes reject it). |
 | Device API token | a signed-in device's second credential, issued together with its ingest token and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions, the scopes ticked when the sign-in was allowed (`read` / `write` / `admin`), and the device's [access](#credential-access). Like every token, it cannot reach session-only endpoints: it cannot manage devices or allow a sign-in. It is not accepted on the remote `/mcp` endpoint. |
@@ -132,7 +132,7 @@ full. Every resource belongs to exactly one scope:
    `requireWorkspaceAccess` (`apps/web/src/server/lib/permissions.ts`). Agent ingest is not
    rejected, so an exporter does not retry: a new session is not placed in an archived workspace
    (it goes to Other), and what arrives for a session already in one is dropped
-   (`ingestAgentSessionBatch` in `packages/db/src/queries/agent-sessions.ts`). Archiving itself is a workspace-settings write
+   (`ingestAgentSessionBatch` in `apps/web/src/db/queries/agent-sessions.ts`). Archiving itself is a workspace-settings write
    (workspace admin), but **deletion is owner-only** (plus instance admins via the bypass).
    A **project** must likewise be archived before it can be deleted (`409 conflict` otherwise),
    though an active project is not read-only the way an archived workspace is.
@@ -225,7 +225,7 @@ Notes:
   the last usable one, or that admin's only usable one, stays on. A user can't unlink their last
   usable method; one whose provider is off doesn't count and can always go. If password is off and no
   provider is usable, password sign-in works anyway, so the instance can be recovered. One function
-  decides what is usable (`usableSignIn` in `packages/core`), for the API and every page.
+  decides what is usable (`usableSignIn` in `apps/web/src/core`), for the API and every page.
 - **No instance switch gates agent activity.** V1's `agents` instance setting was removed with
   registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
   no instance admin to opt in: nothing is captured until a user signs in on a device, so each user

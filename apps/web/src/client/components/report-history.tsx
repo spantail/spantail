@@ -1,6 +1,6 @@
-import { type ShareStatus, shareStatus, todayInTimezone } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { type ShareStatus, shareStatus, todayInTimezone } from "#core";
 import { Badge } from "@/components/ui/badge";
 import { useUserTimezone } from "@/hooks/use-user-timezone";
 import { api } from "@/lib/api";

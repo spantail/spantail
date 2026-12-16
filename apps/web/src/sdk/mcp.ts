@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ReportFilters, ReportFiltersInput } from "@spantail/core";
+import { z } from "zod";
+import type { ReportFilters, ReportFiltersInput } from "#core";
 import {
 	agentSessionGroupKeys,
 	agentSessionProductSchema,
@@ -15,8 +16,7 @@ import {
 	tagSchema,
 	workEntryGithubRefSchema,
 	workEntryGroupKeys,
-} from "@spantail/core";
-import { z } from "zod";
+} from "#core";
 
 import { SpantailApiError, type SpantailClient } from "./index";
 

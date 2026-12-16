@@ -1,9 +1,9 @@
+import { count, eq, inArray } from "drizzle-orm";
 import {
 	type OauthProvider,
 	oauthProviderSchema,
 	PASSWORD_PROVIDER_ID,
-} from "@spantail/core";
-import { count, eq, inArray } from "drizzle-orm";
+} from "#core";
 
 import type { Database } from "../index";
 import { account, session, user } from "../schema/auth";

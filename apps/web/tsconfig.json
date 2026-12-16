@@ -10,6 +10,9 @@
 	"references": [
 		{ "path": "./tsconfig.app.json" },
 		{ "path": "./tsconfig.worker.json" },
+		{ "path": "./tsconfig.core.json" },
+		{ "path": "./tsconfig.db.json" },
+		{ "path": "./tsconfig.seed.json" },
 		{ "path": "./tsconfig.node.json" }
 	]
 }

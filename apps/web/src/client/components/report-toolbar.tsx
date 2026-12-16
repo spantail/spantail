@@ -1,4 +1,3 @@
-import type { Report } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Report } from "#core";
 
 import { DeleteReportConfirm } from "@/components/report-delete-action";
 import { useReportDialogs } from "@/components/report-dialogs";

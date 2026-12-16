@@ -1,13 +1,9 @@
-import {
-	type OauthProvider,
-	type UsableSignIn,
-	usableSignIn,
-} from "@spantail/core";
+import { type OauthProvider, type UsableSignIn, usableSignIn } from "#core";
 import {
 	type Database,
 	getInstanceSettings,
 	type InstanceSettingsRow,
-} from "@spantail/db";
+} from "#db";
 
 import type { SocialConfig } from "../auth";
 

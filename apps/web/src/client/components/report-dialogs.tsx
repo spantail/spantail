@@ -1,4 +1,3 @@
-import type { ReportMeta, ReportTemplate } from "@spantail/core";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
 	createContext,
@@ -10,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import type { ReportMeta, ReportTemplate } from "#core";
 
 import {
 	ReportForm,

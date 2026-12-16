@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 
-import { repoRoot } from "./exec";
+import { appRoot } from "./exec";
 
 /**
  * Compares the V1 agent sessions with their V2 copies (migrations 0019-0022,
@@ -204,8 +204,6 @@ function query(sql: string): Record<string, number> {
 		"pnpm",
 		[
 			"--silent",
-			"--filter",
-			"web",
 			"exec",
 			"wrangler",
 			"d1",
@@ -216,7 +214,7 @@ function query(sql: string): Record<string, number> {
 			"--command",
 			sql,
 		],
-		{ cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+		{ cwd: appRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
 	);
 	const [result] = JSON.parse(out) as { results: Record<string, number>[] }[];
 	return result?.results[0] ?? {};

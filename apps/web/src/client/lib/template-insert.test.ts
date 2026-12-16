@@ -1,5 +1,5 @@
-import { type ReportContextInput, renderReport } from "@spantail/core";
 import { describe, expect, it } from "vitest";
+import { type ReportContextInput, renderReport } from "#core";
 import en from "@/i18n/en.json";
 import ja from "@/i18n/ja.json";
 import {

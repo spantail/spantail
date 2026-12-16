@@ -1,6 +1,6 @@
-import { formatDuration, headlineTokens, shiftDays } from "@spantail/core";
 import { ChevronRightIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { formatDuration, headlineTokens, shiftDays } from "#core";
 
 import { AiAgentLabel, aiAgentColor } from "@/components/ai-agent-label";
 import { daysInclusive } from "@/components/dashboard/stats-math";

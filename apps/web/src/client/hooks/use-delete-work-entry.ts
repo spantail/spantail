@@ -1,7 +1,7 @@
-import type { WorkEntry } from "@spantail/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { WorkEntry } from "#core";
 
 import { api } from "@/lib/api";
 import { invalidateWorkEntryData } from "@/lib/query";

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import type { AgentSessionIngestInput } from "@spantail/core";
+import type { AgentSessionIngestInput } from "../web/core";
 
 import { count, isoTime, obj, readJsonl, str } from "./jsonl";
 

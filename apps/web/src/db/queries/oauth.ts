@@ -1,8 +1,5 @@
-import type {
-	CredentialAccessInput,
-	CredentialAccessMode,
-} from "@spantail/core";
 import { and, count, desc, eq, or } from "drizzle-orm";
+import type { CredentialAccessInput, CredentialAccessMode } from "#core";
 
 import type { Database } from "../index";
 import {

@@ -1,4 +1,4 @@
-import { SpantailClient } from "@spantail/sdk";
+import { SpantailClient } from "#sdk";
 
 import i18n from "@/i18n";
 import { isForeignResponse, reloadForSignIn } from "./foreign-response";

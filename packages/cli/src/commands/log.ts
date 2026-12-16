@@ -1,7 +1,4 @@
 import { parseArgs } from "node:util";
-
-import { formatDuration, localDateSchema, parseDuration } from "@spantail/core";
-
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
 import { UsageError } from "../errors";
@@ -11,6 +8,7 @@ import {
 	resolveProject,
 	resolveWorkspace,
 } from "../resolve";
+import { formatDuration, localDateSchema, parseDuration } from "../web/core";
 
 const USAGE = `Usage: spantail log <description> --project <slug> --duration <value> [options]
 

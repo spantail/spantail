@@ -1,8 +1,8 @@
 /**
- * Bootstrap `apps/web/.dev.vars` for local development.
+ * Bootstrap `.dev.vars` for local development.
  *
  * The auth layer fails closed when `BETTER_AUTH_SECRET` is missing or weak
- * (see `apps/web/src/server/auth.ts`), so a fresh clone cannot even start the
+ * (see `src/server/auth.ts`), so a fresh clone cannot even start the
  * dev server — and that blocks trying the instance onboarding flow from an
  * empty database. This runs as the `predev` hook: if `.dev.vars` does not yet
  * exist, it copies `.dev.vars.example` and fills in a strong random secret.
@@ -16,8 +16,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const webDir = join(here, "..", "apps", "web");
+const webDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const target = join(webDir, ".dev.vars");
 const example = join(webDir, ".dev.vars.example");
 
@@ -38,5 +37,5 @@ const content = readFileSync(example, "utf8").replace(
 );
 writeFileSync(target, content);
 console.log(
-	"[ensure-dev-vars] created apps/web/.dev.vars with a generated BETTER_AUTH_SECRET",
+	"[ensure-dev-vars] created .dev.vars with a generated BETTER_AUTH_SECRET",
 );

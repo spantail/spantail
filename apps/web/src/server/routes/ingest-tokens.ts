@@ -1,10 +1,12 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	type CredentialAccess,
 	createEnvironmentTokenInputSchema,
 	generateUserIngestToken,
 	hashToken,
 	updateCredentialAccessInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	createUserIngestToken,
 	getUserById,
@@ -13,9 +15,7 @@ import {
 	listUserIngestTokensForUser,
 	revokeUserIngestToken,
 	setDeviceAccess,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import {
 	accessOptionsFor,

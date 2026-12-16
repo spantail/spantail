@@ -1,11 +1,11 @@
+import type { Context } from "hono";
 import {
 	createGithubRepoMapping,
 	getGithubAppConfig,
 	getGithubRepoMappingByFullName,
 	listGithubInstallations,
 	type ProjectRow,
-} from "@spantail/db";
-import type { Context } from "hono";
+} from "#db";
 
 import type { AppEnv } from "../../types";
 import { AppError } from "../errors";

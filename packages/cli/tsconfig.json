@@ -1,5 +1,5 @@
 {
-	"extends": "../../tsconfig.base.json",
+	"extends": "../../apps/web/tsconfig.base.json",
 	"compilerOptions": {
 		"types": ["node"]
 	},

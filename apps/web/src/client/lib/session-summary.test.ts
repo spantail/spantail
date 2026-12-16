@@ -1,5 +1,5 @@
-import type { AgentSessionSummary } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { AgentSessionSummary } from "#core";
 
 import { activityRows, tokenViews } from "./session-summary";
 

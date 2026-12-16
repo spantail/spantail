@@ -2,12 +2,12 @@
 
 A coherent, English-language demo world for local development and demos. Load it
 with `pnpm db:seed demo` (it is also the default: `pnpm db:seed`). See
-[`packages/db/seed/README.md`](../../packages/db/seed/README.md) for the seeding
+[`seed/README.md`](../../seed/README.md) for the seeding
 commands and how datasets are loaded.
 
 The seed YAML lives in [`db/seed/`](./db/seed). It is **declarative data only**;
 the activity (work entries, reports, deliveries, shares, agent telemetry) is
-derived at run time by the generator in `packages/db/seed`, relative to the
+derived at run time by the generator in `seed`, relative to the
 current date, so reruns are reproducible.
 
 ## Sign-in
@@ -176,7 +176,7 @@ path end to end:
 
 ```sh
 pnpm generate-import demo
-spantail entries import examples/demo/import/work-entries.jsonl --workspace northwind
+spantail entries import apps/web/examples/demo/import/work-entries.jsonl --workspace northwind
 ```
 
 The generated lines carry no `externalId`, so re-importing the file duplicates
@@ -198,7 +198,7 @@ and answers a teammate's. It moves a cursor and shows one line of text per scene
 3. Start recording the screen, then run:
 
 ```sh
-orca eval --expression "$(cat examples/demo/scenarios/product-tour.js)"
+orca eval --expression "$(cat apps/web/examples/demo/scenarios/product-tour.js)"
 ```
 
 The command returns at once and the tour plays on in the page. If a scene cannot
@@ -213,13 +213,13 @@ per project (`projects/<id>/icon`), extensionless and WebP, named by the seed's 
 bucket objects (no docs), so a single sync reproduces the bucket:
 
 ```sh
-aws s3 sync examples/demo/r2 s3://<bucket> --content-type image/webp
+aws s3 sync apps/web/examples/demo/r2 s3://<bucket> --content-type image/webp
 ```
 
 `pnpm db:seed` uploads them to the local bucket automatically. The artwork is
 original and fictional. Swap any file for another 256px square WebP with no code
 change; remove one and the app shows its own fallback. See
-[`packages/db/seed/README.md`](../../packages/db/seed/README.md#r2-assets) for
+[`seed/README.md`](../../seed/README.md#r2-assets) for
 the full remote-seeding flow.
 
 ## Files
@@ -227,4 +227,4 @@ the full remote-seeding flow.
 `db/seed/` holds one YAML per concern: `users`, `workspaces`, `members`,
 `projects`, `tasks`, `work-patterns`, `report-routes`, `messages`, and `instance`
 (feature toggles — all enabled in this dataset — the GitHub App and OAuth apps). Each is validated
-against `packages/db/seed/schema.ts` on load.
+against `seed/schema.ts` on load.

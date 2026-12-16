@@ -1,3 +1,9 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { KeyRoundIcon, TriangleAlertIcon } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
 	type EmailSettings,
 	type ManagedUser,
@@ -5,13 +11,7 @@ import {
 	type OauthSettings,
 	passwordlessBlock,
 	type UpdateOauthSettingsInput,
-} from "@spantail/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { KeyRoundIcon, TriangleAlertIcon } from "lucide-react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+} from "#core";
 
 import { PROVIDERS } from "@/components/provider-icons";
 import {

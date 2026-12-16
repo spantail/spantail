@@ -1,4 +1,5 @@
-import type { WorkspaceRole } from "@spantail/core";
+import type { Context } from "hono";
+import type { WorkspaceRole } from "#core";
 import {
 	type Database,
 	type EntryAccessScope,
@@ -11,8 +12,7 @@ import {
 	listWorkspacesForUser,
 	type MembershipRow,
 	type WorkspaceRow,
-} from "@spantail/db";
-import type { Context } from "hono";
+} from "#db";
 
 import { requireAuth, requireScope } from "../middleware/auth";
 import type { AppEnv, UserAuthContext } from "../types";

@@ -1,4 +1,3 @@
-import { workEntrySources } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
 	index,
@@ -8,6 +7,7 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { workEntrySources } from "#core";
 
 import { user } from "./auth";
 

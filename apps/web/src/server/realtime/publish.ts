@@ -1,9 +1,6 @@
-import type { RealtimeEvent } from "@spantail/core";
-import {
-	listReportParticipantUserIds,
-	listWorkspaceMemberIds,
-} from "@spantail/db";
 import type { Context } from "hono";
+import type { RealtimeEvent } from "#core";
+import { listReportParticipantUserIds, listWorkspaceMemberIds } from "#db";
 
 import type { AppEnv } from "../types";
 

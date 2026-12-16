@@ -1,3 +1,9 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { CheckIcon, FolderIcon, PlusIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
 	ICON_IMAGE_MAX_BYTES,
 	ICON_IMAGE_MIME_TYPES,
@@ -5,13 +11,7 @@ import {
 	type Project,
 	type ProjectMemberAvatar,
 	type WorkspaceMember,
-} from "@spantail/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { CheckIcon, FolderIcon, PlusIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+} from "#core";
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { ProjectIcon } from "@/components/project-icon";

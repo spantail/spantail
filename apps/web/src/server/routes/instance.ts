@@ -1,3 +1,4 @@
+import { Hono } from "hono";
 import {
 	type EmailSettings,
 	type Instance,
@@ -6,7 +7,7 @@ import {
 	passwordlessBlock,
 	updateEmailSettingsInputSchema,
 	updateOauthSettingsInputSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	countUsers,
 	getGithubAppConfig,
@@ -15,8 +16,7 @@ import {
 	type InstanceSettingsRow,
 	upsertInstanceOauthSettings,
 	upsertInstanceSettings,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { oauthProviderConfigured, signInConfig } from "../lib/oauth";

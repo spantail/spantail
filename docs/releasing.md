@@ -6,7 +6,7 @@ The canonical reference for **how Spantail is versioned and released**. It is a 
 
 ## Versioning (SemVer)
 
-The product — the app and its libraries as a whole — is versioned with [Semantic
+The product — the web app — is versioned with [Semantic
 Versioning](https://semver.org/), tracked by **git tags `vX.Y.Z`** plus a **GitHub Release** per
 tag. The git tag is the source of truth for the product version, and the auto-generated GitHub
 Release notes are the source of truth for the changelog (there is no `CHANGELOG.md`).
@@ -24,9 +24,12 @@ convention); `v1.0.0` was the first stable release.
 
 Notes:
 
-- The per-package `version` fields in the monorepo (`apps/*`, `packages/*`) are **not** kept in sync
-  with the product version; the git tag is authoritative. The one exception is `packages/cli`, whose
-  `version` is the npm version of the published `spantail` CLI — a separate axis, described below.
+- `version` in `apps/web/package.json` declares the product version, and is bumped before the tag is
+  cut. An instance shows it as its own version when its build has no git tags to read, which is the
+  case for a repository made by the Deploy to Cloudflare button. The `Release` workflow refuses a tag
+  that does not match it.
+- `version` in `packages/cli/package.json` is the npm version of the published `spantail` CLI — a
+  separate axis, described below.
 
 ### `v2.0.0`
 
@@ -73,7 +76,8 @@ and the next sync starts from it. This is the one pull request into `v2` that is
    gh pr create --base v2 --title "chore: sync main into v2"
    ```
    `apps/docs` exists only on `main`: keep it deleted, and bring a fix that also applies to V2 to
-   `spantail/docs`. If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top
+   `spantail/docs`. `main` is still a pnpm workspace: git follows the moved files, but a dependency
+   update has to be made again in the project that uses it (the root, `apps/web`, or `packages/cli`). If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top
    of it with `pnpm db:generate` rather than renumbering files by hand.
 3. Merge with **Create a merge commit**, never squash:
    ```bash
@@ -83,7 +87,8 @@ and the next sync starts from it. This is the one pull request into `v2` that is
 ## Cutting a release
 
 1. Ensure `main` is green (CI passing) and includes everything for this release.
-2. Pick the next version per the rules above.
+2. Pick the next version per the rules above, and set it as `version` in `apps/web/package.json` on
+   `main`. (On `v2` it already is `2.0.0`.)
 3. Tag the release commit on `main` and push the tag:
    ```bash
    git tag vX.Y.Z
@@ -91,7 +96,9 @@ and the next sync starts from it. This is the one pull request into `v2` that is
    ```
 4. The [`Release` workflow](../.github/workflows/release.yml) re-runs `lint` / `typecheck` / `test`
    on the tagged commit, then creates the GitHub Release with auto-generated notes. Review and
-   polish the notes.
+   polish the notes. **If the release changes `apps/web/wrangler.jsonc`, say what to copy over**:
+   an instance made by the Deploy to Cloudflare button keeps its own `wrangler.jsonc` when it
+   upgrades (see [`apps/web/README.md`](../apps/web/README.md#upgrading)).
 
 Release notes are generated from merged PRs and grouped by label
 ([`.github/release.yml`](../.github/release.yml)), so **label PRs** (`bug`, `enhancement`, …) for

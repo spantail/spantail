@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
-import { catalogTemplatesForLocale } from "@spantail/templates";
 import { expect, it } from "vitest";
+import { catalogTemplatesForLocale } from "#templates";
 
 import { apiGet, apiJson, appFetch, signUpUser } from "../../../test/helpers";
 

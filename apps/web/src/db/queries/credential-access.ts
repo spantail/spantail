@@ -1,9 +1,6 @@
-import type {
-	CredentialAccessInput,
-	CredentialAccessMode,
-} from "@spantail/core";
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import type { CredentialAccessInput, CredentialAccessMode } from "#core";
 
 import type { Database } from "../index";
 import { deviceAccess, oauthConsentAccess } from "../schema/credential-access";

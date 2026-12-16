@@ -1,11 +1,9 @@
 import { parseArgs } from "node:util";
-
-import { formatDuration } from "@spantail/core";
-
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
 import { UsageError } from "../errors";
 import { formatTable, truncate } from "../output";
+import { formatDuration } from "../web/core";
 
 const USAGE = `Usage: spantail search <query>
 

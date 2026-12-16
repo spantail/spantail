@@ -1,10 +1,10 @@
 /// <reference path="./liquid-raw.d.ts" />
-import dailyEn from "../catalog/daily.en.liquid?raw";
-import dailyJa from "../catalog/daily.ja.liquid?raw";
-import monthlyEn from "../catalog/monthly.en.liquid?raw";
-import monthlyJa from "../catalog/monthly.ja.liquid?raw";
-import weeklyEn from "../catalog/weekly.en.liquid?raw";
-import weeklyJa from "../catalog/weekly.ja.liquid?raw";
+import dailyEn from "./catalog/daily.en.liquid?raw";
+import dailyJa from "./catalog/daily.ja.liquid?raw";
+import monthlyEn from "./catalog/monthly.en.liquid?raw";
+import monthlyJa from "./catalog/monthly.ja.liquid?raw";
+import weeklyEn from "./catalog/weekly.en.liquid?raw";
+import weeklyJa from "./catalog/weekly.ja.liquid?raw";
 import {
 	type CatalogEntry,
 	type CatalogLocale,
@@ -19,7 +19,7 @@ export interface CatalogTemplate extends CatalogEntry {
 }
 
 // Bodies are bundled into the Worker by Vite (`?raw`); there is no filesystem at
-// runtime. The Node seed reads the same files via `@spantail/templates/node`.
+// runtime. The Node seed reads the same files via `#templates/node`.
 const BODIES: Record<string, string> = {
 	"daily:en": dailyEn,
 	"daily:ja": dailyJa,

@@ -1,9 +1,9 @@
+import type { Context } from "hono";
 import {
 	ICON_IMAGE_MAX_BYTES,
 	ICON_IMAGE_MIME_TYPES,
 	isIconImageMimeType,
-} from "@spantail/core";
-import type { Context } from "hono";
+} from "#core";
 
 import type { AppEnv } from "../types";
 import { readBodyWithLimit } from "./avatar";

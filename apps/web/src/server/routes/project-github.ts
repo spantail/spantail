@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	addTokensByAgent,
 	agentSessionTokenTotals,
@@ -12,7 +14,7 @@ import {
 	type UnlinkGithubItemResult,
 	workspaceGithubItemQuerySchema,
 	workspaceGithubQuerySchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	type AgentSessionRow,
 	type EntryAccessScope,
@@ -23,9 +25,7 @@ import {
 	listGithubWork,
 	unlinkOwnGithubItem,
 	withGithubRefs,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { githubFactsInWorkspace } from "../lib/github/items";

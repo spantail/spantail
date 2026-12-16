@@ -1,5 +1,5 @@
-import type { ReportFilters } from "@spantail/core";
 import { and, count, desc, eq, type SQL, sql } from "drizzle-orm";
+import type { ReportFilters } from "#core";
 import type { Database } from "../index";
 import { projects } from "../schema/domain";
 import { reportContent, reports } from "../schema/reports";

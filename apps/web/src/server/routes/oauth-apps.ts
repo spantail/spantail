@@ -1,4 +1,7 @@
 import { DEVICE_CODE_GRANT_TYPE } from "@better-auth/oauth-provider";
+import { isAPIError } from "better-auth/api";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	type CreatedOAuthApp,
 	createOAuthAppInputSchema,
@@ -6,17 +9,14 @@ import {
 	type OAuthAppSecret,
 	type TokenScope,
 	tokenScopeSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	deleteOAuthApp,
 	isOAuthApp,
 	listOAuthApps,
 	type OAuthAppRow,
 	setOAuthAppResource,
-} from "@spantail/db";
-import { isAPIError } from "better-auth/api";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { createAuth } from "../auth";
 import { appBaseUrl } from "../lib/app-base-url";

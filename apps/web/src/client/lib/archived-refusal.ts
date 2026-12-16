@@ -1,4 +1,4 @@
-import { SpantailApiError } from "@spantail/sdk";
+import { SpantailApiError } from "#sdk";
 
 /**
  * Whether a change was refused because its target is in an archived

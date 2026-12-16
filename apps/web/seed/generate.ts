@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { hashPassword } from "better-auth/crypto";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionProduct,
@@ -20,10 +21,9 @@ import {
 	todayInTimezone,
 	type WorkEntrySource,
 	zonedDateTimeToUtc,
-} from "@spantail/core";
-import { OAUTH_APP_REFERENCE } from "@spantail/db";
-import { defaultTemplates } from "@spantail/templates/node";
-import { hashPassword } from "better-auth/crypto";
+} from "#core";
+import { OAUTH_APP_REFERENCE } from "#db";
+import { defaultTemplates } from "#templates/node";
 
 import { seedR2Dir } from "./exec";
 import { deterministicId } from "./ids";
@@ -481,7 +481,7 @@ export async function generateDataset(
 	}
 
 	// --- Templates (starter catalog: Daily, Weekly, Monthly) ---------------
-	// The instance-scoped starter templates, seeded from @spantail/templates in
+	// The instance-scoped starter templates, seeded from #templates in
 	// the dataset's `locale`. (In production the same catalog is seeded at
 	// instance bootstrap in the first admin's locale.) Only Daily carries
 	// isDefault, keeping the one-default invariant.
@@ -517,9 +517,7 @@ export async function generateDataset(
 	const templateFor = (key: "daily" | "weekly" | "monthly") => {
 		const template = templatesByKey.get(key);
 		if (!template)
-			throw new Error(
-				`no ${seedLocale} "${key}" template in @spantail/templates`,
-			);
+			throw new Error(`no ${seedLocale} "${key}" template in #templates`);
 		return template;
 	};
 

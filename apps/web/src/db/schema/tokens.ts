@@ -1,11 +1,11 @@
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import {
 	CREDENTIAL_ACCESS_MODES,
 	type CredentialAccessInput,
 	INGEST_TOKEN_KINDS,
 	type TokenScope,
-} from "@spantail/core";
-import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+} from "#core";
 
 import { user } from "./auth";
 

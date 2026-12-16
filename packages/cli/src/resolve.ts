@@ -1,14 +1,13 @@
+import type { CliContext } from "./context";
+import { CliError, UsageError } from "./errors";
+import { loadSignin } from "./signin-credentials";
 import type {
 	Project,
 	Recipient,
 	WorkspaceMember,
 	WorkspaceWithRole,
-} from "@spantail/core";
-import type { SpantailClient } from "@spantail/sdk";
-
-import type { CliContext } from "./context";
-import { CliError, UsageError } from "./errors";
-import { loadSignin } from "./signin-credentials";
+} from "./web/core";
+import type { SpantailClient } from "./web/sdk";
 
 /** The workspace slug to operate on: --workspace flag > configured default. */
 export function requireWorkspaceSlug(

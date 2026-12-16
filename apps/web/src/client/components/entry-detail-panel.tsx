@@ -1,13 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
+import { PencilIcon, Trash2Icon } from "lucide-react";
+import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	todayInTimezone,
 	utcToZonedTime,
 	type WorkEntry,
-} from "@spantail/core";
-import { useQuery } from "@tanstack/react-query";
-import { PencilIcon, Trash2Icon } from "lucide-react";
-import { useRef } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 
 import {
 	DockedPanel,

@@ -1,9 +1,4 @@
 import {
-	type MailFolder,
-	type MailScope,
-	parseReportFrontMatter,
-} from "@spantail/core";
-import {
 	and,
 	desc,
 	eq,
@@ -14,6 +9,7 @@ import {
 	type SQL,
 	sql,
 } from "drizzle-orm";
+import { type MailFolder, type MailScope, parseReportFrontMatter } from "#core";
 import type { Database } from "../index";
 import { user } from "../schema/auth";
 import { reportDeliveries } from "../schema/deliveries";

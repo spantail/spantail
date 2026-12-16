@@ -1,5 +1,3 @@
-import { SpantailApiError } from "@spantail/sdk";
-
 import {
 	entriesDelete,
 	entriesEdit,
@@ -57,6 +55,7 @@ import { workspacesList } from "./commands/workspaces";
 import type { CliContext } from "./context";
 import { CliError, isParseArgsError, UsageError } from "./errors";
 import { VERSION } from "./version";
+import { SpantailApiError } from "./web/sdk";
 
 type CommandHandler = (args: string[], ctx: CliContext) => Promise<number>;
 

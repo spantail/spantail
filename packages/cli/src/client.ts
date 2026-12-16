@@ -1,10 +1,9 @@
-import { isNewerVersion } from "@spantail/core";
-import { SpantailClient } from "@spantail/sdk";
-
 import type { CliContext } from "./context";
 import { CliError } from "./errors";
 import { loadSignin } from "./signin-credentials";
 import { MIN_SERVER_VERSION } from "./version";
+import { isNewerVersion } from "./web/core";
+import { SpantailClient } from "./web/sdk";
 
 export interface Connection {
 	baseUrl: string;

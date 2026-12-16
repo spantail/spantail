@@ -1,10 +1,10 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	getReportShareById,
 	type ReportShareRow,
 	revokeReportShare,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import { requireAuth, requireScope } from "../middleware/auth";

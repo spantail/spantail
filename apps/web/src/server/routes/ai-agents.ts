@@ -1,6 +1,6 @@
-import { updateAiAgentInputSchema } from "@spantail/core";
-import { getOwnAiAgent, listOwnAiAgents, renameOwnAiAgent } from "@spantail/db";
 import { Hono } from "hono";
+import { updateAiAgentInputSchema } from "#core";
+import { getOwnAiAgent, listOwnAiAgents, renameOwnAiAgent } from "#db";
 
 import { AppError } from "../lib/errors";
 import { validate } from "../lib/validate";

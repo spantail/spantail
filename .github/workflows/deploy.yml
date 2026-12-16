@@ -2,7 +2,7 @@
 # self-hosting concern (it runs against someone else's Cloudflare account via
 # Workers Builds or `pnpm deploy`), so this workflow never deploys — it only
 # builds, dry-runs `wrangler deploy`, and exercises the build-time config
-# injection (D1 id, workers.dev opt-out) used by `pnpm --filter web run deploy:ci`.
+# injection (D1 id, workers.dev opt-out) used by `pnpm -C apps/web run deploy:ci`.
 name: Deploy (config validation)
 
 on:
@@ -21,10 +21,11 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: "**/pnpm-lock.yaml"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter web run build
+      - run: pnpm -C apps/web run build
       # Match the real deploy command shape (deploy / deploy:ci both pass this).
-      - run: pnpm --filter web exec wrangler deploy --dry-run --var APP_ENV:production
+      - run: pnpm -C apps/web exec wrangler deploy --dry-run --var APP_ENV:production
 
       # Exercise inject-deploy-config.mjs against a throwaway copy so the
       # committed wrangler.jsonc is never mutated. Covers all three modes:

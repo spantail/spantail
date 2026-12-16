@@ -1,5 +1,5 @@
-import { createDb } from "@spantail/db";
 import { createMiddleware } from "hono/factory";
+import { createDb } from "#db";
 
 import type { AppEnv } from "../types";
 

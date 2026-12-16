@@ -1,6 +1,6 @@
-import type { DateRangePreset, ReportContextInput } from "@spantail/core";
-import { renderReport } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { DateRangePreset, ReportContextInput } from "#core";
+import { renderReport } from "#core";
 import { defaultTemplates } from "./node";
 
 // One period per catalog type, matching each template's default range, so every

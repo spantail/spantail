@@ -1,9 +1,11 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
 import {
 	acceptInvitationInputSchema,
 	createInvitationInputSchema,
 	type Invitation,
 	type InvitationPreview,
-} from "@spantail/core";
+} from "#core";
 import {
 	createInvitation,
 	deleteInvitation,
@@ -15,9 +17,7 @@ import {
 	listPendingInvitations,
 	markInvitationAccepted,
 	updateUser,
-} from "@spantail/db";
-import type { Context } from "hono";
-import { Hono } from "hono";
+} from "#db";
 import { renderInvitationEmail } from "../emails/invitation-email";
 import { appBaseUrl } from "../lib/app-base-url";
 import { createAccount } from "../lib/create-account";

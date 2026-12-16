@@ -1,6 +1,6 @@
-import { CREDENTIAL_ACCESS_MODES } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { CREDENTIAL_ACCESS_MODES } from "#core";
 
 import { session, user } from "./auth";
 
@@ -10,7 +10,7 @@ import { session, user } from "./auth";
  * `@better-auth/mcp`). The export names are the plugin's model names, which is
  * how the Drizzle adapter finds them; the columns mirror the plugin's schema.
  * Spantail reads them only to check an OAuth access token
- * (apps/web/src/server/middleware/auth.ts) and to list and revoke a person's
+ * (src/server/middleware/auth.ts) and to list and revoke a person's
  * allowed clients (Settings → Devices & apps).
  *
  * The plugin stores array fields (`scopes`, `resources`, `redirectUris`, …)
@@ -229,7 +229,7 @@ export const oauthConsent = sqliteTable(
 		// can (`all`) or only its selection (`oauth_consent_access`). The plugin
 		// inserts a grant without it, so it defaults to `selected` with nothing
 		// selected — reaching nothing — until the person's choice is recorded
-		// (apps/web/src/server/lib/oauth-server.ts): a grant is never wider than
+		// (src/server/lib/oauth-server.ts): a grant is never wider than
 		// what they allowed.
 		access: text("access", { enum: CREDENTIAL_ACCESS_MODES })
 			.notNull()

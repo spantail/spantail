@@ -1,6 +1,6 @@
-import { schema } from "@spantail/db";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
+import { schema } from "#db";
 
 import type { SeededTable } from "./generate";
 

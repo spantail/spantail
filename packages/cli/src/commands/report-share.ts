@@ -1,12 +1,10 @@
 import { parseArgs } from "node:util";
-
-import { shareStatus } from "@spantail/core";
-
 import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
 import { UsageError } from "../errors";
 import { formatTable } from "../output";
+import { shareStatus } from "../web/core";
 
 function shareUrl(baseUrl: string, token: string): string {
 	return `${baseUrl.replace(/\/$/, "")}/share/${token}`;

@@ -1,4 +1,3 @@
-import type { Instance, ManagedUser } from "@spantail/core";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
 	cleanup,
@@ -9,6 +8,7 @@ import {
 	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Instance, ManagedUser } from "#core";
 
 import { queryClient } from "@/lib/query";
 import { App, createAppRouter } from "./app";

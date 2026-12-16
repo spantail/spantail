@@ -1,12 +1,12 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { repoRoot } from "./exec";
+import { appRoot } from "./exec";
 
 // Local Miniflare state used by `pnpm dev` and `wrangler ... --local`. Removing
 // this directory drops all local D1 tables; the next `db:migrate:local`
 // recreates the schema from scratch. Local-only by design.
-const STATE = join(repoRoot, "apps/web/.wrangler/state/v3");
+const STATE = join(appRoot, ".wrangler/state/v3");
 const TARGETS = ["d1"];
 
 function main(): void {

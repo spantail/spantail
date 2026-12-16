@@ -21,7 +21,7 @@ for every client — the Web SPA, CLI, and MCP are all clients of that API, so *
 the client**. The public `/share/:token` page is itself a server-rendered surface in
 `apps/web`, not an API client. Route handlers in `apps/web/src/server` enforce the
 properties below (authentication, scoping, response hardening), calling the shared
-validation and domain logic that lives in `packages/core` / `packages/db`.
+validation and domain logic that lives in `apps/web/src/core` / `apps/web/src/db`.
 
 ## 1. Ingested data is untrusted input
 
@@ -33,7 +33,7 @@ field as hostile — on every ingest path: the REST ingest API and the **OTLP en
 Standing rules:
 
 - **Bound every field.** String lengths, numeric ranges, array sizes, and timestamps all
-  carry explicit limits, defined once in `packages/core` so web/CLI/MCP enforce them
+  carry explicit limits, defined once in `apps/web/src/core` so web/CLI/MCP enforce them
   identically. A value with no plausible ceiling (a duration, a date) is a bug.
 - **Rate-limit and quota the write path.** Ingestion endpoints must not let one token
   exhaust D1 or inflate the operator's storage/cost. Today a per-credential rate limit
@@ -159,7 +159,7 @@ user input"); in summary:
 
 - LiquidJS runs with safety settings: own-property access only, strict filters,
   parse/render/memory limits, `include`/`render`/`layout`/`block` tags disabled, and interpolated
-  values HTML-escaped on output (`packages/core/src/report-engine.ts`).
+  values HTML-escaped on output (`apps/web/src/core/report-engine.ts`).
 - Rendered Markdown is displayed with **no raw-HTML passthrough** — the SPA uses
   `react-markdown` without `rehype-raw`, and the server twin
   (`apps/web/src/server/lib/markdown.ts`) drops raw HTML and adds `rehype-sanitize` as
@@ -336,7 +336,7 @@ default is an insecure deployment. The rule is **fail closed**:
   repositories): enable **GitHub secret scanning** (detects credentials already present in
   the repo and its history) and **push protection** (blocks a recognized secret from being
   pushed in the first place), and register a custom pattern for Spantail's own token formats
-  — `spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}` (prefixes in `packages/core/src/pat.ts`) — so a
+  — `spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}` (prefixes in `apps/web/src/core/pat.ts`) — so a
   leaked instance token is caught. This guards the *repository*, a distinct surface from the
   *captured runtime content* in §2.
 
@@ -351,7 +351,7 @@ body never costs the Worker the buffer. Only then does it read the raw bytes and
 signature (HMAC-SHA256 with the stored webhook secret, constant-time compare), answering 401
 on mismatch. JSON is parsed last, never before the HMAC passes. Everything in
 a verified payload is still *GitHub-mediated user input*:
-command parsing is strictly deterministic (`packages/core/src/github/command.ts` — no
+command parsing is strictly deterministic (`apps/web/src/core/github/command.ts` — no
 inference over comment text), and reply templates never echo attacker-controlled input
 beyond bounded, validated fragments. The webhook is not an ingest path for agent activity in V2:
 activity not tied to a user is not captured. Whether the App picks up the results of

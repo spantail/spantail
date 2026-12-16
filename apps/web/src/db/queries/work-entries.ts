@@ -1,4 +1,3 @@
-import type { WorkEntryGroupKey, WorkEntrySummary } from "@spantail/core";
 import {
 	and,
 	asc,
@@ -11,6 +10,7 @@ import {
 	or,
 	sql,
 } from "drizzle-orm";
+import type { WorkEntryGroupKey, WorkEntrySummary } from "#core";
 
 import type { Database } from "../index";
 import { agentSessions, workEntryAgentEntries } from "../schema/agent-sessions";

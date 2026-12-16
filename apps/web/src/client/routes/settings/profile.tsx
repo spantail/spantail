@@ -1,4 +1,3 @@
-import type { Me } from "@spantail/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
@@ -6,6 +5,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { Me } from "#sdk";
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { Field, SettingsCard } from "@/components/settings-kit";

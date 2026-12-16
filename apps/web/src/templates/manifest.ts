@@ -1,4 +1,4 @@
-import type { DateRangePreset } from "@spantail/core";
+import type { DateRangePreset } from "#core";
 
 /** Locales a catalog template is authored in (mirrors the SPA i18n catalogs). */
 export type CatalogLocale = "en" | "ja";

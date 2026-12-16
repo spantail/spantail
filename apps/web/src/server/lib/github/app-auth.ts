@@ -1,4 +1,4 @@
-import type { GithubAppConfigRow } from "@spantail/db";
+import type { GithubAppConfigRow } from "#db";
 
 import { createInstallationToken } from "./api";
 import { decryptSecret, fromBase64, toBase64Url } from "./crypto";

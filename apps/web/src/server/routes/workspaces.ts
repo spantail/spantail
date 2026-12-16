@@ -1,15 +1,12 @@
-import {
-	createWorkspaceInputSchema,
-	updateWorkspaceInputSchema,
-} from "@spantail/core";
+import { Hono } from "hono";
+import { createWorkspaceInputSchema, updateWorkspaceInputSchema } from "#core";
 import {
 	createWorkspace,
 	deleteWorkspace,
 	getWorkspaceBySlug,
 	listProjects,
 	updateWorkspace,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { AppError } from "../lib/errors";
 import {

@@ -1,4 +1,3 @@
-import type { WorkEntry } from "@spantail/core";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import {
@@ -12,6 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { WorkEntry } from "#core";
 
 import { DetailPanel } from "@/components/detail-panel";
 import { type EntryCreatePrefill, EntryForm } from "@/components/entry-form";

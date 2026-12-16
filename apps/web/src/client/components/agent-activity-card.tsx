@@ -1,7 +1,7 @@
-import { type AiAgentSummary, shiftDays } from "@spantail/core";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { type AiAgentSummary, shiftDays } from "#core";
 
 import { AiAgentLabel, aiAgentColor } from "@/components/ai-agent-label";
 import {

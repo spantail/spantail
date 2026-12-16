@@ -1,11 +1,11 @@
+import { type Context, Hono } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
 	getGithubAppConfig,
 	getGithubIdentityByGithubUserId,
 	upsertGithubAppConfig,
 	upsertGithubIdentityForUser,
-} from "@spantail/db";
-import { type Context, Hono } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+} from "#db";
 
 import {
 	convertManifest,

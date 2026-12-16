@@ -1,5 +1,5 @@
-import { countUsers } from "@spantail/db";
 import { type Context, Hono } from "hono";
+import { countUsers } from "#db";
 
 import { createAuth } from "./auth";
 import { appBaseUrl } from "./lib/app-base-url";

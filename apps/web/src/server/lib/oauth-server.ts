@@ -5,6 +5,12 @@ import {
 	DEVICE_CODE_GRANT_TYPE,
 	oauthDeviceAuthorization,
 } from "@better-auth/oauth-provider";
+import type { BetterAuthPlugin } from "better-auth";
+import {
+	APIError,
+	createAuthMiddleware,
+	getSessionFromCtx,
+} from "better-auth/api";
 import {
 	type CredentialAccessInput,
 	credentialAccessInputSchema,
@@ -14,7 +20,7 @@ import {
 	ORT_PREFIX,
 	type TokenScope,
 	tokenScopeSchema,
-} from "@spantail/core";
+} from "#core";
 import {
 	consentAccessWrites,
 	type Database,
@@ -23,13 +29,7 @@ import {
 	isOAuthApp,
 	OAUTH_APP_REFERENCE,
 	recordDeviceApproval,
-} from "@spantail/db";
-import type { BetterAuthPlugin } from "better-auth";
-import {
-	APIError,
-	createAuthMiddleware,
-	getSessionFromCtx,
-} from "better-auth/api";
+} from "#db";
 
 import {
 	listAccessOptions,

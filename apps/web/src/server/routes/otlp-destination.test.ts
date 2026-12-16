@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
-import { type AgentSessionBatch, normalizeRepositoryUrl } from "@spantail/core";
-import { createDb, ingestAgentSessionBatch, schema } from "@spantail/db";
 import { expect, it } from "vitest";
+import { type AgentSessionBatch, normalizeRepositoryUrl } from "#core";
+import { createDb, ingestAgentSessionBatch, schema } from "#db";
 
 import { appFetch, issueIngestToken, signUpUser } from "../../../test/helpers";
 

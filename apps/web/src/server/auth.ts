@@ -1,4 +1,11 @@
-import { isSelfJoinDomain, isUsableAccount } from "@spantail/core";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import {
+	APIError,
+	createAuthMiddleware,
+	getSessionFromCtx,
+} from "better-auth/api";
+import { isSelfJoinDomain, isUsableAccount } from "#core";
 import {
 	authOptions,
 	countUsers,
@@ -9,15 +16,8 @@ import {
 	markInvitationAccepted,
 	schema,
 	updateUser,
-} from "@spantail/db";
-import type { CatalogLocale } from "@spantail/templates";
-import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import {
-	APIError,
-	createAuthMiddleware,
-	getSessionFromCtx,
-} from "better-auth/api";
+} from "#db";
+import type { CatalogLocale } from "#templates";
 import { renderPasswordResetEmail } from "./emails/password-reset-email";
 import { appBaseUrl } from "./lib/app-base-url";
 import { getMailer } from "./lib/mail/mailer";
@@ -76,7 +76,7 @@ const PASSWORD_PATHS = new Set([
 
 /**
  * Better Auth instance, created once per request with the request's D1-backed
- * Drizzle handle. Options shared with schema generation live in @spantail/db.
+ * Drizzle handle. Options shared with schema generation live in #db.
  *
  * `ctx` is the request's execution context; when present, reset-email delivery
  * is deferred via `waitUntil` so the response time of a recovery request does

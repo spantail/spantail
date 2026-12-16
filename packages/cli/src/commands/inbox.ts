@@ -1,12 +1,10 @@
 import { parseArgs } from "node:util";
-
-import type { MailFolder, MailItem, UpdateMessageInput } from "@spantail/core";
-import { mailFolderSchema } from "@spantail/core";
-
 import { createClient, requireConnection } from "../client";
 import type { CliContext } from "../context";
 import { integerFlag, UsageError } from "../errors";
 import { formatTable, truncate } from "../output";
+import type { MailFolder, MailItem, UpdateMessageInput } from "../web/core";
+import { mailFolderSchema } from "../web/core";
 
 const FOLDERS = mailFolderSchema.options.join("|");
 

@@ -24,14 +24,14 @@ local Miniflare bucket so they render in `pnpm dev` — see [R2 assets](#r2-asse
 
 The generation logic lives in this directory (`generate.ts`, `schema.ts`,
 `seed.ts`). The data lives separately, one directory per dataset under
-[`examples/<name>/db/seed/`](../../../examples). `pnpm db:seed <name>` selects
+[`examples/<name>/db/seed/`](../examples). `pnpm db:seed <name>` selects
 which dataset's YAML supplies the data, so you can add your own by creating a new
 `examples/<name>/db/seed/` directory.
 
 | Name | Language | Cast |
 | --- | --- | --- |
-| `demo` (default) | English | [`examples/demo`](../../../examples/demo/README.md) |
-| `demo-ja` | Japanese | [`examples/demo-ja`](../../../examples/demo-ja/README.md) |
+| `demo` (default) | English | [`examples/demo`](../examples/demo/README.md) |
+| `demo-ja` | Japanese | [`examples/demo-ja`](../examples/demo-ja/README.md) |
 
 A dataset whose name ends with `-ja` is treated as Japanese (its starter report
 templates are seeded in Japanese); all others are English. The two shipped
@@ -56,7 +56,7 @@ instance settings), validated against [`schema.ts`](./schema.ts) on load. The ac
 time by [`generate.ts`](./generate.ts) and [`stories.ts`](./stories.ts) (how a
 task spreads over the days), relative to the current date, so reruns
 are reproducible. The starter report templates (Daily, Weekly, Monthly) are seeded
-from `@spantail/templates` in the dataset's locale, with Daily as the instance default.
+from `#templates` in the dataset's locale, with Daily as the instance default.
 
 A cross-workspace route in `report-routes.yaml` names only the sender and the
 workspaces the report spans; its recipients are *derived* from membership
@@ -74,7 +74,7 @@ sessions) keep random ids.
 ## R2 assets
 
 Each dataset can carry avatars, workspace logos and project icons under
-[`examples/<name>/r2/`](../../../examples), laid out to mirror the R2 bucket's
+[`examples/<name>/r2/`](../examples), laid out to mirror the R2 bucket's
 key structure 1:1 (`avatars/<userId>`, `workspaces/<workspaceId>/logo`,
 `projects/<projectId>/icon`, extensionless, all WebP). A file's **presence** is the single source of truth: `generate.ts`
 sets a user's `image`, a workspace's `logoUrl` and a project's `iconUrl` only when
@@ -85,6 +85,7 @@ replace the file (256px square) and seed again: no code change.
 **remote** instance, apply the SQL and sync the assets:
 
 ```bash
+cd apps/web
 pnpm db:seed:sql demo --out seed.sql
 wrangler d1 execute <DB> --remote --file seed.sql
 # The files are extensionless, so a plain sync can't infer the type — set it:

@@ -1,9 +1,9 @@
-import type { GithubMapping, Project } from "@spantail/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { GithubMapping, Project } from "#core";
 
 import { GithubSteps } from "@/components/github-steps";
 import { ProjectIcon } from "@/components/project-icon";

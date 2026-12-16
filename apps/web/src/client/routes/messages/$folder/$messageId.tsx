@@ -1,8 +1,3 @@
-import {
-	formatPeriodLabel,
-	type MailFolder,
-	renderReportFrontMatterYaml,
-} from "@spantail/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -16,6 +11,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	formatPeriodLabel,
+	type MailFolder,
+	renderReportFrontMatterYaml,
+} from "#core";
 
 import { MailToolbar } from "@/components/mail-toolbar";
 import { MarkdownView } from "@/components/markdown-view";

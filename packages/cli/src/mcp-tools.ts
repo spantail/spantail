@@ -1,11 +1,10 @@
 import { readFile } from "node:fs/promises";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { SpantailClient } from "@spantail/sdk";
-import { runTool } from "@spantail/sdk/mcp";
 import { z } from "zod";
-
 import { importEntries } from "./import-entries";
+import type { SpantailClient } from "./web/sdk";
+import { runTool } from "./web/sdk-mcp";
 
 /**
  * Tools only the stdio server offers: they read the local filesystem, which

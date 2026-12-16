@@ -6,9 +6,8 @@ import {
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
-
-import { slugSchema } from "@spantail/core";
 import { z } from "zod";
+import { slugSchema } from "./web/core";
 
 /**
  * The device's sign-in: its two credentials, received

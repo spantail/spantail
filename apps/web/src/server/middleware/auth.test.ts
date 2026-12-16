@@ -1,5 +1,5 @@
-import type { TokenScope } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { TokenScope } from "#core";
 
 import {
 	apiJson,

@@ -113,7 +113,7 @@ import type {
 	WorkspaceGithubQuery,
 	WorkspaceMember,
 	WorkspaceWithRole,
-} from "@spantail/core";
+} from "#core";
 
 export interface Me {
 	user: AuthUser;

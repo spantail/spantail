@@ -1,5 +1,5 @@
-import type { CredentialAccessInput, TokenScope } from "@spantail/core";
 import { and, eq, getTableColumns, isNull, or, sql } from "drizzle-orm";
+import type { CredentialAccessInput, TokenScope } from "#core";
 import type { Database } from "../index";
 import { userIngestTokens } from "../schema/tokens";
 import { deviceAccessWrites } from "./credential-access";

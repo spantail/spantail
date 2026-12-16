@@ -1,6 +1,6 @@
-import type { WorkspaceWithRole } from "@spantail/core";
 import { useRouterState } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useState } from "react";
+import type { WorkspaceWithRole } from "#core";
 
 const STORAGE_KEY = "spantail.ws";
 

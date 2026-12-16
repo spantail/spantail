@@ -3,7 +3,7 @@ import {
 	type AgentSessionTokenTotals,
 	type AiAgentSummary,
 	headlineTokens,
-} from "@spantail/core";
+} from "#core";
 
 type Group = AgentSessionSummary["groups"][number];
 

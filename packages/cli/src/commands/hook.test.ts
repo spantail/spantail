@@ -2,12 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { MAX_RECORDS_PER_EXPORT } from "@spantail/core";
 import { expect, it } from "vitest";
-
 import { runCli } from "../cli";
 import { saveSignin } from "../signin-credentials";
 import { createTestContext, fakeApi } from "../test-helpers";
+import { MAX_RECORDS_PER_EXPORT } from "../web/core";
 
 const fixture = (name: string) =>
 	path.join(import.meta.dirname, "..", "hook", "__fixtures__", name);

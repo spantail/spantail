@@ -1,5 +1,5 @@
-import { MAX_LINK_LOOKUP_IDS, type WorkEntryLinks } from "@spantail/core";
 import { useQueries } from "@tanstack/react-query";
+import { MAX_LINK_LOOKUP_IDS, type WorkEntryLinks } from "#core";
 
 import { api } from "@/lib/api";
 

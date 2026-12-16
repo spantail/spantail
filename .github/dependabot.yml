@@ -28,7 +28,8 @@ updates:
       default-days: 3
 
   - package-ecosystem: npm
-    directory: /
+    # Three standalone projects: the repository's tooling, the web app, and the CLI.
+    directories: ["/", "/apps/web", "/packages/cli"]
     multi-ecosystem-group: weekly-updates
     patterns: ["*"]
     cooldown:

@@ -5,11 +5,10 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SpantailClient } from "@spantail/sdk";
 import { expect, it } from "vitest";
-
 import { registerStdioTools } from "./mcp-tools";
 import { fakeApi, projectFixture, workspaceFixture } from "./test-helpers";
+import { SpantailClient } from "./web/sdk";
 
 const acme = workspaceFixture("acme", "owner");
 const apiProject = projectFixture("api", acme.id);

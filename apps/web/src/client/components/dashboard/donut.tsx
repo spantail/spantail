@@ -1,6 +1,6 @@
-import { formatDuration, formatHours, type Project } from "@spantail/core";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatDuration, formatHours, type Project } from "#core";
 
 import { ProjectIcon } from "@/components/project-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

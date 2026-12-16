@@ -18,13 +18,38 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: "**/pnpm-lock.yaml"
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm quality
       - run: pnpm test
       # Builds the cli bundle via prepack, catching bundling regressions.
-      - run: pnpm --filter spantail pack
+      - run: pnpm -C packages/cli pack
+
+  # The Deploy to Cloudflare button copies apps/web alone into a new repository, so the
+  # web app has to install, build, migrate and package without anything outside it.
+  web-standalone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Copy apps/web out of the repository
+        run: |
+          mkdir "$RUNNER_TEMP/web"
+          git archive HEAD:apps/web | tar -x -C "$RUNNER_TEMP/web"
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install, build, migrate, and package it there
+        working-directory: ${{ runner.temp }}/web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          pnpm run db:migrate:local
+          pnpm exec wrangler deploy --dry-run --var APP_ENV:production
 
   # Static security analysis (SAST). Semgrep is Python-based, so it runs in its own
   # container rather than through pnpm. Registry TypeScript rules + Spantail-specific

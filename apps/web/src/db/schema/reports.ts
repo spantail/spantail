@@ -1,4 +1,3 @@
-import type { ReportFilters } from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
 	index,
@@ -7,6 +6,7 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { ReportFilters } from "#core";
 
 import { user } from "./auth";
 import { createdAtMs } from "./domain";
@@ -20,7 +20,7 @@ const updatedAtMs = () =>
 // Templates are instance-scoped presentation formats: a report picks one
 // freely, independent of which workspaces/projects/period it covers. At
 // instance bootstrap the starter catalog (Daily, Weekly, Monthly) from
-// @spantail/templates is seeded; Daily is the instance default.
+// #templates is seeded; Daily is the instance default.
 export const reportTemplates = sqliteTable(
 	"report_templates",
 	{

@@ -1,9 +1,9 @@
-import { ENVIRONMENT_TOKEN_EXPIRY_DAYS } from "@spantail/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { ENVIRONMENT_TOKEN_EXPIRY_DAYS } from "#core";
 
 import { Field } from "@/components/settings-kit";
 import { Button } from "@/components/ui/button";

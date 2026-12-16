@@ -1,13 +1,8 @@
-import type {
-	AiAgentSummary,
-	Project,
-	WorkEntry,
-	WorkEntryLinks,
-} from "@spantail/core";
-import { formatDuration, utcToZonedTime } from "@spantail/core";
 import { SquarePenIcon } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { AiAgentSummary, Project, WorkEntry, WorkEntryLinks } from "#core";
+import { formatDuration, utcToZonedTime } from "#core";
 import { AiAgentLabel } from "@/components/ai-agent-label";
 import { useEntryDialog } from "@/components/entry-dialog";
 import {

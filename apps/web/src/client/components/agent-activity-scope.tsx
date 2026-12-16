@@ -1,3 +1,7 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { BotIcon, NotebookPenIcon, ShapesIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	type AgentSession,
 	agentSessionTokenTotals,
@@ -6,11 +10,7 @@ import {
 	type ListAgentSessionsQueryData,
 	parseGithubRef,
 	todayInTimezone,
-} from "@spantail/core";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { BotIcon, NotebookPenIcon, ShapesIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "#core";
 import {
 	ActivityBody,
 	ActivityHeading,

@@ -1,20 +1,4 @@
 import { parseArgs } from "node:util";
-
-import type {
-	UpdateWorkEntryInput,
-	WorkEntry,
-	WorkEntryGroupKey,
-	WorkEntrySummary,
-} from "@spantail/core";
-import {
-	formatDuration,
-	localDateSchema,
-	parseDuration,
-	workEntryGroupKeys,
-} from "@spantail/core";
-import type { SpantailClient } from "@spantail/sdk";
-import { SpantailApiError } from "@spantail/sdk";
-
 import { createClient, requireConnection } from "../client";
 import { confirmAction } from "../confirm";
 import type { CliContext } from "../context";
@@ -27,6 +11,20 @@ import {
 	resolveUsers,
 	resolveWorkspace,
 } from "../resolve";
+import type {
+	UpdateWorkEntryInput,
+	WorkEntry,
+	WorkEntryGroupKey,
+	WorkEntrySummary,
+} from "../web/core";
+import {
+	formatDuration,
+	localDateSchema,
+	parseDuration,
+	workEntryGroupKeys,
+} from "../web/core";
+import type { SpantailClient } from "../web/sdk";
+import { SpantailApiError } from "../web/sdk";
 
 const DEFAULT_LIMIT = 20;
 

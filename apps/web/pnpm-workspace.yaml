@@ -1,12 +1,9 @@
-packages:
-  - apps/*
-  - packages/*
+# pnpm settings only: this is a standalone project, not a workspace.
 
 # pnpm blocks dependency build scripts by default; allow only what we need.
 allowBuilds:
   workerd: true
   esbuild: true
-  "@biomejs/biome": true
   "@tailwindcss/oxide": true
   sharp: true
   # Native/polyfill build steps under the `agents` SDK that nothing here needs.

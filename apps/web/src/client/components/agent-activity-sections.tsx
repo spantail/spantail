@@ -1,11 +1,3 @@
-import {
-	type AbsoluteDateRange,
-	type AiAgentSummary,
-	type Project,
-	resolveDateRange,
-	shiftDays,
-	todayInTimezone,
-} from "@spantail/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -17,6 +9,14 @@ import {
 } from "lucide-react";
 import { createContext, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	type AbsoluteDateRange,
+	type AiAgentSummary,
+	type Project,
+	resolveDateRange,
+	shiftDays,
+	todayInTimezone,
+} from "#core";
 
 import {
 	AgentActivityCard,

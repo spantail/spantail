@@ -1,9 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { createDb } from "@spantail/db";
-import { SpantailClient } from "@spantail/sdk";
-import { registerSpantailTools } from "@spantail/sdk/mcp";
 import { createLegacyMcpHandler } from "agents/mcp";
 import type { Context, Hono } from "hono";
+import { createDb } from "#db";
+import { SpantailClient } from "#sdk";
+import { registerSpantailTools } from "#sdk/mcp";
 
 import { appBaseUrl } from "./lib/app-base-url";
 import { AppError } from "./lib/errors";

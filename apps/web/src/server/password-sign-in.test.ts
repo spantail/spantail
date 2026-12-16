@@ -3,9 +3,9 @@ import {
 	waitOnExecutionContext,
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import type { CreatedUser, Instance, OauthSettings } from "@spantail/core";
-import { createDb, findUserByEmail, updateUser } from "@spantail/db";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { CreatedUser, Instance, OauthSettings } from "#core";
+import { createDb, findUserByEmail, updateUser } from "#db";
 
 import { BASE, signUpUser } from "../../test/helpers";
 import worker from "./index";

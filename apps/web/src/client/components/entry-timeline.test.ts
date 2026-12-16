@@ -1,5 +1,5 @@
-import type { WorkEntry } from "@spantail/core";
 import { expect, it } from "vitest";
+import type { WorkEntry } from "#core";
 
 import { groupEntriesByDate } from "./entry-timeline";
 

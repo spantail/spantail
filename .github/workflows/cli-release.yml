@@ -27,6 +27,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: "**/pnpm-lock.yaml"
       - run: pnpm install --frozen-lockfile
       # The tag names the version being published, but npm reads it from package.json. Refuse to
       # publish anything other than what the tag claims.
@@ -44,4 +45,4 @@ jobs:
       # No token: pnpm exchanges the OIDC token for a short-lived npm one. --provenance is required
       # for that exchange to be attempted (pnpm/pnpm#11513).
       - name: Publish to npm
-        run: pnpm --filter spantail publish --access public --provenance --no-git-checks
+        run: pnpm -C packages/cli publish --access public --provenance --no-git-checks

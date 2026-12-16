@@ -1,9 +1,6 @@
-import {
-	agentSessionIngestInputSchema,
-	mapAgentSessionIngest,
-} from "@spantail/core";
-import { ingestAgentSessionBatch } from "@spantail/db";
 import { Hono } from "hono";
+import { agentSessionIngestInputSchema, mapAgentSessionIngest } from "#core";
+import { ingestAgentSessionBatch } from "#db";
 
 import { validate } from "../lib/validate";
 import { requireIngestAuth } from "../middleware/auth";

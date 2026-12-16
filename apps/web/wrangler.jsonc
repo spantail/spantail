@@ -19,18 +19,17 @@
 		{
 			"binding": "DB",
 			"database_name": "spantail-db",
-			// Local development uses Miniflare's local SQLite, so this ID is a
-			// placeholder. Self-hosters deploying via Workers Builds inject their
-			// real database_id at build time from the D1_DATABASE_ID build variable
-			// (see apps/web/scripts/inject-deploy-config.mjs); manual deployers
-			// replace it in their own copy.
+			// A placeholder: local development uses Miniflare's local SQLite. The
+			// Deploy to Cloudflare button creates the database and writes its ID
+			// here; manual deployers replace it in their own copy; a fork injects it
+			// at build time (see scripts/inject-deploy-config.mjs).
 			"database_id": "00000000-0000-0000-0000-000000000000",
-			"migrations_dir": "../../packages/db/migrations"
+			"migrations_dir": "migrations"
 		}
 	],
 	// User-uploaded media (avatars now; workspace logos later) keyed by prefix.
-	// Local dev uses Miniflare's emulated R2; create the remote bucket with
-	// `wrangler r2 bucket create spantail-uploads` before deploying.
+	// Local dev uses Miniflare's emulated R2; a by-hand deploy creates
+	// the remote bucket first (`wrangler r2 bucket create spantail-uploads`).
 	"r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "spantail-uploads" }],
 	// Per-credential rate limit for the untrusted write path (ingestion). A
 	// leaked, long-lived Agent Access Token must not be able to flood D1. The
@@ -57,8 +56,7 @@
 	},
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserHub"] }],
 	// Defaults to "development"; deploys override it to "production" with
-	// `wrangler deploy --var APP_ENV:production` (see the deploy / deploy:ci
-	// scripts). There is no named `production` environment: a single top-level
+	// `wrangler deploy --var APP_ENV:production` (see the deploy script). There is no named `production` environment: a single top-level
 	// config is the source of truth, and the deploy-time flag flips the mode.
 	"vars": {
 		"APP_ENV": "development"

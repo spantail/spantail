@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
-import { isShareTokenFormat } from "@spantail/core";
-import { createDb, getReportShareByToken } from "@spantail/db";
 import { expect, it } from "vitest";
+import { isShareTokenFormat } from "#core";
+import { createDb, getReportShareByToken } from "#db";
 
 import {
 	apiGet,

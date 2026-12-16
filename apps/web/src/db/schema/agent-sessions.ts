@@ -1,9 +1,3 @@
-import {
-	AGENT_SESSION_DESTINATION_SOURCES,
-	type AgentProviderAccountFacts,
-	type AgentSessionModelUsage,
-	type AgentSessionProduct,
-} from "@spantail/core";
 import { sql } from "drizzle-orm";
 import {
 	index,
@@ -13,6 +7,12 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import {
+	AGENT_SESSION_DESTINATION_SOURCES,
+	type AgentProviderAccountFacts,
+	type AgentSessionModelUsage,
+	type AgentSessionProduct,
+} from "#core";
 
 import { user } from "./auth";
 import { createdAtMs, projects, workEntries, workspaces } from "./domain";

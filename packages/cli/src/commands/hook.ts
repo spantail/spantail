@@ -1,12 +1,5 @@
 import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
-
-import {
-	type AgentSessionIngestInput,
-	agentSessionIngestInputSchema,
-	MAX_RECORDS_PER_EXPORT,
-} from "@spantail/core";
-
 import { codexDir } from "../agent-settings";
 import { createClient } from "../client";
 import type { CliContext } from "../context";
@@ -22,6 +15,11 @@ import {
 	isExcludedRepository,
 } from "../hook/local-facts";
 import { loadSignin } from "../signin-credentials";
+import {
+	type AgentSessionIngestInput,
+	agentSessionIngestInputSchema,
+	MAX_RECORDS_PER_EXPORT,
+} from "../web/core";
 
 const HOOK_USAGE = `Usage: spantail hook <claude-code|codex>
 

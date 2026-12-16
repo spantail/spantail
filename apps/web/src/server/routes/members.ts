@@ -1,4 +1,5 @@
-import { addWorkspaceMemberInputSchema } from "@spantail/core";
+import { Hono } from "hono";
+import { addWorkspaceMemberInputSchema } from "#core";
 import {
 	addMember,
 	findUserByEmail,
@@ -6,8 +7,7 @@ import {
 	listMembers,
 	removeMember,
 	removeMemberFromWorkspaceProjects,
-} from "@spantail/db";
-import { Hono } from "hono";
+} from "#db";
 
 import { resolveAvatarUrl } from "../lib/avatar";
 import { AppError } from "../lib/errors";

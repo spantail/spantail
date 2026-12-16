@@ -3,12 +3,12 @@ import {
 	MAX_LINKED_AGENT_SESSIONS,
 	refsMatchIssue,
 	repoUrlFromFullName,
-} from "@spantail/core";
+} from "#core";
 import {
 	type Database,
 	listOwnAgentSessionsByExternalId,
 	listOwnAgentSessionsByRepo,
-} from "@spantail/db";
+} from "#db";
 
 import { GithubApiError, listPullsByHead } from "./api";
 
