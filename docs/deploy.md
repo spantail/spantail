@@ -1,18 +1,19 @@
 # Deploying and upgrading
 
-There are three ways to run an instance:
+**The Deploy to Cloudflare button** is the supported way to install Spantail. It copies `apps/web`
+into a new repository and deploys it; the
+[Setup Guide](https://docs.spantail.com/self-hosting/deploy/) walks through it, and
+[`apps/web/README.md`](../apps/web/README.md), which the copy carries, describes that repository and
+how to upgrade it.
 
-- **The Deploy to Cloudflare button** copies `apps/web` into a new repository and deploys it.
-  [`apps/web/README.md`](../apps/web/README.md), which the copy carries, describes that repository
-  and how to upgrade it.
-- **By hand, with Wrangler** — this page.
-- **A fork connected to Workers Builds** — deprecated in `v2.0.0`. Existing ones keep working with
-  the settings they have: path `apps/web`, deploy command `pnpm run deploy:ci`, and the build
-  variable `D1_DATABASE_ID`. Upgrade with **Sync fork**.
+**A fork connected to Workers Builds** is deprecated in `v2.0.0`: do not set up a new instance this
+way. An existing one keeps working, until it moves, with the settings it has: path `apps/web`,
+deploy command `pnpm run deploy:ci`, and the build variable `D1_DATABASE_ID`. Upgrade it with **Sync
+fork**, which migrates the database and deploys.
 
 This is the operational runbook for **deploying and upgrading a self-hosted Spantail instance by
 hand**, from a git checkout, using Wrangler. It is the engineer-facing companion to the user-facing
-[self-hosting guide](https://docs.spantail.com/self-hosting/) (concepts, first-time setup, and the
+[Setup Guide](https://docs.spantail.com/self-hosting/) (concepts, first-time setup, and the
 configuration reference) and to [`releasing.md`](./releasing.md) (how the product is versioned).
 
 It also covers the **upgrade to `v2.0.0`** and backup/rollback, which apply to every path. It does not
@@ -80,7 +81,8 @@ narrative version of these steps.
    pnpm run deploy
    ```
 
-Finally, set `BETTER_AUTH_URL` to your deployed origin and finish in the
+Finally, set `BETTER_AUTH_URL` if the instance answers at more than one address (see the
+[configuration reference](https://docs.spantail.com/self-hosting/configuration/)), and finish in the
 [setup wizard](https://docs.spantail.com/self-hosting/setup-wizard/) — the first person to sign up
 becomes the instance administrator.
 
@@ -91,8 +93,8 @@ becomes the instance administrator.
 ## Upgrading an existing instance
 
 A new release may add database migrations. Spantail keeps migrations **additive and
-backward-compatible** wherever possible (in `0.x` nothing is guaranteed, but breaking schema changes
-are avoided), so the standard flow is **back up → deploy**; the deploy command migrates first.
+backward-compatible** wherever possible, so the standard flow is **back up → deploy**; the deploy
+command migrates first.
 
 1. **Pull the target release and install.** With the public repo tracked as `upstream`:
 
@@ -144,7 +146,7 @@ are avoided), so the standard flow is **back up → deploy**; the deploy command
 
 ### Upgrading to `v2.0.0`
 
-`v2.0.0` carries V1 AI agent sessions (shown in the app as agent activity) over to the V2 model and retires registered agents and their
+`v2.0.0` carries V1 AI agent sessions over to the V2 model and retires registered agents and their
 Agent Access Tokens (see [`data-model.md`](./data-model.md#migration-from-v1)). Work entries and
 reports are never lost in the upgrade; back up first all the same. The flow above applies, with
 these additions.
@@ -201,7 +203,7 @@ these additions.
   `agent_entries` are gone, replaced by `agent_sessions`. The `agent_groups` and `totals.agents`
   keep their names but take the V2 shape: tokens come only per agent (never totalled across
   agents), and unknown quantities are `nil` with a count of the sessions that left them unknown.
-  `0031` updates the starter templates (Daily, Weekly, Monthly) an admin
+  `0031` updates the starter templates (Daily report, Weekly report, Monthly report) an admin
   has not edited. An edited starter, or a template of your own, that uses the old fields leaves
   its agent section out until it is changed. Saved and sent reports keep their content.
 - **Tell your users to sign in again.** The V1 Claude Code plugin stops sending the moment the

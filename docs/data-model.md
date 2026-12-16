@@ -19,11 +19,6 @@ informally. Where this page names a scope or role it matches the vocabulary in
 [`permissions.md`](./permissions.md). All timestamps are UTC; see
 [Conventions](#conventions) for the date/duration rules.
 
-> **On the `v2` branch**, the agent-activity parts of this page —
-> [Domain: Agent activity](#domain-agent-activity) and the scope and entity maps — describe the
-> V2 design, which the V2 features implement one by one; open points are listed under
-> [Open points (V2)](#open-points-v2). The rest of the page describes the code as it is.
-
 ## Scope hierarchy
 
 The short version: **work data lives in a workspace** — entries, agent activity, and projects all
@@ -46,13 +41,13 @@ flowchart TB
         subgraph WORKSPACE["Workspace — org unit: department / team / client"]
             wsNote["settings · members · projects<br/>unassigned work entries · agent activity"]
             subgraph PROJECT["Project"]
-                projNote["project members<br/>project-assigned work & agent entries"]
+                projNote["project members<br/>project-assigned work entries & AI agent sessions"]
             end
         end
     end
 
     subgraph USER["User — instance-wide, self-service"]
-        userNote["account · sessions · access tokens<br/>ingest tokens · agents · AI provider accounts · bots<br/>agent activity in Other · reports · inbox"]
+        userNote["account · sign-in sessions<br/>signed-in devices · allowed apps · agents · AI provider accounts · bots<br/>agent activity in Other · reports · inbox"]
     end
 
     subgraph REPORT["Report"]
@@ -64,10 +59,10 @@ flowchart TB
 
 | Scope | Resources that live here |
 |---|---|
-| **Instance** | `user`, `verification`, `instance_settings`, `user_invitations`, `report_templates`, `github_app_config`, `github_installations` |
+| **Instance** | `user`, `verification`, `instance_settings`, `user_invitations`, `report_templates`, `github_app_config`, `github_installations`, `github_items`, OAuth clients and resources |
 | **Workspace** | `workspaces`, `workspace_members`, `projects`, unassigned `work_entries`, workspace-level AI agent sessions / events, `github_repo_mappings`, `work_entry_agent_entries` / `work_entry_github_refs` / `work_entry_github_links` (all follow their parents) |
 | **Project** | `project_members`, project-assigned `work_entries` / AI agent sessions |
-| **User** | `session`, `account`, ingest tokens (signed-in devices), connected apps (`oauth_consent` and its tokens), agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
+| **User** | `session`, `account`, ingest tokens (signed-in devices), allowed apps (`oauth_consent` and its tokens), agents, AI provider accounts, bots, AI agent sessions in Other and their events, `github_identities`, `reports`, `report_content`, inbox (`report_deliveries`, `delivery_flags`), profile |
 | **Report** | `report_shares`, `report_comments`, `report_reactions` |
 
 > Two resources are **hybrid-scoped** by a nullable `projectId`: a work entry or AI agent session is
@@ -99,7 +94,7 @@ flowchart LR
     ws -->|"contains"| proj
     user -->|"logs"| we
     we -. "optionally assigned to" .-> proj
-    user -->|"signs in on a device (ingest token)"| ae
+    user -->|"runs agents (on a signed-in device)"| ae
     user -->|"owns"| bot
     bot -->|"runs agents"| ae
     ae -. "scoped to (unless in Other)" .-> ws
@@ -116,12 +111,12 @@ The five domains below give the precise relationships within each area.
 ## Domain: Identity & access
 
 Accounts, authentication substrate, OAuth clients and grants, and instance configuration. There are
-no personal API tokens: migration `0039` dropped `api_tokens` (#403), and every credential a person
-uses is received by allowing it in the browser — a signed-in device (below, under AI activity) or
-an OAuth grant.
+no personal API tokens (#403): every credential a person uses is received by allowing it in the
+browser — a signed-in device ([Agent activity](#domain-agent-activity)) or an OAuth grant — except an
+environment token, which its user issues in Settings.
 
-Schema: [`apps/web/src/db/schema/auth.ts`](../apps/web/src/db/schema/auth.ts), [`tokens.ts`](../apps/web/src/db/schema/tokens.ts), [`oauth.ts`](../apps/web/src/db/schema/oauth.ts), [`instance.ts`](../apps/web/src/db/schema/instance.ts) ·
-Core types: [`apps/web/src/core/user.ts`](../apps/web/src/core/user.ts), [`token.ts`](../apps/web/src/core/token.ts), [`instance.ts`](../apps/web/src/core/instance.ts), [`invitation.ts`](../apps/web/src/core/invitation.ts)
+Schema: [`apps/web/src/db/schema/auth.ts`](../apps/web/src/db/schema/auth.ts), [`oauth.ts`](../apps/web/src/db/schema/oauth.ts), [`credential-access.ts`](../apps/web/src/db/schema/credential-access.ts) (`oauth_consent_access`), [`instance.ts`](../apps/web/src/db/schema/instance.ts) ·
+Core types: [`apps/web/src/core/user.ts`](../apps/web/src/core/user.ts), [`instance.ts`](../apps/web/src/core/instance.ts), [`invitation.ts`](../apps/web/src/core/invitation.ts)
 
 ```mermaid
 erDiagram
@@ -143,19 +138,19 @@ erDiagram
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
 | `user` | Instance | A person's account. Instance flags: `isAdmin`, `canManageTemplates`, `disabled`. Optional `timezone` (IANA, null → UTC) — the per-user lens for local dates and clock display. `recordAgentSessionTitles` (default on) — whether ingest records the user's AI agent session titles. | Root of most ownership edges |
-| `session` | User | Better Auth login session. | belongs to `user` (cascade) |
+| `session` | User | Better Auth sign-in session. | belongs to `user` (cascade) |
 | `account` | User | OAuth provider link (google, github) or password credential. A user added while password sign-in is off has none until their first Google or GitHub sign-in. | belongs to `user` (cascade) |
-| `verification` | Instance | Email-verification and password-reset tokens, keyed by a generic `identifier` (the email address, in both flows). No user FK — standalone. | none |
+| `verification` | Instance | Better Auth's short-lived values, keyed by a generic `identifier`: password-reset tokens and OAuth authorization codes. No user FK — standalone. | none |
 | `oauth_client` | Instance | An OAuth client of Spantail's authorization server (Better Auth's OAuth provider, which owns these tables). Two kinds. An **MCP client** is created the first time it asks for authorization, from its Client ID Metadata Document: `client_id` is the document's HTTPS URL (`client_discovery_id` set), `name` its `client_name`. An **OAuth app** is registered by an instance admin for the REST API: `reference_id = "instance"` (it belongs to the instance, not to the admin; `user_id` null), a random `client_id`, and `grant_types` telling its kind — a server app (`authorization_code`, `refresh_token`; `client_secret_basic`, its secret stored encrypted with the instance secret) or a script app (the device-code grant and `refresh_token`; public, no secret). `scopes` are those the app may request. Deleting an app deletes its grants, tokens, device authorizations, and resource links in the same batch. | `user` (owner, unused by Spantail; set null on delete) |
 | `oauth_resource` | Instance | A protected resource tokens are issued for: `/mcp`'s identifier (`<base URL>/mcp`) and the REST API's (`<base URL>/api/v2`), seeded from the server's configuration. | linked to clients through `oauth_client_resource` |
 | `oauth_client_resource` | Instance | Which resources a client may request a token for: `/mcp` for an MCP client, `/api/v2` alone for an OAuth app. | `oauth_client`, `oauth_resource` (cascade) |
 | `device_code` | Instance | A device authorization a script app started (the OAuth device authorization grant), owned by Better Auth's device-authorization plugin: the device and user codes, the person who opened the code (`user_id`), `status` (`pending` / `approved` / `denied`), the requested `scope` (narrowed to what the person allowed), `oauth_client_id`, and the `resources` the tokens will be bound to. Lives 10 minutes. Allowing it records the person's grant (`oauth_consent`) in the same batch. | `user`, `oauth_client` (cascade) |
-| `oauth_consent` | User | A user's grant to a client — a **connected app**: the scopes they allowed on the consent screen (or on the device verification page, for a script app) (`read` / `write` / `admin`, plus `offline_access`), `last_used_at`, Spantail's own column, touched when a token issued under it is accepted, and `access` (`all` / `selected`), Spantail's own column for the grant's [access](./permissions.md#credential-access): with `selected` it reaches what its `oauth_consent_access` rows name. A new grant defaults to `selected` with no rows — nothing — until Spantail records the user's choice. One per (user, client). A token is accepted only while its grant exists; revoking the app deletes the grant together with every token issued to that client for that user. Listed with the user's signed-in devices. | `user`, `oauth_client` (cascade) |
-| `oauth_consent_access` | User | One workspace or project a connected app's grant is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace (its projects added later and its work without a project included). | `oauth_consent`, `workspaces`, `projects` (cascade) |
+| `oauth_consent` | User | A user's grant to a client — an **allowed app** (`connected-apps` in the API): the scopes they allowed on the consent screen (or on the device verification page, for a script app) (`read` / `write` / `admin`, plus `offline_access`), `last_used_at`, Spantail's own column, touched when a token issued under it is accepted, and `access` (`all` / `selected`), Spantail's own column for the grant's [access](./permissions.md#credential-access): with `selected` it reaches what its `oauth_consent_access` rows name. A new grant defaults to `selected` with no rows — nothing — until Spantail records the user's choice. One per (user, client). A token is accepted only while its grant exists; revoking the app deletes the grant together with every token issued to that client for that user. Listed with the user's signed-in devices. | `user`, `oauth_client` (cascade) |
+| `oauth_consent_access` | User | One workspace or project an allowed app's grant is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace (its projects added later and its work without a project included). | `oauth_consent`, `workspaces`, `projects` (cascade) |
 | `oauth_access_token` | User | An opaque access token (`spantail_oat_…`, one hour), stored as its SHA-256 hash. `resources` is the resource it is bound to; `scopes` are those the user allowed when it was issued (narrowed at use by the grant's current scopes). | `user`, `oauth_client`, `oauth_refresh_token` (cascade); `session` (set null) |
 | `oauth_refresh_token` | User | A refresh token (`spantail_ort_…`, 30 days), issued when the client asked for `offline_access`; rotated on use. Hashed. | `user`, `oauth_client` (cascade); `session` (set null) |
 | `oauth_client_assertion` | Instance | Replay protection for `private_key_jwt` client assertions (unused by MCP clients, which are public clients). | none |
-| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email delivery, the sign-in methods (Google, GitHub, and `password_enabled`, on by default), and the Google self-join domains; realtime updates are always on, and V1's realtime toggle (`realtime_enabled`) was dropped. There is no switch for agent activity — nothing is captured until a user signs in on a device, so each user opts in for themselves; V1's agents toggle (`agents_enabled`) was dropped in `v2.0.0`. | none |
+| `instance_settings` | Instance | Singleton row by convention (`id = "singleton"`, enforced in application code): email delivery, the sign-in methods (Google, GitHub, and `password_enabled`, on by default), and the Google self-join domains. There is no switch for agent activity: nothing is captured until a user signs in on a device or issues an environment token, so each user opts in for themselves. | none |
 | `user_invitations` | Instance | Pending email invitations; may grant admin or template-author on accept. | invited by `user` (cascade) |
 
 ## Domain: Workspaces & work
@@ -187,10 +182,8 @@ erDiagram
 
 ## Domain: Agent activity
 
-> **V2 target state** (see the note at the top of this page). This section fixes the core
-> concepts only; the vocabulary is the [glossary](https://github.com/spantail/docs/blob/main/src/content/docs/guides/glossary.md).
-> Screen and storage details are decided as each feature is developed, and the issue that decides
-> each one is named where it comes up (see [Open points (V2)](#open-points-v2)).
+The vocabulary is the
+[glossary](https://github.com/spantail/docs/blob/main/src/content/docs/guides/glossary.md).
 
 **Agent activity** is the record of what AI did — thinking and working — captured mechanically,
 whether a person ran the agent directly or through one of their bots. Its unit is the **AI agent
@@ -201,8 +194,8 @@ and PRs). Human time stays a separate, self-reported record: [work entries](#dom
 For a session a person starts directly, both can be recorded: the person's time as a work entry
 and the agent's as the session.
 
-Schema: [`apps/web/src/db/schema/agent-sessions.ts`](../apps/web/src/db/schema/agent-sessions.ts) ·
-Core types: [`apps/web/src/core/agent-session.ts`](../apps/web/src/core/agent-session.ts)
+Schema: [`apps/web/src/db/schema/agent-sessions.ts`](../apps/web/src/db/schema/agent-sessions.ts), [`tokens.ts`](../apps/web/src/db/schema/tokens.ts), [`credential-access.ts`](../apps/web/src/db/schema/credential-access.ts) (`device_access`) ·
+Core types: [`apps/web/src/core/agent-session.ts`](../apps/web/src/core/agent-session.ts), [`agent-session-ingest.ts`](../apps/web/src/core/agent-session-ingest.ts), [`ai-agent.ts`](../apps/web/src/core/ai-agent.ts), [`token.ts`](../apps/web/src/core/token.ts), [`connect.ts`](../apps/web/src/core/connect.ts)
 
 ```mermaid
 erDiagram
@@ -223,16 +216,16 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| Agent (`ai_agents`) | User | What a user has work done through. An agent is **registered from one of the user's AI provider accounts for one product** — the two are distinct, like a class and its instance — belongs to the user, not to a workspace, and is used across workspaces. Agent activity is filtered and totalled per agent, and **tokens are never summed across agents**, except on a project's daily and per-member charts, which show trends. An agent's name and product are visible to everyone who can see its activity. It is unique per (user, product, account): each subscription seat becomes its own agent per product; API-key use (Bedrock and Vertex included) is one agent per product, kept apart from seats, however many keys are used: neither OTel nor the agents' local records report which API key was used, so there is no data to tell several keys apart. Each user has one **unknown agent** per product, which takes activity whose account is not known, including the sessions carried over from V1; a session moves from it to a better-known agent (an API-key agent, then a seat) once its account becomes known, never back. Codex logins sharing a ChatGPT workspace share its account id and are one agent. Only the name its user gives it is stored (`name`, null when none); otherwise its name is built for display from the product and the kind, in English in every locale — "Claude Code" for a seat ("Claude Code 2" for a later seat of the same product, by registration), "Claude Code - API" for API-key use, "Claude Code - Unknown" for the unknown agent — and never shows anything about the account, the plan included. Its color is picked from its id, so nothing is stored. Its user renames it under Settings → Agents, where the account's details are shown; no token total is shown there, and seats are never totalled across products. | `user`; its AI provider account |
-| AI provider account | User | The contract an agent runs on — a subscription seat or an API key. **Recognized from the activity that arrives and registered automatically**; users never add one. Belongs to a user, not a workspace. It is not a table of its own: it is the agent's `account_key` — `seat:<account id>`, `api_key`, or `unknown` — and the facts each session reports (`agent_sessions.provider_account`). The plan is not part of the key; it is kept per session, and the account's details (account id, plan, organization) are visible only to its user. The app never calls it an "account". Confirmed with real data: a Claude Code subscription reports its account uuid and plan over OTel, and its transcript the account uuid; a Codex ChatGPT sign-in reports its workspace's account id over OTel, and its session files the same id and the plan. API-key, Bedrock, Vertex, and Console sign-in use could not be checked; they are keyed by rule — Claude Code activity with account facts but no account uuid, and Codex activity whose auth mode is an API key, go to the API-key agent. | `user` |
+| Agent (`ai_agents`) | User | What a user has work done through. An agent is **registered from one of the user's AI provider accounts for one product** — the two are distinct, like a class and its instance — belongs to the user, not to a workspace, and is used across workspaces. Agent activity is filtered and totalled per agent, and tokens are not added up across agents ([Totals stay per agent](#quantities-title-and-references)). An agent's name and product are visible to everyone who can see its activity. It is unique per (user, product, account): each subscription seat becomes its own agent per product; API-key use (Bedrock and Vertex included) is one agent per product, kept apart from seats, however many keys are used: neither OTel nor the agents' local records report which API key was used, so there is no data to tell several keys apart. Each user has one **unknown agent** per product, which takes activity whose account is not known, including the sessions carried over from V1; a session moves from it to a better-known agent (an API-key agent, then a seat) once its account becomes known, never back. Codex logins sharing a ChatGPT workspace share its account id and are one agent. Only the name its user gives it is stored (`name`, null when none); otherwise its name is built for display from the product and the kind, in English in every locale — "Claude Code" for a seat ("Claude Code 2" for a later seat of the same product, by registration), "Claude Code - API" for API-key use, "Claude Code - Unknown" for the unknown agent — and never shows anything about the account, the plan included. Its color is picked from its id, so nothing is stored. Its user renames it under Settings → Agents, where the account's details are shown; no token total is shown there, and seats are never totalled across products. | `user`; its AI provider account |
+| AI provider account | User | The contract an agent runs on — a subscription seat or an API key. **Recognized from the activity that arrives and registered automatically**; users never add one. Belongs to a user, not a workspace. It is not a table of its own: it is the agent's `account_key` — `seat:<account id>`, `api_key`, or `unknown` — and the facts each session reports (`agent_sessions.provider_account`). The plan is not part of the key; it is kept per session, and the account's details (account id, plan, organization) are visible only to its user. The app never calls it an "account". Confirmed with real data: a Claude Code subscription reports its account uuid and plan over OTel, and its transcript the account uuid; a Codex ChatGPT sign-in reports its workspace's account id over OTel, and its session files the same id and the plan. API-key use is told by rule: Claude Code activity with account facts but no account uuid, and Codex activity whose auth mode is an API key, go to the API-key agent. For Claude Code the rule depends on `anthropic.provider`, an attribute it sends over OTel but does not document (checked with 2.1.347 for an API key, Bedrock, and Vertex; Console sign-in is not checked), so API-key activity that arrives only by the re-read goes to the unknown agent. | `user` |
 | Product | none (an attribute) | The AI coding tool — Claude Code, Codex. An attribute of each AI agent session (`agent_sessions.product`), not a record; an agent is fixed to one product, so all its sessions share it. | named by every AI agent session and agent |
-| Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. Bots with no user (team bots) are not part of V2. **A bot is recognized by the name it claims** when its session is reported through the hooks endpoint (`botName`, kept on the session as `agent_sessions.claimed_bot_name`), and is its user's (user, name). It is not a table of its own: a bot has nothing to store beyond its name, since there is no rename and stopping a bot means revoking the ingest token it sends with. Activity that arrives only over OTel cannot claim a bot. A bot names its destination with the same explicit destination hooks send (`workspaceId` / `projectId`). Everyone who can see a session sees its bot name. | `user` (through its sessions) |
+| Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. A bot with no user (a team bot) is not supported. **A bot is recognized by the name it claims** when its session is reported through the hooks endpoint (`botName`, kept on the session as `agent_sessions.claimed_bot_name`), and is its user's (user, name). It is not a table of its own: a bot has nothing to store beyond its name, since there is no rename and stopping a bot means revoking the ingest token it sends with. Activity that arrives only over OTel cannot claim a bot. A bot names its destination with the same explicit destination hooks send (`workspaceId` / `projectId`). Everyone who can see a session sees its bot name. | `user` (through its sessions) |
 | AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it. Carries: its user (always — the column stays nullable only because tightening it would rebuild the table, which D1 cannot do safely); the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. It is identified by its user, product, and the id its product gave it (`productSessionId`, column `product_session_id`; Claude Code's `session.id`, Codex's `conversation.id`). Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | Signed-in device / ingest token (`user_ingest_tokens`) | User | One row per signed-in device. Its ingest token (`tokenHash`) is a write-only credential for sending agent activity; it cannot read anything. A signed-in device also holds a **device API token** (`apiTokenHash`, prefix `spantail_dat_`): the CLI's credential for every other API call (its commands and `spantail mcp`), acting as the user with the scopes ticked when the sign-in was allowed (`scopes`: `read` / `write` / `admin`) and within its [access](./permissions.md#credential-access) (`access`: `all`, or `selected` and its `device_access` rows; both null for an environment token), and unable to reach the session-only endpoints. Both are issued together, stored only as hashes, share `lastUsedAt`, and stop together when the device is revoked or its user disabled. There is one kind of ingest token, issued in two ways (`kind`): when the user [signs in on a device](#ingest-paths-and-who-a-session-belongs-to) (`machine`) — one per device, shared by every agent on it, labelled with the name the client reports (`machineName`), with a device API token, and without expiry — or, for an environment where nobody can sign in such as CI, by the user in Settings (`environment`, an **environment token**): labelled by the user (stored in `machineName`), it expires after 30, 90 (the default), or 365 days, or never (`expiresAt`), and an expired one is rejected like a revoked one; it has no device API token (`apiTokenHash` is null), so it only sends. Each plaintext is shown once at issue. The user's **signed-in devices** list both so they can be revoked; revoking stops one — both its tokens — at once but keeps the row (`revokedAt`), so what that device sent can still be found and deleted. An environment token is independent of bots. | `user`; recorded on every AI agent session and event it carried |
 | Device access (`device_access`) | User | One workspace or project a signed-in device is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace. Kept when the user loses the membership (it reaches nothing until the membership returns); removed with the workspace or project. | `user_ingest_tokens`, `workspaces`, `projects` (cascade) |
 | Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a device: the client holds a device code (stored only as its hash) and the user allows the request in the browser by its short user code. It expires after 10 minutes. Allowing it records the scopes and access the user chose (`scopes`, `access`). The device's ingest token and device API token are minted when the client polls the allowed request, so their plaintext is never stored; the request is consumed at that point. | allowing `user`; optional device (by its ingest token) it replaces |
-| `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions (`agentSessionId`; migration `0025` repointed it from V1's `agent_entries`). A link is the user's own: only their own sessions in the entry's workspace can be linked, and reading the links never shows a session the viewer could not read otherwise. The entry's author changes them at any time after the entry is created, as a whole set on update; anyone else only reads them. | joins `work_entries` and `agent_sessions` (cascade on both sides) |
+| `work_entry_agent_entries` | Workspace (via parents) | The many-to-many link between work entries and AI agent sessions (`agentSessionId`; the table keeps its V1 name). A link is the user's own: only their own sessions in the entry's workspace can be linked, and reading the links never shows a session the viewer could not read otherwise. The entry's author changes them at any time after the entry is created, as a whole set on update; anyone else only reads them. | joins `work_entries` and `agent_sessions` (cascade on both sides) |
 
 ### Ingest paths and who a session belongs to
 
@@ -276,13 +269,14 @@ The sources within those paths:
   name is kept as reported on the session (`claimedBotName`) and is the session's
   [bot](#domain-agent-activity).
 - **Re-read (backfill).** Re-reading the agent's local session record — Claude Code's
-  transcript, Codex's session files — fills in what did not arrive, as in V1. Neither agent
+  transcript, Codex's session files — fills in what did not arrive. Neither agent
   keeps a failed export on disk or sends it later (Claude Code only retries a batch a few times
   within the process, on HTTP 429/502/503/504), so whatever is exported while Spantail is
   unreachable is lost to OTel, and the re-read is the **required** backfill, not an optional
   one. It also supplies Codex's repository facts and turn durations. Claude Code's transcript
   carries no agent time, so its re-read restores tokens, start and end, branch, and title, but
   not agent time: a session whose metrics were lost keeps the agent time that did arrive.
+
 Each product's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's vocabulary **on the
 server**; clients stay thin, and supporting another product means adding a server-side mapping.
 Conversation content that reaches the OTLP endpoint is never stored.
@@ -355,30 +349,30 @@ be corrected later. Destinations follow these rules automatically; assigning a s
    environment variable) names the workspace (and project). This is how a repository without a
    remote, or a bot running outside any repository, names its workspace. A named project must
    belong to the named workspace.
-2. **Otherwise the repository mapping decides.** The server maps repository → project (and so
-   its workspace) with [`github_repo_mappings`](#domain-github-integration) — the same, single
-   mapping the GitHub integration uses. It is set once per repository for the whole team: no
-   per-clone or per-person setup, and worktrees without a link file land in the same place as
-   long as the remote URL matches.
+2. **Otherwise the linked repository decides.** A GitHub repository linked to a project names that
+   project (and so its workspace), by the record in
+   [`github_repo_mappings`](#domain-github-integration) — the same, single one the GitHub
+   integration uses. It is linked once for the whole team: no per-clone or per-person setup, and
+   worktrees without a link file land in the same place as long as the remote URL matches.
 3. **The user must be a member.** A session is never placed in a workspace its user is not a
    live member of. Workspace membership is the whole check — project access is not — and an
    archived workspace counts as no destination: it rejects every write, and a session with a
    user is never rejected, so it goes to Other instead. An explicit destination that
    fails the check (or names a project of another workspace) sends the session to Other;
-   the mapping is not consulted in its place, since the client chose otherwise.
-4. **Otherwise the session goes to Other.** Sessions are not rejected. A repository missing
-   from the mapping, a repository mapped to a workspace the user is not a member of, and a
-   session outside any repository all go to **Other**: ordinary activity outside any workspace,
-   not a state to fix. It is visible only to its user, counted in no workspace's aggregates or
-   reports, and shown next to the user's workspaces on the Agent activity page. A session leaves
-   Other in three ways, all from its user:
-   - **A link file** its user adds, for sessions that start afterwards.
-   - **Linking its repository** from the session (Agent activity page): this creates the
-     repository mapping (rule 2), under the mapping's permissions — an instance admin or an admin
-     of the workspace it maps into, and only for a repository with no mapping yet. The setter's
+   the linked repository is not consulted in its place, since the client chose otherwise.
+4. **Otherwise the session goes to Other.** Sessions are not rejected. A repository linked to no
+   project, a repository linked to a workspace the user is not a member of, and a session outside
+   any repository all go to **Other**: ordinary activity outside any workspace, not a state to fix.
+   It is visible only to its user, counted in no workspace's aggregates or reports, and shown next
+   to the user's workspaces on the Agent activity page. A session leaves Other in three ways, all
+   from its user:
+   - **A link file** its user adds, for sessions reported afterwards.
+   - **Linking its repository** from the session (Agent activity page): this links
+     it to a project (rule 2), under the same permissions as anywhere else — an instance admin or an
+     admin of the project's workspace, and only for a repository linked to no project yet. Their
      own past sessions of that repository that are in Other with no explicit destination move
      with it, each only into a workspace they are a member of (rule 3); no other user's past
-     sessions move. Every member's later sessions of it follow the mapping at ingest.
+     sessions move. Every member's later sessions of it follow the link at ingest.
    - **Assigning only this session**: its user moves one of their own sessions in Other to a
      workspace they are a live member of, with an optional project of that workspace
      (`destinationSource = assigned`). Ingest never moves it again.
@@ -388,15 +382,16 @@ the re-read — so a session with no explicit destination stays in Other until t
 and its destination is then resolved again.
 
 When the destination is decided: when the session is created, once more when its repository URL
-first arrives, and whenever an explicit destination is reported (which replaces one the mapping
-decided). Each session records how its destination was decided (`destinationSource`: explicit,
-mapping, or assigned by its user); ingest never moves a session its user assigned. A re-sent or
-backfilled batch does not resolve a session again, so a change to the mapping applies to sessions
-created afterwards only, and someone else's mapping change never moves a user's activity out of
-Other. The one exception is a mapping created by linking a repository from Other, which also moves
-the setter's own past sessions of it (rule 4). A session whose workspace is archived after it was placed
-stays as it was: what arrives for it is dropped (accepted, so the exporter does not retry, but
-not stored), since an archived workspace is read-only.
+first arrives, and whenever an explicit destination is reported (which replaces any destination but
+one its user assigned). Each session records how its destination was decided (`destinationSource`:
+`explicit`, `mapping` for a linked repository, or `assigned` by its user); ingest never moves a
+session its user assigned. A re-sent or backfilled batch does not resolve a session again, so
+linking a repository applies to sessions created afterwards only, and a repository someone else
+links never moves a user's activity out of Other. The one exception is a repository linked from
+Other, which also moves the past sessions of it of the person who linked it (rule 4). A session
+whose workspace is archived after it was placed stays as it was: what arrives for it is dropped
+(accepted, so the exporter does not retry, but not stored), since an archived workspace is
+read-only.
 
 Repositories a user does not want recorded at all can be excluded on the client, and their
 sessions are never sent — **for Claude Code only**: the repository's untracked
@@ -409,10 +404,9 @@ repository; its sessions are sent and resolved like any other.
 
 ### Quantities, title, and references
 
-- **Tokens** per model and per kind (input, output, cache read, cache write), as in V1.
+- **Tokens** per model and per kind (input, output, cache read, cache write).
 - **Agent time**: the total time the agent was responding or running tools. Time spent waiting for a
-  person is excluded, except a Codex turn's wait for approval (below). It replaces V1's active time
-  (consecutive gaps of ≤ 15 minutes summed), which also counted human time. Claude Code: the sum of the
+  person is excluded, except a Codex turn's wait for approval (below). Claude Code: the sum of the
   `claude_code.active_time.total` metric with `type=cli` (tool execution and model responses;
   `type=user` is keyboard time and is not counted). Codex: the sum of turn durations, from hooks
   or the re-read of its session files — Codex's export has no per-session time. A Codex turn's
@@ -433,14 +427,15 @@ repository; its sessions are sent and resolved like any other.
   a hook reports. A rough estimate of human time, when needed, can be computed from event timestamps.
 - **Unknown is not zero.** A quantity the agent did not report (agent time lost with an OTel
   export, for example) is unknown (null), and aggregates never add it as 0.
-- **Totals stay per agent.** Tokens are never summed across agents, except on a project's daily
-  and per-member charts, which show trends. Session counts are not shown. What each screen totals
-  is decided as it is developed (#322, #316). The Agent activity page shows one agent's
-  input and output tokens at a time, per workspace (Other included), per agent, and per bot, with
-  a picker where several agents contributed; a session's day is the local day it started on in
-  the viewer's timezone. Its drill-downs list the sessions behind each card, each with its own
-  tokens.
-- **No money and no quota usage.** `costUsd` is removed; Spantail core carries no currency (see
+- **Totals stay per agent.** Tokens are never summed across agents, with two exceptions: a
+  project's daily and per-member charts, which show trends, and the total of an issue or pull
+  request ([GitHub integration](#domain-github-integration)). The Agent activity page shows one
+  agent's input and output tokens at a time, per workspace (Other included), per agent, and per
+  bot, with a picker where several agents contributed; a session's day is the local day it started
+  on in the viewer's timezone. Its drill-downs list the sessions behind each card, each with its
+  own tokens. Session counts are not shown there; they appear in a workspace's Home, a project's
+  tabs, and the signed-in devices list.
+- **No money and no quota usage.** Spantail core carries no currency (see
   [`open-core.md`](./open-core.md)). Usage as a percentage of a plan's quota is not recorded
   either — token totals per agent are shown instead.
 - **Title**: one line, up to 200 characters, **recorded by default**; the user can turn it off
@@ -451,7 +446,7 @@ repository; its sessions are sent and resolved like any other.
   It comes from the session name the agent gave itself or the plan title — extracted
   mechanically, with no extra inference. Its visibility is the session's: the title of a
   session in Other is visible only to its user.
-- **Outcomes** are references — branches, PRs, issues — as in V1, kept on the session as
+- **Outcomes** are references — branches, PRs, issues — kept on the session as
   `branches` (distinct branch names) and `refs` (distinct opaque references such as
   `github:owner/repo#123`), each at most 20 values of up to 200 characters. Counts such as lines
   or commits are not recorded.
@@ -487,14 +482,14 @@ Where each agent's facts come from:
 | Agent time | metric `claude_code.active_time.total`, `type=cli` | completed turn durations from hooks or the re-read |
 | Start | first event, or the `claude_code.session.count` metric | log event `codex.conversation_starts` (Codex leaves the record time unset; every Codex time is its `event.timestamp` attribute) |
 | End | last event, or a hook | last event, or a hook |
-| Repository URL | `vcs.repository.url.full` (enabled by signing in) | session-start hook, or the re-read |
+| Repository URL | `vcs.repository.url.full` (enabled by signing in), or a hook | session-start hook, or the re-read |
 | Branch | hook, or the re-read | hook, or the re-read |
 | Title | hook | hook, or its local thread name |
 | Subagents | `agent_id` and `query_source=subagent` within the session | — |
+| AI provider account | the account and organization attributes it reports | the account id and auth mode it reports |
 
 Each AI agent session id is its own session: Claude Code's `/clear` starts a new `session.id`, and
-so a new session, as in V1.
-| AI provider account | the account and organization attributes it reports | the account id and auth mode it reports |
+so a new session.
 
 **Idempotency.** A Claude Code model call is keyed by (user, `session.id`, `request_id`); its OTel
 event and its transcript re-read carry the same request id, so they merge instead of
@@ -524,40 +519,35 @@ that omits a fact leaves it unchanged. A stale out-of-order call is corrected by
 which reports the latest state.
 
 **AI provider account facts.** Ingest stores the account facts an agent reports as they arrive,
-merged per field — from OTel, for Claude Code the account, organization, and provider attributes
-(and an undocumented plan attribute, `anthropic.plan`, when present), for Codex the account id
-and auth mode (no plan name); from the re-read, the `account` the client read from the session
-record (Claude Code's transcript `accountUuid`; Codex's `creator_account_id` and
-`rate_limits.plan_type`). They decide the session's [agent](#domain-agent-activity) (`aiAgentAccountKey`
-in `apps/web/src/core`), never its user.
+merged per field — from OTel, for Claude Code the account and organization attributes
+(and two it does not document, `anthropic.provider` and, when present, the plan in
+`anthropic.plan`), for Codex the account id and auth mode (no plan name); from the re-read, the
+`account` the client read from the session record (Claude Code's transcript `accountUuid`; Codex's
+`creator_account_id` and `rate_limits.plan_type`). They decide the session's
+[agent](#domain-agent-activity) (`aiAgentAccountKey` in `apps/web/src/core`), never its user.
 
-Event `attributes` keys. The server keeps only metadata keys it knows and drops every other
-attribute — including content-bearing ones (prompts, tool input and output) that an exporter may
-send — so nothing outside the list below is stored. Kept values are bounded on write and read
-defensively:
-
-| Key | Source | Origin |
-|---|---|---|
-| `vcs.ref.head.name` | branch (hook or re-read) | OTel semconv (VCS) |
-| `vcs.repository.url.full` | repository remote URL, normalized to host and path (see [`security.md`](./security.md) §1) | OTel semconv (VCS) |
-| `process.working_directory` | working directory | OTel semconv |
-| `app.version` | agent version | same name as Claude Code's own telemetry |
-| `request.id` | request id | Spantail-specific (traceability) |
+Event `attributes`. The server reads only the attributes it knows and drops every other one —
+including content-bearing ones (prompts, tool input and output) that an exporter may send. An event's
+`attributes` hold one key, `app.version` (the agent's version, from OTel or the re-read). The
+repository remote URL, normalized to host and path (see [`security.md`](./security.md) §1), and the
+branch are kept on the session, and the request id is a column of its own; the working directory is
+not stored.
 
 Dropped attributes include, besides prompts and responses, Claude Code's `tool_parameters`,
 `tool_input`, and raw API bodies, and Codex's `codex.tool_result` `arguments` and `output` — the
 shell command and the start of its output, which Codex exports in clear by default.
 
-Transcript content and source code are never ingested — only usage and the bounded metadata
-above (the OTel content-capture guidance and [`security.md`](./security.md) §2 both demand this).
+Transcript content and source code are never ingested — only usage and bounded metadata (the OTel
+content-capture guidance and [`security.md`](./security.md) §2 both demand this).
 
 ### Migration from V1
 
 **Work entries and reports are never lost.** Saved and sent reports keep the content they were
 rendered with (`report_content` is an immutable snapshot), so a model change does not alter them.
-V1's AI activity is less critical: V1 was used only for dogfooding and demos, so the migration may
-change it, and at worst lose it. The risk to work entries and reports is a table rebuild on D1,
-which can cascade deletes; the steps that avoid it are worked out when each migration is written.
+V1's agent activity is less critical: V1 was used only for dogfooding and demos, so the migration
+changes some of it and drops what has no place in V2 (below). The risk to work entries and reports is
+a table rebuild on D1, which can cascade deletes, so the migrations rebuild no table but the one that
+links work entries to sessions.
 
 V2 carries V1 AI agent sessions over (migrations `0020`–`0024`; the upgrade steps are in
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
@@ -589,11 +579,10 @@ V2 carries V1 AI agent sessions over (migrations `0020`–`0024`; the upgrade st
 - The links between work entries and sessions (`work_entry_agent_entries`) are repointed to
   `agent_sessions` by `0025`, which rebuilds only the link table: work entries and sessions are
   never touched. A link to a session that no longer exists is not copied.
-- The V1 tables (`agents`, `agent_entries`, `agent_events`) are dropped by `0034`, once every
-  reader moved to V2. Nothing references them, so the drop cascades nowhere: work entries,
-  reports, sessions, and the links between them are untouched. Check the carry-over before the
-  drop runs: on a dry run that stops at `0033` (see
-  [`deploy.md`](./deploy.md#upgrading-to-v200)).
+- The V1 tables (`agents`, `agent_entries`, `agent_events`) are dropped by `0034`. Nothing
+  references them, so the drop cascades nowhere: work entries, reports, sessions, and the links
+  between them are untouched. Check the carry-over before the drop runs: on a dry run that stops at
+  `0033` (see [`deploy.md`](./deploy.md#upgrading-to-v200)).
 - The V1 plugin and the V1 agent endpoints stop in `v2.0.0` (see
   [`conventions.md`](./conventions.md#architecture-invariants)).
 
@@ -608,7 +597,7 @@ Core types: [`apps/web/src/core/github/api.ts`](../apps/web/src/core/github/api.
 ```mermaid
 erDiagram
     github_app_config ||..o{ github_installations : "webhooks maintain"
-    projects ||--o{ github_repo_mappings : "mapped from repos"
+    projects ||--o{ github_repo_mappings : "linked repositories"
     workspaces ||--o{ github_repo_mappings : "denormalized scope"
     user ||--o| github_identities : "linked GitHub account"
     work_entries ||--o| work_entry_github_refs : "logged from (repo, issue#)"
@@ -620,23 +609,21 @@ erDiagram
 |---|---|---|---|
 | `github_app_config` | Instance | The BYO App's credentials, one row (`id = "singleton"`); its existence is the "enabled" flag. Secrets (private key as PKCS#8 DER, webhook secret, OAuth client secret) are AES-GCM encrypted at rest (see [`security.md`](./security.md) §9); `clientId` is public. | standalone |
 | `github_installations` | Instance | Where the App is installed (account login/type, suspended state). Maintained solely by `installation` webhooks; installed repos are **not mirrored** — the settings UI lists them live from the GitHub API. | keyed by GitHub's `installationId` |
-| `github_repo_mappings` | Workspace | repo → project: the single source of truth for project resolution (clients hold no project id) — for GitHub-logged work and, in V2, for an AI agent session's [destination](#destination-workspace-and-project). Keyed by the lowercased `repoFullName` (unique instance-wide); the numeric `repoId` (present for installation-sourced rows) self-heals the cached name across renames. Survives App/installation removal — that is degraded mode. | `projects` / `workspaces` (cascade) |
+| `github_repo_mappings` | Workspace | A repository linked to a project (repo → project): the single source of truth for project resolution (clients hold no project id) — for GitHub-logged work and for an AI agent session's [destination](#destination-workspace-and-project). Keyed by the lowercased `repoFullName` (unique instance-wide); the numeric `repoId` (present for installation-sourced rows) self-heals the cached name across renames. Survives App/installation removal — that is degraded mode. | `projects` / `workspaces` (cascade) |
 | `github_identities` | User | GitHub account ↔ Spantail user, 1:1 both ways, keyed by the immutable numeric GitHub user id (login is a display cache). Established via the App's user-authorization OAuth flow, so ownership is verified. Attribution-only — never a sign-in method. | `user` (cascade) |
 | `work_entry_github_refs` | Workspace (via parent) | (repo, issue#) provenance of a GitHub-logged entry, one row per such entry; via the unique `commentId`, webhook redelivery idempotency (`commentId` is null for plugin-logged entries). The issue is also written to `work_entry_github_links`. | `work_entries` (cascade, PK) |
-| `github_items` | Instance | GitHub's facts about an issue or pull request — kind (`issue` / `pull_request`), title, and state (`open` / `closed` / `merged`) — keyed like `work_entry_github_links` (lowercased full name, number). A cache: the App's `issues` and `pull_request` webhooks keep it current for mapped repositories, and an item a project page lists without a row is fetched once through the App (a few per request). Nothing is stored without the App. | standalone |
-| `work_entry_github_links` | Workspace (via parent) | The GitHub issues and pull requests a work entry carries, several per entry, separate from tags: (`repoFullName` lowercased, `number`). Issues and pull requests share one number space per repository, so the pair names either; whether it is an issue or a pull request, its title and its state are GitHub's, kept in `github_items`. Written by the entry dialog, the API, MCP's `log_work`, and every GitHub-logged entry (migration `0029` copied each `work_entry_github_refs` row); backs the "total on this issue" running sum, which counts only entries in the mapping's workspace. The full name is denormalized — not an FK to the mapping — and heals with the mapping on a repository rename. | `work_entries` (cascade); PK (entry, repo, number); indexed by (repo, number) |
+| `github_items` | Instance | GitHub's facts about an issue or pull request — kind (`issue` / `pull_request`), title, and state (`open` / `closed` / `merged`) — keyed like `work_entry_github_links` (lowercased full name, number). A cache: the App's `issues` and `pull_request` webhooks keep it current for linked repositories, and an item without a row is fetched once through the App when a screen shows it (a few per request). Nothing is stored without the App. | standalone |
+| `work_entry_github_links` | Workspace (via parent) | The GitHub issues and pull requests a work entry carries, several per entry, separate from tags: (`repoFullName` lowercased, `number`). Issues and pull requests share one number space per repository, so the pair names either; whether it is an issue or a pull request, its title and its state are GitHub's, kept in `github_items`. Written by the entry dialog, the API, the CLI, MCP's `log_work`, and every GitHub-logged entry; backs the "total on this issue" running sum, which counts only entries in the workspace the repository is linked to. The full name is denormalized — not an FK to the linked repository — and heals with it on a repository rename. | `work_entries` (cascade); PK (entry, repo, number); indexed by (repo, number) |
 
-**V2 core.** A work entry can carry **several** GitHub issues and pull requests, separate from its
+A work entry can carry **several** GitHub issues and pull requests, separate from its
 tags (`work_entry_github_links`), and both work entries and AI agent sessions link to them, so each
-issue or pull request can show its work time and tokens. What the totals of an issue or pull
-request cover, and where its title and state come from, were decided in #316: on a project page
-an issue or pull request is listed when a work entry or session of the period points at it, and
-its numbers are its whole total in the project — every date and member — over what the viewer may
-read. Its tokens add up every member's agents, as its work time adds up every member (the
-item's figure; the owner's decision in #316), with unknown usage counted rather than added as 0;
-its panel still shows each agent's. A session counts on the day it
-started in the viewer's timezone. Its kind, title, and state come from the GitHub App
-(`github_items`); without the App, or before GitHub has said, it is named by its number.
+issue or pull request shows its work time and tokens (#316). On a project page an issue or pull
+request is listed when a work entry or session of the period points at it, and its numbers are its
+whole total in the project — every date and member — over what the viewer may read. Its tokens add
+up every member's agents, as its work time adds up every member, with unknown usage counted rather
+than added as 0; its panel still shows each agent's. A session counts on the day it started in the
+viewer's timezone. Its kind, title, and state come from the GitHub App (`github_items`); without the
+App, or before GitHub has said, it is named by its number.
 
 AI agent sessions are linked to a work entry logged from GitHub when the entry is created
 (candidates matched by the session's repository + refs/branch heuristics). The entry's author can
@@ -668,7 +655,7 @@ erDiagram
 
 | Entity | Scope | Purpose | Key relationships |
 |---|---|---|---|
-| `report_templates` | Instance | Presentation format (Markdown + Liquid). A fresh instance is seeded with the starter catalog (Daily, Weekly, Monthly) from `@spantail/templates`. Exactly one row is the instance default (`isDefault`, initially Daily) — the compose fallback; it cannot be deleted or disabled. `nameTemplate` / `noteTemplate` are optional Liquid that produce a new report's initial name/note at compose time (rendered with a scope-only context: `user`, `workspaces`, `projects`, `users`, `period`). `defaultDateRange` is an optional `DateRangePreset` (`today`, `yesterday`, `last_7_days`, `last_30_days`, `this_week`, `last_week`, `this_month`, `last_month`) seeding the compose dialog's initial date range; null falls back to `today`. | optional author `user` (set null) |
+| `report_templates` | Instance | Presentation format (Markdown + Liquid). A fresh instance is seeded with the starter templates (Daily report, Weekly report, Monthly report) from `#templates` (`apps/web/src/templates`). Exactly one row is the instance default (`isDefault`, initially Daily report) — the compose fallback; it cannot be deleted or disabled. `nameTemplate` / `noteTemplate` are optional Liquid that produce a new report's initial name/note at compose time (rendered with a scope-only context: `user`, `workspaces`, `projects`, `users`, `period`). `defaultDateRange` is an optional `DateRangePreset` (`today`, `yesterday`, `last_7_days`, `last_30_days`, `this_week`, `last_week`, `this_month`, `last_month`) seeding the compose dialog's initial date range; null falls back to `today`. | optional author `user` (set null) |
 | `reports` | User | Mutable report header: `templateId` + `filters` + note. Scope is a single workspace (`filters.workspaceIds === [id]`), or instance scope (`filters.workspaceIds === []`). Instance scope is owner-scoped and spans every workspace the running user belongs to, resolved to a concrete membership set only transiently to bound the entry query at render — that resolved set is **not** persisted, so the stored filter keeps the empty set (a legacy report may still hold a resolved multi-workspace set). Entries are scoped to the owner's **own** work by default: when `filters.userIds` is empty the render restricts to the owner (so the web app, which never sets `userIds`, always produces an own-only report — even an instance-scope one, even for an instance admin); the API can pass explicit `userIds` for a cross-user report, still bounded by the owner's entry access. `version` points at the current snapshot. `snapshotWorkspaceIds` freezes the workspace set the current snapshot was rendered against (alongside `snapshotProjectIds`): every membership gate on the report — owner read/edit, list redaction, the Send-to / share ACL, and the recipient pool — is bounded by this frozen scope, not the empty stored filter or live memberships, so access stays stable and cross-user snapshots are never left ungated (null on legacy rows falls back to `filters.workspaceIds`). | owner `user`; `templateId` is a `report_templates` id (no FK) |
 | `report_content` | User (per report) | Immutable rendered snapshot per version: YAML front-matter + Markdown body, and the `filters` it was rendered with (null for a version rendered before they were recorded), which decide whether a credential's [access](./permissions.md#credential-access) covers that version. | belongs to `reports` (cascade) |
 | `report_shares` | Content version | Public capability link over one immutable `report_content` version (no copied body — the referenced version can never change). Minted by the report owner (report screen) or a delivery recipient (Messages); `createdByUserId` is the sole ownership anchor and listings scope by (content, creator). Optional passcode (hashed), expiry, revoke; view counter. | belongs to `report_content` (cascade); creator `user` (cascade) |
@@ -715,7 +702,7 @@ flowchart TB
     HOOK["Hooks (bot name, explicit workspace, title, branch)<br/>re-read of local session records (backfill)"] -->|"ingest token"| ING["Ingest API"]
     OTLP --> MAP["Map product-specific names<br/>to Spantail vocabulary"]
     ING --> MAP
-    MAP --> RES["Resolve user (from the token), agent,<br/>and destination (explicit → mapping → Other)"]
+    MAP --> RES["Resolve user (from the token), agent,<br/>and destination (explicit → linked repository → Other)"]
     RES --> SES["AI agent session<br/>events · tokens · agent time"]
     SES -->|"workspace resolved"| TL["Workspace timeline<br/>read beside human work"]
     SES -->|"Other"| UC["Ordinary activity outside any workspace<br/>visible only to its user"]
@@ -724,7 +711,7 @@ flowchart TB
 ### Report generation and distribution
 
 A report renders a template against chosen filters into an immutable, versioned snapshot. From there
-it can be shared publicly, sent into inboxes, or discussed — each path copies or attaches to the
+it can be shared publicly, sent into inboxes, or discussed — each path references one version of the
 frozen content.
 
 ```mermaid
@@ -763,24 +750,23 @@ summarized here for the data model.
   leaving them as unassigned history. Deleting a **workspace** does cascade: members, projects,
   work entries, and AI agent sessions/events are all removed.
   Report snapshots survive (they are user-scoped), but the deleted workspace drops out of scope
-  validation, the same as losing membership.
-- **Frozen snapshots.** Deliveries freeze their rendered Markdown (and identifying metadata) at
-  send time; shares reference an immutable `report_content` version instead of copying it — same
-  guarantee, by construction. A later edit or account deletion never rewrites what someone already
-  received or published; the project ACL is captured at render time via `snapshotProjectIds`.
-- **Secrets are write-once.** Ingest tokens, device API tokens, and OAuth tokens store only a SHA-256 hash; the plaintext is
-  shown once and never returned. Passcodes on shares are KDF-hashed. See
-  [`permissions.md`](./permissions.md) for the full secret-handling rules.
+  validation, the same as losing membership. Deleting a **user** is
+  for an account made by mistake: it erases their work entries, agents, AI agent sessions, inbox, and
+  reports — with every version, share link, and discussion of those reports, and the copies others
+  received. Someone who leaves is disabled instead, which keeps all of it.
+- **Frozen snapshots.** Deliveries and shares reference an immutable `report_content` version
+  instead of copying it; a delivery also freezes its sender's name and email. A later edit never
+  rewrites what someone already received or published; only deleting the report or its owner removes
+  it; the project ACL is captured at render time via `snapshotProjectIds`.
+- **Secrets are write-once.** Ingest tokens, device API tokens, and OAuth tokens store only a
+  SHA-256 hash; the plaintext is given once, at issue, and never returned. Passcodes on shares are
+  KDF-hashed. See [`permissions.md`](./permissions.md) for the full secret-handling rules.
 
-## Open points (V2)
-
-This page fixes the V2 core concepts only. The details below are decided as each feature is
-developed, by the issue named. Open points about access are listed in
-[`permissions.md`](./permissions.md#open-points-v2).
+## Open points
 
 - **Results of environments that cannot hold a token** (#320): whether the GitHub App picks them
   up.
-- **After V2, if needed**: telling several API keys apart by a label the user gives them.
+- **If needed later**: telling several API keys apart by a label the user gives them.
 
 ## See also
 

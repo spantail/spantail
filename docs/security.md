@@ -11,11 +11,6 @@ resource) and [`data-model.md`](./data-model.md) (the entities and how they rela
 architecture invariants in [`conventions.md`](./conventions.md) come first. Where a rule
 already lives in one of those, this doc summarizes and links rather than restating it.
 
-> **On the `v2` branch**, the parts about agent activity — ingest tokens, the OTLP endpoint,
-> titles, and activity in Other — describe the V2 design
-> ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
-> by one.
-
 Enforcement is server-side. The REST API (`/api/v2`) and the MCP endpoint are the gate
 for every client — the Web SPA, CLI, and MCP are all clients of that API, so **never trust
 the client**. The public `/share/:token` page is itself a server-rendered surface in
@@ -40,13 +35,13 @@ Standing rules:
   (`INGEST_RATE_LIMITER`) guards every ingest route; there is no storage quota yet.
   Signing in on a device is open to every user of an instance, so where anyone can sign up (a
   public demo), the operator turns agent capture off for the whole deployment with
-  `AGENT_INGEST_ENABLED=false`: signing in, the sign-in check, and every V2 agent ingest
+  `AGENT_INGEST_ENABLED=false`: signing in, the sign-in check, and every agent ingest
   route then answer 403 and store nothing.
 - **Validate, don't just format-check.** ISO-8601 shape is not a date-range check;
   `min(0)` is not an upper bound.
 - **Schema-on-read payloads are still bounded on write.** Fields stored near-verbatim and
-  read defensively later (an event's raw `usage`, its `attributes` metadata, an entry's
-  `context` facets) get size/count/length caps at ingest, and every read of them treats
+  read defensively later (an event's `attributes`, a session's references and AI provider account
+  facts) get size/count/length caps at ingest, and every read of them treats
   the stored value as hostile (type-checked, length-checked, never coerced). The caps
   reject; unsupported *shapes* (an array, nesting deeper than the readers consume) are
   stripped rather than rejected — an upstream format change must not silently kill
@@ -67,7 +62,7 @@ Standing rules:
   tells which of that user's agents ran the session.
   Deciding the user from a claimed value would let anyone write activity as someone else.
 - **A claimed repository is not proof of membership.** The repository URL a client reports is
-  just a claim, so mapping it to a workspace is always bounded by the user's live membership; a
+  just a claim, so placing a session by it is always bounded by the user's live membership; a
   session that fails the check goes to Other rather than into that workspace. Like the
   remotes the GitHub integration receives (§9), it is normalized server-side to the repository's
   host and path — dropping userinfo (`https://user:token@…`), query, and fragment, any of which
@@ -103,8 +98,8 @@ not the remote MCP endpoint (`/mcp`), which only OAuth clients reach.
 
 The same stance applies on the client: the hooks (`spantail hook`) read per-repository
 attribution from `.spantail/config(.local).json`, and a cloned repository is untrusted
-input. Such a link file is an explicit destination that overrides the server's repository
-mapping, so it may only supply `workspaceId` and `projectId` — never a server address or
+input. Such a link file is an explicit destination that overrides the
+linked repository, so it may only supply `workspaceId` and `projectId` — never a server address or
 tokens, which would let a committed config redirect activity (ingest token included) to an
 attacker's server. The server address and the token come only from the CLI's own sign-in.
 The hooks enforce the allowlist in `packages/cli/src/hook/local-facts.ts`, and the server
@@ -116,9 +111,9 @@ Spantail records AI-agent activity as metadata — session titles, references, a
 quantities, never conversation text or code — and human work as free text, so titles,
 notes, and work-entry descriptions can contain **secrets, source-code fragments, or PII** — an
 agent may put an API key into a session name without anyone intending it.
-Event `attributes` and entry `context` are metadata, not transcript content, but not
-innocuous either: a branch name, repository URL, or working directory can reveal internal
-project names or customer identifiers, and they fan out with everything else.
+A session's branches, references, and repository URL are metadata, not transcript content, but not
+innocuous either: a branch name or repository URL can reveal internal project names or customer
+identifiers, and they fan out with everything else.
 
 That content flows downstream: ingest → reports (Liquid → Markdown) → public share links →
 Send-to deliveries. The standing rule is to treat captured content as potentially
@@ -143,13 +138,12 @@ and output, multi-line summaries, and source code are never ingested.
 **Activity in Other brings private repository facts to the server.** Sessions whose
 destination cannot be resolved are not rejected but kept in Other, so every session on a
 signed-in device reaches the server — including ones in private or another organization's
-repositories. What arrives is the repository URL, the branch name, the working directory, token
-counts, and the title —
-never conversation text or code. Two controls bound this: a repository can be excluded on the
-client, so its sessions are never sent on any path (OTel, hooks, or the re-read) — for Claude
-Code only; Codex ignores a repository's telemetry settings, so its sessions cannot be excluded
-per repository — and activity in Other is visible only to its user — not even to admins —
-and appears in no workspace's aggregates or reports.
+repositories. What arrives is the repository URL, the branch name, references, token counts, agent
+time, the AI provider account's facts, and the title — never conversation text or code. Two controls
+bound this: a repository can be excluded on the client, so its sessions are never sent on any path
+(OTel, hooks, or the re-read) — for Claude Code only; Codex ignores a repository's telemetry
+settings, so its sessions cannot be excluded per repository — and activity in Other is visible only
+to its user — not even to admins — and appears in no workspace's aggregates or reports.
 
 ## 3. Report templates and rendered output are untrusted
 
@@ -167,7 +161,7 @@ user input"); in summary:
 
 ## 4. Sharing is a capability-URL model
 
-A public report share is reachable by **knowing its token** — there is no logged-in
+A public report share is reachable by **knowing its token** — there is no signed-in
 session behind it. That makes the token a bearer secret and sets a checklist that every
 new public surface must satisfy:
 
@@ -280,7 +274,7 @@ invariants:
   follows a redirect; Workers' outbound fetch cannot reach private networks, which covers the DNS
   pinning Workers cannot do. Dynamic client registration is off, so nobody can register clients.
   Access tokens are **opaque and hashed at rest**, bound to the resource they were issued for,
-  and checked on **every request against the user's grant**: revoking a connected app
+  and checked on **every request against the user's grant**: revoking an allowed app
   deletes the grant and every token under it, so it stops at once rather than when a token
   expires. Refresh tokens rotate and are hashed too.
 - **OAuth apps for the REST API are registered only by an instance admin**, through Spantail's own
@@ -299,7 +293,7 @@ invariants:
   it narrows the authorization and records the grant before its status turns `approved`.
 - A **disabled account is locked out at every auth path** — session, OAuth access token,
   ingest token, device API token, and MCP —
-  not just on next login.
+  not just on next sign-in.
 - Auth responses **do not leak account existence** (uniform errors; password-reset
   delivery is deferred so response timing does not reveal whether an account exists), and
   the API returns structured JSON errors with no stack traces.
@@ -353,7 +347,7 @@ on mismatch. JSON is parsed last, never before the HMAC passes. Everything in
 a verified payload is still *GitHub-mediated user input*:
 command parsing is strictly deterministic (`apps/web/src/core/github/command.ts` — no
 inference over comment text), and reply templates never echo attacker-controlled input
-beyond bounded, validated fragments. The webhook is not an ingest path for agent activity in V2:
+beyond bounded, validated fragments. The webhook is not an ingest path for agent activity:
 activity not tied to a user is not captured. Whether the App picks up the results of
 environments that cannot hold a token is decided in #320.
 

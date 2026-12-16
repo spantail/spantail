@@ -38,9 +38,10 @@ Notes:
 where pull requests for V2 are opened, and released by merging `v2` into `main` and tagging
 `v2.0.0` on `main` as in [Cutting a release](#cutting-a-release). It replaces main's V1 API
 (`/api/v1`, which answers `410 gone`) with `/api/v2` (see
-[`conventions.md`](./conventions.md#architecture-invariants)), so CLI `0.3.0` ships with it, and it migrates V1 AI agent sessions (shown in the app as agent activity) to
-the V2 model (see [`data-model.md`](./data-model.md#migration-from-v1)). Upgrading an instance to it
-has its own steps, including a dry run for very large instances (see
+[`conventions.md`](./conventions.md#architecture-invariants)), so CLI `0.3.0` ships with it,
+and it migrates V1 AI agent sessions to the V2 model (see
+[`data-model.md`](./data-model.md#migration-from-v1)). Upgrading an instance to it has its own steps,
+including a dry run for very large instances (see
 [`deploy.md`](./deploy.md#upgrading-to-v200)).
 
 The V2 documentation is published from [`spantail/docs`](https://github.com/spantail/docs) at
@@ -78,7 +79,8 @@ and the next sync starts from it. This is the one pull request into `v2` that is
    `apps/docs` exists only on `main`: keep it deleted, and bring a fix that also applies to V2 to
    `spantail/docs`. `main` is still a pnpm workspace: git follows the moved files, but a dependency
    update has to be made again in the project that uses it (the root, `apps/web`, or `packages/cli`).
-   If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top of it with `pnpm db:generate` rather than renumbering files by hand.
+   If `main` added a migration, delete `v2`'s colliding migrations and regenerate them on top of it
+   with `pnpm db:generate` rather than renumbering files by hand.
 3. Merge with **Create a merge commit**, never squash:
    ```bash
    gh pr merge <number> --merge
@@ -136,7 +138,7 @@ blocks) when it is pointed at a server older than that.
 A tag (a release) and a deploy are **independent** steps; the repository is instance-agnostic.
 
 - **App (`apps/web`)** — deploying to your own Cloudflare account is a self-hosting task. See the
-  [self-hosting guide](https://docs.spantail.com/self-hosting/). The project does not deploy any
+  [Setup Guide](https://docs.spantail.com/self-hosting/). The project does not deploy any
   specific instance from this repository. For the hands-on commands — including the **migration-bearing
   upgrade** flow and backup/rollback — see [`deploy.md`](./deploy.md).
 - **Docs** — the documentation site is released from its own repository,

@@ -73,7 +73,7 @@ These commitments are load-bearing. We would rather forgo revenue than break one
 
 - **Exporting your data is always free.** Bulk export in open formats is a core feature. You
   can leave whenever you want, and take everything with you.
-- **Signing in is always free.** We will not charge you for the ability to log in securely.
+- **Signing in is always free.** We will not charge you for the ability to sign in securely.
   (Enterprise identity federation is a different capability, and is paid.)
 - **Scale and portability are always free.** Running Spantail fast, running it large, and
   running it on the infrastructure of your choice are never behind a paywall.
@@ -115,4 +115,4 @@ you invest your time, and if the answer is "core," we would love your help build
 fixes and clear improvements never need this — see [`CONTRIBUTING.md`](../CONTRIBUTING.md) for
 the normal workflow.
 
-Everything outside those five areas is core, and it is where nearly all of Spantail lives.
+Everything outside the areas above is core, and it is where nearly all of Spantail lives.
