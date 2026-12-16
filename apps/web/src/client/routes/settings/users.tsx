@@ -330,7 +330,11 @@ function UsersCard({ passwordOn }: { passwordOn: boolean }) {
 					return (
 						<GridRow key={user.id} cols={COLS} muted={user.disabled}>
 							<span className="flex min-w-0 items-center gap-2.5">
-								<PersonAvatar name={user.name} size={26} />
+								<PersonAvatar
+									name={user.name}
+									imageUrl={user.imageUrl}
+									size={26}
+								/>
 								<span className="min-w-0">
 									<span className="block truncate font-medium">
 										{user.name}

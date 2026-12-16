@@ -50,6 +50,7 @@ function user(
 		id,
 		name: id,
 		email: `${id}@example.com`,
+		imageUrl: null,
 		isAdmin: false,
 		canManageTemplates: false,
 		disabled: false,
