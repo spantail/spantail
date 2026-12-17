@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
-import { codexDir } from "../agent-settings";
+import { type AgentProduct, codexDir } from "../agent-settings";
 import { createClient } from "../client";
 import type { CliContext } from "../context";
 import { UsageError } from "../errors";
@@ -14,38 +14,56 @@ import {
 	gitTopLevel,
 	isExcludedRepository,
 } from "../hook/local-facts";
-import { loadSignin } from "../signin-credentials";
+import {
+	deletePosition,
+	loadPosition,
+	pruneSendState,
+	saveLastSend,
+	savePosition,
+} from "../hook/send-state";
+import { loadSignin, type Signin } from "../signin-credentials";
 import {
 	type AgentSessionIngestInput,
 	agentSessionIngestInputSchema,
-	MAX_RECORDS_PER_EXPORT,
 } from "../web/core";
+import { SpantailApiError } from "../web/sdk";
 
 const HOOK_USAGE = `Usage: spantail hook <claude-code|codex>
 
-Run by the agents' hooks (the Claude Code plugin, and the Codex hooks
-\`spantail signin\` sets up), with the hook's JSON on stdin. Re-reads the
-session's local record and sends what OpenTelemetry does not carry — the
-title, branch, repository, account, end, and the model calls and turns — to
-Spantail. Returns at once and sends in the background; does nothing on a
-device that is not signed in, and never fails the agent.
+Run by the hooks \`spantail signin\` sets up in Claude Code and Codex, with
+the hook's JSON on stdin. Re-reads the session's local record and sends what
+OpenTelemetry does not carry — the title, branch, repository, account, end,
+and the model calls and turns — to Spantail. Sends only the calls and turns
+not sent yet, and all of them again when the session ends or is resumed.
+Returns at once and sends in the background; does nothing on a device that is
+not signed in, and never fails the agent. \`spantail status\` shows whether the
+last send succeeded.
 
 Options:
   --sync       Send before returning (for troubleshooting)
   -h, --help   Show this help
 `;
 
-const PRODUCTS = {
-	"claude-code": "claude_code",
-	codex: "codex",
-} as const;
-type HookProduct = keyof typeof PRODUCTS;
+/**
+ * Calls and turns per request. Workers Free allows 10 ms of CPU time per
+ * request; storing 300 calls took about 1 ms where 5,000 took 13 ms (#443).
+ */
+export const RECORDS_PER_REQUEST = 300;
+
+/**
+ * Which of a session's calls and turns a hook sends: those not sent yet, all
+ * of them, or all of them for the last time. Sending everything again repairs
+ * whatever the position on this device is wrong about.
+ */
+const SEND_MODES = ["new", "all", "end"] as const;
+type SendMode = (typeof SEND_MODES)[number];
 
 /** The hook payload fields a hook acts on; the rest (content included) is ignored. */
 interface HookInput {
 	sessionId: string;
 	transcriptPath?: string;
 	cwd?: string;
+	send: SendMode;
 }
 
 async function readAll(ctx: CliContext): Promise<string> {
@@ -68,38 +86,55 @@ function parseHookInput(raw: string): HookInput | null {
 		sessionId,
 		transcriptPath: str(payload.transcript_path),
 		cwd: str(payload.cwd),
+		send:
+			payload.hook_event_name === "SessionEnd"
+				? "end"
+				: payload.source === "resume"
+					? "all"
+					: "new",
 	};
 }
 
-/** The request(s) for one session: facts first, then the remaining calls and turns. */
-function chunked(input: AgentSessionIngestInput): AgentSessionIngestInput[] {
-	const events = input.events ?? [];
-	const turns = input.turns ?? [];
-	const requests: AgentSessionIngestInput[] = [];
-	for (
-		let i = 0;
-		i === 0 || i < Math.max(events.length, turns.length);
-		i += MAX_RECORDS_PER_EXPORT
-	) {
-		const slice = {
-			events: events.slice(i, i + MAX_RECORDS_PER_EXPORT),
-			turns: turns.slice(i, i + MAX_RECORDS_PER_EXPORT),
-		};
-		const base =
-			i === 0
-				? input
-				: withoutUndefined({
-						product: input.product,
-						productSessionId: input.productSessionId,
-						botName: input.botName,
-					});
-		requests.push({
-			...base,
-			events: slice.events.length > 0 ? slice.events : undefined,
-			turns: slice.turns.length > 0 ? slice.turns : undefined,
-		});
-	}
-	return requests;
+type IngestEvent = NonNullable<AgentSessionIngestInput["events"]>[number];
+type IngestTurn = NonNullable<AgentSessionIngestInput["turns"]>[number];
+
+/** One call or turn; the key tells it from the session's others. */
+interface SessionRecord {
+	key: string;
+	time: string;
+	event?: IngestEvent;
+	turn?: IngestTurn;
+}
+
+/**
+ * The session's calls and turns, oldest first, always in the same order. One
+ * the server would refuse is left out: it would otherwise hold back all that
+ * come after it, every time.
+ */
+function sessionRecords(body: AgentSessionIngestInput): SessionRecord[] {
+	const { shape } = agentSessionIngestInputSchema;
+	const eventSchema = shape.events.unwrap().element;
+	const turnSchema = shape.turns.unwrap().element;
+	const records: SessionRecord[] = [
+		...(body.events ?? [])
+			.filter((event) => eventSchema.safeParse(event).success)
+			.map((event) => ({
+				key: event.requestId,
+				time: event.timestamp,
+				event,
+			})),
+		...(body.turns ?? [])
+			.filter((turn) => turnSchema.safeParse(turn).success)
+			.map((turn) => ({
+				key: `turn:${turn.startedAt}/${turn.endedAt}`,
+				time: turn.endedAt,
+				turn,
+			})),
+	];
+	const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+	return records.sort(
+		(a, b) => compare(a.time, b.time) || compare(a.key, b.key),
+	);
 }
 
 /** A git fact of a directory, when there is one. */
@@ -170,13 +205,91 @@ function codexIngest(
 	});
 }
 
+/**
+ * Sends the session's facts and its records, oldest first, in small requests,
+ * and stops at the first that fails. The order matters for Codex: the server
+ * drops the provisional calls up to the latest one sent (docs/data-model.md,
+ * Idempotency), so sending past a gap would lose the calls in it. The next
+ * hook continues where this one stopped.
+ */
+async function sendSession(
+	ctx: CliContext,
+	signin: Signin,
+	product: AgentProduct,
+	input: HookInput,
+	body: AgentSessionIngestInput,
+): Promise<void> {
+	// Hooks run inside cloned, untrusted repositories: they send with the
+	// write-only ingest token, never the device's API token.
+	const client = createClient(ctx, {
+		baseUrl: signin.baseUrl,
+		token: signin.ingestToken,
+	});
+	const records = sessionRecords(body);
+	let sent = 0;
+	if (input.send === "new") {
+		// The position holds only while the same record is at its place: one that
+		// was written late, with an earlier time, moves it, and all are sent.
+		const position = loadPosition(
+			ctx.configDir,
+			signin,
+			product,
+			input.sessionId,
+		);
+		if (position && records[position.count - 1]?.key === position.last) {
+			sent = position.count;
+		}
+	}
+	const { events: _events, turns: _turns, ...facts } = body;
+	let base: AgentSessionIngestInput = facts;
+	try {
+		do {
+			const chunk = records.slice(sent, sent + RECORDS_PER_REQUEST);
+			const events = chunk.flatMap((record) => record.event ?? []);
+			const turns = chunk.flatMap((record) => record.turn ?? []);
+			await client.ingestAgentSession({
+				...base,
+				...(events.length > 0 && { events }),
+				...(turns.length > 0 && { turns }),
+			});
+			sent += chunk.length;
+			const last = chunk.at(-1);
+			if (last && input.send !== "end") {
+				savePosition(ctx.configDir, signin, product, input.sessionId, {
+					count: sent,
+					last: last.key,
+				});
+			}
+			// The facts go once; the rest only names the session.
+			base = withoutUndefined({
+				product: body.product,
+				productSessionId: body.productSessionId,
+				botName: body.botName,
+			});
+		} while (sent < records.length);
+	} finally {
+		// An ended session has no position, so one resumed later starts over.
+		if (input.send === "end") {
+			deletePosition(ctx.configDir, product, input.sessionId);
+		}
+	}
+}
+
+/** Why a send failed, on one line; part of it may come from the server. */
+function failureReason(error: unknown): string {
+	const message = error instanceof Error ? error.message : String(error);
+	const status = error instanceof SpantailApiError ? ` (${error.status})` : "";
+	return `${message.replace(/[\p{Cc}\s]+/gu, " ").slice(0, 300)}${status}`;
+}
+
 async function send(
 	ctx: CliContext,
-	product: HookProduct,
+	product: AgentProduct,
 	input: HookInput,
 ): Promise<void> {
 	const signin = loadSignin(ctx.configDir);
 	if (!signin) return;
+	pruneSendState(ctx.configDir);
 	const body =
 		product === "claude-code"
 			? claudeCodeIngest(ctx, input)
@@ -203,13 +316,17 @@ async function send(
 		)
 			delete body[field];
 	}
-	// Hooks run inside cloned, untrusted repositories: they send with the
-	// write-only ingest token, never the device's API token.
-	const client = createClient(ctx, {
-		baseUrl: signin.baseUrl,
-		token: signin.ingestToken,
-	});
-	for (const request of chunked(body)) await client.ingestAgentSession(request);
+	const at = () => new Date().toISOString();
+	try {
+		await sendSession(ctx, signin, product, input, body);
+		saveLastSend(ctx.configDir, signin, product, { at: at() });
+	} catch (error) {
+		saveLastSend(ctx.configDir, signin, product, {
+			at: at(),
+			error: failureReason(error),
+		});
+		throw error;
+	}
 }
 
 export async function hookCommand(
@@ -226,6 +343,7 @@ export async function hookCommand(
 			"session-id": { type: "string" },
 			transcript: { type: "string" },
 			cwd: { type: "string" },
+			send: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
@@ -245,6 +363,7 @@ export async function hookCommand(
 			sessionId,
 			transcriptPath: values.transcript,
 			cwd: values.cwd,
+			send: SEND_MODES.find((mode) => mode === values.send) ?? "new",
 		}).catch(() => undefined);
 		return 0;
 	}
@@ -279,6 +398,8 @@ export async function hookCommand(
 			input.sessionId,
 			...(input.transcriptPath ? ["--transcript", input.transcriptPath] : []),
 			...(input.cwd ? ["--cwd", input.cwd] : []),
+			"--send",
+			input.send,
 		],
 		{ detached: true, stdio: "ignore", env: ctx.env as NodeJS.ProcessEnv },
 	);

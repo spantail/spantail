@@ -10,9 +10,9 @@ import { CliError } from "./errors";
 /**
  * The agent user settings that signing in writes (docs/data-model.md,
  * "Signing in on a device"): Claude Code's `settings.json` and Codex's
- * `config.toml` and `hooks.json`. Each agent gets the OTLP destination and a
+ * `config.toml` and `hooks.json`. Each agent gets the OTLP destination, a
  * header helper that runs this CLI, so the ingest token never lands in a
- * settings file.
+ * settings file, and the hooks that run `spantail hook`.
  */
 
 export type AgentProduct = "claude-code" | "codex";
@@ -289,7 +289,7 @@ function claudeEnv(baseUrl: string): Record<string, string> {
 }
 
 /**
- * Writes Claude Code's user settings. With `replace`, the user's own
+ * Writes Claude Code's user settings, its hooks among them. With `replace`, the user's own
  * OpenTelemetry settings (already confirmed) are dropped first.
  */
 export function writeClaudeSettings(
@@ -298,7 +298,12 @@ export function writeClaudeSettings(
 	replace: boolean,
 ): string {
 	const file = claudeSettingsPath(ctx);
-	const settings = readJsonObject(file) ?? {};
+	const settings = withHooks(
+		file,
+		readJsonObject(file) ?? {},
+		"claude-code",
+		setup,
+	);
 	const env = isObject(settings.env) ? { ...settings.env } : {};
 	if (replace) for (const name of CLAUDE_OTEL_VARS) delete env[name];
 	Object.assign(env, claudeEnv(setup.baseUrl));
@@ -311,8 +316,23 @@ export function writeClaudeSettings(
 /** Removes what signing in wrote; returns whether anything changed. */
 export function removeClaudeSettings(ctx: CliContext): boolean {
 	const file = claudeSettingsPath(ctx);
-	const settings = readJsonObject(file);
-	if (!settings || !isOurHelper(settings.otelHeadersHelper)) return false;
+	const current = readJsonObject(file);
+	if (!current) return false;
+	const settings = withoutOurHooks(current, "claude-code");
+	const hooksRemoved = settings !== current;
+	if (
+		hooksRemoved &&
+		isObject(settings.hooks) &&
+		Object.keys(settings.hooks).length === 0
+	) {
+		delete settings.hooks;
+	}
+	// The user may have replaced the OpenTelemetry settings since; the hooks are
+	// removed either way.
+	if (!isOurHelper(settings.otelHeadersHelper)) {
+		if (hooksRemoved) writeJsonObject(file, settings);
+		return hooksRemoved;
+	}
 	delete settings.otelHeadersHelper;
 	if (isObject(settings.env)) {
 		const env = { ...settings.env };
@@ -397,88 +417,174 @@ export function removeCodexConfig(ctx: CliContext): boolean {
 	return true;
 }
 
-/** The Codex events whose hooks report a session's facts and re-read it. */
-const CODEX_HOOK_EVENTS = ["SessionStart", "Stop"] as const;
+// --- Hooks -----------------------------------------------------------------
 
-function isOurHook(hook: unknown): boolean {
+/**
+ * The events whose hooks report a session's facts and re-read it. Claude Code
+ * runs `Stop` in the background; it waits for `SessionEnd`, but by default for
+ * 1.5 seconds only, and cancels what takes longer.
+ */
+const HOOK_EVENTS: Record<AgentProduct, Record<string, JsonObject>> = {
+	"claude-code": { Stop: { async: true }, SessionEnd: { timeout: 10 } },
+	codex: { SessionStart: { timeout: 10 }, Stop: { timeout: 10 } },
+};
+
+function hooksPath(ctx: CliContext, agent: AgentProduct): string {
+	return agent === "claude-code"
+		? claudeSettingsPath(ctx)
+		: codexHooksPath(ctx);
+}
+
+function isOurHook(hook: unknown, agent: AgentProduct): boolean {
 	return (
 		isObject(hook) &&
 		typeof hook.command === "string" &&
 		hook.command.includes("spantail") &&
-		hook.command.trimEnd().endsWith(" hook codex")
+		hook.command.trimEnd().endsWith(` hook ${agent}`)
 	);
 }
 
-function isOurHookGroup(group: unknown): boolean {
+function isOurHookGroup(group: unknown, agent: AgentProduct): boolean {
 	return (
-		isObject(group) && Array.isArray(group.hooks) && group.hooks.some(isOurHook)
+		isObject(group) &&
+		Array.isArray(group.hooks) &&
+		group.hooks.some((hook) => isOurHook(hook, agent))
 	);
 }
 
 /**
- * The hooks file without the hooks signing in wrote. Only our commands are
- * removed: a group the user shares with other commands keeps them, and a
- * group or event is dropped only when nothing else is left in it.
+ * The file's settings without the hooks signing in wrote; the same object when
+ * it holds none. Only our commands are removed: a group the user shares with
+ * other commands keeps them, and a group or event is dropped only when nothing
+ * else is left in it.
  */
-function withoutOurHooks(config: JsonObject): JsonObject {
-	const hooks = isObject(config.hooks) ? { ...config.hooks } : {};
+function withoutOurHooks(config: JsonObject, agent: AgentProduct): JsonObject {
+	if (!isObject(config.hooks)) return config;
+	const hooks = { ...config.hooks };
+	let found = false;
 	for (const [event, groups] of Object.entries(hooks)) {
 		if (!Array.isArray(groups)) continue;
+		if (!groups.some((group) => isOurHookGroup(group, agent))) continue;
+		found = true;
 		const kept = groups.flatMap((group) => {
-			if (!isOurHookGroup(group)) return [group];
+			if (!isOurHookGroup(group, agent)) return [group];
 			const rest = (group as { hooks: unknown[] }).hooks.filter(
-				(hook) => !isOurHook(hook),
+				(hook) => !isOurHook(hook, agent),
 			);
 			return rest.length > 0 ? [{ ...(group as JsonObject), hooks: rest }] : [];
 		});
 		if (kept.length > 0) hooks[event] = kept;
 		else delete hooks[event];
 	}
+	return found ? { ...config, hooks } : config;
+}
+
+/** The file's settings with our hooks added once, after the user's own. */
+function withHooks(
+	file: string,
+	settings: JsonObject,
+	agent: AgentProduct,
+	setup: AgentSetup,
+): JsonObject {
+	const config = withoutOurHooks(settings, agent);
+	if (config.hooks !== undefined && !isObject(config.hooks)) {
+		throw new CliError(
+			`"hooks" in ${file} is not an object; fix it and try again`,
+		);
+	}
+	const hooks = { ...config.hooks };
+	for (const [event, options] of Object.entries(HOOK_EVENTS[agent])) {
+		const groups = hooks[event] ?? [];
+		if (!Array.isArray(groups)) {
+			throw new CliError(
+				`"hooks.${event}" in ${file} is not a list; fix it and try again`,
+			);
+		}
+		const command = hookCommand(setup.spantail, agent);
+		hooks[event] = [
+			...groups,
+			{ hooks: [{ type: "command", command, ...options }] },
+		];
+	}
 	return { ...config, hooks };
+}
+
+/**
+ * Stops signing in, before a token is issued, when the agent's hooks cannot be
+ * added to its settings without losing what is there.
+ */
+export function checkHooks(
+	ctx: CliContext,
+	agent: AgentProduct,
+	setup: AgentSetup,
+): void {
+	const file = hooksPath(ctx, agent);
+	withHooks(file, readJsonObject(file) ?? {}, agent, setup);
 }
 
 export function writeCodexHooks(ctx: CliContext, setup: AgentSetup): string {
 	const file = codexHooksPath(ctx);
-	const config = withoutOurHooks(readJsonObject(file) ?? {});
-	const hooks = config.hooks as JsonObject;
-	for (const event of CODEX_HOOK_EVENTS) {
-		const groups = Array.isArray(hooks[event]) ? hooks[event] : [];
-		hooks[event] = [
-			...groups,
-			{
-				hooks: [
-					{
-						type: "command",
-						command: hookCommand(setup.spantail, "codex"),
-						timeout: 10,
-					},
-				],
-			},
-		];
-	}
-	writeJsonObject(file, config);
+	writeJsonObject(
+		file,
+		withHooks(file, readJsonObject(file) ?? {}, "codex", setup),
+	);
 	return file;
 }
 
 export function removeCodexHooks(ctx: CliContext): boolean {
 	const file = codexHooksPath(ctx);
 	const config = readJsonObject(file);
-	const hooks = isObject(config?.hooks) ? config.hooks : {};
-	const found = Object.values(hooks).some(
-		(groups) => Array.isArray(groups) && groups.some(isOurHookGroup),
-	);
-	if (!config || !found) return false;
-	writeJsonObject(file, withoutOurHooks(config));
+	if (!config) return false;
+	const next = withoutOurHooks(config, "codex");
+	if (next === config) return false;
+	writeJsonObject(file, next);
 	return true;
 }
 
-/** Whether Codex's hooks file holds the hooks signing in wrote. */
-export function hasCodexHooks(ctx: CliContext): boolean {
-	const config = readJsonObject(codexHooksPath(ctx));
+/** Whether the agent's settings hold every hook signing in writes. */
+export function hasHooks(ctx: CliContext, agent: AgentProduct): boolean {
+	const config = readJsonObject(hooksPath(ctx, agent));
 	const hooks = isObject(config?.hooks) ? config.hooks : {};
-	return CODEX_HOOK_EVENTS.every(
-		(event) =>
-			Array.isArray(hooks[event]) &&
-			(hooks[event] as unknown[]).some(isOurHookGroup),
-	);
+	return Object.keys(HOOK_EVENTS[agent]).every((event) => {
+		const groups = hooks[event];
+		return (
+			Array.isArray(groups) &&
+			groups.some((group) => isOurHookGroup(group, agent))
+		);
+	});
+}
+
+/** The setting that keeps an agent from running the user's hooks, if any. */
+export function hooksTurnedOffBy(
+	ctx: CliContext,
+	agent: AgentProduct,
+): string | null {
+	const managed = managedSettingsPaths(ctx);
+	if (agent === "claude-code") {
+		for (const file of [...managed.claudeCode, claudeSettingsPath(ctx)]) {
+			const settings = readJsonObject(file);
+			if (settings?.disableAllHooks === true) {
+				return `disableAllHooks in ${file}`;
+			}
+			// Only managed settings can set this one.
+			if (
+				file !== claudeSettingsPath(ctx) &&
+				settings?.allowManagedHooksOnly === true
+			) {
+				return `allowManagedHooksOnly in ${file}`;
+			}
+		}
+		return null;
+	}
+	for (const file of [...managed.codex, codexConfigPath(ctx)]) {
+		const text = readText(file);
+		const config = text === null ? {} : parseTomlFile(file, text);
+		if (config.allow_managed_hooks_only === true) {
+			return `allow_managed_hooks_only in ${file}`;
+		}
+		if (isObject(config.features) && config.features.hooks === false) {
+			return `features.hooks in ${file}`;
+		}
+	}
+	return null;
 }

@@ -17,7 +17,7 @@ The whole flow is read the existing config (if any) → ask → write →
 
 - Default: `.spantail/config.local.json` — personal, must stay out of git.
 - `$ARGUMENTS` contains `--shared`: `.spantail/config.json` — committed, so
-  every collaborator who installs the plugin inherits the attribution.
+  every collaborator who is signed in to Spantail inherits the attribution.
 
 Both live at the repository root (`git rev-parse --show-toplevel`). Write
 only `workspaceId` and — optionally — `projectId`; the hooks ignore every

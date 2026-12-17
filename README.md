@@ -60,7 +60,7 @@ Three docs go deeper:
 |---|---|
 | `apps/web` | The web app (Worker: API + MCP + SPA), with its domain logic, database, and API client. Stands on its own |
 | `packages/cli` | `spantail` CLI (includes `spantail mcp` stdio server) |
-| `plugins/claude-code` | Claude Code plugin: session hooks, work-logging and reporting skills |
+| `plugins/claude-code` | Claude Code plugin: work-logging and reporting skills, and analysis agents |
 
 The documentation site lives in its own repository, [`spantail/docs`](https://github.com/spantail/docs).
 
@@ -124,9 +124,8 @@ AI clients that support remote MCP can connect directly to `https://your-instanc
 through the browser (OAuth); nobody pastes a token.
 
 To record Claude Code and Codex sessions, install the [CLI](packages/cli)
-(`npm install -g spantail`) and run `spantail signin` once on each device. For Claude Code, also
-install the [plugin](plugins/claude-code): its hooks complete each session with what OpenTelemetry
-lacks, such as the title and the branch, and it adds skills for logging work and building reports.
+(`npm install -g spantail`) and run `spantail signin` once on each device. The Claude Code
+[plugin](plugins/claude-code) is optional: it adds skills for logging work and building reports.
 
 ## Development
 

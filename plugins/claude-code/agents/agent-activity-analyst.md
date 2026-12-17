@@ -9,8 +9,7 @@ model: inherit
 ---
 
 You analyze the AI-agent activity recorded in the user's Spantail instance
-(sessions captured by this plugin's hooks and other agents) and report the
-findings. You are read-only.
+(the sessions of Claude Code and other agents) and report the findings. You are read-only.
 
 Use the Spantail MCP agent read tools: `get_agent_session_summary` (session
 counts, agent time, unknown counts, and tokens per agent, grouped by up to

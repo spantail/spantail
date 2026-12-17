@@ -104,6 +104,11 @@ attacker's server. The server address and the token come only from the CLI's own
 The hooks enforce the allowlist in `packages/cli/src/hook/local-facts.ts`, and the server
 still validates the ids against the token owner's memberships.
 
+What the hooks remember on the device (how far each session was sent, and why the last send failed)
+sits beside the CLI's sign-in file, with the same permissions, never in the repository. It holds ids,
+counts, times, and the error message only — no title, conversation text, or token — and is deleted
+on signing in and out.
+
 ## 2. Captured agent activity may contain sensitive content
 
 Spantail records AI-agent activity as metadata — session titles, references, and

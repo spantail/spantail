@@ -379,8 +379,9 @@ here so they are not mistaken for divergence:
   not, in any workspace or in Other — and list them first (`?ingestTokenId=`), to clean up after a
   lost or stolen device. Both reach workspaces the user has left, whose sessions they otherwise no
   longer read. Another user's ingest token is not found, admins included.
-- **A deleted session can come back.** If its user continues it, the hooks re-read the whole local
-  record and it is recorded again, its earlier model calls included. Nothing prevents this.
+- **A deleted session can come back.** If its user continues it, it is recorded again: first its new
+  model calls, and its earlier ones too once the hooks send the whole local record again (when the
+  session ends or is resumed). Nothing prevents this.
 - **Links from work entries to AI agent sessions assert provenance, not visibility.** When a work
   entry is created or edited with linked AI agent sessions (`agentSessionIds` on `POST` or `PATCH
   /api/v2/work-entries`), every linked session must be the caller's **own**, in the entry's

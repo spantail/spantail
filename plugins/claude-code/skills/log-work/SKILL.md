@@ -44,9 +44,9 @@ project, and do NOT hold a project id in this plugin.
 1. Split the leading `#N` off `$ARGUMENTS` → `issueNumber`. Everything after
    it is the raw `args` string — pass it verbatim (e.g. `"2h yesterday"`).
 2. Collect the repo's remotes and the current session id in one shell call:
-   run `git remote -v; printf '%s\n' "$SPANTAIL_SESSION_ID"`. Take the fetch
+   run `git remote -v; printf '%s\n' "$CLAUDE_CODE_SESSION_ID"`. Take the fetch
    URLs, deduplicate, and pass them verbatim as `remotes`. If
-   `$SPANTAIL_SESSION_ID` is non-empty, pass it as `productSessionId` — the server
+   `$CLAUDE_CODE_SESSION_ID` is non-empty, pass it as `productSessionId` — the server
    then links this session's agent entry to the work entry even when no
    branch or PR signal matches. Omit it when unset.
 3. Call `log_work_github` with `{ remotes, issueNumber, args, productSessionId? }`.
@@ -85,8 +85,8 @@ webhook-driven logging).
    and ask instead of guessing.
 2. Create the entry with `log_work` (`durationMinutes`, `description`,
    optional `entryDate`, `note`, `tags`). When the entry records the
-   current session's work, read `$SPANTAIL_SESSION_ID` (exported by this
-   plugin's SessionStart hook) and pass it as `productSessionId` so the server
+   current session's work, read `$CLAUDE_CODE_SESSION_ID` (set by
+   Claude Code in Bash commands) and pass it as `productSessionId` so the server
    links this session's agent entry; do not pass it when logging unrelated
    past work. For several entries at once (e.g. "log everything I did
    today"), use `log_work_batch`.
