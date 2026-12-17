@@ -11,6 +11,8 @@ on:
     tags:
       # Strict cli-vX.Y.Z; avoids accidental publishes from tags like `cli-vnext`.
       - "cli-v[0-9]+.[0-9]+.[0-9]+"
+      # A pre-release, cli-vX.Y.Z-<label>.N (e.g. cli-v2.0.0-alpha.1), published under `next`.
+      - "cli-v[0-9]+.[0-9]+.[0-9]+-[a-z]+.[0-9]+"
 
 permissions:
   contents: read
@@ -43,6 +45,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       # No token: pnpm exchanges the OIDC token for a short-lived npm one. --provenance is required
-      # for that exchange to be attempted (pnpm/pnpm#11513).
+      # for that exchange to be attempted (pnpm/pnpm#11513). A pre-release goes to the `next`
+      # dist-tag so `npm install spantail` keeps getting the latest release.
       - name: Publish to npm
-        run: pnpm -C packages/cli publish --access public --provenance --no-git-checks
+        run: |
+          case "${GITHUB_REF_NAME#cli-v}" in
+            *-*) dist_tag=next ;;
+            *) dist_tag=latest ;;
+          esac
+          pnpm -C packages/cli publish --access public --provenance --no-git-checks --tag "$dist_tag"

@@ -193,7 +193,7 @@ these additions.
   deployed, the old one fails on the dropped agent-token table and agents switch. The deploy
   command runs both steps, by hand and in Workers Builds alike.
 - **The API moves to `/api/v2`.** Every `/api/v1` path answers `410 gone`, so the CLI must be
-  `0.3.0` or later, and scripts and SDK clients of your own move to `/api/v2`. Nothing to
+  `2.0.0` or later, and scripts and SDK clients of your own move to `/api/v2`. Nothing to
   reconfigure on the instance: the GitHub App (`/api/github`), sign-in with Google or GitHub
   (`/api/auth`), MCP (`/mcp`), and share links (`/share`) keep their URLs. OpenTelemetry ingest
   moves to `/api/otlp`, which `spantail signin` writes on each device. Migration `0032` points
