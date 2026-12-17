@@ -84,6 +84,10 @@ export const agentSessionIngestInputSchema = z
 		// The agent's own session id (Claude Code's `session.id`, Codex's
 		// `conversation.id`).
 		productSessionId: z.string().min(1).max(200),
+		// For a subagent, at any depth: the product's id of its top-level session
+		// (the `session_id` of Codex's hooks and session files). Codex only:
+		// Claude Code reports its subagents within the session.
+		topLevelProductSessionId: z.string().min(1).max(200).optional(),
 		startedAt: timestampSchema.optional(),
 		endedAt: timestampSchema.optional(),
 		// Kept only when it is one line of at most 200 characters and the user
@@ -130,7 +134,21 @@ export const agentSessionIngestInputSchema = z
 	.refine((input) => !input.turns || input.product === "codex", {
 		message: "turns are accepted for Codex only",
 		path: ["turns"],
-	});
+	})
+	.refine(
+		(input) => !input.topLevelProductSessionId || input.product === "codex",
+		{
+			message: "topLevelProductSessionId is accepted for Codex only",
+			path: ["topLevelProductSessionId"],
+		},
+	)
+	.refine(
+		(input) => input.topLevelProductSessionId !== input.productSessionId,
+		{
+			message: "A session cannot be its own subagent",
+			path: ["topLevelProductSessionId"],
+		},
+	);
 export type AgentSessionIngestInput = z.infer<
 	typeof agentSessionIngestInputSchema
 >;

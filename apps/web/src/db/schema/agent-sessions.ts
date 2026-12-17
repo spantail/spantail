@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+	type AnySQLiteColumn,
 	index,
 	integer,
 	primaryKey,
@@ -53,6 +54,9 @@ export const aiAgents = sqliteTable(
  * V2 agent session: one run of an agent (Claude Code, Codex, ...), subagents
  * rolled in. Without a workspace it is unclassified: visible only to its user.
  *
+ * A Codex subagent has a row of its own, which refers to its top-level session
+ * (`topLevelSessionId`) and is part of it: no read returns or counts it.
+ *
  * `ingestTokenId` is the user ingest token (signed-in device) the session
  * first arrived through. The reference deliberately has no ON DELETE action:
  * revoking a token is a soft revoke that keeps its row, and the reference must
@@ -78,6 +82,12 @@ export const agentSessions = sqliteTable(
 		// The id the product gave the session (Claude Code's `session.id`,
 		// Codex's `conversation.id`).
 		productSessionId: text("product_session_id").notNull(),
+		// The session a subagent belongs to, at any depth; null: a session of its
+		// own. A subagent has no destination: its top-level session's applies.
+		topLevelSessionId: text("top_level_session_id").references(
+			(): AnySQLiteColumn => agentSessions.id,
+			{ onDelete: "cascade" },
+		),
 		// Null while unclassified.
 		workspaceId: text("workspace_id").references(() => workspaces.id, {
 			onDelete: "cascade",
@@ -106,12 +116,12 @@ export const agentSessions = sqliteTable(
 		providerAccount: text("provider_account", {
 			mode: "json",
 		}).$type<AgentProviderAccountFacts | null>(),
-		// Tokens per model: the sum over the session's events, kept in step in the
-		// transaction that changes them. Null: unknown.
+		// Tokens per model: the sum over the session's events and its subagents',
+		// kept in step in the transaction that changes them. Null: unknown.
 		usage: text("usage", { mode: "json" }).$type<
 			AgentSessionModelUsage[] | null
 		>(),
-		// Agent time in milliseconds: the sum over the session's agent-time
+		// Agent time in milliseconds: the sum over the session's own agent-time
 		// samples, kept in step like the tokens. Null: unknown (never added as 0).
 		agentTimeMs: integer("agent_time_ms"),
 		// The time of the latest re-read call of a Codex session: provisional
@@ -140,6 +150,11 @@ export const agentSessions = sqliteTable(
 		),
 		index("agent_sessions_ingest_token_idx").on(table.ingestTokenId),
 		index("agent_sessions_agent_idx").on(table.agentId, table.startedAt),
+		// Subagents only, so other sessions cost no write and a read of them
+		// (`top_level_session_id is null`) is never planned through it.
+		index("agent_sessions_top_level_idx")
+			.on(table.topLevelSessionId)
+			.where(sql`${table.topLevelSessionId} is not null`),
 	],
 );
 
@@ -155,7 +170,8 @@ export const agentSessionEvents = sqliteTable(
 		agentSessionId: text("agent_session_id")
 			.notNull()
 			.references(() => agentSessions.id, { onDelete: "cascade" }),
-		// Denormalized from the session; null while it is unclassified.
+		// Denormalized from the session; null while it is unclassified, and for a
+		// subagent's calls.
 		workspaceId: text("workspace_id").references(() => workspaces.id, {
 			onDelete: "cascade",
 		}),

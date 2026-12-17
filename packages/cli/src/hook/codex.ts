@@ -1,8 +1,9 @@
+import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import type { AgentSessionIngestInput } from "../web/core";
 
-import { count, isoTime, obj, readJsonl, str } from "./jsonl";
+import { count, isoTime, obj, readFirstJson, readJsonl, str } from "./jsonl";
 
 type IngestEvent = NonNullable<AgentSessionIngestInput["events"]>[number];
 type IngestTurn = NonNullable<AgentSessionIngestInput["turns"]>[number];
@@ -34,7 +35,9 @@ function fromSeconds(value: unknown): string | undefined {
  * Spantail's disjoint buckets (Codex counts cached and cache-write tokens
  * inside its input); each completed turn with Codex's own duration; the
  * repository and branch it recorded at the start; and the account id and
- * plan.
+ * plan. A subagent's file starts with a copy of what came before it in the
+ * session that started it: the first record is its own, and the copied turns
+ * are not.
  */
 export function readCodexSession(file: string): CodexSessionFacts {
 	const facts: CodexSessionFacts = { events: [], turns: [] };
@@ -106,6 +109,41 @@ export function readCodexSession(file: string): CodexSessionFacts {
 		}
 	}
 	return facts;
+}
+
+/**
+ * The session files of a session's subagents, at every depth, oldest first.
+ * Each names its top-level session (`session_id`) in its first record. Codex
+ * files sessions by the day they started (`sessions/YYYY/MM/DD`), so only the
+ * days from the top-level session's own on are read.
+ */
+export function findCodexSubagents(
+	topLevelFile: string,
+	topLevelSessionId: string,
+): string[] {
+	const root = path.resolve(path.dirname(topLevelFile), "../../..");
+	const firstDay = path.relative(root, path.dirname(topLevelFile));
+	// Not where Codex keeps its sessions: nothing next to it is known to be one.
+	if (!/^\d{4}.\d{2}.\d{2}$/.test(firstDay)) return [];
+	let files: string[];
+	try {
+		files = readdirSync(root, { recursive: true, encoding: "utf8" });
+	} catch {
+		return [];
+	}
+	return files
+		.filter((file) => file.endsWith(".jsonl") && file >= firstDay)
+		.sort()
+		.map((file) => path.join(root, file))
+		.filter((file) => {
+			const first = readFirstJson(file);
+			const meta = obj(first?.payload);
+			return (
+				first?.type === "session_meta" &&
+				meta.session_id === topLevelSessionId &&
+				meta.id !== topLevelSessionId
+			);
+		});
 }
 
 /**

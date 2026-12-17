@@ -274,8 +274,8 @@ export function registerSpantailTools(
 					.optional()
 					.describe(
 						"When logging the current session's work from inside a coding " +
-							"agent, its session id (e.g. $SPANTAIL_SESSION_ID exported by " +
-							"the Spantail Claude Code plugin) — the server links that " +
+							"agent, its session id ($CLAUDE_CODE_SESSION_ID in Claude " +
+							"Code, $CODEX_SESSION_ID in Codex) — the server links that " +
 							"session to this work entry. Omit when unset or " +
 							"when logging unrelated past work.",
 					),
@@ -346,9 +346,9 @@ export function registerSpantailTools(
 					.max(200)
 					.optional()
 					.describe(
-						"When running inside a coding agent, its session id (e.g. " +
-							"$SPANTAIL_SESSION_ID exported by the Spantail Claude Code " +
-							"plugin) — the server links the current session " +
+						"When running inside a coding agent, its session id " +
+							"($CLAUDE_CODE_SESSION_ID in Claude Code, $CODEX_SESSION_ID " +
+							"in Codex) — the server links the current session " +
 							"even when no branch or PR signal matches. Omit when unset.",
 					),
 				githubRefs: z

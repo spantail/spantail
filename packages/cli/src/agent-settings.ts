@@ -422,11 +422,18 @@ export function removeCodexConfig(ctx: CliContext): boolean {
 /**
  * The events whose hooks report a session's facts and re-read it. Claude Code
  * runs `Stop` in the background; it waits for `SessionEnd`, but by default for
- * 1.5 seconds only, and cancels what takes longer.
+ * 1.5 seconds only, and cancels what takes longer. Codex runs `SubagentStop`
+ * for a subagent at any depth, also after its session's `Stop`. Codex asks its
+ * user to trust the hooks again when this list changes.
  */
 const HOOK_EVENTS: Record<AgentProduct, Record<string, JsonObject>> = {
 	"claude-code": { Stop: { async: true }, SessionEnd: { timeout: 10 } },
-	codex: { SessionStart: { timeout: 10 }, Stop: { timeout: 10 } },
+	codex: {
+		SessionStart: { timeout: 10 },
+		Stop: { timeout: 10 },
+		SubagentStop: { timeout: 10 },
+		SessionEnd: { timeout: 10 },
+	},
 };
 
 function hooksPath(ctx: CliContext, agent: AgentProduct): string {

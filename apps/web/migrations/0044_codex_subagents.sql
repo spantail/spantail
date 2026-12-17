@@ -1,0 +1,2 @@
+ALTER TABLE `agent_sessions` ADD `top_level_session_id` text REFERENCES agent_sessions(id) ON DELETE cascade;--> statement-breakpoint
+CREATE INDEX `agent_sessions_top_level_idx` ON `agent_sessions` (`top_level_session_id`) WHERE "agent_sessions"."top_level_session_id" is not null;

@@ -515,3 +515,181 @@ describe("sending only what was not sent yet", () => {
 		expect(existsSync(position)).toBe(true);
 	});
 });
+
+describe("Codex subagents", () => {
+	interface Body {
+		productSessionId: string;
+		topLevelProductSessionId?: string;
+		events?: { requestId: string }[];
+	}
+
+	const day = Date.UTC(2026, 5, 21);
+	const at = (second: number) => new Date(day + second * 1000).toISOString();
+	const record = (type: string, second: number, payload: object) =>
+		`${JSON.stringify({ type, timestamp: at(second), payload })}\n`;
+	const meta = (id: string, topLevel: string, second: number) =>
+		record("session_meta", second, {
+			id,
+			session_id: topLevel,
+			timestamp: at(second),
+			creator_account_id: "acct-9",
+			// Longer than one read of the file.
+			base_instructions: "x".repeat(100_000),
+			git: { branch: "feature/codex" },
+		});
+	const call = (id: string, second: number) =>
+		record("token_usage_record", second, {
+			response_id: id,
+			model: "gpt-6.2",
+			usage: { input_tokens: 3, output_tokens: 1 },
+		});
+	const turn = record("event_msg", 1, {
+		type: "task_complete",
+		started_at: day / 1000,
+		completed_at: day / 1000 + 1,
+		duration_ms: 1000,
+	});
+
+	/** A signed-in device whose Codex ran `top` and some subagents. */
+	function codex() {
+		const test = hookContext({});
+		const home = test.ctx.homeDir ?? "";
+		test.ctx.env.CODEX_HOME = home;
+		const cwd = repo();
+		const accepted = test.ctx.fetch as typeof fetch;
+		const file = (id: string, date = "2026/06/21") =>
+			path.join(home, "sessions", date, `rollout-${id}.jsonl`);
+		const write = (id: string, lines: string[], date?: string) => {
+			mkdirSync(path.dirname(file(id, date)), { recursive: true });
+			writeFileSync(file(id, date), lines.join(""));
+		};
+		write("top", [meta("top", "top", 0), call("top_1", 1), turn]);
+		// As Codex writes it: its own start, then a copy of the parent's past.
+		write("child", [
+			meta("child", "top", 2),
+			meta("top", "top", 0),
+			turn,
+			call("child_1", 3),
+		]);
+		write(
+			"grandchild",
+			[meta("grandchild", "top", 4), call("grandchild_1", 5)],
+			"2026/07/01",
+		);
+		// Another session and its subagent, and one from before this session.
+		write("other", [meta("other", "other", 0), call("other_1", 1)]);
+		write("others-child", [meta("x", "other", 0), call("x_1", 1)]);
+		write("older", [meta("older", "top", 0), call("o_1", 1)], "2026/05/31");
+		return {
+			...test,
+			file,
+			append: (id: string, line: string, date?: string) =>
+				appendFileSync(file(id, date), line),
+			async hook(event: string, payload: object = {}) {
+				const before = test.calls.length;
+				test.ctx.readStdin = async () =>
+					JSON.stringify({
+						session_id: "top",
+						transcript_path: file("top"),
+						cwd,
+						hook_event_name: event,
+						...payload,
+					});
+				expect(await runCli(["hook", "codex", "--sync"], test.ctx)).toBe(0);
+				return test.calls.slice(before).map((c) => c.body as Body);
+			},
+			/** Rejects the requests of one session. */
+			reject(id: string | null) {
+				test.ctx.fetch = (async (...args: Parameters<typeof fetch>) =>
+					id && String(args[1]?.body).includes(`"productSessionId":"${id}"`)
+						? new Response("{}", { status: 500 })
+						: accepted(...args)) as typeof fetch;
+			},
+		};
+	}
+
+	const sent = (bodies: Body[]) =>
+		bodies.map((b) => [
+			b.productSessionId,
+			(b.events ?? []).map((e) => e.requestId),
+		]);
+
+	it("sends a subagent that stopped as part of its top-level session", async () => {
+		const s = codex();
+		const stop = {
+			// The session that started it, here a subagent itself.
+			transcript_path: s.file("child"),
+			agent_transcript_path: s.file("grandchild", "2026/07/01"),
+		};
+		// Its calls only: the branch, the turns, and the rest are its session's.
+		expect(await s.hook("SubagentStop", stop)).toEqual([
+			{
+				product: "codex",
+				productSessionId: "grandchild",
+				topLevelProductSessionId: "top",
+				startedAt: at(4),
+				account: { id: "acct-9" },
+				events: [expect.objectContaining({ requestId: "grandchild_1" })],
+			},
+		]);
+		// It went on and stopped again.
+		s.append("grandchild", call("grandchild_2", 9), "2026/07/01");
+		expect(sent(await s.hook("SubagentStop", stop))).toEqual([
+			["grandchild", ["grandchild_2"]],
+		]);
+		expect(
+			await s.hook("SubagentStop", {
+				...stop,
+				agent_transcript_path: null,
+			}),
+		).toEqual([]);
+	});
+
+	it("sends what is missing of its subagents when the session stops", async () => {
+		const s = codex();
+		await s.hook("SubagentStop", { agent_transcript_path: s.file("child") });
+		const bodies = await s.hook("Stop");
+		expect(sent(bodies)).toEqual([
+			["top", ["top_1"]],
+			["grandchild", ["grandchild_1"]],
+		]);
+		expect(bodies[0]).not.toHaveProperty("topLevelProductSessionId");
+		expect(bodies[0]).toMatchObject({ turns: [{ durationMs: 1000 }] });
+		expect(bodies[1]).not.toHaveProperty("turns");
+		expect(sent(await s.hook("Stop"))).toEqual([["top", []]]);
+	});
+
+	it("lets no session's failure hold back the others", async () => {
+		const s = codex();
+		s.reject("child");
+		expect(sent(await s.hook("Stop"))).toEqual([
+			["top", ["top_1"]],
+			["grandchild", ["grandchild_1"]],
+		]);
+		const signin = loadSignin(s.configDir);
+		if (!signin) throw new Error("not signed in");
+		expect(loadLastSend(s.configDir, signin, "codex")?.error).toBeDefined();
+		s.reject(null);
+		expect(sent(await s.hook("Stop"))).toEqual([
+			["top", []],
+			["child", ["child_1"]],
+		]);
+	});
+
+	it("sends all of them again when the session ends or is resumed", async () => {
+		const s = codex();
+		const everything = [
+			["top", ["top_1"]],
+			["child", ["child_1"]],
+			["grandchild", ["grandchild_1"]],
+		];
+		expect(sent(await s.hook("Stop"))).toEqual(everything);
+		expect(sent(await s.hook("SessionStart", { source: "resume" }))).toEqual(
+			everything,
+		);
+		expect(sent(await s.hook("SessionEnd"))).toEqual(everything);
+		expect(readdirSync(path.join(s.configDir, "hook-state"))).toEqual([
+			"last-send-codex.json",
+		]);
+	});
+});

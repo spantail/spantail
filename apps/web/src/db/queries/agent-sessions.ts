@@ -15,6 +15,7 @@ import {
 	sql,
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import { alias } from "drizzle-orm/sqlite-core";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionBatch,
@@ -237,6 +238,48 @@ async function registerAiAgent(
 }
 
 /**
+ * A session that stands on its own, as opposed to a Codex subagent: a
+ * subagent's row is part of its top-level session, whose tokens and times
+ * include it, so every read of sessions leaves it out (docs/data-model.md,
+ * Codex subagents).
+ */
+const isTopLevel = isNull(agentSessions.topLevelSessionId);
+
+/** A user's session by the product's own id, with what may stop its writes. */
+async function findSession(
+	db: Database,
+	userId: string,
+	product: AgentSessionProduct,
+	productSessionId: string,
+) {
+	const topLevel = alias(agentSessions, "top_level");
+	return db
+		.select({
+			id: agentSessions.id,
+			repositoryUrl: agentSessions.repositoryUrl,
+			topLevelSessionId: agentSessions.topLevelSessionId,
+			workspaceArchivedAt: workspaces.archivedAt,
+		})
+		.from(agentSessions)
+		.leftJoin(topLevel, eq(topLevel.id, agentSessions.topLevelSessionId))
+		.leftJoin(
+			workspaces,
+			eq(
+				workspaces.id,
+				sql`coalesce(${topLevel.workspaceId}, ${agentSessions.workspaceId})`,
+			),
+		)
+		.where(
+			and(
+				eq(agentSessions.userId, userId),
+				eq(agentSessions.product, product),
+				eq(agentSessions.productSessionId, productSessionId),
+			),
+		)
+		.get();
+}
+
+/**
  * Records what one export request says about one session of a user, arriving
  * through a user ingest token, and returns the session's id. Idempotent, so a
  * re-sent batch changes nothing:
@@ -252,8 +295,8 @@ async function registerAiAgent(
  * - events are keyed by request id and agent-time samples by their interval,
  *   and repeats are ignored;
  * - tokens and agent time grow by the rows that were actually new, so a repeat
- *   adds nothing and the session's other rows are not read. Tokens are added
- *   up from all its calls only when a Codex re-read replaces provisional ones.
+ *   adds nothing and the session's other rows are not read; the provisional
+ *   calls a Codex re-read replaces are taken off again.
  *
  * All of it is one transaction, whatever the number of records: D1 runs
  * batches one after another, so each adds to what the one before it left, and
@@ -265,6 +308,11 @@ async function registerAiAgent(
  * its user assigned is never moved, and a re-sent or backfilled batch does
  * not re-resolve a session, so a mapping change applies to future sessions
  * only. Nothing is recorded for a session whose workspace is archived.
+ *
+ * `topLevelProductSessionId` makes the session a subagent of that session of
+ * the same user and product, which is created when it has not arrived yet (see
+ * {@link subagentLinkWrites}). From then on its tokens also count in the
+ * top-level session, whose start and end take it in; it has no destination.
  *
  * Session facts from hooks and the re-read (`facts`) merge per field, so a
  * repeated call changes nothing and a stale out-of-order one is corrected by
@@ -280,29 +328,33 @@ export async function ingestAgentSessionBatch(
 		batch: AgentSessionBatch;
 		explicit?: ExplicitAgentSessionDestination;
 		facts?: AgentSessionFactsInput;
+		topLevelProductSessionId?: string;
 	},
 ): Promise<string> {
 	const { userId, ingestTokenId, batch, explicit, facts } = input;
-	const existing = await db
-		.select({
-			id: agentSessions.id,
-			repositoryUrl: agentSessions.repositoryUrl,
-			workspaceArchivedAt: workspaces.archivedAt,
-		})
-		.from(agentSessions)
-		.leftJoin(workspaces, eq(workspaces.id, agentSessions.workspaceId))
-		.where(
-			and(
-				eq(agentSessions.userId, userId),
-				eq(agentSessions.product, batch.product),
-				eq(agentSessions.productSessionId, batch.productSessionId),
-			),
-		)
-		.get();
+	const existing = await findSession(
+		db,
+		userId,
+		batch.product,
+		batch.productSessionId,
+	);
 	// An archived workspace is read-only: a session in one stays as it was,
 	// and what arrives for it is dropped — not rejected, so the exporter does
 	// not retry it.
 	if (existing?.workspaceArchivedAt) return existing.id;
+	// A subagent stays with the top-level session it was first reported under.
+	const newTopLevelId = existing?.topLevelSessionId
+		? undefined
+		: input.topLevelProductSessionId;
+	if (newTopLevelId) {
+		const topLevel = await findSession(
+			db,
+			userId,
+			batch.product,
+			newTopLevelId,
+		);
+		if (topLevel?.workspaceArchivedAt) return topLevel.id;
+	}
 	const agent = await registerAiAgent(
 		db,
 		userId,
@@ -313,8 +365,10 @@ export async function ingestAgentSessionBatch(
 	// Resolve before writing, then record the destination in the same
 	// statement that records the repository URL: a failed attempt leaves
 	// nothing behind, so its retry resolves again.
+	const isSubagent = Boolean(existing?.topLevelSessionId || newTopLevelId);
 	const destination =
-		explicit || (batch.repositoryUrl !== null && !existing?.repositoryUrl)
+		!isSubagent &&
+		(explicit || (batch.repositoryUrl !== null && !existing?.repositoryUrl))
 			? await resolveAgentSessionDestination(db, {
 					userId,
 					repositoryUrl: batch.repositoryUrl,
@@ -336,10 +390,12 @@ export async function ingestAgentSessionBatch(
 	// The guard is re-checked against the stored row: an explicit destination
 	// replaces anything but a user's assignment; a mapping only places a
 	// session nothing has decided yet whose repository URL is new.
-	const movable =
+	const movable = and(
+		isTopLevel,
 		destination?.destinationSource === "explicit"
 			? sql`coalesce(${agentSessions.destinationSource}, '') <> 'assigned'`
-			: sql`${agentSessions.destinationSource} is null and ${agentSessions.repositoryUrl} is null`;
+			: sql`${agentSessions.destinationSource} is null and ${agentSessions.repositoryUrl} is null`,
+	);
 	const ifMovable = <T>(value: T, column: AnyColumn) =>
 		sql`case when ${movable} then ${value} else ${column} end`;
 	const upsert = db
@@ -385,10 +441,12 @@ export async function ingestAgentSessionBatch(
 				refs: appendDistinct(agentSessions.refs, sql`excluded.refs`),
 				rereadThrough: sql`max(coalesce(${agentSessions.rereadThrough}, excluded.reread_through), coalesce(excluded.reread_through, ${agentSessions.rereadThrough}))`,
 				// Totals without a call behind them come from V1 (docs/data-model.md,
-				// Migration from V1); the session's own calls replace them.
-				...(batch.events.length > 0 && {
-					usage: sql`case when exists (select 1 from ${agentSessionEvents} e where e.agent_session_id = "agent_sessions"."id") then "agent_sessions"."usage" end`,
-				}),
+				// Migration from V1); the session's own calls replace them. V1 had
+				// Claude Code sessions only.
+				...(batch.product === "claude_code" &&
+					batch.events.length > 0 && {
+						usage: sql`case when exists (select 1 from ${agentSessionEvents} e where e.agent_session_id = "agent_sessions"."id") then "agent_sessions"."usage" end`,
+					}),
 				...(destination && {
 					workspaceId: ifMovable(
 						destination.workspaceId,
@@ -404,10 +462,37 @@ export async function ingestAgentSessionBatch(
 			},
 		})
 		.returning({ id: agentSessions.id });
-	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.product} = ${batch.product} and ${agentSessions.productSessionId} = ${batch.productSessionId})`;
+	const bySessionId = (column: "id" | "top_level", productSessionId: string) =>
+		sql`(select ${column === "id" ? sql`s.id` : sql`coalesce(s.top_level_session_id, s.id)`} from ${agentSessions} s where s.user_id = ${userId} and s.product = ${batch.product} and s.product_session_id = ${productSessionId})`;
+	const sessionId = bySessionId("id", batch.productSessionId);
 	const [[session]] = await db.batch([
 		upsert,
-		...(destination ? [moveEventsWithSession(db, sessionId)] : []),
+		...(newTopLevelId
+			? [
+					// Its top-level session may not have arrived yet. What the
+					// subagent knows of it stands until the session itself reports.
+					db
+						.insert(agentSessions)
+						.values({
+							id: crypto.randomUUID(),
+							userId,
+							ingestTokenId,
+							product: batch.product,
+							agentId: agent.id,
+							productSessionId: newTopLevelId,
+							startedAt: batch.startedAt,
+						})
+						.onConflictDoNothing(),
+					...subagentLinkWrites(
+						db,
+						sessionId,
+						bySessionId("top_level", newTopLevelId),
+					),
+				]
+			: []),
+		...(destination || newTopLevelId
+			? [moveEventsWithSession(db, sessionId)]
+			: []),
 		...eventWrites(db, {
 			sessionId,
 			ingestTokenId,
@@ -415,9 +500,91 @@ export async function ingestAgentSessionBatch(
 			isReread: rereadThrough !== null,
 		}),
 		...agentTimeWrites(db, sessionId, batch.agentTime),
+		...(batch.product === "codex"
+			? [extendTopLevelSession(db, sessionId)]
+			: []),
 	]);
 	if (!session) throw new Error("agent session upsert returned no row");
 	return session.id;
+}
+
+/**
+ * The statements that make a session a subagent of its top-level session:
+ * the tokens it has so far — OpenTelemetry often reports it before a hook
+ * names its top-level session — and the work entries linked to it go over, and
+ * it gives up its destination. The reference stays one level deep: `topLevelId`
+ * is the named session's own top-level session when it has one, and a session
+ * that has subagents does not become one. Nothing changes when it already is a
+ * subagent.
+ */
+function subagentLinkWrites(
+	db: Database,
+	sessionId: SQL,
+	topLevelId: SQL,
+): BatchItem<"sqlite">[] {
+	const linkable = sql`exists (
+		select 1 from ${agentSessions} s
+		where s.id = ${sessionId}
+			and s.top_level_session_id is null
+			and s.id <> ${topLevelId}
+			and not exists (select 1 from ${agentSessions} c where c.top_level_session_id = s.id)
+	)`;
+	return [
+		db
+			.update(agentSessions)
+			.set({
+				usage: usageOf(sql`
+					${usageRows(sql`"agent_sessions"."usage"`)}
+					union all
+					${usageRows(sql`(select s.usage from ${agentSessions} s where s.id = ${sessionId})`)}
+				`),
+			})
+			.where(and(eq(agentSessions.id, topLevelId), linkable)),
+		db
+			.insert(workEntryAgentEntries)
+			.select(
+				sql`select l.work_entry_id, ${topLevelId}, l.created_at
+					from ${workEntryAgentEntries} l
+					where l.agent_session_id = ${sessionId} and ${linkable}`,
+			)
+			.onConflictDoNothing(),
+		db
+			.delete(workEntryAgentEntries)
+			.where(
+				and(eq(workEntryAgentEntries.agentSessionId, sessionId), linkable),
+			),
+		db
+			.update(agentSessions)
+			.set({
+				topLevelSessionId: topLevelId,
+				workspaceId: null,
+				projectId: null,
+				destinationSource: null,
+			})
+			.where(and(eq(agentSessions.id, sessionId), linkable)),
+	];
+}
+
+/**
+ * Brings a subagent's top-level session in step with what the subagent
+ * reported: it spans the subagent's times, and runs as the subagent's agent
+ * when that says more about the account. Does nothing for other sessions.
+ */
+function extendTopLevelSession(db: Database, sessionId: SQL) {
+	const rank = (agentId: SQL) =>
+		sql`coalesce((select ${accountKindRank(sql`a.account_key`)} from ${aiAgents} a where a.id = ${agentId}), -1)`;
+	return db
+		.update(agentSessions)
+		.set({
+			startedAt: sql`min("agent_sessions"."started_at", sub.started_at)`,
+			endedAt: sql`max(coalesce("agent_sessions"."ended_at", sub.ended_at), coalesce(sub.ended_at, "agent_sessions"."ended_at"))`,
+			agentId: sql`case when ${rank(sql`sub.agent_id`)} > ${rank(sql`"agent_sessions"."agent_id"`)} then sub.agent_id else "agent_sessions"."agent_id" end`,
+			providerAccount: sql`coalesce("agent_sessions"."provider_account", sub.provider_account)`,
+		})
+		.from(sql`${agentSessions} sub`)
+		.where(
+			sql`sub.id = ${sessionId} and "agent_sessions"."id" = sub.top_level_session_id`,
+		);
 }
 
 /**
@@ -437,7 +604,26 @@ function moveEventsWithSession(db: Database, sessionId: SQL) {
 		);
 }
 
-/** A session's tokens per model, added up from `rows`; null without any. */
+/** A call's tokens as `rows` of {@link usageOf}; `sign` -1 takes them off. */
+const tokenRow = (sign: 1 | -1) =>
+	sql.raw(
+		`${sign} as sign, model, input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens`,
+	);
+
+/** Tokens per model already added up, as rows of {@link usageOf}. */
+const usageRows = (usage: SQL) => sql`
+	select 1 as sign,
+		json_extract(u.value, '$.model') as model,
+		json_extract(u.value, '$.inputTokens') as input_tokens,
+		json_extract(u.value, '$.outputTokens') as output_tokens,
+		json_extract(u.value, '$.cacheReadTokens') as cache_read_tokens,
+		json_extract(u.value, '$.cacheCreationTokens') as cache_creation_tokens
+	from json_each(coalesce(${usage}, '[]')) u`;
+
+/**
+ * Tokens per model, added up from `rows`; null without any. A model whose
+ * calls were all taken off again is left out.
+ */
 const usageOf = (rows: SQL) => sql`(
 	select json_group_array(json_object(
 		'model', model,
@@ -448,12 +634,13 @@ const usageOf = (rows: SQL) => sql`(
 	))
 	from (
 		select model,
-			sum(input_tokens) as input_tokens,
-			sum(output_tokens) as output_tokens,
-			sum(cache_read_tokens) as cache_read_tokens,
-			sum(cache_creation_tokens) as cache_creation_tokens
+			sum(sign * input_tokens) as input_tokens,
+			sum(sign * output_tokens) as output_tokens,
+			sum(sign * cache_read_tokens) as cache_read_tokens,
+			sum(sign * cache_creation_tokens) as cache_creation_tokens
 		from (${rows})
 		group by model
+		having min(sign) > 0 or sum(sign * (input_tokens + output_tokens + cache_read_tokens + cache_creation_tokens)) <> 0
 		order by model
 	)
 	having count(*) > 0
@@ -492,7 +679,6 @@ function eventWrites(
 		and e.request_id >= ${CODEX_OTEL_REQUEST_ID_PREFIX}
 		and e.request_id < ${CODEX_OTEL_REQUEST_ID_END}
 		and e.timestamp <= (select ${agentSessions.rereadThrough} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`;
-	const anySuperseded = sql`exists (select 1 from ${agentSessionEvents} e where ${superseded})`;
 
 	const writes: BatchItem<"sqlite">[] = [];
 	const createdAt = Date.now();
@@ -552,46 +738,42 @@ function eventWrites(
 		);
 	}
 
-	const anyStored = sql`exists (select 1 from ${agentSessionEvents} e where ${stored})`;
-	const tokens = sql`model, input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens`;
-	const grown = usageOf(sql`
-		select json_extract(u.value, '$.model') as model,
-			json_extract(u.value, '$.inputTokens') as input_tokens,
-			json_extract(u.value, '$.outputTokens') as output_tokens,
-			json_extract(u.value, '$.cacheReadTokens') as cache_read_tokens,
-			json_extract(u.value, '$.cacheCreationTokens') as cache_creation_tokens
-		from json_each(coalesce("agent_sessions"."usage", '[]')) u
-		union all
-		select ${tokens} from ${agentSessionEvents} e where ${stored}
-	`);
-	if (!isReread) {
-		writes.push(
-			db
-				.update(agentSessions)
-				.set({ usage: grown })
-				.where(and(eq(agentSessions.id, sessionId), anyStored)),
-		);
-		return writes;
-	}
-	const recounted = usageOf(sql`
-		select ${tokens} from ${agentSessionEvents} e
-		where e.agent_session_id = ${sessionId} and not (${superseded})
-	`);
+	// The tokens of the calls that are new, less those of the calls they
+	// replace, go to the session and, for a subagent, to its top-level session.
+	const changes = [
+		usageRows(sql`"agent_sessions"."usage"`),
+		sql`select ${tokenRow(1)} from ${agentSessionEvents} e where ${stored}`,
+		...(isReread
+			? [
+					sql`select ${tokenRow(-1)} from ${agentSessionEvents} e where ${superseded}`,
+				]
+			: []),
+	];
 	writes.push(
 		db
 			.update(agentSessions)
-			.set({
-				usage: sql`case when ${anySuperseded} then ${recounted} else ${grown} end`,
-			})
+			.set({ usage: usageOf(sql.join(changes, sql` union all `)) })
 			.where(
-				and(eq(agentSessions.id, sessionId), or(anyStored, anySuperseded)),
-			),
-		db
-			.delete(agentSessionEvents)
-			.where(
-				sql`${agentSessionEvents.id} in (select e.id from ${agentSessionEvents} e where ${superseded})`,
+				and(
+					sql`${agentSessions.id} in (${sessionId}, (select s.top_level_session_id from ${agentSessions} s where s.id = ${sessionId}))`,
+					or(
+						sql`exists (select 1 from ${agentSessionEvents} e where ${stored})`,
+						isReread
+							? sql`exists (select 1 from ${agentSessionEvents} e where ${superseded})`
+							: undefined,
+					),
+				),
 			),
 	);
+	if (isReread) {
+		writes.push(
+			db
+				.delete(agentSessionEvents)
+				.where(
+					sql`${agentSessionEvents.id} in (select e.id from ${agentSessionEvents} e where ${superseded})`,
+				),
+		);
+	}
 	return writes;
 }
 
@@ -686,8 +868,15 @@ export interface AgentSessionFilter {
 const memberWorkspaceIds = (userId: string) =>
 	sql`(select ${workspaceMembers.workspaceId} from ${workspaceMembers} where ${workspaceMembers.userId} = ${userId})`;
 
-/** The sessions a read scope may see (see AgentSessionReadScope). */
+/**
+ * The sessions a read scope may see (see AgentSessionReadScope); never a
+ * subagent's row.
+ */
 export function scopeCondition(scope: AgentSessionReadScope): SQL | undefined {
+	return and(isTopLevel, sessionsInScope(scope));
+}
+
+function sessionsInScope(scope: AgentSessionReadScope): SQL | undefined {
 	const selected =
 		(scope.kind === "ingestToken" || scope.kind === "own") && scope.selection
 			? selectionCondition(agentSessions, scope.selection)
@@ -827,6 +1016,7 @@ export async function listAgentSessionsForReport(
 ): Promise<AgentSessionRow[]> {
 	if (query.workspaceIds.length === 0) return [];
 	const conditions: SQL[] = [
+		isTopLevel,
 		inArray(agentSessions.workspaceId, query.workspaceIds),
 		gte(
 			agentSessions.startedAt,
@@ -911,7 +1101,7 @@ export async function getAgentSessionById(
 	const [row] = await db
 		.select()
 		.from(agentSessions)
-		.where(eq(agentSessions.id, id))
+		.where(and(eq(agentSessions.id, id), isTopLevel))
 		.limit(1);
 	return row;
 }
@@ -941,6 +1131,7 @@ export async function listOwnAgentSessionsByIds(
 				.from(agentSessions)
 				.where(
 					and(
+						isTopLevel,
 						eq(agentSessions.userId, userId),
 						eq(agentSessions.workspaceId, workspaceId),
 						inArray(agentSessions.id, ids.slice(i, i + SESSION_ID_CHUNK)),
@@ -953,8 +1144,8 @@ export async function listOwnAgentSessionsByIds(
 
 /**
  * The user's own sessions in one workspace with the agent's own session id
- * (Claude Code's `session.id`) — the session a work entry is logged from.
- * One per product at most.
+ * (Claude Code's `session.id`) — the session a work entry is logged from; for
+ * a subagent's id, its top-level session. One per product at most.
  */
 export async function listOwnAgentSessionsByExternalId(
 	db: Database,
@@ -971,7 +1162,10 @@ export async function listOwnAgentSessionsByExternalId(
 			and(
 				eq(agentSessions.userId, userId),
 				eq(agentSessions.workspaceId, workspaceId),
-				eq(agentSessions.productSessionId, productSessionId),
+				sql`${agentSessions.id} in (
+					select coalesce(s.top_level_session_id, s.id) from ${agentSessions} s
+					where s.user_id = ${userId} and s.product_session_id = ${productSessionId}
+				)`,
 			),
 		);
 }
@@ -1003,6 +1197,7 @@ export async function listOwnAgentSessionsByRepo(
 			.from(agentSessions)
 			.where(
 				and(
+					isTopLevel,
 					eq(agentSessions.userId, userId),
 					eq(agentSessions.workspaceId, workspaceId),
 					eq(
@@ -1072,7 +1267,7 @@ export async function listOwnAgentSessionsForDelete(
 				projectId: agentSessions.projectId,
 			})
 			.from(agentSessions)
-			.where(and(eq(agentSessions.userId, userId), match));
+			.where(and(isTopLevel, eq(agentSessions.userId, userId), match));
 	if (!("ids" in target)) {
 		return select(eq(agentSessions.ingestTokenId, target.ingestTokenId));
 	}
@@ -1093,8 +1288,8 @@ export async function listOwnAgentSessionsForDelete(
 }
 
 /**
- * Deletes the user's own sessions among `ids`; their events and agent-time
- * samples cascade. Returns how many went away. The owner scope is applied in
+ * Deletes the user's own sessions among `ids`; their subagents, events, and
+ * agent-time samples cascade. Returns how many went away. The owner scope is applied in
  * SQL too, so a row that changed hands meanwhile is never deleted.
  */
 export async function deleteOwnAgentSessions(
@@ -1108,6 +1303,7 @@ export async function deleteOwnAgentSessions(
 			.delete(agentSessions)
 			.where(
 				and(
+					isTopLevel,
 					eq(agentSessions.userId, userId),
 					inArray(agentSessions.id, ids.slice(i, i + SESSION_ID_CHUNK)),
 				),
@@ -1155,6 +1351,7 @@ async function moveAgentSessions(
 /** A user's own session in Other. */
 function ownOther(userId: string): SQL | undefined {
 	return and(
+		isTopLevel,
 		eq(agentSessions.userId, userId),
 		isNull(agentSessions.workspaceId),
 	);

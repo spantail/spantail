@@ -309,6 +309,13 @@
       "when": 1797467663076,
       "tag": "0043_codex_reread_through",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1797473095182,
+      "tag": "0044_codex_subagents",
+      "breakpoints": true
     }
   ]
 }
