@@ -196,7 +196,7 @@ export const userRoutes = new Hono<AppEnv>()
 		if (await userOwnsAnyWorkspace(c.var.db, id)) {
 			throw new AppError(
 				"conflict",
-				"This user owns a workspace; reassign or delete the workspace first",
+				"This user owns a workspace; delete the workspace first",
 			);
 		}
 
