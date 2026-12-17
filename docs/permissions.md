@@ -304,7 +304,8 @@ Notes:
 - **Linked repositories are admin-managed** although they also place AI agent sessions
   (#315): instance admins and workspace admins edit them and members read them (the matrix above).
   Membership bounds their reach — they place only the activity of the workspace's members — so they
-  need no per-user consent, and the GitHub repositories page says so.
+  need no per-user consent; the
+  [admin guide](https://docs.spantail.com/admin/github-repositories/) says so.
   Activity that arrives for a session already in a workspace that has since been archived is
   dropped, not stored: the session stays as it was.
 - **Share links are creator-owned.** A share references an immutable content version and is
@@ -374,9 +375,12 @@ here so they are not mistaken for divergence:
   telemetry, and admins never write user data (see [Self-service](#self-service)). The bulk route
   (`POST /api/v2/agent-sessions/delete`) is all-or-nothing and answers 404 (not 403) for any id that
   is missing or foreign, so it cannot be used to probe other users' session ids. A user can also
-  delete, in one request, every session one of their signed-in devices sent — revoked or not, in any
-  workspace or in Other — and list them first (`?ingestTokenId=`), to clean up after a lost or
-  stolen device. Another user's ingest token is not found, admins included.
+  delete, in one request, every session that began on one of their signed-in devices — revoked or
+  not, in any workspace or in Other — and list them first (`?ingestTokenId=`), to clean up after a
+  lost or stolen device. Both reach workspaces the user has left, whose sessions they otherwise no
+  longer read. Another user's ingest token is not found, admins included.
+- **A deleted session can come back.** If its user continues it, the hooks re-read the whole local
+  record and it is recorded again, its earlier model calls included. Nothing prevents this.
 - **Links from work entries to AI agent sessions assert provenance, not visibility.** When a work
   entry is created or edited with linked AI agent sessions (`agentSessionIds` on `POST` or `PATCH
   /api/v2/work-entries`), every linked session must be the caller's **own**, in the entry's

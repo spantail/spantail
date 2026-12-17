@@ -7,6 +7,11 @@ can tell, before you invest in a feature, which side of the line it will land on
 
 It does not cover pricing, a feature-by-feature comparison table, or the EE roadmap.
 
+It says which side a feature belongs to, not that the feature exists. Not built yet, though this
+page counts them in the core: bulk export, an audit log, outbound webhooks, and client-side
+warnings about secrets. Today you take your data out through the API and the CLI, or with
+`wrangler d1 export` (see [`deploy.md`](./deploy.md#upgrading-an-existing-instance)).
+
 ## The model
 
 This repository — `spantail/spantail` — is [MIT](../LICENSE) licensed, permanently and in

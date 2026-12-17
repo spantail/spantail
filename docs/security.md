@@ -40,12 +40,11 @@ Standing rules:
 - **Validate, don't just format-check.** ISO-8601 shape is not a date-range check;
   `min(0)` is not an upper bound.
 - **Schema-on-read payloads are still bounded on write.** Fields stored near-verbatim and
-  read defensively later (an event's `attributes`, a session's references and AI provider account
-  facts) get size/count/length caps at ingest, and every read of them treats
-  the stored value as hostile (type-checked, length-checked, never coerced). The caps
-  reject; unsupported *shapes* (an array, nesting deeper than the readers consume) are
-  stripped rather than rejected — an upstream format change must not silently kill
-  ingest, whose clients drop failures without surfacing them.
+  read later (an event's `attributes`, a session's references and AI provider account
+  facts) are checked when they are received — type, size, count, and length — and what does not
+  fit is not stored. Reads rely on that check and do not repeat it. Unsupported *shapes* (an
+  array, nesting deeper than the readers consume) are stripped rather than rejected — an upstream
+  format change must not silently kill ingest, whose clients drop failures without surfacing them.
 - **Bound the request, not just its fields.** Ingest routes cap the body size and answer 413
   above it, so no per-field cap has to hold the line alone.
 
@@ -74,8 +73,8 @@ user, into workspaces they are a member of or into Other.
 
 The bounds above are what protect the data itself. When a device is lost or stolen, its user
 revokes it on the signed-in devices list: both of its tokens stop working at once, and every
-session and event it carried keeps a reference to it, so what it wrote can be found and deleted
-afterwards.
+session that began on it keeps a reference to it, so those sessions can be found and deleted
+afterwards. What it added to a session begun on another device is not found this way.
 
 **Keep the ingest token out of agent settings files.** Agent user settings
 (`~/.claude/settings.json`, Codex's `config.toml`) are often synced or published as dotfiles. So
