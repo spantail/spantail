@@ -25,7 +25,7 @@ import { userIngestTokens } from "./tokens";
  * (`aiAgentAccountKey` in core); the plan is never part of it, and is kept per
  * session instead. Only the name its user gives it is stored: otherwise its
  * name is built for display. The table is not named `agents` because V1's
- * registered agents keep that name until they are dropped (#346).
+ * registered agents still had that name when it was added.
  */
 export const aiAgents = sqliteTable(
 	"ai_agents",

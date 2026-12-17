@@ -28,10 +28,10 @@ through the same API.
 ## Features
 
 - **Low-overhead capture** — work entries are a date, duration, description, and tags, with optional start/end times — built for fast daily logging. AI coding-agent work is captured automatically, with no manual entry.
-- **AI agent sessions** — register an AI coding agent and its sessions stream in automatically: per-session duration and token usage land on the same timeline as human work. The [Claude Code plugin](plugins/claude-code) captures sessions per turn while conversation bodies stay on your device.
-- **GitHub integration** — log work without leaving GitHub: comment `@spantail 2h yesterday` on an issue or pull request and the entry lands on the project that repository maps to. Each instance registers its own private GitHub App via GitHub's manifest flow, so credentials go straight from GitHub to your instance and no central App sits in between. See [GitHub App](https://docs.spantail.com/admin/github-app/).
+- **AI agent sessions** — sign in on a device once with the [CLI](packages/cli), and its Claude Code and Codex sessions arrive automatically: each session's agent time and token usage land alongside human work, while conversation bodies stay on your device.
+- **GitHub integration** — log work without leaving GitHub: comment `@spantail 2h yesterday` on an issue or pull request and the entry lands on the project that repository is linked to. Each instance registers its own private GitHub App via GitHub's manifest flow, so credentials go straight from GitHub to your instance and no central App sits in between. See [GitHub App](https://docs.spantail.com/admin/github-app/).
 - **Workspaces** — organize work by department, team, or client organization. Projects live under workspaces. One deployment serves one company; this is not a multi-tenant SaaS.
-- **Unified reports** — no hardcoded report types. A report is a Markdown + Liquid template applied to filters you choose freely: any combination of workspaces, projects, users, and date range — including across workspaces. Built-in templates cover daily, weekly, and monthly reports.
+- **Unified reports** — no hardcoded report types. A report is a Markdown + Liquid template applied to filters you choose freely: any combination of workspaces, projects, users, and date range — including across workspaces. Starter templates cover daily, weekly, and monthly reports.
 - **Safe report sharing** — share an immutable report snapshot via an expiring, revocable link with an optional passcode. Viewers don't need an account — share with clients, stakeholders, or anyone outside your instance.
 - **Collaborate on reports** — discuss a shared report inline with Markdown comments and GitHub-style emoji reactions, keeping the conversation next to the report instead of in email.
 - **Keyboard-first** — the web UI is driven without the mouse: single-key shortcuts cover creating, moving through lists, opening, and bulk actions. See [keyboard shortcuts](https://docs.spantail.com/guides/keyboard-shortcuts/).
@@ -44,7 +44,7 @@ Spantail runs entirely on Cloudflare:
 
 - **Workers** — a single Worker serves the REST API (`/api/v2`), the MCP endpoint (`/mcp`), shared report views, and the SPA static assets
 - **D1** — primary database
-- **R2** — uploaded images (user avatars, workspace logos)
+- **R2** — uploaded images (user avatars, workspace logos, project icons)
 
 Backend is [Hono](https://hono.dev) with [Drizzle](https://orm.drizzle.team) and [Better Auth](https://better-auth.com). Frontend is a React SPA built with Vite, TanStack Router/Query, and shadcn/ui.
 
@@ -60,7 +60,7 @@ Three docs go deeper:
 |---|---|
 | `apps/web` | The web app (Worker: API + MCP + SPA), with its domain logic, database, and API client. Stands on its own |
 | `packages/cli` | `spantail` CLI (includes `spantail mcp` stdio server) |
-| `plugins/claude-code` | Claude Code plugin: telemetry hooks, work-logging and reporting skills |
+| `plugins/claude-code` | Claude Code plugin: session hooks, work-logging and reporting skills |
 
 The documentation site lives in its own repository, [`spantail/docs`](https://github.com/spantail/docs).
 
@@ -85,35 +85,30 @@ pnpm dev
 
 ## Self-hosting
 
-Spantail is designed to be deployed to your own Cloudflare account. The recommended path is a
-**fork connected to [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)**:
+Spantail is designed to be deployed to your own Cloudflare account. Install it with the button:
 
-1. Fork this repo and create a D1 database (`spantail-db`) and an R2 bucket (`spantail-uploads`) in
-   your Cloudflare account.
-2. Create a Worker from your fork — root directory `apps/web`, deploy command `pnpm run deploy:ci`,
-   build variable `D1_DATABASE_ID` set to your D1 database ID.
-3. Set the `BETTER_AUTH_SECRET` Worker secret (≥ 32 chars). Without it the Worker **fails closed**.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/spantail/spantail/tree/main/apps/web)
 
-The first build applies migrations and deploys; the first person to sign up becomes the admin.
-Upgrading is GitHub's **Sync fork** button — Workers Builds re-runs migrate + deploy automatically.
-A manual Wrangler flow is also available.
+It copies `apps/web` into a new repository of your own, creates the D1 database and the R2 bucket,
+applies the migrations, and deploys. Set the `BETTER_AUTH_SECRET` secret (≥ 32 chars) when it asks:
+without it the Worker **fails closed**. The first person to sign up becomes the admin.
 
-See the full [self-hosting guide](https://docs.spantail.com/self-hosting/), including required
-secrets and cost notes.
+The [Setup Guide](https://docs.spantail.com/self-hosting/deploy/) walks through it. Your copy's
+[README](apps/web/README.md) covers upgrading, and [`docs/deploy.md`](docs/deploy.md) covers
+deploying by hand with Wrangler.
 
-### The reference Claude Code hook sends telemetry, not transcripts
+### Spantail records metadata, not transcripts
 
-It parses the transcript locally and sends compact telemetry — token counts, timing, and context
-such as the model, git branch, and working directory — **not your conversation transcripts or
-source code**, so conversation bodies never leave your machine. The
-[plugin's privacy notes](plugins/claude-code#privacy) list the exact fields. (What reaches
-Spantail is only ever what a client sends, so other integrations are only as bounded as what
-they send.)
+For an AI agent session, Spantail keeps metadata — such as its title, branch, references (issues and
+pull requests), repository URL, AI provider account, model calls, token counts, and timing —
+**never your conversation, tool input and output, or source code**. The Spantail CLI's hooks read
+the local transcript on your device and send only metadata, and the server drops everything else an
+agent's OpenTelemetry export carries.
 
-Whatever a client does record, though — descriptions, notes, tags, and any event payload it
-sends — is stored verbatim and can appear in reports, public share links, and Send-to
-deliveries. Treat it as potentially secret-bearing: don't put secrets in those fields, and
-don't emit secrets into agent logs. See [`docs/security.md`](docs/security.md) (§2).
+What is recorded can still be sensitive. Session titles, branch names, and the descriptions, notes,
+and tags of work entries can appear in reports, public share links, and reports sent to others, so
+don't put secrets in them. You can turn session titles off in your settings. See
+[`docs/security.md`](docs/security.md) (§2).
 
 ## CLI & MCP
 
@@ -121,16 +116,17 @@ don't emit secrets into agent logs. See [`docs/security.md`](docs/security.md) (
 spantail signin                                      # sign this device in (allow in the browser)
 spantail log "Implemented report engine" --project core --duration 2h
 spantail entries list --from 2026-06-01
-spantail report create --template default --workspace acme --range last-month
+spantail report create --template monthly --workspace acme --range last-month
 spantail mcp                                         # stdio MCP server for AI clients
 ```
 
 AI clients that support remote MCP can connect directly to `https://your-instance/mcp` and sign in
 through the browser (OAuth); nobody pastes a token.
 
-To record Claude Code sessions, register an agent in Spantail and install the
-[Claude Code plugin](plugins/claude-code) (`/plugin marketplace add spantail/spantail`), which reads
-each turn's transcript locally and posts only compact telemetry.
+To record Claude Code and Codex sessions, install the [CLI](packages/cli)
+(`npm install -g spantail`) and run `spantail signin` once on each device. For Claude Code, also
+install the [plugin](plugins/claude-code): its hooks complete each session with what OpenTelemetry
+lacks, such as the title and the branch, and it adds skills for logging work and building reports.
 
 ## Development
 

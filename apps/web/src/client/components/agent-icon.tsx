@@ -36,9 +36,9 @@ function CodexIcon({ className = "size-4" }: { className?: string }) {
 	);
 }
 
-// Single source for the per-type agent icon (V1 registered agents and V2
-// session agents). Claude Code and Codex have brand marks; any other kind falls
-// back to a generic bot, so adding one is a one-line entry here.
+// Single source for the per-product agent icon. Claude Code and Codex have brand
+// marks; any other product falls back to a generic bot, so adding one is a
+// one-line entry here.
 export function AgentTypeIcon({
 	type,
 	className,

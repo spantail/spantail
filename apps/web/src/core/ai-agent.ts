@@ -2,8 +2,7 @@ import { z } from "zod";
 
 /**
  * The AI coding tools whose sessions are captured: a session's product
- * (docs/data-model.md: a product is an attribute, not a record). Separate from
- * V1's registered-agent `agentTypes`, which stay Claude Code only.
+ * (docs/data-model.md: a product is an attribute, not a record).
  */
 export const agentSessionProducts = ["claude_code", "codex"] as const;
 export const agentSessionProductSchema = z.enum(agentSessionProducts);
@@ -27,8 +26,7 @@ export interface AgentProviderAccountFacts {
 /**
  * V2 agents (docs/data-model.md, Domain: Agent activity): what a user has
  * work done through, registered automatically from the AI provider account a
- * session reports, one per (user, product, account). Separate from V1's
- * registered agents (`agentSchema`), which stay read-only until #346.
+ * session reports, one per (user, product, account).
  *
  * The account is one of three kinds:
  * - `seat`: a subscription seat, told apart by its account id;

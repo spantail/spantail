@@ -17,8 +17,8 @@ before we publish anything, and we will credit you in the advisory unless you as
 
 ## Supported versions
 
-Spantail is pre-1.0. Security fixes land on `main` and go out in the next release; we do not
-backport them to earlier versions. If you self-host, run the latest release.
+Security fixes land on `main` and go out in the next release; we do not backport them to earlier
+versions. If you self-host, run the latest release.
 
 ## Scope
 

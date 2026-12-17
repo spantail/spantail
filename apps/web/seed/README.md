@@ -35,10 +35,10 @@ which dataset's YAML supplies the data, so you can add your own by creating a ne
 
 A dataset whose name ends with `-ja` is treated as Japanese (its starter report
 templates are seeded in Japanese); all others are English. The two shipped
-datasets use **distinct users**, so they never share a login identity. Each is
+datasets use **distinct users**, so they never share a sign-in identity. Each is
 sized so at least one instance of every busy screen overflows a page (the SPA
-paginates at 50 rows): **Home**, **Project detail**, **Reports**, **Messages**,
-and **Agent detail** — see each dataset's README for the per-screen breakdown.
+paginates at 50 rows): **Home**, **Project detail**, **Reports**, and
+**Messages** — see each dataset's README for the per-screen breakdown.
 
 ## Sign-in
 
@@ -55,8 +55,9 @@ instance settings), validated against [`schema.ts`](./schema.ts) on load. The ac
 (work entries, reports, deliveries, shares, agent telemetry) is derived at run
 time by [`generate.ts`](./generate.ts) and [`stories.ts`](./stories.ts) (how a
 task spreads over the days), relative to the current date, so reruns
-are reproducible. The starter report templates (Daily, Weekly, Monthly) are seeded
-from `#templates` in the dataset's locale, with Daily as the instance default.
+are reproducible. The starter templates (Daily report, Weekly report, Monthly
+report) are seeded from `#templates` in the dataset's locale, with Daily report as
+the instance default.
 
 A cross-workspace route in `report-routes.yaml` names only the sender and the
 workspaces the report spans; its recipients are *derived* from membership
