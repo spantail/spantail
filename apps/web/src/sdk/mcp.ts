@@ -8,6 +8,7 @@ import {
 	dateRangePresetSchema,
 	localDateSchema,
 	MAX_LINKED_AGENT_SESSIONS,
+	MAX_SUMMARY_GROUP_KEYS,
 	MAX_WORK_ENTRIES_PER_BATCH,
 	MAX_WORK_ENTRY_GITHUB_REFS,
 	mailFolderSchema,
@@ -417,7 +418,7 @@ export function registerSpantailTools(
 					.describe("End date YYYY-MM-DD (inclusive)"),
 				groupBy: z
 					.array(z.enum(workEntryGroupKeys))
-					.max(4)
+					.max(MAX_SUMMARY_GROUP_KEYS)
 					.optional()
 					.describe('Keys to group by, e.g. ["date", "project"]'),
 			},
@@ -521,7 +522,7 @@ export function registerSpantailTools(
 					),
 				groupBy: z
 					.array(z.enum(agentSessionGroupKeys))
-					.max(4)
+					.max(MAX_SUMMARY_GROUP_KEYS)
 					.optional()
 					.describe('Keys to group by, e.g. ["date", "agent"]'),
 			},

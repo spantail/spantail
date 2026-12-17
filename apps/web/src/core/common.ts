@@ -185,3 +185,6 @@ export function isTimestampInRange(
 	if (Number.isNaN(t)) return false;
 	return t >= Date.parse(MIN_TIMESTAMP) && t <= now.getTime() + FUTURE_SKEW_MS;
 }
+
+/** How many keys a summary (work entries, agent sessions) groups by at most. */
+export const MAX_SUMMARY_GROUP_KEYS = 4;
