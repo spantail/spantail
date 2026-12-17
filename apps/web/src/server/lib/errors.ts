@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { ErrorCode } from "#core";
+import type { ApiError, ErrorCode } from "#core";
 
 const STATUS_BY_CODE: Record<
 	ErrorCode,
@@ -22,6 +22,7 @@ export class AppError extends Error {
 	constructor(
 		readonly code: ErrorCode,
 		message: string,
+		readonly details: Omit<ApiError["error"], "code" | "message"> = {},
 	) {
 		super(message);
 		this.name = "AppError";
@@ -42,7 +43,13 @@ export function errorResponse(c: Context, error: unknown): Response {
 			c.header("Retry-After", String(RATE_LIMIT_PERIOD_SECONDS));
 		}
 		return c.json(
-			{ error: { code: error.code, message: error.message } },
+			{
+				error: {
+					code: error.code,
+					message: error.message,
+					...error.details,
+				},
+			} satisfies ApiError,
 			error.status,
 		);
 	}

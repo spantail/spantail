@@ -9,6 +9,7 @@ import type {
 	AgentSessionSummary,
 	AgentSessionSummaryQueryData,
 	AiAgent,
+	ApiError,
 	ApproveCredentialInput,
 	AssignAgentSessionInput,
 	AuthUser,
@@ -144,6 +145,8 @@ export class SpantailApiError extends Error {
 		readonly status: number,
 		readonly code: string,
 		message: string,
+		/** Set when a renamed repository is still linked under this name. */
+		readonly previousRepoFullName?: string,
 	) {
 		super(message);
 		this.name = "SpantailApiError";
@@ -215,13 +218,14 @@ export class SpantailClient {
 
 		if (res.status === 204) return undefined as T;
 		const payload = (await res.json().catch(() => null)) as {
-			error?: { code?: string; message?: string };
+			error?: Partial<ApiError["error"]>;
 		} | null;
 		if (!res.ok) {
 			throw new SpantailApiError(
 				res.status,
 				payload?.error?.code ?? "unknown",
 				payload?.error?.message ?? `Request failed with status ${res.status}`,
+				payload?.error?.previousRepoFullName,
 			);
 		}
 		return payload as T;

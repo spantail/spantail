@@ -28,6 +28,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/lib/api";
+import { renamedRepoRefusal } from "@/lib/renamed-repo-refusal";
 import { useWorkspace } from "@/lib/workspace";
 
 /**
@@ -68,9 +69,10 @@ export function SortOther({ session }: { session: AgentSession }) {
 		},
 		onError: (error: Error) =>
 			toast.error(
-				error instanceof SpantailApiError && error.status === 409
-					? t("agentActivity.sort.alreadyLinked", { repo })
-					: error.message,
+				renamedRepoRefusal(t, error, repo) ??
+					(error instanceof SpantailApiError && error.status === 409
+						? t("agentActivity.sort.alreadyLinked", { repo })
+						: error.message),
 			),
 	});
 	const assign = useMutation({

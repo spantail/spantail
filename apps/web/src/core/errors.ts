@@ -19,6 +19,11 @@ export const apiErrorSchema = z.object({
 	error: z.object({
 		code: z.string(),
 		message: z.string(),
+		/**
+		 * On the conflict of linking a renamed repository: the name it is still
+		 * linked under, so a client can say which link to remove first.
+		 */
+		previousRepoFullName: z.string().optional(),
 	}),
 });
 

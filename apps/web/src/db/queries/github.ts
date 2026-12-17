@@ -208,6 +208,17 @@ export async function getGithubRepoMappingByFullName(
 		.get();
 }
 
+export async function getGithubRepoMappingByRepoId(
+	db: Database,
+	repoId: number,
+): Promise<GithubRepoMappingRow | undefined> {
+	return db
+		.select()
+		.from(githubRepoMappings)
+		.where(eq(githubRepoMappings.repoId, repoId))
+		.get();
+}
+
 /**
  * Resolves a webhook repository to its mapping: numeric repo id first (it
  * survives renames), then the full name. When the id matched but the cached
@@ -219,11 +230,7 @@ export async function getGithubRepoMappingForRepo(
 	repo: { repoId: number; fullName: string },
 ): Promise<GithubRepoMappingRow | undefined> {
 	const fullName = repo.fullName.toLowerCase();
-	const byId = await db
-		.select()
-		.from(githubRepoMappings)
-		.where(eq(githubRepoMappings.repoId, repo.repoId))
-		.get();
+	const byId = await getGithubRepoMappingByRepoId(db, repo.repoId);
 	if (byId) {
 		if (byId.repoFullName !== fullName) {
 			// Heal the mapping AND the entries' (repo, issue#) refs together —
