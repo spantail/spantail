@@ -3,7 +3,16 @@ import path from "node:path";
 
 import type { AgentSessionIngestInput } from "../web/core";
 
-import { count, isoTime, obj, type Record_, readJsonl, str } from "./jsonl";
+import {
+	count,
+	isoTime,
+	obj,
+	optionalCount,
+	type Record_,
+	readJsonl,
+	setting,
+	str,
+} from "./jsonl";
 
 type IngestEvent = NonNullable<AgentSessionIngestInput["events"]>[number];
 
@@ -42,7 +51,12 @@ function planTitle(file: string): string | undefined {
 function addCall(
 	calls: Map<string, IngestEvent>,
 	record: Record_,
-	call: { requestId: unknown; model: unknown; usage: unknown },
+	call: {
+		requestId: unknown;
+		model: unknown;
+		effort: unknown;
+		usage: unknown;
+	},
 ): void {
 	const time = isoTime(record.timestamp);
 	const requestId = str(call.requestId);
@@ -63,6 +77,13 @@ function addCall(
 		outputTokens: count(usage.output_tokens),
 		cacheReadTokens: count(usage.cache_read_input_tokens),
 		cacheCreationTokens: count(usage.cache_creation_input_tokens),
+		reasoningOutputTokens: optionalCount(
+			obj(usage.output_tokens_details).thinking_tokens,
+		),
+		effort: setting(call.effort),
+		serviceTier: setting(usage.service_tier),
+		speed: setting(usage.speed),
+		subagentId: setting(record.agentId, 200),
 		...(version ? { appVersion: version.slice(0, 100) } : {}),
 	});
 }
@@ -83,26 +104,32 @@ function addAssistantCall(
 	record: Record_,
 ): void {
 	const { model, usage } = obj(record.message);
-	addCall(calls, record, { requestId: record.requestId, model, usage });
+	const { requestId, effort } = record;
+	addCall(calls, record, { requestId, model, effort, usage });
 }
 
 /**
  * Adds the model calls Claude Code makes outside any conversation (compacting
  * one). Each is a chain of lines linked by `parentUuid`: what was sent, which
- * names the model, and what came back, with the request id and the usage.
+ * names the model and the effort, and what came back, with the request id and the usage.
  */
 function addStandaloneCalls(
 	calls: Map<string, IngestEvent>,
 	file: string,
 ): void {
-	const models = new Map<unknown, unknown>();
+	const requests = new Map<unknown, { model?: unknown; effort?: unknown }>();
 	for (const record of readJsonl(file)) {
 		const { sent, came } = obj(record.attachment);
-		const model = sent ? obj(sent).model : models.get(record.parentUuid);
-		models.set(record.uuid, model);
+		const { model, effort } = sent
+			? {
+					model: obj(sent).model,
+					effort: obj(obj(sent).output_config).effort,
+				}
+			: (requests.get(record.parentUuid) ?? {});
+		requests.set(record.uuid, { model, effort });
 		if (!came) continue;
 		const { requestId, usage } = obj(came);
-		addCall(calls, record, { requestId, model, usage });
+		addCall(calls, record, { requestId, model, effort, usage });
 	}
 }
 

@@ -248,3 +248,64 @@ it("lists the caller's agents with their built names", async () => {
 		/^Claude Code - API\s+claude_code\s+api_key\s+agt2$/,
 	);
 });
+
+it("lists a session's model calls, unknowns shown as unknown", async () => {
+	const call = {
+		requestId: "req_1",
+		timestamp: "2026-06-12T09:00:00.000Z",
+		model: "claude-opus-5-5",
+		inputTokens: 600,
+		outputTokens: 300,
+		cacheReadTokens: 40,
+		cacheCreationTokens: 5,
+		reasoningOutputTokens: 0,
+		effort: "high",
+		serviceTier: "standard",
+		speed: "fast",
+		subagentId: "a1ad3e58",
+		durationMs: 187,
+		timeToFirstChunkMs: 129,
+	};
+	const stub = fakeApi([
+		{
+			path: "/agent-sessions/s1/calls",
+			body: [
+				call,
+				{
+					...call,
+					requestId: null,
+					reasoningOutputTokens: null,
+					effort: null,
+					serviceTier: null,
+					speed: null,
+					subagentId: null,
+					durationMs: null,
+					timeToFirstChunkMs: null,
+				},
+			],
+		},
+	]);
+	const { ctx, stdout, stderr, configDir } = createTestContext({
+		fetch: stub.fetch,
+	});
+	loggedIn(configDir);
+
+	expect(
+		await runCli(
+			["sessions", "calls", "s1", "--limit", "2", "--offset", "4"],
+			ctx,
+		),
+	).toBe(0);
+	const query = stub.calls[0]?.url.searchParams;
+	expect(query?.get("limit")).toBe("2");
+	expect(query?.get("offset")).toBe("4");
+	const [header, first, second] = stdout.text().trimEnd().split("\n");
+	expect(header).toMatch(/^TIME\s+MODEL\s+TOKENS/);
+	expect(first).toMatch(
+		/600\/300\s+40\/5\s+0\s+high\s+standard\s+fast\s+187ms\s+129ms\s+a1ad3e58\s+req_1$/,
+	);
+	expect(second).toMatch(/40\/5(\s+unknown){7}$/);
+	expect(stderr.text()).toBe("2 calls; more may follow with --offset 6\n");
+
+	expect(await runCli(["sessions", "calls"], ctx)).toBe(2);
+});

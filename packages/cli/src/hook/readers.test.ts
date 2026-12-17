@@ -27,6 +27,8 @@ it("re-reads a Claude Code transcript into one call per request id", () => {
 		outputTokens: 323,
 		cacheReadTokens: 143677,
 		cacheCreationTokens: 777,
+		// This version's transcript said nothing of the other facts.
+		serviceTier: "standard",
 		appVersion: "2.1.201",
 	});
 	expect(facts.startedAt).toBe("2026-06-21T10:52:36.463Z");
@@ -75,7 +77,11 @@ it("adds the model calls of a Claude Code session's subagents and compactions", 
 			uuid: `${uuid}-sent`,
 			parentUuid: null,
 			timestamp: "2026-06-21T10:20:00.000Z",
-			attachment: { type: "model_call", source: "compact", sent: { model } },
+			attachment: {
+				type: "model_call",
+				source: "compact",
+				sent: { model, output_config: { effort: "medium" } },
+			},
 		},
 		{ type: "user", uuid: `${uuid}-user`, parentUuid: `${uuid}-sent` },
 		{
@@ -94,6 +100,9 @@ it("adds the model calls of a Claude Code session's subagents and compactions", 
 						output_tokens: 6,
 						cache_read_input_tokens: 7,
 						cache_creation_input_tokens: 8,
+						output_tokens_details: { thinking_tokens: 4 },
+						service_tier: "standard",
+						speed: "standard",
 					},
 				},
 			},
@@ -155,6 +164,10 @@ it("adds the model calls of a Claude Code session's subagents and compactions", 
 		outputTokens: 6,
 		cacheReadTokens: 7,
 		cacheCreationTokens: 8,
+		reasoningOutputTokens: 4,
+		effort: "medium",
+		serviceTier: "standard",
+		speed: "standard",
 		appVersion: "2.1.347",
 	});
 	expect(facts).toMatchObject({
@@ -164,6 +177,104 @@ it("adds the model calls of a Claude Code session's subagents and compactions", 
 		title: "The session",
 		refs: [],
 	});
+});
+
+it("reads what a Claude Code call says of itself, and leaves out the rest", () => {
+	const facts = readClaudeTranscript(
+		writeRecords({
+			"sess-1.jsonl": [
+				callLine("req_1", "2026-06-21T10:00:00.000Z", {
+					effort: "xhigh",
+					message: {
+						model: "claude-opus-5-5",
+						usage: {
+							output_tokens: 30,
+							output_tokens_details: { thinking_tokens: 0 },
+							service_tier: "standard",
+							speed: "fast",
+						},
+					},
+				}),
+				// A name too long to be one costs the fact, not the call.
+				callLine("req_2", "2026-06-21T10:01:00.000Z", {
+					effort: "x".repeat(51),
+				}),
+			],
+			"sess-1/subagents/agent-a1.jsonl": [
+				callLine("req_3", "2026-06-21T10:02:00.000Z", { agentId: "a1" }),
+			],
+		}),
+		"sess-1",
+	);
+	expect(
+		facts.events.map((e) => [
+			e.requestId,
+			e.reasoningOutputTokens,
+			e.effort,
+			e.serviceTier,
+			e.speed,
+			e.subagentId,
+		]),
+	).toEqual([
+		["req_1", 0, "xhigh", "standard", "fast", undefined],
+		["req_2", undefined, undefined, undefined, undefined, undefined],
+		["req_3", undefined, undefined, undefined, undefined, "a1"],
+	]);
+});
+
+it("reads a Codex call's effort from its turn and its tier from its own settings", () => {
+	const settings = (threadId: string, tier?: string) => ({
+		type: "event_msg",
+		payload: {
+			type: "thread_settings_applied",
+			thread_id: threadId,
+			thread_settings: { service_tier: tier },
+		},
+	});
+	const turn = (id: string, effort: string) => ({
+		type: "turn_context",
+		payload: { turn_id: id, effort },
+	});
+	const usage = (id: string, turnId: string) => ({
+		type: "token_usage_record",
+		timestamp: "2026-12-07T14:14:12.757Z",
+		payload: {
+			turn_id: turnId,
+			response_id: id,
+			model: "gpt-6.1-sol",
+			usage: { output_tokens: 5, reasoning_output_tokens: 3 },
+		},
+	});
+	const file = writeRecords({
+		"sess-1.jsonl": [
+			{ type: "session_meta", payload: { id: "sub-1", session_id: "top" } },
+			// Copied from the session that started the subagent.
+			settings("top", "priority"),
+			turn("t0", "max"),
+			turn("t1", "high"),
+			usage("resp_1", "t1"),
+			settings("sub-1", "default"),
+			usage("resp_2", "t1"),
+			settings("sub-1", "priority"),
+			turn("t2", "low"),
+			usage("resp_3", "t2"),
+			settings("sub-1"),
+			usage("resp_4", "t2"),
+		],
+	});
+	expect(
+		readCodexSession(file).events.map((e) => [
+			e.requestId,
+			e.effort,
+			e.serviceTier,
+			e.reasoningOutputTokens,
+		]),
+	).toEqual([
+		["resp_1", "high", undefined, 3],
+		["resp_2", "high", "default", 3],
+		["resp_3", "low", "priority", 3],
+		["resp_4", "low", undefined, 3],
+	]);
 });
 
 it("leaves the calls a forked Claude Code session copied to the sessions that made them", () => {
@@ -288,6 +399,7 @@ it("re-reads a Codex session file in disjoint token buckets", () => {
 			outputTokens: 5,
 			cacheReadTokens: 13696,
 			cacheCreationTokens: 0,
+			reasoningOutputTokens: 0,
 			appVersion: "0.174.0",
 		},
 		// A cached count above the input count floors the input at 0.
