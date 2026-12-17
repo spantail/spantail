@@ -160,7 +160,7 @@ export const userIngestTokenSchema = z.object({
 	revokedAt: z.string().nullable(),
 	// When an environment token stops working; null: it does not expire.
 	expiresAt: z.string().nullable(),
-	// The user's agent sessions this device's token carried.
+	// The user's agent sessions that began on this device.
 	sessionCount: z.number().int().min(0),
 	// A signed-in device's API credential: the scopes allowed for it and
 	// what it may reach. Null for an environment token, which only sends.

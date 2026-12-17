@@ -207,8 +207,12 @@ these additions.
   has not edited. An edited starter, or a template of your own, that uses the old fields leaves
   its agent section out until it is changed. Saved and sent reports keep their content.
 - **Tell your users to sign in again.** The V1 Claude Code plugin stops sending the moment the
-  instance is upgraded. Each user updates the plugin and signs in on each device (see
-  [Upgrading from V1 to V2](https://docs.spantail.com/self-hosting/deploy/#upgrading-from-v1-to-v2)).
+  instance is upgraded, and activity from then on is not recorded until each user signs in again. On
+  every device, each user installs or updates the CLI (`npm install --global spantail`), runs
+  `spantail signin`, and restarts Claude Code and Codex; in Codex, they then run `/hooks` and trust
+  the Spantail hooks. The plugin is optional and recording does not need it: only those who keep
+  using it update it as well. See
+  [Upgrading from V1 to V2](https://docs.spantail.com/self-hosting/deploy/#upgrading-from-v1-to-v2).
 - **Rolling back** to `v1.x` restores the database (below), so activity captured by V2 since the
   upgrade is lost.
 

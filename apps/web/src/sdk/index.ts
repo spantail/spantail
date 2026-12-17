@@ -1125,7 +1125,7 @@ export class SpantailClient {
 
 	/**
 	 * Deletes the caller's own sessions: the listed ids (all-or-nothing) or
-	 * everything one of their signed-in devices sent.
+	 * every session that began on one of their signed-in devices.
 	 */
 	deleteAgentSessions(
 		input: DeleteAgentSessionsInput,

@@ -55,9 +55,10 @@ export async function createSignedInDevice(
 /**
  * The user's signed-in devices: their tokens that are not revoked — signed-in
  * devices and environment tokens, expired ones included — each with the
- * number of the user's agent sessions it carried. With `includeRevoked`,
- * revoked tokens that still carry sessions are listed too, so what a lost
- * device sent can be found and cleaned up after its token is revoked.
+ * number of the user's agent sessions that began on it. With
+ * `includeRevoked`, revoked tokens that still carry sessions are listed too,
+ * so a lost device's sessions can be found and cleaned up after its token is
+ * revoked.
  */
 export async function listUserIngestTokensForUser(
 	db: Database,

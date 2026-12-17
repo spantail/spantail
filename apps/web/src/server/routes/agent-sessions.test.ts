@@ -533,8 +533,8 @@ it("requires exactly one of a workspace or the unclassified scope", async () => 
 	}
 });
 
-// One of the member's devices sent two sessions (one in the workspace, one
-// unclassified); another device sent a third.
+// Two sessions began on one of the member's devices (one in the workspace, one
+// unclassified), and a third on another device.
 async function seedMachines() {
 	const ctx = await seed();
 	const lost = await issueIngestToken(ctx.member, "lost-mac");
@@ -562,7 +562,7 @@ async function seedMachines() {
 const deleteSessions = (cookie: string, body: unknown) =>
 	apiJson("POST", "/api/v2/agent-sessions/delete", body, cookie);
 
-it("lists and counts what one signed-in device sent, for its user only", async () => {
+it("lists and counts the sessions that began on one signed-in device, for its user only", async () => {
 	const { admin, member, lost } = await seedMachines();
 	expect(ids(await list(member, `ingestTokenId=${lost.tokenId}`))).toEqual([
 		"m-unclassified",
