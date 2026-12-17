@@ -260,9 +260,9 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 			buildAgentSessionSummary(facts, query.groupBy, filter.timezone, agents),
 		);
 	})
-	// Deletes the caller's own sessions: the listed ids, or everything one of
-	// their signed-in devices sent (revoked or not). Owner-only — admins never
-	// delete a user's sessions. POST with a body. A list of ids is
+	// Deletes the caller's own sessions: the listed ids, or every session that
+	// began on one of their signed-in devices (revoked or not). Owner-only —
+	// admins never delete a user's sessions. POST with a body. A list of ids is
 	// all-or-nothing and answers 404 when any is missing or foreign, so other
 	// users' session ids are never confirmed. A session in an archived workspace is read-only, so its presence rejects the whole request.
 	.post("/delete", async (c) => {
