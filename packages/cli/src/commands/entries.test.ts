@@ -340,6 +340,22 @@ it("shows the summary grouped by project and user, with resolved names", async (
 	expect(query?.get("groupBy")).toBe("project,user");
 });
 
+it("groups the summary by all four --group-by keys", async () => {
+	const stub = fakeApi([
+		{ path: "/workspaces", body: [acme] },
+		{ path: `/workspaces/${acme.id}/projects`, body: [apiProject] },
+		{ path: "/work-entries/summary", body: { groups: [] } },
+	]);
+	const { ctx, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+
+	const groupBy = "date,project,user,tag";
+	expect(await runCli(["entries", "stats", "--group-by", groupBy], ctx)).toBe(
+		0,
+	);
+	expect(stub.calls.at(-1)?.url.searchParams.get("groupBy")).toBe(groupBy);
+});
+
 it("rejects an unknown --group-by key", async () => {
 	const { ctx, stderr, configDir } = createTestContext({
 		fetch: fakeApi([]).fetch,

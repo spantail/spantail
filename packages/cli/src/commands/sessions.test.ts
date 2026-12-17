@@ -214,7 +214,21 @@ it("summarizes sessions grouped by the keys asked for, per agent", async () => {
 	expect(second).toMatch(/\(no agent\)\s+1\s+unknown\s+unknown\s+1\s+1$/);
 });
 
-it("rejects unknown or repeated --group-by keys", async () => {
+it("groups by up to four --group-by keys", async () => {
+	const stub = fakeApi([
+		{ path: "/agent-sessions/summary", body: { groups: [], agents: [] } },
+	]);
+	const { ctx, configDir } = createTestContext({ fetch: stub.fetch });
+	loggedIn(configDir);
+
+	const groupBy = "agent,date,user,bot";
+	expect(
+		await runCli(["sessions", "summary", "--mine", "--group-by", groupBy], ctx),
+	).toBe(0);
+	expect(stub.calls.at(-1)?.url.searchParams.get("groupBy")).toBe(groupBy);
+});
+
+it("rejects unknown, repeated, or more than four --group-by keys", async () => {
 	const { ctx, configDir } = createTestContext({ fetch: fakeApi([]).fetch });
 	loggedIn(configDir);
 

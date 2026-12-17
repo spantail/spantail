@@ -10,6 +10,7 @@ import {
 import {
 	FUTURE_SKEW_MS,
 	localDateSchema,
+	MAX_SUMMARY_GROUP_KEYS,
 	MIN_TIMESTAMP,
 	todayInTimezone,
 } from "./common";
@@ -216,7 +217,7 @@ export const agentSessionSummaryQuerySchema = z
 			.pipe(
 				z
 					.array(z.enum(agentSessionGroupKeys))
-					.max(4)
+					.max(MAX_SUMMARY_GROUP_KEYS)
 					.refine((keys) => new Set(keys).size === keys.length, {
 						message: "groupBy lists a key twice",
 					}),

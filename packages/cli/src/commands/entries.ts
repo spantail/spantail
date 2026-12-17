@@ -20,6 +20,7 @@ import type {
 import {
 	formatDuration,
 	localDateSchema,
+	MAX_SUMMARY_GROUP_KEYS,
 	parseDuration,
 	workEntryGroupKeys,
 } from "../web/core";
@@ -425,7 +426,10 @@ export async function entriesStats(
 		}
 		return parsed;
 	});
-	if (groupBy.length > 3 || new Set(groupBy).size !== groupBy.length) {
+	if (
+		groupBy.length > MAX_SUMMARY_GROUP_KEYS ||
+		new Set(groupBy).size !== groupBy.length
+	) {
 		throw new UsageError("--group-by takes up to four different keys");
 	}
 	for (const flag of ["from", "to"] as const) {

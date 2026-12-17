@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { localDateSchema } from "./common";
+import { localDateSchema, MAX_SUMMARY_GROUP_KEYS } from "./common";
 import { MAX_DURATION_MINUTES } from "./duration";
 import { githubItemFactsSchema } from "./github/item";
 import { githubRepoFullNameSchema } from "./github/repo";
@@ -279,7 +279,7 @@ export const workEntrySummaryQuerySchema = listWorkEntriesQuerySchema
 			.pipe(
 				z
 					.array(z.enum(workEntryGroupKeys))
-					.max(4)
+					.max(MAX_SUMMARY_GROUP_KEYS)
 					.refine((keys) => new Set(keys).size === keys.length, {
 						message: "groupBy lists a key twice",
 					}),
