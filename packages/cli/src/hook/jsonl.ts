@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 
 export type Record_ = Record<string, unknown>;
 
@@ -27,6 +27,28 @@ export function readJsonl(file: string): Record_[] {
 		}
 	}
 	return records;
+}
+
+/** The first JSON object of a JSONL file, read without the rest of it. */
+export function readFirstJson(file: string): Record_ | null {
+	const chunks: Buffer[] = [];
+	try {
+		const fd = openSync(file, "r");
+		try {
+			for (;;) {
+				const chunk = Buffer.alloc(64 * 1024);
+				const size = readSync(fd, chunk);
+				const end = chunk.subarray(0, size).indexOf("\n");
+				chunks.push(chunk.subarray(0, end === -1 ? size : end));
+				if (end !== -1 || size === 0) break;
+			}
+		} finally {
+			closeSync(fd);
+		}
+		return obj(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+	} catch {
+		return null;
+	}
 }
 
 export function str(value: unknown): string | undefined {

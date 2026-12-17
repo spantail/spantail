@@ -122,7 +122,7 @@ async function selectOwnAiAgents(
 				eq(aiAgents.userId, userId),
 				id
 					? eq(aiAgents.id, id)
-					: sql`exists (select 1 from ${agentSessions} s where s.agent_id = "ai_agents"."id")`,
+					: sql`exists (select 1 from ${agentSessions} s where s.agent_id = "ai_agents"."id" and s.top_level_session_id is null)`,
 			),
 		)
 		.orderBy(asc(aiAgents.product), asc(aiAgents.createdAt), asc(aiAgents.id));

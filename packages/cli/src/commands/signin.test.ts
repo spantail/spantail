@@ -184,9 +184,9 @@ it("signs in and leaves Claude Code and Codex ready to send", async () => {
 	const hooks = m.json(".codex/hooks.json").hooks;
 	expect(hooks.Stop).toHaveLength(2);
 	expect(hooks.Stop[1].hooks[0].command).toBe(`${m.spantail} hook codex`);
-	expect(hooks.SessionStart[0].hooks[0].command).toBe(
-		`${m.spantail} hook codex`,
-	);
+	for (const event of ["SessionStart", "SubagentStop", "SessionEnd"]) {
+		expect(hooks[event][0].hooks[0].command).toBe(`${m.spantail} hook codex`);
+	}
 });
 
 it("presents the current token when signing in again, and rewrites its own settings", async () => {
@@ -354,7 +354,7 @@ it("keeps the user's own Codex hook commands that share a group with ours", asyn
 	copySignin(again.configDir, out.configDir);
 	expect(await runCli(["signout"], out.ctx)).toBe(0);
 	expect(commands("Stop")).toContain("notify-me");
-	expect(m.json(".codex/hooks.json").hooks.SessionStart).toBeUndefined();
+	expect(Object.keys(m.json(".codex/hooks.json").hooks)).toEqual(["Stop"]);
 });
 
 it("reports the sign-in and each agent's settings", async () => {

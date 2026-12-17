@@ -68,8 +68,8 @@ flowchart TB
 > Two resources are **hybrid-scoped** by a nullable `projectId`: a work entry or AI agent session is
 > **project-scoped** when assigned to a project and **workspace-scoped** when not (the state left
 > after a project is deleted). An AI agent session has a third state: in **Other** it has no
-> workspace and belongs to its user alone. See [`permissions.md`](./permissions.md) for what
-> that means for reads.
+> workspace and belongs to its user alone. A Codex subagent's row has none of these of its own: its
+> top-level session's apply. See [`permissions.md`](./permissions.md) for what that means for reads.
 
 ## Entity map
 
@@ -210,6 +210,7 @@ erDiagram
     agent_session }o--o| bot : "bot (if any)"
     agent_session }o--o| workspaces : "destination (absent in Other)"
     agent_session }o--o| projects : "optional project"
+    agent_session |o--o{ agent_session : "subagents (Codex), one level deep"
     agent_session ||--o{ agent_event : "one per model call"
     work_entries }o--o{ agent_session : "linked (m:n)"
 ```
@@ -220,7 +221,7 @@ erDiagram
 | AI provider account | User | What an agent runs on — a subscription account (a seat) or an API key. **Recognized from the activity that arrives and registered automatically**; users never add one. Belongs to a user, not a workspace. It is not a table of its own: it is the agent's `account_key` — `seat:<account id>`, `api_key`, or `unknown` — and the facts each session reports (`agent_sessions.provider_account`). The plan is not part of the key; it is kept per session, and the account's details (account id, plan, organization) are visible only to its user. The app never calls it an "account". Confirmed with real data: a Claude Code subscription reports its account uuid and plan over OTel, and its transcript the account uuid; a Codex ChatGPT sign-in reports its workspace's account id over OTel, and its session files the same id and the plan. API-key use is told by rule: Claude Code activity with account facts but no account uuid, and Codex activity whose auth mode is an API key, go to the API-key agent. For Claude Code the rule depends on `anthropic.provider`, an attribute it sends over OTel but does not document (checked with 2.1.347 for an API key, Bedrock, and Vertex; Console sign-in is not checked), so API-key activity that arrives only by the re-read goes to the unknown agent. | `user` |
 | Product | none (an attribute) | The AI coding tool — Claude Code, Codex. An attribute of each AI agent session (`agent_sessions.product`), not a record; an agent is fixed to one product, so all its sessions share it. | named by every AI agent session and agent |
 | Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. A bot with no user (a team bot) is not supported. **A bot is recognized by the name it claims** when its session is reported through the hooks endpoint (`botName`, kept on the session as `agent_sessions.claimed_bot_name`), and is its user's (user, name). It is not a table of its own: a bot has nothing to store beyond its name, since there is no rename and stopping a bot means revoking the ingest token it sends with. Activity that arrives only over OTel cannot claim a bot. A bot names its destination with the same explicit destination hooks send (`workspaceId` / `projectId`). Everyone who can see a session sees its bot name. | `user` (through its sessions) |
-| AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it. Carries: its user (always — the column stays nullable only because tightening it would rebuild the table, which D1 cannot do safely); the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. It is identified by its user, product, and the id its product gave it (`productSessionId`, column `product_session_id`; Claude Code's `session.id`, Codex's `conversation.id`). Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
+| AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it; a Codex subagent keeps a row of its own that is part of it (`topLevelSessionId`, see [Codex subagents](#codex-subagents)). Carries: its user (always — the column stays nullable only because tightening it would rebuild the table, which D1 cannot do safely); the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. It is identified by its user, product, and the id its product gave it (`productSessionId`, column `product_session_id`; Claude Code's `session.id`, Codex's `conversation.id`). Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
 | Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
 | Signed-in device / ingest token (`user_ingest_tokens`) | User | One row per signed-in device. Its ingest token (`tokenHash`) is a write-only credential for sending agent activity; it cannot read anything. A signed-in device also holds a **device API token** (`apiTokenHash`, prefix `spantail_dat_`): the CLI's credential for every other API call (its commands and `spantail mcp`), acting as the user with the scopes ticked when the sign-in was allowed (`scopes`: `read` / `write` / `admin`) and within its [access](./permissions.md#credential-access) (`access`: `all`, or `selected` and its `device_access` rows; both null for an environment token), and unable to reach the session-only endpoints. Both are issued together, stored only as hashes, share `lastUsedAt`, and stop together when the device is revoked or its user disabled. There is one kind of ingest token, issued in two ways (`kind`): when the user [signs in on a device](#ingest-paths-and-who-a-session-belongs-to) (`machine`) — one per device, shared by every agent on it, labelled with the name the client reports (`machineName`), with a device API token, and without expiry — or, for an environment where nobody can sign in such as CI, by the user in Settings (`environment`, an **environment token**): labelled by the user (stored in `machineName`), it expires after 30, 90 (the default), or 365 days, or never (`expiresAt`), and an expired one is rejected like a revoked one; it has no device API token (`apiTokenHash` is null), so it only sends. Each plaintext is shown once at issue. The user's **signed-in devices** list both so they can be revoked; revoking stops one — both its tokens — at once but keeps the row (`revokedAt`), so the sessions that began on that device can still be found and deleted. An environment token is independent of bots. | `user`; recorded on every AI agent session and event it carried |
 | Device access (`device_access`) | User | One workspace or project a signed-in device is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace. Kept when the user loses the membership (it reaches nothing until the membership returns); removed with the workspace or project. | `user_ingest_tokens`, `workspaces`, `projects` (cascade) |
@@ -278,6 +279,8 @@ The sources within those paths:
   one. It also supplies Codex's repository facts and turn durations. Claude Code's transcript
   carries no agent time, so its re-read restores tokens, start and end, branch, and title, but
   not agent time: a session whose metrics were lost keeps the agent time that did arrive.
+  A Codex subagent has a session file of its own, which is sent when it stops; the session's own
+  hooks also look for the files of its subagents and send what is missing of them.
   A forked Claude Code session's transcript starts with a copy of the original's calls; they are
   left to the session that made them, which Claude Code names on each copied call (seen in
   2.1.347; a copy without that name is counted in both sessions).
@@ -286,11 +289,12 @@ The sources within those paths:
   first request that fails: a Codex re-read is the authority up to its latest call (see
   Idempotency below), so nothing may be sent past a gap. It keeps on the device how far each
   session was sent under the current sign-in, and the next hook continues from there. Everything is
-  sent again when a Claude Code session ends and when a session goes on after that, when a Codex
-  session is resumed (Codex has no hook here for its end), and whenever the kept position no longer
-  matches the local record. So what the server lost or dropped after accepting it — a deleted
-  session, or activity in an archived workspace — comes back at that point, not with the next call.
-  `spantail status` shows whether the last send succeeded.
+  sent again when a session ends and when it goes on after that, when a Codex session is resumed,
+  and whenever the kept position no longer matches the local record. So what the server lost or
+  dropped after accepting it — a deleted session, or activity in an archived workspace — comes back
+  at that point, not with the next call. Each Codex subagent is sent by the same rules, with a
+  position of its own, so a failure in one holds back no other. `spantail status` shows whether the
+  last send succeeded.
 
 Each product's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's vocabulary **on the
 server**; clients stay thin, and supporting another product means adding a server-side mapping.
@@ -300,12 +304,13 @@ Conversation content that reaches the OTLP endpoint is never stored.
 OTLP destination and credentials into each agent's **user** settings — Claude Code's
 `~/.claude/settings.json` (the OTel `env`, `otelHeadersHelper`, and the Stop and SessionEnd
 hooks), and Codex's `config.toml` (`otel.exporter` and `otel.headers_helper`, which Codex runs from
-0.174.0) and `hooks.json` (SessionStart and Stop); both agents ignore a repository's own OTel
-settings. The user's own hooks are kept. The CLI does the work for both agents; Claude Code's
+0.174.0) and `hooks.json` (SessionStart, Stop, SubagentStop, and SessionEnd); both agents ignore a
+repository's own OTel settings. The user's own hooks are kept. The CLI does the work for both agents; Claude Code's
 plugin is optional and adds only skills, agents, and an MCP server. Every hook runs
 `spantail hook <product>`, which re-reads the session's local record
 and sends its facts in the background, and does nothing on a device that is not signed in.
-Codex runs a new hook only after its user trusts it (`/hooks` in Codex). `spantail signout`
+Codex runs a new hook only after its user trusts it (`/hooks` in Codex); until then its sessions
+arrive over OTel only, each subagent as a session of its own. `spantail signout`
 revokes the device, both tokens (`DELETE /api/v2/connection`, the one revoke an
 ingest token can do: its own device), and removes what signing in wrote.
 
@@ -353,6 +358,38 @@ environment's proxy adds the `Authorization` header), but the Claude Code it run
 telemetry to an endpoint the user configures — the environment's `OTEL_*` variables do not reach
 it, and neither does an `env` block a setup script writes into its user settings. It stays a
 known gap until Claude Code exports from the cloud.
+
+### Codex subagents
+
+Codex reports every subagent under a conversation id of its own, and nothing in its OTel export says
+which session started it; its hooks and session files do. Claude Code reports its subagents within
+the session, so this is about Codex only (checked with Codex 0.177.4).
+
+- **A subagent's row refers to its top-level session** (`agent_sessions.top_level_session_id`), at
+  any depth: Codex's `SubagentStop` hook and session files name the top-level session, not the one
+  that started the subagent, so the reference is always one level deep and the immediate parent is
+  not recorded. The client sends it as `topLevelProductSessionId`; the server looks it up among the
+  sessions of the same user and product only, and follows it one step when it names a subagent. A
+  subagent never changes its top-level session, and a session that has subagents never becomes one.
+- **It is not a session of its own anywhere.** No list, count, total, report, link, or API response
+  shows it, and its id answers 404. It keeps its row because a Codex re-read replaces provisional
+  calls per session file (see Idempotency below).
+- **Tokens**: the top-level session's are the sum of the stored model calls of it and all its
+  subagents, added at ingest in the same transaction. A subagent's row holds the sum of its own.
+- **Agent time** is the top-level session's own. It already spans the subagents it waited for, and a
+  subagent's session file starts with a copy of the earlier turns of the session that started it.
+- **Start and end** take the subagents in: one can end after its session does.
+- **Destination**: a subagent has none. Its workspace, project, and `destination_source` stay empty,
+  its calls' workspace too, and the top-level session's apply. Moving that session moves nothing
+  else, and deleting it deletes its subagents.
+
+The order of arrival does not matter. When a subagent is reported before its top-level session, that
+session is created at once, in Other, and is completed and placed when it reports itself. When OTel
+reported the subagent first, it is a session in Other until a hook names its top-level session; then
+its tokens and the work entries linked to it go over to that session, and a workspace its user had
+assigned it to no longer applies. A subagent whose top-level session is never named — hooks not
+trusted, or an environment without hooks — stays a session of its own. Nothing is added for a
+subagent of a session in an archived workspace.
 
 ### Destination: workspace and project
 
@@ -431,7 +468,7 @@ repository; its sessions are sent and resolved like any other.
   `type=user` is keyboard time and is not counted). Codex: the sum of turn durations, from hooks
   or the re-read of its session files — Codex's export has no per-session time. A Codex turn's
   duration is its wall time from start to completion (`task_complete`'s `duration_ms`), so it
-  includes time spent waiting for approval: a known Codex limitation.
+  includes time spent waiting for approval: a known Codex limitation. Subagents' turns are not added.
   Validated (Claude Code 2.1.336, interactive session, local OTel only):
   `claude_code.active_time.total` with `type=cli` does not include time spent waiting for a
   permission prompt (a ~58 s wait added no data point), and parallel subagents are counted once,
@@ -505,7 +542,7 @@ Where each agent's facts come from:
 | Repository URL | `vcs.repository.url.full` (enabled by signing in), or a hook | session-start hook, or the re-read |
 | Branch | hook, or the re-read | hook, or the re-read |
 | Title | hook | hook, or its local thread name |
-| Subagents | `agent_id` and `query_source=subagent` within the session | — |
+| Subagents | `agent_id` and `query_source=subagent` within the session | a conversation of its own over OTel; a hook, or the re-read, names its top-level session |
 | AI provider account | the account and organization attributes it reports | the account id and auth mode it reports |
 
 Each AI agent session id is its own session: Claude Code's `/clear` starts a new `session.id`, and
@@ -527,7 +564,7 @@ provisional event whose request id is `otel:` followed by its event time (`codex
 no id of its own; the `otel:` prefix is reserved and rejected from any other source), and a re-read
 call is keyed by the `response_id` Codex's session file records. The session keeps the time of its
 latest re-read call (`reread_through`): a re-read deletes the provisional events at or before it and
-adds the session's tokens up again, and a provisional event that arrives later for that time is not
+takes their tokens off the session's, and a provisional event that arrives later for that time is not
 stored. So the re-read replaces what OTel reported up to it in either arrival order, and calls after
 it stay provisional until the next re-read. A `response.completed` with no output tokens is not a
 model call: over HTTP, Codex reports each completion twice, first without its token counts, and over

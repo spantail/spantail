@@ -25,6 +25,7 @@ const APP_REQUIRED_MIGRATIONS = [
 	"0038_add_oauth_device_code.sql",
 	"0041_report_content_filters.sql",
 	"0043_codex_reread_through.sql",
+	"0044_codex_subagents.sql",
 ];
 
 export function migrationsBefore(dropMigration: string) {

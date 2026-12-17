@@ -379,6 +379,10 @@ here so they are not mistaken for divergence:
   not, in any workspace or in Other — and list them first (`?ingestTokenId=`), to clean up after a
   lost or stolen device. Both reach workspaces the user has left, whose sessions they otherwise no
   longer read. Another user's ingest token is not found, admins included.
+- **A Codex subagent follows its top-level session.** Its row is not readable, movable, or deletable
+  on its own — its id answers 404 — and its tokens are visible to whoever can read that session.
+  Ingest attaches a subagent only to a session of the ingest token's own user and the same product,
+  whatever id the client sends (see [`data-model.md`](./data-model.md#codex-subagents)).
 - **A deleted session can come back.** If its user continues it, it is recorded again: first its new
   model calls, and its earlier ones too once the hooks send the whole local record again (when the
   session ends or is resumed). Nothing prevents this.

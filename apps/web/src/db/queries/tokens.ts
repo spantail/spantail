@@ -66,7 +66,7 @@ export async function listUserIngestTokensForUser(
 ): Promise<Array<UserIngestTokenRow & { sessionCount: number }>> {
 	// Qualified by hand: in a single-table select Drizzle leaves column names
 	// unqualified, which would bind them inside the subquery.
-	const sessionCount = sql<number>`(select count(*) from agent_sessions s where s.ingest_token_id = ${sql.raw('"user_ingest_tokens"."id"')} and s.user_id = ${sql.raw('"user_ingest_tokens"."user_id"')})`;
+	const sessionCount = sql<number>`(select count(*) from agent_sessions s where s.ingest_token_id = ${sql.raw('"user_ingest_tokens"."id"')} and s.user_id = ${sql.raw('"user_ingest_tokens"."user_id"')} and s.top_level_session_id is null)`;
 	const rows = await db
 		.select({ ...getTableColumns(userIngestTokens), sessionCount })
 		.from(userIngestTokens)

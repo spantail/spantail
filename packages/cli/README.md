@@ -35,8 +35,8 @@ credentials and removes what `signin` wrote.
 
 It then writes the OpenTelemetry settings and the hooks into Claude Code's
 `~/.claude/settings.json` and Codex's `config.toml` and `hooks.json` (trust the
-hooks once with `/hooks` in Codex — Codex 0.174.0 or later), keeping your own
-hooks. The agents ask this CLI for the
+hooks with `/hooks` in Codex — Codex 0.174.0 or later — and again when a new
+sign-in adds one), keeping your own hooks. The agents ask this CLI for the
 authorization header (`spantail otel-headers`), so the token is never written
 into their settings. The API token never goes to the agents, their settings,
 or the hooks.
@@ -44,7 +44,8 @@ or the hooks.
 The hooks run `spantail hook <claude-code|codex>`, which re-reads the session's
 local record and sends its title, branch, repository, account, end, and model
 calls in the background. It sends only the calls not sent yet, and all of them
-again when a session ends or is resumed. It never fails the agent and does
+again when a session ends or is resumed. A Codex session's subagents are sent as
+part of it. It never fails the agent and does
 nothing on a device that is not signed in. `spantail status` shows whether the
 hooks are set up and whether their last send succeeded.
 

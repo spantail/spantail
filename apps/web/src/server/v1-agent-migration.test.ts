@@ -429,6 +429,11 @@ it("deletes a carried-over session as the user's own", async () => {
 	await event("1", "s1", "claude-opus-4-8", { input_tokens: 1 });
 	await event("2", "s2", "claude-opus-4-8", { input_tokens: 1 });
 	await migrate();
+	// The column the app's deletion reads.
+	await applyD1Migrations(
+		env.DB,
+		env.TEST_MIGRATIONS.filter((m) => m.name === "0044_codex_subagents.sql"),
+	);
 
 	const db = createDb(env.DB);
 	// Another user's id is not theirs to delete.

@@ -5,7 +5,12 @@ import { createClient } from "../client";
 import type { CliContext } from "../context";
 import { UsageError } from "../errors";
 import { readClaudeTranscript } from "../hook/claude-code";
-import { readCodexSession, readCodexTitle } from "../hook/codex";
+import {
+	type CodexSessionFacts,
+	findCodexSubagents,
+	readCodexSession,
+	readCodexTitle,
+} from "../hook/codex";
 import { obj, str } from "../hook/jsonl";
 import {
 	explicitDestination,
@@ -34,7 +39,8 @@ Run by the hooks \`spantail signin\` sets up in Claude Code and Codex, with
 the hook's JSON on stdin. Re-reads the session's local record and sends what
 OpenTelemetry does not carry — the title, branch, repository, account, end,
 and the model calls and turns — to Spantail. Sends only the calls and turns
-not sent yet, and all of them again when the session ends or is resumed.
+not sent yet, and all of them again when the session ends or is resumed. A
+Codex session's subagents are sent as part of it.
 Returns at once and sends in the background; does nothing on a device that is
 not signed in, and never fails the agent. \`spantail status\` shows whether the
 last send succeeded.
@@ -62,6 +68,11 @@ type SendMode = (typeof SEND_MODES)[number];
 interface HookInput {
 	sessionId: string;
 	transcriptPath?: string;
+	/**
+	 * The subagent that stopped, by its own session file; `sessionId` is then its
+	 * top-level session. Codex's `SubagentStop` only.
+	 */
+	subagentPath?: string;
 	cwd?: string;
 	send: SendMode;
 }
@@ -82,9 +93,14 @@ function parseHookInput(raw: string): HookInput | null {
 	}
 	const sessionId = str(payload.session_id);
 	if (!sessionId) return null;
+	const subagentPath = str(payload.agent_transcript_path);
+	// Its `transcript_path` is the file of the session that started the
+	// subagent, which may be a subagent too, so it stands for neither.
+	if (payload.hook_event_name === "SubagentStop" && !subagentPath) return null;
 	return {
 		sessionId,
 		transcriptPath: str(payload.transcript_path),
+		subagentPath,
 		cwd: str(payload.cwd),
 		send:
 			payload.hook_event_name === "SessionEnd"
@@ -178,7 +194,55 @@ function claudeCodeIngest(
 	});
 }
 
-/** What one hook sends for a Codex session. */
+/**
+ * What one hook sends for Codex: the subagent that stopped, or the session and
+ * all its subagents — one can still be missing when its own hook did not run.
+ */
+function codexIngests(
+	ctx: CliContext,
+	input: HookInput,
+): AgentSessionIngestInput[] {
+	const subagents = input.subagentPath
+		? [input.subagentPath]
+		: input.transcriptPath
+			? findCodexSubagents(input.transcriptPath, input.sessionId)
+			: [];
+	return [
+		...(input.subagentPath ? [] : [codexIngest(ctx, input)]),
+		...subagents.flatMap((file) => codexSubagentIngest(file, input) ?? []),
+	];
+}
+
+/**
+ * What is sent for a subagent: its model calls, in its top-level session. The
+ * facts of where it ran are that session's, and so is the agent time, which
+ * already spans it.
+ */
+function codexSubagentIngest(
+	file: string,
+	input: HookInput,
+): AgentSessionIngestInput | null {
+	const facts = readCodexSession(file);
+	if (!facts.sessionId) return null;
+	return withoutUndefined({
+		product: "codex" as const,
+		productSessionId: facts.sessionId,
+		topLevelProductSessionId: input.sessionId,
+		startedAt: facts.startedAt,
+		account: codexAccount(facts),
+		events: facts.events.length ? facts.events : undefined,
+	});
+}
+
+function codexAccount(facts: CodexSessionFacts | null) {
+	const account = withoutUndefined({
+		id: facts?.accountId,
+		plan: facts?.plan,
+	});
+	return Object.keys(account).length > 0 ? account : undefined;
+}
+
+/** What one hook sends for a Codex session itself. */
 function codexIngest(
 	ctx: CliContext,
 	input: HookInput,
@@ -187,10 +251,6 @@ function codexIngest(
 		? readCodexSession(input.transcriptPath)
 		: null;
 	const repoRoot = input.cwd ? (gitTopLevel(input.cwd) ?? input.cwd) : null;
-	const account = withoutUndefined({
-		id: facts?.accountId,
-		plan: facts?.plan,
-	});
 	return withoutUndefined({
 		product: "codex" as const,
 		productSessionId: input.sessionId,
@@ -198,7 +258,7 @@ function codexIngest(
 		title: readCodexTitle(codexDir(ctx), input.sessionId),
 		branch: inDir(input.cwd, gitBranch) ?? facts?.branch,
 		repositoryUrl: facts?.repositoryUrl ?? inDir(input.cwd, gitOriginUrl),
-		account: Object.keys(account).length > 0 ? account : undefined,
+		account: codexAccount(facts),
 		events: facts?.events.length ? facts.events : undefined,
 		turns: facts?.turns.length ? facts.turns : undefined,
 		...explicitDestination(ctx.env, repoRoot),
@@ -210,15 +270,17 @@ function codexIngest(
  * and stops at the first that fails. The order matters for Codex: the server
  * drops the provisional calls up to the latest one sent (docs/data-model.md,
  * Idempotency), so sending past a gap would lose the calls in it. The next
- * hook continues where this one stopped.
+ * hook continues where this one stopped. A subagent has a position of its own,
+ * like any session, and one with nothing new sends nothing.
  */
 async function sendSession(
 	ctx: CliContext,
 	signin: Signin,
 	product: AgentProduct,
-	input: HookInput,
+	mode: SendMode,
 	body: AgentSessionIngestInput,
 ): Promise<void> {
+	const sessionId = body.productSessionId;
 	// Hooks run inside cloned, untrusted repositories: they send with the
 	// write-only ingest token, never the device's API token.
 	const client = createClient(ctx, {
@@ -227,17 +289,13 @@ async function sendSession(
 	});
 	const records = sessionRecords(body);
 	let sent = 0;
-	if (input.send === "new") {
+	if (mode === "new") {
 		// The position holds only while the same record is at its place: one that
 		// was written late, with an earlier time, moves it, and all are sent.
-		const position = loadPosition(
-			ctx.configDir,
-			signin,
-			product,
-			input.sessionId,
-		);
+		const position = loadPosition(ctx.configDir, signin, product, sessionId);
 		if (position && records[position.count - 1]?.key === position.last) {
 			sent = position.count;
+			if (body.topLevelProductSessionId && sent === records.length) return;
 		}
 	}
 	const { events: _events, turns: _turns, ...facts } = body;
@@ -254,8 +312,8 @@ async function sendSession(
 			});
 			sent += chunk.length;
 			const last = chunk.at(-1);
-			if (last && input.send !== "end") {
-				savePosition(ctx.configDir, signin, product, input.sessionId, {
+			if (last && mode !== "end") {
+				savePosition(ctx.configDir, signin, product, sessionId, {
 					count: sent,
 					last: last.key,
 				});
@@ -269,8 +327,8 @@ async function sendSession(
 		} while (sent < records.length);
 	} finally {
 		// An ended session has no position, so one resumed later starts over.
-		if (input.send === "end") {
-			deletePosition(ctx.configDir, product, input.sessionId);
+		if (mode === "end") {
+			deletePosition(ctx.configDir, product, sessionId);
 		}
 	}
 }
@@ -290,11 +348,35 @@ async function send(
 	const signin = loadSignin(ctx.configDir);
 	if (!signin) return;
 	pruneSendState(ctx.configDir);
-	const body =
+	const bodies =
 		product === "claude-code"
-			? claudeCodeIngest(ctx, input)
-			: codexIngest(ctx, input);
-	if (!body) return;
+			? [claudeCodeIngest(ctx, input) ?? []].flat()
+			: codexIngests(ctx, input);
+	if (bodies.length === 0) return;
+	// Each session stops at its own first failure, and none holds back another.
+	const failures: unknown[] = [];
+	for (const body of bodies) {
+		try {
+			prepare(ctx, body);
+			await sendSession(ctx, signin, product, input.send, body);
+		} catch (error) {
+			failures.push(error);
+		}
+	}
+	const at = new Date().toISOString();
+	if (failures.length === 0) {
+		saveLastSend(ctx.configDir, signin, product, { at });
+		return;
+	}
+	saveLastSend(ctx.configDir, signin, product, {
+		at,
+		error: failureReason(failures[0]),
+	});
+	throw failures[0];
+}
+
+/** Names the bot, and drops the optional facts the server would refuse. */
+function prepare(ctx: CliContext, body: AgentSessionIngestInput) {
 	// A bot names itself through the environment it runs the agent in.
 	const botName = ctx.env.SPANTAIL_BOT_NAME?.trim();
 	if (botName) body.botName = botName;
@@ -316,17 +398,6 @@ async function send(
 		)
 			delete body[field];
 	}
-	const at = () => new Date().toISOString();
-	try {
-		await sendSession(ctx, signin, product, input, body);
-		saveLastSend(ctx.configDir, signin, product, { at: at() });
-	} catch (error) {
-		saveLastSend(ctx.configDir, signin, product, {
-			at: at(),
-			error: failureReason(error),
-		});
-		throw error;
-	}
 }
 
 export async function hookCommand(
@@ -342,6 +413,7 @@ export async function hookCommand(
 			run: { type: "boolean" },
 			"session-id": { type: "string" },
 			transcript: { type: "string" },
+			subagent: { type: "string" },
 			cwd: { type: "string" },
 			send: { type: "string" },
 			help: { type: "boolean", short: "h" },
@@ -362,6 +434,7 @@ export async function hookCommand(
 		await send(ctx, product, {
 			sessionId,
 			transcriptPath: values.transcript,
+			subagentPath: values.subagent,
 			cwd: values.cwd,
 			send: SEND_MODES.find((mode) => mode === values.send) ?? "new",
 		}).catch(() => undefined);
@@ -397,6 +470,7 @@ export async function hookCommand(
 			"--session-id",
 			input.sessionId,
 			...(input.transcriptPath ? ["--transcript", input.transcriptPath] : []),
+			...(input.subagentPath ? ["--subagent", input.subagentPath] : []),
 			...(input.cwd ? ["--cwd", input.cwd] : []),
 			"--send",
 			input.send,
