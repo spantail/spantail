@@ -1022,7 +1022,7 @@
 			"disableDescription": "再開するまでサインインできなくなります。記録はそのまま残ります。",
 			"disableConfirm": "停止",
 			"deleteTitle": "このユーザーを削除しますか？",
-			"deleteDescription": "その人の作業記録・レポート・トークンが完全に削除されます。元に戻せません。",
+			"deleteDescription": "その人の作業記録・エージェント活動・トークン・レポート（送信済みのコピーを含む）を完全に削除します。元に戻せません。",
 			"deleteConfirm": "削除",
 			"deleted": "削除しました。"
 		},

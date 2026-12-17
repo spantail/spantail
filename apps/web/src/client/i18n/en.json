@@ -1024,7 +1024,7 @@
 			"disableDescription": "They can't sign in until you allow it again. Their records stay.",
 			"disableConfirm": "Stop",
 			"deleteTitle": "Delete this user?",
-			"deleteDescription": "Their work entries, reports and tokens are deleted for good.",
+			"deleteDescription": "This permanently deletes their work entries, agent activity, tokens, and reports, including the copies already sent to recipients. This cannot be undone.",
 			"deleteConfirm": "Delete",
 			"deleted": "Deleted."
 		},
