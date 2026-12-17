@@ -33,19 +33,20 @@ your default workspace, are kept in `~/.config/spantail/signin.json` (mode
 0600). `spantail status` shows the sign-in; `spantail signout` revokes both
 credentials and removes what `signin` wrote.
 
-It then writes the OpenTelemetry
-settings into Claude Code's `~/.claude/settings.json` and Codex's
-`config.toml` (plus Codex hooks in `hooks.json`; trust them once with `/hooks`
-in Codex — Codex 0.174.0 or later). The agents ask this CLI for the
+It then writes the OpenTelemetry settings and the hooks into Claude Code's
+`~/.claude/settings.json` and Codex's `config.toml` and `hooks.json` (trust the
+hooks once with `/hooks` in Codex — Codex 0.174.0 or later), keeping your own
+hooks. The agents ask this CLI for the
 authorization header (`spantail otel-headers`), so the token is never written
 into their settings. The API token never goes to the agents, their settings,
 or the hooks.
 
-The hooks — the Claude Code plugin's, and the Codex hooks `signin` adds — run
-`spantail hook <claude-code|codex>`, which re-reads the session's local record
-and sends its title, branch, repository, account, end, and model calls in the
-background. It never fails the agent and does nothing on a device that is not
-signed in.
+The hooks run `spantail hook <claude-code|codex>`, which re-reads the session's
+local record and sends its title, branch, repository, account, end, and model
+calls in the background. It sends only the calls not sent yet, and all of them
+again when a session ends or is resumed. It never fails the agent and does
+nothing on a device that is not signed in. `spantail status` shows whether the
+hooks are set up and whether their last send succeeded.
 
 ## Quick start (work logging)
 
@@ -64,7 +65,7 @@ spantail report view <report-id> > weekly.md
 | Command | Description |
 |---|---|
 | `spantail signin` | Sign this device in and set up its agents (`--server`, `--name`, `--workspace`, `--replace-otel`, `--no-claude-code`, `--no-codex`) |
-| `spantail status` | Show the device's sign-in, your workspaces, and each agent's settings |
+| `spantail status` | Show the device's sign-in, your workspaces, and each agent's settings, hooks, and last send |
 | `spantail signout` | Revoke the device's sign-in and remove what `signin` wrote |
 | `spantail workspaces list` | List the workspaces you belong to |
 | `spantail projects list` | List the projects in a workspace |
@@ -90,12 +91,14 @@ stdout; prompts, summaries, and errors go to stderr. Exit codes: `0` success,
 
 `spantail signin` writes `$XDG_CONFIG_HOME/spantail/signin.json` (default
 `~/.config/spantail/signin.json`) with mode 0600. The file stores both
-credentials in plaintext — the same trust level as `~/.npmrc`.
+credentials in plaintext — the same trust level as `~/.npmrc`. Beside it,
+`hook-state/` holds how far the hooks have sent each session: ids, counts, and
+times, no content or credentials.
 
 | Variable | Meaning |
 |---|---|
 | `SPANTAIL_API_URL` | The server `signin` uses when none is given; the commands always use the device's sign-in |
-| `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json` |
+| `SPANTAIL_CONFIG_DIR` | Alternative directory for `signin.json` and `hook-state/` |
 | `SPANTAIL_BOT_NAME` | Read by the hooks: the bot running the agent, sent with each report of its session |
 
 Commands that need a workspace use `--workspace <slug>`, falling back to the

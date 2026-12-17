@@ -6,6 +6,7 @@ import {
 	AGENT_LABELS,
 	type AgentProduct,
 	type AgentSetup,
+	checkHooks,
 	claudeDir,
 	claudeSettingsPath,
 	codexConfigPath,
@@ -13,7 +14,8 @@ import {
 	detectClaudeOtel,
 	detectCodexOtel,
 	type ExistingOtel,
-	hasCodexHooks,
+	hasHooks,
+	hooksTurnedOffBy,
 	removeClaudeSettings,
 	removeCodexConfig,
 	removeCodexHooks,
@@ -25,6 +27,7 @@ import {
 import { createClient } from "../client";
 import type { CliContext } from "../context";
 import { CliError, UsageError } from "../errors";
+import { clearSendState, loadLastSend } from "../hook/send-state";
 import {
 	deleteSignin,
 	loadSignin,
@@ -48,8 +51,8 @@ sign-in in the browser; that gives the device two credentials, kept in one
 file readable only by you:
   - an ingest token, which the Claude Code and Codex sessions you run here
     send their activity with. Signing in writes the OpenTelemetry settings
-    into each agent's user settings; the agents get the authorization header
-    from this CLI, so the token is never written there.
+    and the hooks into each agent's user settings; the agents get the
+    authorization header from this CLI, so the token is never written there.
   - an API token, which this CLI's other commands and \`spantail mcp\` use
     to read and write as you. It never goes to the agents.
 Both are listed as one device under Settings → Devices & apps and revoked
@@ -78,7 +81,8 @@ included. Sessions already sent are kept.
 const STATUS_USAGE = `Usage: spantail status
 
 Shows whether this device is signed in, as whom, its workspaces and default
-workspace, and whether each agent's settings send to Spantail. Exits non-zero
+workspace, and for each agent whether its settings send to Spantail, whether
+its hooks are set up, and whether what they last sent arrived. Exits non-zero
 when the device is not signed in.
 `;
 
@@ -150,17 +154,17 @@ async function pickDefaultWorkspace(
 	return picked.slug;
 }
 
+function isInstalled(ctx: CliContext, agent: AgentProduct): boolean {
+	return existsSync(agent === "claude-code" ? claudeDir(ctx) : codexDir(ctx));
+}
+
 /** The agents installed on this device, minus those the user left out. */
 function agentsToSetUp(
 	ctx: CliContext,
 	skip: Record<AgentProduct, boolean>,
 ): AgentProduct[] {
-	const installed: Record<AgentProduct, boolean> = {
-		"claude-code": existsSync(claudeDir(ctx)),
-		codex: existsSync(codexDir(ctx)),
-	};
 	return (["claude-code", "codex"] as const).filter(
-		(agent) => installed[agent] && !skip[agent],
+		(agent) => isInstalled(ctx, agent) && !skip[agent],
 	);
 }
 
@@ -228,6 +232,14 @@ function codexVersion(ctx: CliContext): string | null {
 	} catch {
 		return null;
 	}
+}
+
+function warnIfHooksAreOff(ctx: CliContext, agent: AgentProduct): void {
+	const setting = hooksTurnedOffBy(ctx, agent);
+	if (!setting) return;
+	ctx.stderr.write(
+		`warning: ${AGENT_LABELS[agent]} does not run the hooks because of ${setting}; its sessions arrive without their title and branch, and what OpenTelemetry loses is not filled in\n`,
+	);
 }
 
 async function waitForApproval(
@@ -318,6 +330,8 @@ export async function signinCommand(
 		values["replace-otel"] === true,
 	);
 
+	for (const agent of agents) checkHooks(ctx, agent, setup);
+
 	const { ingestToken, apiToken, userName } = await waitForApproval(
 		ctx,
 		baseUrl,
@@ -328,6 +342,7 @@ export async function signinCommand(
 	// now, so its credentials must not be lost.
 	const signin: Signin = { baseUrl, machineName, ingestToken, apiToken };
 	saveSignin(ctx.configDir, signin);
+	clearSendState(ctx.configDir);
 	ctx.stdout.write(
 		`\nSigned in to ${baseUrl} as ${userName} (device: ${machineName}).\n`,
 	);
@@ -351,6 +366,7 @@ export async function signinCommand(
 		if (agent === "claude-code") {
 			const file = writeClaudeSettings(ctx, setup, replace.has(agent));
 			ctx.stdout.write(`Claude Code: wrote ${file}\n`);
+			warnIfHooksAreOff(ctx, agent);
 			continue;
 		}
 		const config = writeCodexConfig(ctx, setup, replace.has(agent));
@@ -359,6 +375,7 @@ export async function signinCommand(
 		ctx.stdout.write(
 			"  Codex asks you to review new hooks: run /hooks in Codex once and trust Spantail's.\n",
 		);
+		warnIfHooksAreOff(ctx, agent);
 		const version = codexVersion(ctx);
 		if (version && isNewerVersion(`v${MIN_CODEX_VERSION}`, `v${version}`)) {
 			ctx.stderr.write(
@@ -417,7 +434,9 @@ export async function signoutCommand(
 	].filter(Boolean);
 	for (const what of removed)
 		ctx.stdout.write(`Removed Spantail's settings from ${what}\n`);
-	if (deleteSignin(ctx.configDir)) {
+	const signedOut = deleteSignin(ctx.configDir);
+	clearSendState(ctx.configDir);
+	if (signedOut) {
 		ctx.stdout.write(`Removed ${signinPath(ctx.configDir)}\n`);
 	} else if (!signin) {
 		ctx.stdout.write("This device is not signed in.\n");
@@ -426,15 +445,11 @@ export async function signoutCommand(
 }
 
 function describeAgent(ctx: CliContext, agent: AgentProduct): string {
-	if (!existsSync(agent === "claude-code" ? claudeDir(ctx) : codexDir(ctx))) {
-		return "not installed";
-	}
+	if (!isInstalled(ctx, agent)) return "not installed";
 	const found = detect(ctx, agent);
 	switch (found.kind) {
 		case "ours":
-			return agent === "codex" && !hasCodexHooks(ctx)
-				? "sends to Spantail; hooks missing (sign in again)"
-				: "sends to Spantail";
+			return "sends to Spantail";
 		case "none":
 			return "not set up (sign in again)";
 		case "user":
@@ -444,6 +459,27 @@ function describeAgent(ctx: CliContext, agent: AgentProduct): string {
 		case "environment":
 			return `sends elsewhere (environment: ${found.names.join(", ")})`;
 	}
+}
+
+function describeHooks(ctx: CliContext, agent: AgentProduct): string {
+	if (!hasHooks(ctx, agent)) return "missing (sign in again)";
+	const setting = hooksTurnedOffBy(ctx, agent);
+	if (setting) return `set up, but turned off by ${setting}`;
+	return agent === "codex"
+		? "set up (Codex runs them once you trust them with /hooks)"
+		: "set up";
+}
+
+function describeLastSend(
+	ctx: CliContext,
+	signin: Signin,
+	agent: AgentProduct,
+): string {
+	const last = loadLastSend(ctx.configDir, signin, agent);
+	if (!last) return "none since signing in";
+	return last.error === undefined
+		? `succeeded at ${last.at}`
+		: `failed at ${last.at}: ${last.error}`;
 }
 
 /** What the device's API token acts as: the user, workspaces, default. */
@@ -516,6 +552,13 @@ export async function statusCommand(
 	}
 	for (const agent of ["claude-code", "codex"] as const) {
 		ctx.stdout.write(`${AGENT_LABELS[agent]}: ${describeAgent(ctx, agent)}\n`);
+		if (!isInstalled(ctx, agent)) continue;
+		ctx.stdout.write(`  Hooks: ${describeHooks(ctx, agent)}\n`);
+		if (signin) {
+			ctx.stdout.write(
+				`  Last send: ${describeLastSend(ctx, signin, agent)}\n`,
+			);
+		}
 	}
 	return signedIn ? 0 : 1;
 }

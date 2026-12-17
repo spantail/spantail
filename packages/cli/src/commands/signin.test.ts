@@ -14,6 +14,7 @@ import { parse as parseToml } from "smol-toml";
 import { expect, it } from "vitest";
 
 import { runCli } from "../cli";
+import { loadLastSend, saveLastSend } from "../hook/send-state";
 import { loadSignin, saveSignin } from "../signin-credentials";
 import {
 	createTestContext,
@@ -448,4 +449,169 @@ it("sets the default workspace the user names, among several", async () => {
 	expect(await runCli(["signin", "--server", SERVER], unnamed.ctx)).toBe(0);
 	expect(loadSignin(unnamed.configDir)?.apiToken).toBe("spantail_dat_new");
 	expect(loadSignin(unnamed.configDir)?.defaultWorkspace).toBeUndefined();
+});
+
+const revoke: FakeRoute[] = [
+	{ method: "DELETE", path: "/connection", status: 204, body: null },
+];
+
+it("sets up Claude Code's hooks once, and signing out leaves the user's own as they were", async () => {
+	const m = machine({ codex: false });
+	const file = path.join(m.home, ".claude", "settings.json");
+	const own = {
+		model: "opus",
+		hooks: {
+			Stop: [
+				{ hooks: [{ type: "command", command: "say done" }] },
+				// The user's own wrapper around our command is theirs.
+				{ hooks: [{ type: "command", command: "spantail hook codex; true" }] },
+			],
+			PreToolUse: [
+				{ matcher: "Bash", hooks: [{ type: "command", command: "guard" }] },
+			],
+			Notification: [],
+		},
+	};
+	writeFileSync(file, JSON.stringify(own));
+
+	const first = context(m, approved);
+	expect(await runCli(["signin", "--server", SERVER], first.ctx)).toBe(0);
+	const command = `${m.spantail} hook claude-code`;
+	const expected = {
+		...own.hooks,
+		Stop: [
+			...own.hooks.Stop,
+			{ hooks: [{ type: "command", command, async: true }] },
+		],
+		SessionEnd: [{ hooks: [{ type: "command", command, timeout: 10 }] }],
+	};
+	expect(m.json(".claude/settings.json").hooks).toEqual(expected);
+
+	const again = context(m, approved);
+	copySignin(first.configDir, again.configDir);
+	expect(await runCli(["signin"], again.ctx)).toBe(0);
+	expect(m.json(".claude/settings.json").hooks).toEqual(expected);
+
+	const out = context(m, revoke);
+	copySignin(again.configDir, out.configDir);
+	expect(await runCli(["signout"], out.ctx)).toBe(0);
+	expect(m.json(".claude/settings.json")).toEqual(own);
+});
+
+it("removes its hooks even after the user replaced the OpenTelemetry settings", async () => {
+	const m = machine({ codex: false });
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+	const settings = m.json(".claude/settings.json");
+	settings.otelHeadersHelper = "my-helper";
+	writeFileSync(
+		path.join(m.home, ".claude", "settings.json"),
+		JSON.stringify(settings),
+	);
+	const out = context(m, revoke);
+	expect(await runCli(["signout"], out.ctx)).toBe(0);
+	const left = m.json(".claude/settings.json");
+	expect(left.hooks).toBeUndefined();
+	expect(left.otelHeadersHelper).toBe("my-helper");
+});
+
+it("leaves Claude Code's settings untouched with --no-claude-code", async () => {
+	const m = machine();
+	const { ctx } = context(m, approved);
+	await runCli(["signin", "--server", SERVER, "--no-claude-code"], ctx);
+	expect(existsSync(path.join(m.home, ".claude", "settings.json"))).toBe(false);
+});
+
+it.each([
+	[".claude/settings.json", "{ broken"],
+	[".claude/settings.json", JSON.stringify({ hooks: ["mine"] })],
+	[".claude/settings.json", JSON.stringify({ hooks: { Stop: "mine" } })],
+	[".codex/hooks.json", "{ broken"],
+	[".codex/hooks.json", JSON.stringify({ hooks: { Stop: "mine" } })],
+])(
+	"stops before signing in when %s cannot take the hooks: %s",
+	async (name, text) => {
+		const m = machine();
+		writeFileSync(path.join(m.home, name), text);
+		const { ctx, stderr, calls, configDir } = context(m, approved);
+		expect(await runCli(["signin", "--server", SERVER], ctx)).toBe(1);
+		expect(stderr.text()).toContain(path.join(m.home, name));
+		expect(calls).toHaveLength(0);
+		expect(loadSignin(configDir)).toBeNull();
+		expect(m.read(name)).toBe(text);
+	},
+);
+
+it("shows whether the hooks are set up, turned off, and how the last send went", async () => {
+	const m = machine();
+	const signedIn = context(m, approved);
+	await runCli(["signin", "--server", SERVER], signedIn.ctx);
+	const routes: FakeRoute[] = [
+		{
+			path: "/connection",
+			body: { user: { id: "u1", name: "Ana" }, machineName: "ana-laptop" },
+		},
+		...approved,
+	];
+	const managed = path.join(m.home, "managed-settings.json");
+	const status = async () => {
+		const { ctx, stdout } = context(m, routes);
+		ctx.configDir = signedIn.configDir;
+		ctx.managedSettings = { claudeCode: [managed], codex: [] };
+		expect(await runCli(["status"], ctx)).toBe(0);
+		const [claude = "", codex = ""] =
+			stdout.text().split("Claude Code: ")[1]?.split("Codex: ") ?? [];
+		return { claude, codex };
+	};
+
+	const fresh = await status();
+	expect(fresh.claude).toContain("Hooks: set up\n");
+	expect(fresh.claude).toContain("Last send: none since signing in");
+	expect(fresh.codex).toContain("Hooks: set up (Codex runs them once");
+
+	const signin = loadSignin(signedIn.configDir);
+	if (!signin) throw new Error("not signed in");
+	const at = "2026-12-17T01:02:03.000Z";
+	saveLastSend(signedIn.configDir, signin, "claude-code", { at });
+	saveLastSend(signedIn.configDir, signin, "codex", {
+		at,
+		error: "could not reach the server",
+	});
+	const sent = await status();
+	expect(sent.claude).toContain(`Last send: succeeded at ${at}`);
+	expect(sent.codex).toContain(
+		`Last send: failed at ${at}: could not reach the server`,
+	);
+
+	writeFileSync(managed, JSON.stringify({ allowManagedHooksOnly: true }));
+	expect((await status()).claude).toContain(
+		`turned off by allowManagedHooksOnly in ${managed}`,
+	);
+	writeFileSync(managed, "{}");
+	writeFileSync(
+		path.join(m.home, ".claude", "settings.json"),
+		JSON.stringify({
+			...m.json(".claude/settings.json"),
+			hooks: { Stop: [] },
+		}),
+	);
+	expect((await status()).claude).toContain("Hooks: missing (sign in again)");
+
+	// Signing in again forgets the earlier sign-in's results.
+	const again = context(m, approved);
+	again.ctx.configDir = signedIn.configDir;
+	expect(await runCli(["signin"], again.ctx)).toBe(0);
+	expect(loadLastSend(signedIn.configDir, signin, "codex")).toBeNull();
+});
+
+it("warns when a setting keeps Claude Code from running the hooks", async () => {
+	const m = machine({ codex: false });
+	writeFileSync(
+		path.join(m.home, ".claude", "settings.json"),
+		JSON.stringify({ disableAllHooks: true }),
+	);
+	const { ctx, stderr } = context(m, approved);
+	expect(await runCli(["signin", "--server", SERVER], ctx)).toBe(0);
+	expect(stderr.text()).toContain("disableAllHooks");
+	expect(m.json(".claude/settings.json").disableAllHooks).toBe(true);
 });

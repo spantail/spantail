@@ -282,17 +282,28 @@ The sources within those paths:
   left to the session that made them, which Claude Code names on each copied call (seen in
   2.1.347; a copy without that name is counted in both sessions).
 
+  The client sends a session's calls and turns oldest first, 300 per request, and stops at the
+  first request that fails: a Codex re-read is the authority up to its latest call (see
+  Idempotency below), so nothing may be sent past a gap. It keeps on the device how far each
+  session was sent under the current sign-in, and the next hook continues from there. Everything is
+  sent again when a Claude Code session ends and when a session goes on after that, when a Codex
+  session is resumed (Codex has no hook here for its end), and whenever the kept position no longer
+  matches the local record. So what the server lost or dropped after accepting it — a deleted
+  session, or activity in an archived workspace — comes back at that point, not with the next call.
+  `spantail status` shows whether the last send succeeded.
+
 Each product's own names (`claude_code.*`, `codex.*`) are mapped to Spantail's vocabulary **on the
 server**; clients stay thin, and supporting another product means adding a server-side mapping.
 Conversation content that reaches the OTLP endpoint is never stored.
 
 **Signing in on a device.** One sign-in per device (`spantail signin`, the CLI) writes the
 OTLP destination and credentials into each agent's **user** settings — Claude Code's
-`~/.claude/settings.json` (the OTel `env` and `otelHeadersHelper`), and Codex's `config.toml`
-(`otel.exporter` and `otel.headers_helper`, which Codex runs from 0.174.0) and `hooks.json`
-(SessionStart and Stop); both agents ignore a repository's own OTel settings. The CLI does the
-work for both agents; Claude Code's plugin adds only its hooks (Stop and SessionEnd), skills, and
-MCP server. Every hook runs `spantail hook <product>`, which re-reads the session's local record
+`~/.claude/settings.json` (the OTel `env`, `otelHeadersHelper`, and the Stop and SessionEnd
+hooks), and Codex's `config.toml` (`otel.exporter` and `otel.headers_helper`, which Codex runs from
+0.174.0) and `hooks.json` (SessionStart and Stop); both agents ignore a repository's own OTel
+settings. The user's own hooks are kept. The CLI does the work for both agents; Claude Code's
+plugin is optional and adds only skills, agents, and an MCP server. Every hook runs
+`spantail hook <product>`, which re-reads the session's local record
 and sends its facts in the background, and does nothing on a device that is not signed in.
 Codex runs a new hook only after its user trusts it (`/hooks` in Codex). `spantail signout`
 revokes the device, both tokens (`DELETE /api/v2/connection`, the one revoke an

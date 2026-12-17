@@ -1,7 +1,7 @@
 {
 	"name": "spantail",
 	"version": "1.0.0",
-	"description": "Spantail integration for Claude Code: hooks that complete each session the Spantail CLI captures, and work-logging and reporting skills and analysis agents that reach Spantail through the signed-in CLI.",
+	"description": "Spantail integration for Claude Code: work-logging and reporting skills and analysis agents that reach Spantail through the signed-in CLI.",
 	"author": {
 		"name": "Spantail"
 	},

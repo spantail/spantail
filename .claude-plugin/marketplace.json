@@ -6,7 +6,7 @@
 		{
 			"name": "spantail",
 			"source": "./plugins/claude-code",
-			"description": "Capture Claude Code sessions as Spantail agent telemetry, log work entries, and build reports.",
+			"description": "Log work entries, build reports, and analyze agent activity in Spantail from Claude Code.",
 			"category": "productivity"
 		}
 	]
