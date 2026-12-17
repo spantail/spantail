@@ -38,7 +38,7 @@ Notes:
 where pull requests for V2 are opened, and released by merging `v2` into `main` and tagging
 `v2.0.0` on `main` as in [Cutting a release](#cutting-a-release). It replaces main's V1 API
 (`/api/v1`, which answers `410 gone`) with `/api/v2` (see
-[`conventions.md`](./conventions.md#architecture-invariants)), so CLI `0.3.0` ships with it,
+[`conventions.md`](./conventions.md#architecture-invariants)), so CLI `2.0.0` ships with it,
 and it migrates V1 AI agent sessions to the V2 model (see
 [`data-model.md`](./data-model.md#migration-from-v1)). Upgrading an instance to it has its own steps,
 including a dry run for very large instances (see
@@ -121,6 +121,11 @@ independent, joined only by the `/api/v2` contract (see
    ```
 3. The [`Release CLI` workflow](../.github/workflows/cli-release.yml) refuses to publish unless the
    tag matches the declared version, then runs `lint` / `typecheck` / `test` and publishes.
+
+A pre-release — `X.Y.Z-<label>.N`, such as `2.0.0-alpha.1` — follows the same steps on the branch it
+is cut from (`v2` for V2's alpha, beta, and release candidates), tagged `cli-vX.Y.Z-<label>.N`. The
+workflow publishes it under npm's `next` dist-tag, so `npm install --global spantail@next` installs it
+while `latest` stays on the last release.
 
 There is no GitHub Release and no `CHANGELOG.md` for the CLI: npm's version list is the record.
 
