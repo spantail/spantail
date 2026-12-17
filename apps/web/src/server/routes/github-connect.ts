@@ -101,6 +101,7 @@ export const githubConnectRoutes = new Hono<AppEnv>()
 			await upsertGithubAppConfig(c.var.db, {
 				appId: conversion.id,
 				slug: conversion.slug,
+				name: conversion.name,
 				ownerLogin: conversion.owner.login,
 				clientId: conversion.client_id,
 				privateKeyEnc: await encryptSecret(secret, toBase64(pkcs8)),

@@ -1,6 +1,6 @@
 import type { GithubAppConfigRow } from "#db";
 
-import { createInstallationToken } from "./api";
+import { createInstallationToken, getAuthenticatedApp } from "./api";
 import { decryptSecret, fromBase64, toBase64Url } from "./crypto";
 
 /**
@@ -47,6 +47,23 @@ export async function createAppJwt(
 	return `${header}.${payload}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
+async function appJwtFor(
+	authSecret: string,
+	config: GithubAppConfigRow,
+): Promise<string> {
+	const pkcs8Base64 = await decryptSecret(authSecret, config.privateKeyEnc);
+	return createAppJwt(config.appId, fromBase64(pkcs8Base64));
+}
+
+/** The App's current name, read from GitHub. */
+export async function fetchAppName(
+	authSecret: string,
+	config: GithubAppConfigRow,
+): Promise<string> {
+	const app = await getAuthenticatedApp(await appJwtFor(authSecret, config));
+	return app.name;
+}
+
 const tokenCache = new Map<number, { token: string; expiresAtMs: number }>();
 
 export function clearInstallationTokenCache(): void {
@@ -65,8 +82,7 @@ export async function getInstallationToken(
 	const cached = tokenCache.get(installationId);
 	if (cached && cached.expiresAtMs - 60_000 > Date.now()) return cached.token;
 
-	const pkcs8Base64 = await decryptSecret(authSecret, config.privateKeyEnc);
-	const jwt = await createAppJwt(config.appId, fromBase64(pkcs8Base64));
+	const jwt = await appJwtFor(authSecret, config);
 	const minted = await createInstallationToken(jwt, installationId);
 	tokenCache.set(installationId, {
 		token: minted.token,

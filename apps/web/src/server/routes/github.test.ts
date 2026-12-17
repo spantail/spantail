@@ -81,6 +81,7 @@ function stubGithubFetch(): void {
 				{
 					id: 4242,
 					slug: "spantail-test",
+					name: "Spantail (example.com)",
 					client_id: "Iv1.testclient",
 					client_secret: TEST_CLIENT_SECRET,
 					webhook_secret: TEST_WEBHOOK_SECRET,
@@ -106,6 +107,9 @@ function stubGithubFetch(): void {
 		}
 		if (url.includes("/pulls?head=")) {
 			return Response.json([]);
+		}
+		if (url === "https://api.github.com/app") {
+			return Response.json({ name: "Spantail (example.com)" });
 		}
 		throw new Error(`unstubbed GitHub call: ${method} ${url}`);
 	});
@@ -733,6 +737,8 @@ it("gates the manifest endpoint to instance admins and binds a state cookie", as
 		"https://example.com/api/github/webhook",
 	);
 	expect(parsed.redirect_url).toBe("https://example.com/api/github/setup");
+	expect(parsed.setup_url).toBe("https://example.com/settings/github-app");
+	expect(parsed.setup_on_update).toBe(true);
 	expect(parsed.default_permissions).toEqual({
 		metadata: "read",
 		issues: "write",
@@ -785,6 +791,7 @@ it("converts the manifest code and stores decryptable credentials", async () => 
 	expect(config).toMatchObject({
 		appId: 4242,
 		slug: "spantail-test",
+		name: "Spantail (example.com)",
 		ownerLogin: "acme",
 		clientId: "Iv1.testclient",
 	});
@@ -914,10 +921,14 @@ it("reports app status and installations to admins only", async () => {
 	);
 	const res = await apiGet("/api/v2/instance/github", ctx.admin);
 	const status = (await res.json()) as {
-		app: { slug: string } | null;
+		app: { slug: string; name: string } | null;
 		installations: unknown[];
 	};
 	expect(status.app?.slug).toBe("spantail-test");
+	// Seeded without a name, as an App registered before it was kept: the
+	// name is read from GitHub once and kept.
+	expect(status.app?.name).toBe("Spantail (example.com)");
+	expect((await getGithubAppConfig(db()))?.name).toBe("Spantail (example.com)");
 	expect(status.installations).toHaveLength(1);
 
 	// Any signed-in user may read the boolean gate.
@@ -925,6 +936,15 @@ it("reports app status and installations to admins only", async () => {
 	const instance = await apiGet("/api/v2/instance", ctx.member);
 	setUpdateCheckFetchForTests(null);
 	expect(await instance.json()).toMatchObject({ githubAppEnabled: true });
+});
+
+it("shows the slug while the App's name cannot be read from GitHub", async () => {
+	const ctx = await seedIntegration();
+	setGithubFetchForTests(async () => new Response(null, { status: 502 }));
+	const res = await apiGet("/api/v2/instance/github", ctx.admin);
+	const status = (await res.json()) as { app: { name: string } | null };
+	expect(status.app?.name).toBe("spantail-test");
+	expect((await getGithubAppConfig(db()))?.name).toBeNull();
 });
 
 it("lists installation repos live with mapping status", async () => {

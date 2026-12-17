@@ -63,6 +63,16 @@ export async function upsertGithubAppConfig(
 	return row;
 }
 
+export async function setGithubAppName(
+	db: Database,
+	name: string,
+): Promise<void> {
+	await db
+		.update(githubAppConfig)
+		.set({ name })
+		.where(eq(githubAppConfig.id, SINGLETON_ID));
+}
+
 /**
  * Removes the App registration and its installations. Mappings survive on
  * purpose: without the App they keep UC2 working in degraded mode.
