@@ -58,6 +58,9 @@ function makeStub() {
 		sendReport: record("sendReport", { delivered: 1 }),
 		listReportSends: record("listReportSends", [{ id: "b1" }]),
 		listAgentSessions: record("listAgentSessions", [{ id: "s1" }]),
+		listAgentSessionCalls: record("listAgentSessionCalls", [
+			{ requestId: "req_1" },
+		]),
 		listAiAgents: record("listAiAgents", [{ id: "agt1" }]),
 		getAgentSessionSummary: record("getAgentSessionSummary", {
 			groups: [],
@@ -117,6 +120,7 @@ it("exposes the thirty-two spantail tools", async () => {
 		"get_report",
 		"get_report_discussion",
 		"get_work_entry_summary",
+		"list_agent_session_calls",
 		"list_agent_sessions",
 		"list_agents",
 		"list_entries",
@@ -847,6 +851,15 @@ it("routes the agent read tools to the api client", async () => {
 		arguments: { other: true },
 	});
 	expect(calls.at(-1)?.args[0]).toEqual({ destination: "other" });
+
+	await client.callTool({
+		name: "list_agent_session_calls",
+		arguments: { sessionId: "s1", limit: 10, offset: 20 },
+	});
+	expect(calls.at(-1)).toEqual({
+		method: "listAgentSessionCalls",
+		args: ["s1", { limit: 10, offset: 20 }],
+	});
 
 	const agents = await client.callTool({ name: "list_agents", arguments: {} });
 	expect(calls.at(-1)?.method).toBe("listAiAgents");

@@ -13,6 +13,7 @@ import {
 	type ListAgentSessionsQuery,
 	linkAgentSessionRepositoryInputSchema,
 	linkLookupQuerySchema,
+	listAgentSessionCallsQuerySchema,
 	listAgentSessionsQuerySchema,
 	parseGithubRef,
 	repoFullNameFromUrl,
@@ -28,6 +29,7 @@ import {
 	getUserIngestTokenById,
 	getWorkspaceById,
 	isProjectMember,
+	listAgentSessionCalls,
 	listAgentSessionLinks,
 	listAgentSessionSummaryFacts,
 	listAgentSessions,
@@ -379,6 +381,13 @@ export const agentSessionRoutes = new Hono<AppEnv>()
 	.get("/:id", async (c) => {
 		const { row } = await requireReadableSession(c, c.req.param("id"));
 		return c.json((await serializeAgentSessions(c, [row]))[0]);
+	})
+	// The session's model calls one by one, oldest first, its subagents' among
+	// them: their tokens add up to the session's.
+	.get("/:id/calls", async (c) => {
+		const page = validate(listAgentSessionCallsQuerySchema, c.req.query());
+		const { row } = await requireReadableSession(c, c.req.param("id"));
+		return c.json(await listAgentSessionCalls(c.var.db, row.id, page));
 	})
 	// The session's GitHub issues and pull requests with GitHub's facts, for
 	// the panel: only repositories mapped to the session's workspace (none in

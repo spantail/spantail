@@ -6,6 +6,7 @@ import {
 	agentSessionRefsSchema,
 	CODEX_OTEL_REQUEST_ID_PREFIX,
 	MAX_AGENT_SESSION_TITLE_LENGTH,
+	MAX_CALL_SETTING_LENGTH,
 	MAX_RECORDS_PER_EXPORT,
 } from "./agent-session";
 import {
@@ -32,6 +33,9 @@ const timestampSchema = z.iso
 
 const tokenCountSchema = z.number().int().min(0).max(100_000_000);
 
+/** A call's effort, service tier, or speed, in the product's own words. */
+const callSettingSchema = z.string().min(1).max(MAX_CALL_SETTING_LENGTH);
+
 /** One model call re-read from the agent's local session record. */
 const agentSessionIngestEventSchema = z.strictObject({
 	// The model call's id (Claude Code's transcript `requestId`, equal to the
@@ -52,6 +56,14 @@ const agentSessionIngestEventSchema = z.strictObject({
 	outputTokens: tokenCountSchema,
 	cacheReadTokens: tokenCountSchema,
 	cacheCreationTokens: tokenCountSchema,
+	// Left out when the record does not say; see agentSessionCallSchema. How
+	// long a call took is in no session record, so it is not accepted here.
+	reasoningOutputTokens: tokenCountSchema.optional(),
+	effort: callSettingSchema.optional(),
+	serviceTier: callSettingSchema.optional(),
+	speed: callSettingSchema.optional(),
+	// Claude Code only: a Codex subagent is reported as a session.
+	subagentId: z.string().min(1).max(200).optional(),
 	appVersion: z.string().min(1).max(100).optional(),
 });
 
@@ -136,6 +148,15 @@ export const agentSessionIngestInputSchema = z
 		path: ["turns"],
 	})
 	.refine(
+		(input) =>
+			input.product !== "codex" ||
+			!input.events?.some((event) => event.subagentId !== undefined),
+		{
+			message: "subagentId is accepted for Claude Code only",
+			path: ["events"],
+		},
+	)
+	.refine(
 		(input) => !input.topLevelProductSessionId || input.product === "codex",
 		{
 			message: "topLevelProductSessionId is accepted for Codex only",
@@ -211,6 +232,13 @@ export function mapAgentSessionIngest(
 		outputTokens: e.outputTokens,
 		cacheReadTokens: e.cacheReadTokens,
 		cacheCreationTokens: e.cacheCreationTokens,
+		reasoningOutputTokens: e.reasoningOutputTokens ?? null,
+		effort: e.effort ?? null,
+		serviceTier: e.serviceTier ?? null,
+		speed: e.speed ?? null,
+		subagentId: e.subagentId ?? null,
+		durationMs: null,
+		timeToFirstChunkMs: null,
 		attributes: e.appVersion ? { "app.version": e.appVersion } : null,
 	}));
 	const turns = input.turns ?? [];

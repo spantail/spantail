@@ -45,6 +45,13 @@ const call = (
 	outputTokens: 70,
 	cacheReadTokens: 100,
 	cacheCreationTokens: 30,
+	reasoningOutputTokens: null,
+	effort: null,
+	serviceTier: null,
+	speed: null,
+	subagentId: null,
+	durationMs: null,
+	timeToFirstChunkMs: null,
 	attributes: { "app.version": "1.0.0" },
 	...fields,
 });
@@ -144,7 +151,10 @@ async function reread(
 			body: JSON.stringify({
 				product,
 				productSessionId: "s1",
-				events: events.map(({ attributes: _, ...e }) => e),
+				// An unknown fact is left out of the request.
+				events: events.map(({ attributes: _, ...e }) =>
+					Object.fromEntries(Object.entries(e).filter(([, v]) => v !== null)),
+				),
 			}),
 		}) as Parameters<typeof worker.fetch>[0],
 		{ ...env, DB: metered },
@@ -161,7 +171,12 @@ const FREE_QUERY_LIMIT = 50;
 for (const product of ["claude_code", "codex"] as const) {
 	it(`stores 5,000 calls within the Free query limit, and adds one without reading them (${product})`, async () => {
 		const calls = Array.from({ length: 5000 }, (_, i) =>
-			call(`req_${i}`, i, { model: i % 2 ? "model-a" : "model-b" }),
+			call(`req_${i}`, i, {
+				model: i % 2 ? "model-a" : "model-b",
+				reasoningOutputTokens: 5,
+				effort: "high",
+				serviceTier: "default",
+			}),
 		);
 		const first = await reread(product, calls);
 		expect(first.queries).toBeLessThanOrEqual(FREE_QUERY_LIMIT);
@@ -170,7 +185,8 @@ for (const product of ["claude_code", "codex"] as const) {
 
 		const again = await reread(product, calls);
 		expect(again.queries).toBeLessThanOrEqual(FREE_QUERY_LIMIT);
-		expect(again.rowsWritten).toBeLessThan(20);
+		// Not one call is written again: it costs what a request without calls does.
+		expect(again.rowsWritten).toBe((await reread(product, [])).rowsWritten);
 		const repeated = await checkedSession();
 		expect(repeated.events).toEqual(stored.events);
 		expect(repeated.session.usage).toEqual(stored.session.usage);
@@ -188,6 +204,10 @@ it("stores a request's largest possible calls", async () => {
 		events: Array.from({ length: 1000 }, (_, i) =>
 			call(`${wide}${i}`, i, {
 				model: wide,
+				effort: wide.slice(0, 50),
+				serviceTier: wide.slice(0, 50),
+				speed: wide.slice(0, 50),
+				subagentId: wide,
 				attributes: { "app.version": "\u0001".repeat(100) },
 			}),
 		),
