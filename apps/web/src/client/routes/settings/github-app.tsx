@@ -192,7 +192,7 @@ function RegisteredCard({
 
 	return (
 		<SettingsCard
-			title={app.slug}
+			title={app.name}
 			action={
 				<StatusPill tone="ok">{t("settings.githubApp.registered")}</StatusPill>
 			}

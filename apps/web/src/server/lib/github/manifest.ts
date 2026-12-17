@@ -17,6 +17,12 @@ export function buildAppManifest(origin: string): Record<string, unknown> {
 		hook_attributes: { url: `${origin}/api/github/webhook` },
 		redirect_url: `${origin}/api/github/setup`,
 		callback_urls: [`${origin}/api/github/connect/callback`],
+		// Without a setup URL GitHub leaves the admin on the installation's
+		// settings page after installing; bring them back to Spantail instead,
+		// also after they change which repositories it covers. The page lists
+		// installations from webhooks, so the appended installation_id is unused.
+		setup_url: `${origin}/settings/github-app`,
+		setup_on_update: true,
 		// A BYO App's webhook is pinned to this instance: public would only
 		// invite unrelated installations (issue #159). Never user-configurable.
 		public: false,

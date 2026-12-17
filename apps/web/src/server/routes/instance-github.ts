@@ -6,11 +6,13 @@ import {
 	getGithubInstallation,
 	listAllGithubRepoMappings,
 	listGithubInstallations,
+	setGithubAppName,
 } from "#db";
 import { AppError } from "../lib/errors";
 import { listInstallationRepos } from "../lib/github/api";
 import {
 	clearInstallationTokenCache,
+	fetchAppName,
 	getInstallationToken,
 } from "../lib/github/app-auth";
 import { buildAppManifest, manifestFormAction } from "../lib/github/manifest";
@@ -25,12 +27,24 @@ export const instanceGithubRoutes = new Hono<AppEnv>()
 		requireInstanceAdmin(c);
 		const config = await getGithubAppConfig(c.var.db);
 		const installations = config ? await listGithubInstallations(c.var.db) : [];
+		let name = config?.name ?? null;
+		// An App registered before its name was kept: read the name from GitHub
+		// once and keep it. Until that succeeds, the slug stands in.
+		if (config && name === null) {
+			try {
+				name = await fetchAppName(c.env.BETTER_AUTH_SECRET, config);
+				await setGithubAppName(c.var.db, name);
+			} catch (error) {
+				console.error("github app name lookup failed", error);
+			}
+		}
 		return c.json({
 			// Secrets never leave the server; this is display data only.
 			app: config
 				? {
 						appId: config.appId,
 						slug: config.slug,
+						name: name ?? config.slug,
 						ownerLogin: config.ownerLogin,
 						createdAt: config.createdAt.toISOString(),
 					}

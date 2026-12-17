@@ -89,6 +89,7 @@ export interface GithubAppStatus {
 	app: {
 		appId: number;
 		slug: string;
+		name: string;
 		ownerLogin: string;
 		createdAt: string;
 	} | null;

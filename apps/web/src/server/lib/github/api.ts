@@ -165,6 +165,7 @@ export async function listPullsByHead(
 export interface ManifestConversion {
 	id: number;
 	slug: string;
+	name: string;
 	client_id: string;
 	client_secret: string;
 	webhook_secret: string;
@@ -182,6 +183,13 @@ export async function convertManifest(
 			method: "POST",
 		},
 	);
+}
+
+/** The authenticated App itself; authenticated with the App JWT. */
+export async function getAuthenticatedApp(
+	jwt: string,
+): Promise<{ name: string }> {
+	return githubRequest("/app", { token: jwt });
 }
 
 export async function createInstallationToken(

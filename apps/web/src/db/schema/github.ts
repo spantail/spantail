@@ -29,6 +29,9 @@ export const githubAppConfig = sqliteTable("github_app_config", {
 	id: text("id").primaryKey(),
 	appId: integer("app_id").notNull(),
 	slug: text("slug").notNull(),
+	// The App's display name. Null for an App registered before it was kept,
+	// until the settings page first reads it from GitHub.
+	name: text("name"),
 	ownerLogin: text("owner_login").notNull(),
 	// The OAuth client id is public by design; only the secrets are encrypted.
 	clientId: text("client_id").notNull(),
