@@ -5,10 +5,10 @@ A report template is an instance-scoped **presentation format**: Markdown with
 carries no workspace, project, user, or period — a report freely combines any template with any
 scope and date range when it is created.
 
-The **starter catalog** (from `@spantail/templates`) is seeded once at instance bootstrap, when the
-first user — the instance admin — signs up, in that admin's language, so reports can always be
-composed. Beyond that, instance admins and
-[template authors](permissions.md) author their own under **Settings → Report
+The **starter templates** (from `#templates`, `apps/web/src/templates`) are seeded once at instance
+bootstrap, when the first user — the instance admin — signs up, in that admin's language, so reports
+can always be composed. Beyond that, instance admins and
+[template authors](./permissions.md#roles) author their own under **Settings → Report
 templates**. The samples below are starting points — copy one in and adapt it.
 
 > Period is **not** a template attribute. The date range (today, this week, last month, a custom
@@ -28,7 +28,8 @@ The render context exposes:
 | `groups.by_project` | Entries grouped by project; each group has `name`, `total_minutes`, `entries`. |
 | `groups.by_date` | Entries grouped by day; each group has `key`, `total_minutes`, `entries`. |
 | `groups.by_user` | Entries grouped by member; each group has `name`, `total_minutes`, `entries`. |
-| `entry.description`, `entry.duration_minutes`, `entry.user_name`, `entry.project_name`, `entry.tags` | Per-entry fields. |
+| `entries` | Every entry, ungrouped. |
+| `entry.description`, `entry.note`, `entry.entry_date`, `entry.duration_minutes`, `entry.user_name`, `entry.workspace_name`, `entry.project_name`, `entry.tags` | Per-entry fields. |
 | `agent_sessions` | The agent sessions in the report's workspaces (never Other), started in the period, narrowed to its projects and members like entries. Each has `agent_id`, `agent_name`, `product`, `bot_name`, `workspace_name`, `project_name`, `user_name`, `title`, `date` (the local day it started on), `started_at`, `ended_at`, `agent_time_ms` and `agent_time_minutes` (groups and totals add the milliseconds up, then round once), `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_creation_tokens` (summed over its models), `models`, and `refs`. |
 | `agent_groups.by_agent` | Sessions grouped per agent, by name. Each group has `name`, `product`, `sessions`, `session_count`, `input_tokens`, `output_tokens`, `agent_time_minutes` (each summed over the sessions that reported it, `nil` when none did), and `unknown_tokens_count` / `unknown_agent_time_count` (how many sessions did not). |
 | `agent_groups.by_date`, `agent_groups.by_project`, `agent_groups.by_user`, `agent_groups.by_bot` | Sessions grouped by day (oldest first), project, member, or bot (a bot is its user and the name it claimed; sessions without a bot are left out). Each group has `key`, `name`, `sessions`, `session_count`, `agent_time_minutes`, `unknown_agent_time_count`, and `tokens_by_agent` — one entry per agent with `agent_name`, `product`, `session_count`, `input_tokens`, `output_tokens`, and `unknown_tokens_count`. |
@@ -47,9 +48,10 @@ agent ("Claude Code - Unknown"). Sessions carry no tags, so a report's tag filte
 them. Guard the section with `{% if agent_groups.by_agent.size > 0 %}` so it renders only when
 there is agent activity. Saved and sent reports keep the content they were rendered with.
 
-Filters: `format_duration` (minutes to `1h 30m`), plus the standard safe LiquidJS filters
-(`size`, `join`, …). For safety, raw-HTML passthrough, file/include tags, and prototype access are
-disabled.
+Filters: `format_duration` (minutes to `1h 30m`), `format_date` (a localized date;
+`'year'` or `'no-year'` forces the year on or off), `sum`, and `group_by`, plus the standard safe
+LiquidJS filters (`size`, `join`, …). For safety, raw-HTML passthrough, file/include tags, and
+prototype access are disabled.
 
 ## Samples
 

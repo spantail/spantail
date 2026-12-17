@@ -8,13 +8,6 @@ they are not mistaken for divergence.
 For the entities this model governs — what they are and how they relate — see
 [`data-model.md`](./data-model.md).
 
-> **On the `v2` branch**, the rules for agent activity — ingest tokens, agents and AI provider
-> accounts, bots, and activity in Other — describe the V2 core concepts
-> ([`data-model.md`](./data-model.md#domain-agent-activity)), which the V2 features implement one
-> by one. V2 keeps the V1 access model for agent activity: a session follows its project and
-> workspace permissions, and activity in Other is visible only to its user. Details are decided
-> as each feature is developed; see [Open points (V2)](#open-points-v2).
-
 Business logic lives in `apps/web/src/core` and `apps/web/src/db`; the REST API (`/api/v2`) is the only
 enforcement point. The Web SPA, CLI, and MCP are all clients of that API. The Web UI
 intentionally exposes only a usability-driven subset of what the API allows — **the API and
@@ -32,7 +25,7 @@ complete" invariant in [`conventions.md`](./conventions.md#architecture-invarian
 | Workspace member | `workspace_members.role = "member"` | Belongs to a workspace. |
 | Project member | `project_members` (`apps/web/src/db/schema/domain.ts`) | Belongs to a specific project. Binary membership (no per-project role), managed by workspace admins. |
 | Self | the resource's owner (`userId` / `ownerUserId`) | The user who owns a user-scoped resource. |
-| Connected app | an OAuth access token issued to a client the user allowed on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`) and the grant's [access](#credential-access). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like every token it cannot manage credentials (session-only routes reject it). |
+| Allowed app | an OAuth access token issued to a client the user allowed on the consent screen (an MCP client, or an OAuth app an instance admin registered) | Acts **as that user**, within the scopes both the token and the user's current grant carry (`read` / `write` / `admin`) and the grant's [access](#credential-access). It is accepted only on the resource it was issued for — a token for `/mcp` works on `/mcp` and on the API calls `/mcp` makes in-process for its tools, never on `/api/v2` directly, and an OAuth app's token, bound to `/api/v2`, works there and never on `/mcp` — and only while the grant exists and the user is enabled. Like every token it cannot manage credentials (session-only routes reject it). |
 | Device API token | a signed-in device's second credential, issued together with its ingest token and revoked with it | Acts as the device's user for the CLI and its stdio MCP server, within the user's own permissions, the scopes ticked when the sign-in was allowed (`read` / `write` / `admin`), and the device's [access](#credential-access). Like every token, it cannot reach session-only endpoints: it cannot manage devices or allow a sign-in. It is not accepted on the remote `/mcp` endpoint. |
 | Ingest token | a user's ingest token, issued when they sign in on a device, or issued by them in Settings for an environment where nobody can sign in (an environment token, which may expire) | Write-only **ingest** of agent activity as that user: every session it carries has that user, and no claimed value can remove it. The server resolves each session's destination and places it only in a workspace the user is a live member of; otherwise the session goes to Other. It reads nothing. |
 
@@ -49,7 +42,7 @@ mint new ones.
 
 ## Credential access
 
-Every signed-in device and connected app carries an **access**, chosen when it is allowed and
+Every signed-in device and allowed app carries an **access**, chosen when it is allowed and
 changed later in Settings → Devices & apps (`PUT /api/v2/ingest-tokens/:id/access`,
 `PUT /api/v2/connected-apps/:id/access`; session only, effective on the next request). A browser
 session has no access limit.
@@ -94,9 +87,11 @@ full. Every resource belongs to exactly one scope:
 
 - **Instance** — one per deployment (users, invitations, instance settings, report templates).
 - **Workspace** — owned by a workspace (settings, members, projects, unassigned work entries).
-- **Project** — owned by a project within a workspace (project-assigned work/agent entries).
+- **Project** — owned by a project within a workspace (project-assigned work entries and AI agent
+  sessions).
 - **User** — owned by a single user, managed self-service (reports, inbox, signed-in devices and
-  their tokens, connected apps, agents and AI provider accounts, bots, AI agent sessions (shown in the app as agent activity) in Other, account).
+  their tokens, allowed apps, agents and AI provider accounts, bots, AI agent sessions in Other,
+  account).
 - **Report** — attached to a report's immutable content versions (shares, comments, reactions);
   each resource references the exact version it was created against.
 
@@ -161,13 +156,13 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Instance settings: email/oauth (instance) | RW | – | – | – | – | – |
 | GitHub App config (instance, secrets hidden) | RW | – | – | – | – | – |
 | OAuth apps (instance; secret shown once) | RW (session only) | – | – | – | – | – |
-| GitHub repo mappings (workspace) | RW | RW | – | R | R | – |
+| Linked repositories (workspace) | RW | RW | – | R | R | – |
 | GitHub identity link (user) | – | – | – | – | – | RW (own, via verified OAuth) |
 | Report templates (instance) | RW | R | RW | R | R | R |
 | Workspace settings (workspace) | RW | RW | – | R | R | – |
 | Members (workspace) | RW | RW | – | R | R | – |
 | Projects: list / metadata (workspace) | RW | RW | – | R | R | – |
-| Projects: contained resources — work/agent entries (project) | R | R* | – | **–** | R | – |
+| Projects: contained resources — work entries and AI agent sessions (project) | R | R* | – | **–** | R | – |
 | Work entries — project-assigned (project) | R | R* | – | **–** | R | RW (own) |
 | Work entries — unassigned, `projectId = null` (workspace) | R | R | – | R | R | RW (own) |
 | AI agent sessions / events (project / workspace) | R | R* | – | per project | per project | R + delete (own); write via ingest token |
@@ -177,7 +172,7 @@ of the project in question (always also a workspace member) · **Self** = the re
 | Reports (user) | R | R* | – | – | – | RW (own) |
 | Inbox / deliveries (user) | R | R* | – | – | – | RW (own) |
 | Ingest tokens / signed-in devices (user, secret hidden) | R (metadata) | – | – | – | – | RW (own, secret hidden) |
-| Connected apps (user's OAuth grants) | – | – | – | – | – | R + revoke (own; session only) |
+| Allowed apps (user's OAuth grants) | – | – | – | – | – | R + revoke (own; session only) |
 | Account / profile / avatar (user) | R | R | – | R | R | RW (own) |
 | Password (secret) | – | – | – | – | – | W (own, value never visible) |
 | Report shares (content version) | R | R* | – | – | – | RW (own report) |
@@ -188,23 +183,25 @@ Notes:
 
 - A **project member** can read everything a WS member can, plus the resources of the projects
   they belong to.
-- **A project's contained resources are user-authored entries.** Admins/project members read them
-  (per the row above and the work-entries rows), but **writes are always author-only** — no admin
-  can edit or delete another user's entry (the one exception is bulk import setting an entry's
-  author on *creation*; see the work-entries note). Only the project *container* (name, color,
-  archive) is admin-writable, via the "Projects: list / metadata" row.
+- **A project's contained resources are each a user's own.** Admins/project members read them
+  (per the row above and the work-entries and sessions rows), but **writes are always author-only** —
+  no admin can edit or delete another user's entry, or delete another user's session (the one
+  exception is bulk import setting an entry's author on *creation*; see the work-entries note). Only
+  the project *container* (name, color, archive) is admin-writable, via the "Projects: list /
+  metadata" row.
 - **There are no personal API tokens** (#403). Every credential a person uses is received by
-  allowing it in the browser: a signed-in device's ingest token and device API token, or an OAuth
-  grant (a connected app). A credential belongs to its user, not to a workspace — even one
-  limited to selected workspaces ([access](#credential-access)) — so workspace admins get no
-  access to them (`–`); only instance admins can read
-  signed-in-device metadata (`?ownerUserId`). Secret values are never returned. Managing them is
-  interactive (session-only), the one surface deliberately narrower over API/MCP than in the UI.
-- **A connected app is allowed and revoked only by its user, in a browser session.** The
+  allowing it in the browser — a signed-in device's ingest token and device API token, or an OAuth
+  grant (an allowed app) — except an environment token, which its user issues in Settings. A
+  credential belongs to its user, not to a workspace — even one limited to selected workspaces
+  ([access](#credential-access)) — so workspace admins get no access to them (`–`); only instance
+  admins can read signed-in-device metadata (`?ownerUserId`). Secret values are never returned.
+  Managing them is interactive (session-only), the one surface deliberately narrower over API/MCP
+  than in the UI.
+- **Only its user allows and revokes an app, in a browser session.** The
   consent screen grants the scopes the user ticks (`admin` is never ticked by default) and the
-  access the user chooses, and neither widens what the user can do. Listing and revoking connected apps
+  access the user chooses, and neither widens what the user can do. Listing and revoking allowed apps
   (`/api/v2/connected-apps`) is session-only, like the other credentials; an instance admin has no
-  view of another user's connected apps (they hold no secret metadata an admin needs, and a
+  view of another user's allowed apps (they hold no secret metadata an admin needs, and a
   disabled user's apps already stop at once).
 - **Only an instance admin registers OAuth apps**, in a browser session
   (`/api/v2/oauth-apps`; a token, even with `admin`, is refused): listing them, registering one,
@@ -226,10 +223,9 @@ Notes:
   usable method; one whose provider is off doesn't count and can always go. If password is off and no
   provider is usable, password sign-in works anyway, so the instance can be recovered. One function
   decides what is usable (`usableSignIn` in `apps/web/src/core`), for the API and every page.
-- **No instance switch gates agent activity.** V1's `agents` instance setting was removed with
-  registered agents and agent tokens in `v2.0.0`. V2 ingest — the OTLP endpoint included — needs
-  no instance admin to opt in: nothing is captured until a user signs in on a device, so each user
-  opts in for themselves.
+- **No instance switch gates agent activity.** Ingest — the OTLP endpoint included — needs no
+  instance admin to opt in: nothing is captured until a user signs in on a device or issues an
+  environment token, so each user opts in for themselves.
 - **Avatars are readable by any signed-in user** (`GET /api/v2/users/:userId/avatar`), with no
   shared-workspace check — an image keyed by a user id is not treated as sensitive. The rest of the
   profile row follows the matrix.
@@ -260,8 +256,7 @@ Notes:
 - **AI agent sessions** carry a denormalized `workspaceId`, so an admin read is scoped directly by it:
   a workspace/instance admin reads all agent activity in the workspace (`R`/`R*`), a member reads
   only their projects' activity plus their own; a session without a project is visible to its
-  user and the workspace's admins. This is the V1 model, kept for V2 sessions
-  (`/api/v2/agent-sessions`). A session the caller cannot read answers 404, as if it did not
+  user and the workspace's admins. A session the caller cannot read answers 404, as if it did not
   exist. Raw agent **events** (per-model-call telemetry)
   have **no read route** for any role — only aggregated AI agent sessions are readable.
 - **Every session has a user.** Activity not tied to a user is not captured, so there is no
@@ -280,9 +275,9 @@ Notes:
   admins, and it counts in no workspace's aggregates or reports. Its title is visible only to the
   user too. Only its user moves it out of Other: by a link file, by assigning only that session
   to a workspace they are a live member of (`POST /api/v2/agent-sessions/:id/assign`), or by
-  linking its repository (`POST /api/v2/agent-sessions/:id/link-repository`), which creates the
-  repository mapping and so needs the mapping's write permission — instance admin or an admin of
-  the target workspace — and works only for a repository with no mapping yet. Linking moves only
+  linking its repository to a project (`POST /api/v2/agent-sessions/:id/link-repository`), which
+  needs the same permission as linking one in Settings — instance admin or an admin of the target
+  workspace — and works only for a repository linked to no project yet. Linking moves only
   the caller's own past sessions of that repository in Other (none with an explicit destination,
   each only into a workspace they are a member of); other users' past sessions in Other stay.
 - **A project's issues and pull requests count only what the viewer may read**
@@ -292,24 +287,25 @@ Notes:
   ask; each issue's or pull request's work time and tokens add up only the work entries and
   sessions the caller can read under the rules above, so a total never reveals hidden activity,
   and one the caller can read nothing behind is not listed. GitHub's facts about it (title,
-  state) are shown only for a repository mapped to the project's workspace — here, and in a work
-  entry's (`/work-entries/:id/github-items`) and a session's (`/agent-sessions/:id/github-items`)
-  GitHub section, for the entry's or session's workspace: anyone may put any
-  reference on their own work entry, so a reference grants nothing, and another workspace's
-  repository stays named by its number.
+  state) are shown only for a repository linked to a project of the same workspace — here, and in a
+  work entry's (`/work-entries/:id/github-items`) and a session's
+  (`/agent-sessions/:id/github-items`) GitHub section, for the entry's or session's workspace:
+  anyone may put any reference on their own work entry, so a reference grants nothing, and another
+  workspace's repository stays named by its number.
 - **The Agent activity page reads only the caller's own sessions** (`GET
   /api/v2/agent-sessions/summary?scope=mine`, and its session lists narrowed to the caller) — in
   Other and in the workspaces they are a member of — never another user's, admins included.
 - **A session is never placed in a workspace its user is not a member of**, whatever the
-  repository mapping or an explicit destination says, nor in an archived workspace; it goes to
+  linked repository or an explicit destination says, nor in an archived workspace; it goes to
   Other instead (see [`data-model.md`](./data-model.md#destination-workspace-and-project)).
   The check is workspace membership only: a session may land in a project its user is not a
   member of, where it follows that project's permissions — its user still reads it as their own.
-  A mapping change never moves another user's activity out of Other into a workspace.
-- **The repository mapping stays admin-managed** although it also places AI agent sessions
-  (#315): instance admins and workspace admins edit it and members read it (the matrix above).
-  Membership bounds its reach — it places only the activity of the workspace's members — so it
-  needs no per-user consent, and the mapping screen says so.
+  Linking a repository never moves another user's activity out of Other into a workspace.
+- **Linked repositories are admin-managed** although they also place AI agent sessions
+  (#315): instance admins and workspace admins edit them and members read them (the matrix above).
+  Membership bounds their reach — they place only the activity of the workspace's members — so they
+  need no per-user consent; the
+  [admin guide](https://docs.spantail.com/admin/github-repositories/) says so.
   Activity that arrives for a session already in a workspace that has since been archived is
   dropped, not stored: the session stays as it was.
 - **Share links are creator-owned.** A share references an immutable content version and is
@@ -318,7 +314,7 @@ Notes:
   links. **Delivery shares follow the email model**: the received copy is the recipient's (they
   can already download it), so minting re-checks no workspace membership — the sender's
   recipient validation at send time is the dissemination gate. Admin visibility of delivery
-  shares is deliberately not provided (v1); admins can read the delivery body itself via the
+  shares is deliberately not provided; admins can read the delivery body itself via the
   inbox rows above.
 - **AI agent sessions/events are written only through an ingest token** — not by a user's normal
   session or any other token. Ingest tokens are **write-only**: a leaked one cannot read anything. The
@@ -338,14 +334,13 @@ Notes:
   replace a token of the user who allows the new one.
 - **GitHub-originated writes act as the linked user, never as the App.** A `@spantail`
   comment creates a work entry only when the commenter's GitHub account (matched by
-  immutable numeric user id) is linked to a Spantail user who is a member of the mapped
-  workspace — the normal author-only write, just triggered from GitHub. GitHub org
-  membership or repo `author_association` grants nothing by itself; it only gates whether
-  the bot replies at all (insiders get onboarding/error replies, outsiders get silence).
-  The `#N` log-work API path runs under the caller's own token or session with the same
-  workspace/project checks as a direct work-entry create. Whether an App is configured
-  (`githubAppEnabled` in `GET /instance`) is readable by any signed-in user to gate the
-  Connect card.
+  immutable numeric user id) is linked to a Spantail user who is a member of the
+  workspace the repository is linked to — the normal author-only write, just triggered from GitHub.
+  GitHub org membership or repo `author_association` grants nothing by itself; it only gates whether
+  the bot replies at all (insiders get onboarding/error replies, outsiders get silence). The `#N`
+  log-work API path runs under the caller's own token or session with the same workspace/project
+  checks as a direct work-entry create. Whether an App is configured (`githubAppEnabled` in `GET
+  /instance`) is readable by any signed-in user to gate the Connect card.
 
 ## UI vs API/MCP
 
@@ -356,14 +351,8 @@ Notes:
   the exact same authorization as the REST API.
 - Therefore the API/MCP surface is *broader* than the UI by design. It is never *intentionally*
   broader than this spec — the API never loosens a rule merely because the UI hides it. The lone
-  exception runs the other way: listing your own signed-in devices and connected apps is
+  exception runs the other way: listing your own signed-in devices and allowed apps is
   session-only.
-
-## Open points (V2)
-
-Decided as each feature is developed, by the issue named:
-
-- *(none at the moment)*
 
 ## Intentional deviations
 
@@ -377,33 +366,35 @@ here so they are not mistaken for divergence:
   a snapshot captures exactly what its author could see when it was generated. Persisted report
   content (`GET /api/v2/reports/:id`, `GET /api/v2/messages/:id`, public `/share/:token`) is not
   re-filtered on later reads.
-- **Raw agent events have no read route.** Only aggregated agent entries are readable; per-turn
-  event telemetry is write-only (ingest), for every role.
+- **Raw agent events have no read route.** Only AI agent sessions, with their totals, are readable;
+  the telemetry of each model call is write-only (ingest), for every role.
 - **Activity in Other is hidden from admins.** Principle 1 gives instance admins read access
   to user-scoped resources, but activity in Other is visible only to its user: it belongs to
   no workspace and may come from a private or another organization's repository.
-- **Agent-entry deletion is owner-only.** No admin override: agent entries are the owner's own
+- **Deleting AI agent sessions is owner-only.** No admin override: a session is its user's own
   telemetry, and admins never write user data (see [Self-service](#self-service)). The bulk route
-  is all-or-nothing and answers 404 (not 403) for any id that is missing or foreign, so it cannot
-  be used to probe other users' session ids. V2 AI agent sessions follow the same rule
-  (`POST /api/v2/agent-sessions/delete`), and their user can also delete, in one request, every
-  session one of their signed-in devices sent — revoked or not, in any workspace or
-  in Other — and list them first (`?ingestTokenId=`), to clean up after a lost or stolen
-  device. Another user's ingest token is not found, admins included.
-- **Work-entry → agent-entry links assert provenance, not visibility.** When a work entry is
-  created or edited with linked AI agent sessions (`agentSessionIds` on `POST` or `PATCH
+  (`POST /api/v2/agent-sessions/delete`) is all-or-nothing and answers 404 (not 403) for any id that
+  is missing or foreign, so it cannot be used to probe other users' session ids. A user can also
+  delete, in one request, every session that began on one of their signed-in devices — revoked or
+  not, in any workspace or in Other — and list them first (`?ingestTokenId=`), to clean up after a
+  lost or stolen device. Both reach workspaces the user has left, whose sessions they otherwise no
+  longer read. Another user's ingest token is not found, admins included.
+- **A deleted session can come back.** If its user continues it, the hooks re-read the whole local
+  record and it is recorded again, its earlier model calls included. Nothing prevents this.
+- **Links from work entries to AI agent sessions assert provenance, not visibility.** When a work
+  entry is created or edited with linked AI agent sessions (`agentSessionIds` on `POST` or `PATCH
   /api/v2/work-entries`), every linked session must be the caller's **own**, in the entry's
-  workspace — being able to *read* a colleague's session (admin or project member) is not
-  enough, since a link claims "my work came with this session". Only the entry's author changes
-  its links (and its GitHub issues and pull requests), like any other field. The read side is
-  the reverse and does not widen visibility: `GET /api/v2/work-entries/:id/agent-sessions`
-  requires read access to the work entry, then filters the linked sessions by the **same**
-  private-by-default session access as `GET /api/v2/agent-sessions`, so a viewer sees only the
-  subset of linked sessions they could already read directly (a non-owner may get an empty list).
-  The other direction is symmetric: `GET /api/v2/agent-sessions/:id/work-entries` requires read
-  access to the session, then returns only the linked work entries the viewer could read (an Other
-  session, readable only by its owner, lists only the owner's entries). The per-issue totals of
-  `GET /api/v2/work-entries/:id/github-items` likewise count only entries the viewer could read.
+  workspace — being able to *read* a colleague's session (admin or project member) is not enough,
+  since a link claims "my work came with this session". Only the entry's author changes its links
+  (and its GitHub issues and pull requests), like any other field. The read side is the reverse and
+  does not widen visibility: `GET /api/v2/work-entries/:id/agent-sessions` requires read access to
+  the work entry, then filters the linked sessions by the **same** private-by-default session access
+  as `GET /api/v2/agent-sessions`, so a viewer sees only the subset of linked sessions they could
+  already read directly (a non-owner may get an empty list). The other direction is symmetric: `GET
+  /api/v2/agent-sessions/:id/work-entries` requires read access to the session, then returns only
+  the linked work entries the viewer could read (an Other session, readable only by its owner, lists
+  only the owner's entries). The per-issue totals of `GET /api/v2/work-entries/:id/github-items`
+  likewise count only entries the viewer could read.
 - **Removing a link to an issue or pull request is owner-only.** `POST
   /api/v2/workspaces/:id/github-items/:owner/:name/:number/unlink` takes it off the caller's own
   work entries (`work_entry_github_links`) and agent sessions (`refs`, their bots' included) in

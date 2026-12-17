@@ -121,10 +121,10 @@ tooling that checks both (Biome, Knip, dependency-cruiser) and the scripts above
   — each a deep-linkable flat child route (`/settings/<page>`). The Workspace pages carry a middle
   workspaces column that picks the workspace they edit (settings-local, defaulting to the active
   workspace), so admins can manage any workspace without switching the app.
-  User-scoped surfaces — Agent activity, reports, and the user menu (account, logout) — live in
-  the header's top-right corner, never in the sidebar. **Agent activity** is a per-user page that
-  spans workspaces (Other included), a sibling shell to `/reports` with a way back to the
-  workspace; its details are decided when it is developed. New screens render inside this shell.
+  User-scoped surfaces — Agent activity, reports, messages, and the user menu (account, sign out) —
+  live in the header's top-right corner, never in the sidebar. **Agent activity** is a per-user page
+  that spans workspaces (Other included), a sibling shell to `/reports` with a way back to the
+  workspace. New screens render inside this shell.
 - **Dates and time.** Timezone is a per-user concept (`user.timezone`, null → UTC); workspaces and
   projects have none. A date and a timestamp are independent: `work_entries.entryDate` (SQL
   `entry_date`) is a local date string (`YYYY-MM-DD`) in the author's timezone, frozen at write; all
@@ -159,9 +159,10 @@ tooling that checks both (Biome, Knip, dependency-cruiser) and the scripts above
 - **Report templates are instance-scoped formats.** A template is a presentation format,
   independent of any workspace, project, user, or period — a report freely combines any template
   with any scope and date range at run time. Templates are ordinary `report_templates` rows; there
-  are no code-defined builtins. The starter catalog (Daily, Weekly, Monthly, from `#templates`)
-  is seeded once at instance bootstrap — when the first user, the instance admin, signs up — in that
-  request's `Accept-Language`, so reports are always composable; Daily is the instance default, and
+  are no code-defined builtins. The starter templates (Daily report, Weekly
+  report, Monthly report, from `#templates`) are seeded once at instance bootstrap — when the first
+  user, the instance admin, signs up — in that request's `Accept-Language`, so reports are always
+  composable; Daily report is the instance default, and
   each starter carries a `defaultDateRange` that only pre-fills the compose dialog. The insert is
   idempotent (fixed ids + `onConflictDoNothing`). An instance later emptied of templates is not
   re-seeded; the first template created on it is promoted to default instead. Managing templates
