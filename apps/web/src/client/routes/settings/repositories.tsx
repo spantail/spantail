@@ -27,6 +27,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/lib/api";
+import { linkRepoErrorMessage } from "@/lib/link-repo-error";
 import { useSettingsWorkspace } from "@/lib/settings-workspace";
 
 export const Route = createFileRoute("/settings/repositories")({
@@ -86,7 +87,8 @@ function useLinkRepo(workspaceId: string) {
 				}),
 			]);
 		},
-		onError: (err: Error) => toast.error(err.message),
+		onError: (err: Error, input) =>
+			toast.error(linkRepoErrorMessage(t, err, input.repoFullName)),
 	});
 }
 

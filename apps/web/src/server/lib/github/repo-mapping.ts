@@ -3,6 +3,7 @@ import {
 	createGithubRepoMapping,
 	getGithubAppConfig,
 	getGithubRepoMappingByFullName,
+	getGithubRepoMappingByRepoId,
 	listGithubInstallations,
 	type ProjectRow,
 } from "#db";
@@ -16,7 +17,9 @@ import { getInstallationToken } from "./app-auth";
  * Maps a repository (lowercase "owner/repo") to a project. The caller has
  * already checked the caller may edit the project's workspace mappings. Repo
  * full names are unique instance-wide, so a repository mapped anywhere
- * conflicts with 409.
+ * conflicts with 409. So does one renamed on GitHub and still mapped under its
+ * previous name; that conflict names the previous name, never where it is
+ * mapped, which the caller may not be allowed to see.
  *
  * When an installation covers the repo, its identity is resolved server-side
  * (never client-supplied): the repo id enables rename self-healing and the
@@ -60,6 +63,15 @@ export async function createRepoMapping(
 				console.error("github mapping installation lookup failed", error);
 			}
 		}
+	}
+	const renamed =
+		resolved && (await getGithubRepoMappingByRepoId(c.var.db, resolved.repoId));
+	if (renamed) {
+		throw new AppError(
+			"conflict",
+			`This repository is already linked under its previous name, ${renamed.repoFullName}. Unlink that name first.`,
+			{ previousRepoFullName: renamed.repoFullName },
+		);
 	}
 	return createGithubRepoMapping(c.var.db, {
 		repoFullName: fullName,

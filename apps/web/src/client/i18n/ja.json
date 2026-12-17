@@ -975,6 +975,7 @@
 			"projectPlaceholder": "プロジェクト…",
 			"link": "紐付ける",
 			"linked": "{{repo}} を紐付けました。",
+			"linkedUnderPreviousName": "{{repo}} は、前の名前 {{previous}} ですでに紐付いています。先に {{previous}} の紐付けを外してください。",
 			"candidatesTitle": "GitHub App から見えるリポジトリ",
 			"candidatesDescription": "まだどのプロジェクトにも紐付いていません。"
 		},

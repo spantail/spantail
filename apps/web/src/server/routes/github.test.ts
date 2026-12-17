@@ -957,3 +957,75 @@ it("removes the app config but keeps mappings on delete", async () => {
 	const mappings = await db().select().from(schema.githubRepoMappings).all();
 	expect(mappings).toHaveLength(1);
 });
+
+// --- linking a repository ---
+
+// GitHub's number is the repository's identity: the same one, linked before a
+// rename, refuses the new name and tells the name to unlink.
+it("refuses to link a renamed repository still linked under its previous name", async () => {
+	const ctx = await seedIntegration();
+	await db()
+		.update(schema.githubRepoMappings)
+		.set({ repoFullName: "acme/before-rename" });
+	const adminId = (
+		(await (await apiGet("/api/v2/me", ctx.admin)).json()) as {
+			user: { id: string };
+		}
+	).user.id;
+	await db().insert(schema.aiAgents).values({
+		id: "agent",
+		userId: adminId,
+		product: "claude_code",
+		accountKey: "unknown",
+	});
+	await db().insert(schema.agentSessions).values({
+		id: "other-1",
+		userId: adminId,
+		agentId: "agent",
+		product: "claude_code",
+		productSessionId: "other-1",
+		repositoryUrl: "https://github.com/acme/spantail",
+		startedAt: RECENT,
+	});
+	const refused = {
+		error: {
+			code: "conflict",
+			message:
+				"This repository is already linked under its previous name, acme/before-rename. Unlink that name first.",
+			previousRepoFullName: "acme/before-rename",
+		},
+	};
+	const fromSettings = await apiJson(
+		"POST",
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
+		{ repoFullName: "acme/spantail", projectId: ctx.project.id },
+		ctx.admin,
+	);
+	expect(fromSettings.status).toBe(409);
+	expect(await fromSettings.json()).toEqual(refused);
+
+	const fromOther = await apiJson(
+		"POST",
+		"/api/v2/agent-sessions/other-1/link-repository",
+		{ projectId: ctx.project.id },
+		ctx.admin,
+	);
+	expect(fromOther.status).toBe(409);
+	expect(await fromOther.json()).toEqual(refused);
+
+	// Unlinking the previous name is the way out.
+	const [mapping] = await db().select().from(schema.githubRepoMappings);
+	await apiJson(
+		"DELETE",
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories/${mapping?.id}`,
+		undefined,
+		ctx.admin,
+	);
+	const relinked = await apiJson(
+		"POST",
+		`/api/v2/workspaces/${ctx.ws.id}/linked-repositories`,
+		{ repoFullName: "acme/spantail", projectId: ctx.project.id },
+		ctx.admin,
+	);
+	expect(relinked.status).toBe(201);
+});

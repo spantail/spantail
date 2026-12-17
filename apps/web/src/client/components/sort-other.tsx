@@ -8,7 +8,6 @@ import {
 	repoFullNameFromUrl,
 	type WorkspaceWithRole,
 } from "#core";
-import { SpantailApiError } from "#sdk";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +27,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/lib/api";
+import { linkRepoErrorMessage } from "@/lib/link-repo-error";
 import { useWorkspace } from "@/lib/workspace";
 
 /**
@@ -67,11 +67,7 @@ export function SortOther({ session }: { session: AgentSession }) {
 			await refresh();
 		},
 		onError: (error: Error) =>
-			toast.error(
-				error instanceof SpantailApiError && error.status === 409
-					? t("agentActivity.sort.alreadyLinked", { repo })
-					: error.message,
-			),
+			toast.error(linkRepoErrorMessage(t, error, repo)),
 	});
 	const assign = useMutation({
 		mutationFn: (input: { workspaceId: string; projectId: string | null }) =>

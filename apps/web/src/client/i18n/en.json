@@ -977,6 +977,7 @@
 			"projectPlaceholder": "Project…",
 			"link": "Link",
 			"linked": "Linked {{repo}}.",
+			"linkedUnderPreviousName": "{{repo}} is already linked under its previous name, {{previous}}. Unlink {{previous}} first.",
 			"candidatesTitle": "Repositories the GitHub App can reach",
 			"candidatesDescription": "Not linked to any project yet."
 		},
