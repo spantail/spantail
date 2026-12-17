@@ -208,6 +208,95 @@ export async function sessionsList(
 	return 0;
 }
 
+const CALLS_USAGE = `Usage: spantail sessions calls <id> [options]
+
+Lists the model calls of one agent session, oldest first, its subagents' among
+them. Their tokens add up to the session's; reasoning tokens are part of the
+output tokens. A fact the agent did not report shows as "unknown", never 0.
+FIRST CHUNK is the time to the first part of the response, which Claude Code and
+Codex measure differently: do not compare it between them.
+
+Options:
+  --limit <n>          Maximum calls to show (default: ${DEFAULT_LIMIT}, max: 1000)
+  --offset <n>         Calls to skip, for the next page
+  -h, --help           Show this help
+`;
+
+export async function sessionsCalls(
+	args: string[],
+	ctx: CliContext,
+): Promise<number> {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			limit: { type: "string" },
+			offset: { type: "string" },
+			help: { type: "boolean", short: "h" },
+		},
+	});
+	if (values.help) {
+		ctx.stdout.write(CALLS_USAGE);
+		return 0;
+	}
+	const [id, ...extra] = positionals;
+	if (!id || extra.length > 0) {
+		throw new UsageError("usage: spantail sessions calls <id>");
+	}
+	const limit = integerFlag("limit", values.limit, DEFAULT_LIMIT, 1, 1000);
+	const offset = integerFlag("offset", values.offset, 0, 0);
+
+	const client = createClient(ctx, requireConnection(ctx));
+	const calls = await client.listAgentSessionCalls(id, { limit, offset });
+	if (calls.length === 0) {
+		ctx.stderr.write("No calls found.\n");
+		return 0;
+	}
+	const known = (value: string | number | null) =>
+		value === null ? "unknown" : String(value);
+	const milliseconds = (value: number | null) =>
+		value === null ? "unknown" : `${value}ms`;
+	ctx.stdout.write(
+		`${formatTable(
+			[
+				"TIME",
+				"MODEL",
+				"TOKENS (IN/OUT)",
+				"CACHE (READ/WRITE)",
+				"REASONING",
+				"EFFORT",
+				"TIER",
+				"SPEED",
+				"DURATION",
+				"FIRST CHUNK",
+				"SUBAGENT",
+				"REQUEST ID",
+			],
+			calls.map((call) => [
+				call.timestamp,
+				call.model,
+				`${call.inputTokens}/${call.outputTokens}`,
+				`${call.cacheReadTokens}/${call.cacheCreationTokens}`,
+				known(call.reasoningOutputTokens),
+				known(call.effort),
+				known(call.serviceTier),
+				known(call.speed),
+				milliseconds(call.durationMs),
+				milliseconds(call.timeToFirstChunkMs),
+				// Null is the session itself, not an unknown.
+				call.subagentId ?? "",
+				known(call.requestId),
+			]),
+		)}\n`,
+	);
+	ctx.stderr.write(
+		calls.length === limit
+			? `${calls.length} calls; more may follow with --offset ${offset + limit}\n`
+			: `${calls.length} calls\n`,
+	);
+	return 0;
+}
+
 const SUMMARY_USAGE = `Usage: spantail sessions summary [options]
 
 Summarizes agent sessions, grouped by up to four keys: per group, how many

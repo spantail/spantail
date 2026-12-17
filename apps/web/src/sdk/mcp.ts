@@ -464,6 +464,40 @@ export function registerSpantailTools(
 	);
 
 	server.registerTool(
+		"list_agent_session_calls",
+		{
+			title: "List an agent session's model calls",
+			description:
+				"List the model calls of one AI agent session, oldest first, its " +
+				"subagents' among them (subagentId; null for the session's own). Each " +
+				"has its time, model, tokens by kind (together, the session's tokens), " +
+				"reasoning tokens (part of the output tokens), effort, service tier, " +
+				"speed (Claude Code only), duration (Claude Code only), and time to " +
+				"first chunk. The products measure the time to first chunk " +
+				"differently, so never compare it between Claude Code and Codex. A fact " +
+				"the agent did not report is null, never 0.",
+			inputSchema: {
+				sessionId: z.string().describe("Session id from list_agent_sessions"),
+				limit: z
+					.number()
+					.int()
+					.min(1)
+					.max(1000)
+					.optional()
+					.describe("Max results, default 50"),
+				offset: z
+					.number()
+					.int()
+					.min(0)
+					.optional()
+					.describe("Rows to skip for pagination"),
+			},
+		},
+		({ sessionId, ...page }) =>
+			run(() => client.listAgentSessionCalls(sessionId, page)),
+	);
+
+	server.registerTool(
 		"get_agent_session_summary",
 		{
 			title: "Summarize agent sessions",

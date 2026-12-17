@@ -69,6 +69,17 @@ function logs(
 	return [{ resource, records }];
 }
 
+/** The facts of a call an export said nothing of. */
+const UNKNOWN = {
+	reasoningOutputTokens: null,
+	effort: null,
+	serviceTier: null,
+	speed: null,
+	subagentId: null,
+	durationMs: null,
+	timeToFirstChunkMs: null,
+};
+
 describe("mapClaudeCodeLogs", () => {
 	it("maps each api_request to an event and keeps only known facts", () => {
 		const [batch, ...rest] = mapClaudeCodeLogs(
@@ -115,6 +126,7 @@ describe("mapClaudeCodeLogs", () => {
 					outputTokens: 77,
 					cacheReadTokens: 100,
 					cacheCreationTokens: 50,
+					...UNKNOWN,
 					attributes: { "app.version": "2.1.336" },
 				},
 				{
@@ -125,6 +137,8 @@ describe("mapClaudeCodeLogs", () => {
 					outputTokens: 77,
 					cacheReadTokens: 100,
 					cacheCreationTokens: 50,
+					...UNKNOWN,
+					subagentId: "sub-1",
 					attributes: null,
 				},
 			],
@@ -422,6 +436,9 @@ describe("mapCodexLogs", () => {
 					outputTokens: 29,
 					cacheReadTokens: 13696,
 					cacheCreationTokens: 0,
+					...UNKNOWN,
+					// Reported as 0, so known.
+					reasoningOutputTokens: 0,
 					attributes: { "app.version": "0.167.0" },
 				},
 				{
@@ -432,6 +449,8 @@ describe("mapCodexLogs", () => {
 					outputTokens: 5,
 					cacheReadTokens: 25472,
 					cacheCreationTokens: 0,
+					...UNKNOWN,
+					reasoningOutputTokens: 0,
 					attributes: { "app.version": "0.167.0" },
 				},
 			],

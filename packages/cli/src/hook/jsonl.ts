@@ -67,6 +67,22 @@ export function count(value: unknown): number {
 		: 0;
 }
 
+/** A call's optional count; undefined when the record does not say. */
+export function optionalCount(value: unknown): number | undefined {
+	return typeof value === "number" && Number.isInteger(value) && value >= 0
+		? value
+		: undefined;
+}
+
+/**
+ * A call's effort, service tier, speed, or subagent; undefined when the record
+ * does not say, or says something longer than such a name.
+ */
+export function setting(value: unknown, max = 50): string | undefined {
+	const text = str(value);
+	return text && text.length <= max ? text : undefined;
+}
+
 /** An ISO timestamp the API accepts, or undefined. */
 export function isoTime(value: unknown): string | undefined {
 	if (typeof value !== "string") return undefined;

@@ -366,8 +366,9 @@ here so they are not mistaken for divergence:
   a snapshot captures exactly what its author could see when it was generated. Persisted report
   content (`GET /api/v2/reports/:id`, `GET /api/v2/messages/:id`, public `/share/:token`) is not
   re-filtered on later reads.
-- **Raw agent events have no read route.** Only AI agent sessions, with their totals, are readable;
-  the telemetry of each model call is write-only (ingest), for every role.
+- **A session's model calls are read with the session.** `GET /api/v2/agent-sessions/:id/calls`
+  returns them to whoever can read the session, and 404 to anyone else; there is no other way to
+  read them, and no way to change them but ingest.
 - **Activity in Other is hidden from admins.** Principle 1 gives instance admins read access
   to user-scoped resources, but activity in Other is visible only to its user: it belongs to
   no workspace and may come from a private or another organization's repository.
@@ -380,7 +381,8 @@ here so they are not mistaken for divergence:
   lost or stolen device. Both reach workspaces the user has left, whose sessions they otherwise no
   longer read. Another user's ingest token is not found, admins included.
 - **A Codex subagent follows its top-level session.** Its row is not readable, movable, or deletable
-  on its own — its id answers 404 — and its tokens are visible to whoever can read that session.
+  on its own — its id answers 404 — and its tokens and model calls are visible to whoever can read
+  that session.
   Ingest attaches a subagent only to a session of the ingest token's own user and the same product,
   whatever id the client sends (see [`data-model.md`](./data-model.md#codex-subagents)).
 - **A deleted session can come back.** If its user continues it, it is recorded again: first its new

@@ -3,7 +3,16 @@ import path from "node:path";
 
 import type { AgentSessionIngestInput } from "../web/core";
 
-import { count, isoTime, obj, readFirstJson, readJsonl, str } from "./jsonl";
+import {
+	count,
+	isoTime,
+	obj,
+	optionalCount,
+	readFirstJson,
+	readJsonl,
+	setting,
+	str,
+} from "./jsonl";
 
 type IngestEvent = NonNullable<AgentSessionIngestInput["events"]>[number];
 type IngestTurn = NonNullable<AgentSessionIngestInput["turns"]>[number];
@@ -33,16 +42,19 @@ function fromSeconds(value: unknown): string | undefined {
  * Reads a Codex session file (its rollout, the hooks' `transcript_path`): one
  * model call per `token_usage_record`, keyed by its `response_id`, in
  * Spantail's disjoint buckets (Codex counts cached and cache-write tokens
- * inside its input); each completed turn with Codex's own duration; the
+ * inside its input), with the effort of its turn and the service tier the
+ * session was set to at that point; each completed turn with Codex's own duration; the
  * repository and branch it recorded at the start; and the account id and
  * plan. A subagent's file starts with a copy of what came before it in the
  * session that started it: the first record is its own, and the copied turns
- * are not.
+ * and settings are not.
  */
 export function readCodexSession(file: string): CodexSessionFacts {
 	const facts: CodexSessionFacts = { events: [], turns: [] };
 	const turnStarts = new Map<string, unknown>();
 	const seen = new Set<string>();
+	const turnEfforts = new Map<unknown, unknown>();
+	let serviceTier: unknown;
 	let appVersion: string | undefined;
 
 	for (const record of readJsonl(file)) {
@@ -55,6 +67,10 @@ export function readCodexSession(file: string): CodexSessionFacts {
 			const git = obj(payload.git);
 			facts.repositoryUrl ??= str(git.repository_url);
 			facts.branch ??= str(git.branch);
+			continue;
+		}
+		if (record.type === "turn_context") {
+			turnEfforts.set(payload.turn_id, payload.effort);
 			continue;
 		}
 		if (record.type === "token_usage_record") {
@@ -77,12 +93,19 @@ export function readCodexSession(file: string): CodexSessionFacts {
 				outputTokens: count(usage.output_tokens),
 				cacheReadTokens: cached,
 				cacheCreationTokens: cacheWrite,
+				reasoningOutputTokens: optionalCount(usage.reasoning_output_tokens),
+				effort: setting(turnEfforts.get(payload.turn_id)),
+				serviceTier: setting(serviceTier),
 				...(appVersion ? { appVersion: appVersion.slice(0, 100) } : {}),
 			});
 			continue;
 		}
 		if (record.type !== "event_msg") continue;
-		if (payload.type === "task_started") {
+		if (payload.type === "thread_settings_applied") {
+			if (payload.thread_id === facts.sessionId) {
+				serviceTier = obj(payload.thread_settings).service_tier;
+			}
+		} else if (payload.type === "task_started") {
 			const turnId = str(payload.turn_id);
 			if (turnId) turnStarts.set(turnId, payload.started_at);
 		} else if (payload.type === "task_complete") {

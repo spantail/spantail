@@ -45,7 +45,12 @@ import {
 	reportUnshare,
 } from "./commands/report-share";
 import { searchCommand } from "./commands/search";
-import { agentsList, sessionsList, sessionsSummary } from "./commands/sessions";
+import {
+	agentsList,
+	sessionsCalls,
+	sessionsList,
+	sessionsSummary,
+} from "./commands/sessions";
 import {
 	signinCommand,
 	signoutCommand,
@@ -70,7 +75,11 @@ const commands: Record<
 	"otel-headers": otelHeadersCommand,
 	workspaces: { list: workspacesList },
 	projects: { list: projectsList },
-	sessions: { list: sessionsList, summary: sessionsSummary },
+	sessions: {
+		list: sessionsList,
+		calls: sessionsCalls,
+		summary: sessionsSummary,
+	},
 	agents: { list: agentsList },
 	log: logCommand,
 	entries: {
@@ -135,6 +144,7 @@ Commands:
   entries tags      List the distinct tags in scope
   entries import    Bulk-import work entries from a JSONL file
   sessions list     List agent sessions (ids to link to work entries)
+  sessions calls    List the model calls of one agent session
   sessions summary  Summarize agent sessions, grouped by agent, day, …
   agents list       List your agents
   report list       List your reports

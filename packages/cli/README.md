@@ -73,6 +73,8 @@ spantail report view <report-id> > weekly.md
 | `spantail log <description>` | Log a work entry (`--project`, `--duration`, `--date`, `--note`, `--tag`, `--github` — repeatable, `owner/repo#123` or a URL) |
 | `spantail entries list` | List recent work entries (`--project`, `--from`, `--to`, `--limit`) |
 | `spantail entries <view\|edit\|delete\|stats\|tags\|import>` | Inspect, change, or bulk-import work entries |
+| `spantail sessions <list\|summary>` | List or summarize agent sessions |
+| `spantail sessions calls <id>` | List the model calls of one agent session (`--limit`, `--offset`) |
 | `spantail report list` | List your saved reports with their ids |
 | `spantail report view <id>` | Print a report's rendered markdown to stdout |
 | `spantail report create` | Create a report from a template and filters (`--template`, `--range`, `--from`/`--to`, `--workspace`, ...) |

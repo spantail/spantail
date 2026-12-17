@@ -19,6 +19,8 @@ import { alias } from "drizzle-orm/sqlite-core";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionBatch,
+	type AgentSessionCall,
+	type AgentSessionCallFacts,
 	type AgentSessionDestinationSource,
 	type AgentSessionEventInput,
 	type AgentSessionProduct,
@@ -56,11 +58,16 @@ import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 // Records go to D1 as one JSON parameter per statement, and D1 caps a parameter
 // at 2 MB. This many model calls stay under it even when every field is at its
 // limit (docs/security.md) and every character needs a six-byte JSON escape.
-const EVENTS_PER_STATEMENT = 500;
+const EVENTS_PER_STATEMENT = 300;
 
 // The end of the range of request ids that start with the provisional prefix:
 // the prefix with its last character, `:`, moved to the next one.
 const CODEX_OTEL_REQUEST_ID_END = "otel;";
+
+// How long after a Codex call was exported its session file may record it, for
+// the two to be matched. Codex writes both when the response completes, a few
+// milliseconds apart.
+const CODEX_MATCH_WINDOW_MS = 1000;
 
 export type AgentSessionRow = typeof agentSessions.$inferSelect;
 
@@ -292,8 +299,8 @@ async function findSession(
  *   API-key use over the unknown agent), so a session that reached
  *   the unknown agent before its account was known moves once it is; the facts
  *   themselves merge per field;
- * - events are keyed by request id and agent-time samples by their interval,
- *   and repeats are ignored;
+ * - events are keyed by request id and agent-time samples by their interval;
+ *   a repeat only fills in the facts of a call that were still unknown;
  * - tokens and agent time grow by the rows that were actually new, so a repeat
  *   adds nothing and the session's other rows are not read; the provisional
  *   calls a Codex re-read replaces are taken off again.
@@ -497,7 +504,7 @@ export async function ingestAgentSessionBatch(
 			sessionId,
 			ingestTokenId,
 			events: batch.events,
-			isReread: rereadThrough !== null,
+			product: batch.product,
 		}),
 		...agentTimeWrites(db, sessionId, batch.agentTime),
 		...(batch.product === "codex"
@@ -646,6 +653,150 @@ const usageOf = (rows: SQL) => sql`(
 	having count(*) > 0
 )`;
 
+/** The facts of a call that a source may leave out. */
+const CALL_FACTS = [
+	"reasoningOutputTokens",
+	"effort",
+	"serviceTier",
+	"speed",
+	"subagentId",
+	"durationMs",
+	"timeToFirstChunkMs",
+] as const satisfies (keyof AgentSessionCallFacts)[];
+
+/**
+ * What a call that is already stored takes from its repeat: the facts still
+ * unknown, and the earlier of the two times (Claude Code's export and
+ * transcript differ by milliseconds). A row nothing would change is not written.
+ */
+const fillCall = {
+	target: [agentSessionEvents.agentSessionId, agentSessionEvents.requestId],
+	set: {
+		timestamp: sql`min(${agentSessionEvents.timestamp}, excluded.timestamp)`,
+		...Object.fromEntries(
+			CALL_FACTS.map((fact) => {
+				const column = agentSessionEvents[fact];
+				return [
+					fact,
+					sql`coalesce(${column}, excluded.${sql.identifier(column.name)})`,
+				];
+			}),
+		),
+	},
+	setWhere: or(
+		sql`excluded.timestamp < ${agentSessionEvents.timestamp}`,
+		...CALL_FACTS.map((fact) => {
+			const column = agentSessionEvents[fact];
+			return sql`(${column} is null and excluded.${sql.identifier(column.name)} is not null)`;
+		}),
+	),
+};
+
+// A Codex call in the queries below, by its table alias. The unary plus keeps
+// the request id from being used to look rows up: these go by time.
+const isProvisional = (call: SQL) =>
+	sql`(+${call}.request_id >= ${CODEX_OTEL_REQUEST_ID_PREFIX} and +${call}.request_id < ${CODEX_OTEL_REQUEST_ID_END})`;
+const sameTokens = (a: SQL, b: SQL) =>
+	sql`(${a}.model = ${b}.model and ${a}.input_tokens = ${b}.input_tokens and ${a}.output_tokens = ${b}.output_tokens and ${a}.cache_read_tokens = ${b}.cache_read_tokens and ${a}.cache_creation_tokens = ${b}.cache_creation_tokens)`;
+/** `reread` is the first re-read call since `otel`, soon enough, and alike. */
+const isMatch = (otel: SQL, reread: SQL) =>
+	sql`${reread}.timestamp between ${otel}.timestamp and ${otel}.timestamp + ${CODEX_MATCH_WINDOW_MS}
+		and not ${isProvisional(reread)}
+		and ${sameTokens(otel, reread)}
+		and not exists (
+			select 1 from ${agentSessionEvents} x
+			where x.agent_session_id = ${reread}.agent_session_id
+				and x.timestamp >= ${otel}.timestamp and x.timestamp < ${reread}.timestamp
+				and not ${isProvisional(sql`x`)}
+		)`;
+/** Two re-read calls that the same provisional call could stand for. */
+const areAlike = (a: SQL, b: SQL) =>
+	sql`${b}.agent_session_id = ${a}.agent_session_id
+		and ${b}.timestamp between ${a}.timestamp - ${CODEX_MATCH_WINDOW_MS} and ${a}.timestamp + ${CODEX_MATCH_WINDOW_MS}
+		and ${b}.id <> ${a}.id
+		and not ${isProvisional(b)}
+		and ${sameTokens(a, b)}`;
+
+const hasAlike = (call: SQL) =>
+	sql`exists (select 1 from ${agentSessionEvents} b where ${areAlike(call, sql`b`)})`;
+
+/**
+ * Carries the time to first chunk, which only Codex's export has, over to the
+ * re-read calls that were just `stored`, from the provisional calls they are
+ * about to replace. It is carried over only between two calls that can stand
+ * for nothing but each other; otherwise it stays unknown. Each re-read call
+ * remembers what it was matched with, so a candidate that arrives later takes
+ * the value back, and every order of arrival ends the same.
+ */
+function matchRereadCalls(
+	db: Database,
+	stored: (call: SQL) => SQL,
+): BatchItem<"sqlite">[] {
+	const [otel, reread] = [sql`o`, sql`r`];
+	return [
+		db
+			.update(agentSessionEvents)
+			.set({
+				otelTimestamp: sql`case when m.matches = 1 then m.otel_timestamp else 0 end`,
+				timeToFirstChunkMs: sql`case when m.matches = 1 and not m.alike then m.first_chunk end`,
+			})
+			.from(
+				sql`(
+					select r.id as id, count(*) as matches, min(o.timestamp) as otel_timestamp, min(o.time_to_first_chunk_ms) as first_chunk,
+						${hasAlike(reread)} as alike
+					from ${agentSessionEvents} r cross join ${agentSessionEvents} o
+					where ${stored(reread)}
+						and o.agent_session_id = r.agent_session_id
+						and o.timestamp between r.timestamp - ${CODEX_MATCH_WINDOW_MS} and r.timestamp
+						and ${isProvisional(otel)}
+						and ${isMatch(otel, reread)}
+					group by r.id
+				) m`,
+			)
+			.where(sql`"agent_session_events"."id" = m.id`),
+		// Earlier ones too alike to the new ones to tell which was exported.
+		db
+			.update(agentSessionEvents)
+			.set({ timeToFirstChunkMs: null })
+			.where(
+				sql`${agentSessionEvents.id} in (
+					select b.id from ${agentSessionEvents} a cross join ${agentSessionEvents} b
+					where ${stored(sql`a`)} and ${areAlike(sql`a`, sql`b`)}
+						and b.time_to_first_chunk_ms is not null
+				)`,
+			),
+	];
+}
+
+/**
+ * The same for provisional calls (`calls`, as rows) that arrive after the
+ * re-read that covers them, and so are not stored.
+ */
+function matchLateProvisionalCalls(db: Database, sessionId: SQL, calls: SQL) {
+	const [otel, reread] = [sql`o`, sql`r`];
+	return db
+		.update(agentSessionEvents)
+		.set({
+			otelTimestamp: sql`m.otel_timestamp`,
+			timeToFirstChunkMs: sql`case when m.otel_timestamp <> 0 and not m.alike then m.first_chunk end`,
+		})
+		.from(
+			sql`(
+				select r.id as id,
+					case when count(distinct o.timestamp) = 1 and coalesce(r.otel_timestamp, o.timestamp) = o.timestamp
+						then o.timestamp else 0 end as otel_timestamp,
+					min(o.time_to_first_chunk_ms) as first_chunk,
+					${hasAlike(reread)} as alike
+				from (${calls}) o cross join ${agentSessionEvents} r
+				where r.agent_session_id = ${sessionId} and ${isMatch(otel, reread)}
+				group by r.id
+			) m`,
+		)
+		.where(
+			sql`"agent_session_events"."id" = m.id and "agent_session_events"."otel_timestamp" is not m.otel_timestamp`,
+		);
+}
+
 /**
  * The statements that store a session's model calls and bring its tokens in
  * step, to run in the transaction that upserted the session.
@@ -656,7 +807,8 @@ const usageOf = (rows: SQL) => sql`(
  * re-read therefore deletes the provisional calls up to its latest call, and a
  * provisional call arriving after the re-read that covers it is not stored, so
  * the result is the same in any order; calls after the re-read's coverage stay
- * until the next one.
+ * until the next one. Either way the provisional call's time to first chunk goes
+ * to the re-read one (see {@link matchRereadCalls}).
  */
 function eventWrites(
 	db: Database,
@@ -664,21 +816,27 @@ function eventWrites(
 		sessionId: SQL;
 		ingestTokenId: string;
 		events: AgentSessionEventInput[];
-		/** The events are Codex's re-read calls. */
-		isReread: boolean;
+		product: AgentSessionProduct;
 	},
 ): BatchItem<"sqlite">[] {
-	const { sessionId, ingestTokenId, events, isReread } = input;
+	const { sessionId, ingestTokenId, events, product } = input;
 	if (events.length === 0) return [];
+	const isCodex = product === "codex";
+	// A request holds either kind: each comes by a path of its own.
+	const isReread =
+		isCodex &&
+		events.some((e) => !e.requestId.startsWith(CODEX_OTEL_REQUEST_ID_PREFIX));
 	// The ids of this request's events share a random prefix, so the ones that
 	// were stored — not a repeat of an earlier call — are one range of ids.
 	const idPrefix = crypto.randomUUID().slice(0, -12);
-	const stored = sql`e.id between ${`${idPrefix}${"0".repeat(12)}`} and ${`${idPrefix}${"f".repeat(12)}`}`;
+	const storedAs = (call: SQL) =>
+		sql`${call}.id between ${`${idPrefix}${"0".repeat(12)}`} and ${`${idPrefix}${"f".repeat(12)}`}`;
+	const stored = storedAs(sql`e`);
 	// Provisional request ids are one range of the index, so this reads only those.
 	const superseded = sql`e.agent_session_id = ${sessionId}
 		and e.request_id >= ${CODEX_OTEL_REQUEST_ID_PREFIX}
 		and e.request_id < ${CODEX_OTEL_REQUEST_ID_END}
-		and e.timestamp <= (select ${agentSessions.rereadThrough} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`;
+		and +e.timestamp <= (select ${agentSessions.rereadThrough} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`;
 
 	const writes: BatchItem<"sqlite">[] = [];
 	const createdAt = Date.now();
@@ -694,9 +852,13 @@ function eventWrites(
 				e.cacheReadTokens,
 				e.cacheCreationTokens,
 				e.attributes,
+				...CALL_FACTS.map((fact) => e[fact]),
 			]);
+		const json = JSON.stringify(rows);
 		const field = (index: number) =>
 			sql`json_extract(j.value, ${sql.raw(`'$[${index}]'`)})`;
+		const fact = (name: (typeof CALL_FACTS)[number]) =>
+			field(8 + CALL_FACTS.indexOf(name));
 		const columns: Record<keyof typeof agentSessionEvents.$inferSelect, SQL> = {
 			id: sql`${idPrefix} || printf('%012x', ${i} + j.key)`,
 			agentSessionId: sql`s.id`,
@@ -710,6 +872,14 @@ function eventWrites(
 			cacheReadTokens: field(5),
 			cacheCreationTokens: field(6),
 			attributes: field(7),
+			reasoningOutputTokens: fact("reasoningOutputTokens"),
+			effort: fact("effort"),
+			serviceTier: fact("serviceTier"),
+			speed: fact("speed"),
+			subagentId: fact("subagentId"),
+			durationMs: fact("durationMs"),
+			timeToFirstChunkMs: fact("timeToFirstChunkMs"),
+			otelTimestamp: sql`null`,
 			createdAt: sql`${createdAt}`,
 		};
 		// In the order the insert names them: the table's.
@@ -721,7 +891,7 @@ function eventWrites(
 				.insert(agentSessionEvents)
 				.select(
 					sql`select ${sql.join(selected, sql`, `)}
-						from ${agentSessions} s cross join json_each(${JSON.stringify(rows)}) j
+						from ${agentSessions} s cross join json_each(${json}) j
 						where s.id = ${sessionId} and (
 							s.reread_through is null
 							or ${field(1)} > s.reread_through
@@ -729,13 +899,21 @@ function eventWrites(
 							or ${field(0)} >= ${CODEX_OTEL_REQUEST_ID_END}
 						)`,
 				)
-				.onConflictDoNothing({
-					target: [
-						agentSessionEvents.agentSessionId,
-						agentSessionEvents.requestId,
-					],
-				}),
+				.onConflictDoUpdate(fillCall),
 		);
+		if (isCodex && !isReread) {
+			writes.push(
+				matchLateProvisionalCalls(
+					db,
+					sessionId,
+					sql`select ${field(1)} as timestamp, ${field(2)} as model,
+						${field(3)} as input_tokens, ${field(4)} as output_tokens,
+						${field(5)} as cache_read_tokens, ${field(6)} as cache_creation_tokens,
+						${fact("timeToFirstChunkMs")} as time_to_first_chunk_ms
+						from json_each(${json}) j`,
+				),
+			);
+		}
 	}
 
 	// The tokens of the calls that are new, less those of the calls they
@@ -767,6 +945,7 @@ function eventWrites(
 	);
 	if (isReread) {
 		writes.push(
+			...matchRereadCalls(db, storedAs),
 			db
 				.delete(agentSessionEvents)
 				.where(
@@ -1104,6 +1283,65 @@ export async function getAgentSessionById(
 		.where(and(eq(agentSessions.id, id), isTopLevel))
 		.limit(1);
 	return row;
+}
+
+/**
+ * A session's model calls, oldest first, its subagents' among them. The caller
+ * checks that the session may be read.
+ */
+export async function listAgentSessionCalls(
+	db: Database,
+	sessionId: string,
+	page: { limit: number; offset: number },
+): Promise<AgentSessionCall[]> {
+	const { requestId, timestamp } = agentSessionEvents;
+	const rows = await db
+		.select({
+			requestId,
+			timestamp,
+			model: agentSessionEvents.model,
+			inputTokens: agentSessionEvents.inputTokens,
+			outputTokens: agentSessionEvents.outputTokens,
+			cacheReadTokens: agentSessionEvents.cacheReadTokens,
+			cacheCreationTokens: agentSessionEvents.cacheCreationTokens,
+			reasoningOutputTokens: agentSessionEvents.reasoningOutputTokens,
+			effort: agentSessionEvents.effort,
+			serviceTier: agentSessionEvents.serviceTier,
+			speed: agentSessionEvents.speed,
+			subagentId: sql<
+				string | null
+			>`case when ${isTopLevel} then ${agentSessionEvents.subagentId} else ${agentSessions.productSessionId} end`,
+			durationMs: agentSessionEvents.durationMs,
+			timeToFirstChunkMs: agentSessionEvents.timeToFirstChunkMs,
+		})
+		.from(agentSessionEvents)
+		.innerJoin(
+			agentSessions,
+			eq(agentSessions.id, agentSessionEvents.agentSessionId),
+		)
+		.where(
+			or(
+				eq(agentSessions.id, sessionId),
+				eq(agentSessions.topLevelSessionId, sessionId),
+			),
+		)
+		// Calls of the same time keep one order, whatever order they arrived in:
+		// the request id is the session's own, the session id tells subagents
+		// apart.
+		.orderBy(
+			asc(timestamp),
+			asc(requestId),
+			asc(agentSessionEvents.agentSessionId),
+		)
+		.limit(page.limit)
+		.offset(page.offset);
+	return rows.map((row) => ({
+		...row,
+		requestId: row.requestId.startsWith(CODEX_OTEL_REQUEST_ID_PREFIX)
+			? null
+			: row.requestId,
+		timestamp: row.timestamp.toISOString(),
+	}));
 }
 
 // Ids bound per statement (plus the owner), under D1's 100-parameter cap.

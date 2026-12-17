@@ -159,9 +159,9 @@ export const agentSessions = sqliteTable(
 );
 
 /**
- * V2 agent event: one model call within a session. Write-only; only the
- * session's aggregates are read. Like its session, it records the user ingest
- * token it arrived through, with no ON DELETE action (see agentSessions).
+ * V2 agent event: one model call within a session, read only as part of its
+ * session. Like its session, it records the user ingest token it arrived
+ * through, with no ON DELETE action (see agentSessions).
  */
 export const agentSessionEvents = sqliteTable(
 	"agent_session_events",
@@ -189,6 +189,19 @@ export const agentSessionEvents = sqliteTable(
 		outputTokens: integer("output_tokens").notNull(),
 		cacheReadTokens: integer("cache_read_tokens").notNull(),
 		cacheCreationTokens: integer("cache_creation_tokens").notNull(),
+		// What agentSessionCallSchema says of each; null: not reported.
+		reasoningOutputTokens: integer("reasoning_output_tokens"),
+		effort: text("effort"),
+		serviceTier: text("service_tier"),
+		speed: text("speed"),
+		// Claude Code's; a Codex subagent's calls are on its own session row.
+		subagentId: text("subagent_id"),
+		durationMs: integer("duration_ms"),
+		timeToFirstChunkMs: integer("time_to_first_chunk_ms"),
+		// A re-read Codex call only: the time of the provisional call it was
+		// matched with, which gave it its time to first chunk; 0 when several
+		// matched, so that none is picked (docs/data-model.md, Idempotency).
+		otelTimestamp: integer("otel_timestamp"),
 		// Allowlisted metadata only (docs/data-model.md, OTel GenAI mapping).
 		attributes: text("attributes", { mode: "json" }).$type<Record<
 			string,
@@ -202,6 +215,10 @@ export const agentSessionEvents = sqliteTable(
 			table.requestId,
 		),
 		index("agent_session_events_ingest_token_idx").on(table.ingestTokenId),
+		index("agent_session_events_time_idx").on(
+			table.agentSessionId,
+			table.timestamp,
+		),
 	],
 );
 

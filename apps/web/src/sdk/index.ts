@@ -4,6 +4,7 @@ import type {
 	AddProjectMemberInput,
 	AddWorkspaceMemberInputData,
 	AgentSession,
+	AgentSessionCall,
 	AgentSessionIngestInput,
 	AgentSessionLinks,
 	AgentSessionSummary,
@@ -50,6 +51,7 @@ import type {
 	LinkAgentSessionRepositoryInput,
 	LinkAgentSessionRepositoryResult,
 	LinkLookupQueryData,
+	ListAgentSessionCallsQueryData,
 	ListAgentSessionsQueryData,
 	ListInboxQueryData,
 	ListReportsQueryData,
@@ -1177,6 +1179,21 @@ export class SpantailClient {
 	/** One V2 agent session; 404 when the caller cannot read it. */
 	getAgentSession(id: string): Promise<AgentSession> {
 		return this.request("GET", `/agent-sessions/${encodeURIComponent(id)}`, {});
+	}
+
+	/**
+	 * An agent session's model calls, oldest first, its subagents' among them. A
+	 * fact the agent did not report is null.
+	 */
+	listAgentSessionCalls(
+		id: string,
+		query: ListAgentSessionCallsQueryData = {},
+	): Promise<AgentSessionCall[]> {
+		return this.request(
+			"GET",
+			`/agent-sessions/${encodeURIComponent(id)}/calls`,
+			{ query },
+		);
 	}
 
 	/** Work entries linked to an agent session, filtered to what the caller may read. */

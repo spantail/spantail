@@ -316,6 +316,13 @@
       "when": 1797473095182,
       "tag": "0044_codex_subagents",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1797476973696,
+      "tag": "0045_model_call_facts",
+      "breakpoints": true
     }
   ]
 }

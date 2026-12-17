@@ -222,7 +222,7 @@ erDiagram
 | Product | none (an attribute) | The AI coding tool — Claude Code, Codex. An attribute of each AI agent session (`agent_sessions.product`), not a record; an agent is fixed to one product, so all its sessions share it. | named by every AI agent session and agent |
 | Bot | User | The collective term for agents that act autonomously and proactively, such as an Orca bot. A bot's activity is part of its user's agent activity: the bot belongs to its user, **not to a workspace**, and can work across workspaces. Its activity goes where any other activity would (see [Destination](#destination-workspace-and-project)); run in a project's directory, or naming its destination, it shows as that project's bot. A bot with no user (a team bot) is not supported. **A bot is recognized by the name it claims** when its session is reported through the hooks endpoint (`botName`, kept on the session as `agent_sessions.claimed_bot_name`), and is its user's (user, name). It is not a table of its own: a bot has nothing to store beyond its name, since there is no rename and stopping a bot means revoking the ingest token it sends with. Activity that arrives only over OTel cannot claim a bot. A bot names its destination with the same explicit destination hooks send (`workspaceId` / `projectId`). Everyone who can see a session sees its bot name. | `user` (through its sessions) |
 | AI agent session (`agent_sessions`) | Project / Workspace / User (Other) | One run of an agent — the top-level unit; there is no "run" grouping several sessions. Subagents started inside it are rolled into it; a Codex subagent keeps a row of its own that is part of it (`topLevelSessionId`, see [Codex subagents](#codex-subagents)). Carries: its user (always — the column stays nullable only because tightening it would rebuild the table, which D1 cannot do safely); the ingest token it arrived through; its agent and product; a bot, if any; a workspace and optional project, or **Other**; the facts of where it ran (repository remote URL, branch) and other references (PRs, issues); a title; `startedAt`/`endedAt`; tokens; agent time; and the work entries it is linked to. It is identified by its user, product, and the id its product gave it (`productSessionId`, column `product_session_id`; Claude Code's `session.id`, Codex's `conversation.id`). Sessions are separated per user: the same product used by two users never mixes. | `user`; agent; optional bot; optional `workspaceId` / `projectId` |
-| Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model and token usage and the ingest token it arrived through. Write-only: only session aggregates are read. | its session |
+| Agent event (`agent_session_events`) | Follows its session | One model call within a session — scoped like its session — carrying its model, its token usage, the facts listed under [Model calls](#model-calls), and the ingest token it arrived through. Read only as part of its session. | its session |
 | Signed-in device / ingest token (`user_ingest_tokens`) | User | One row per signed-in device. Its ingest token (`tokenHash`) is a write-only credential for sending agent activity; it cannot read anything. A signed-in device also holds a **device API token** (`apiTokenHash`, prefix `spantail_dat_`): the CLI's credential for every other API call (its commands and `spantail mcp`), acting as the user with the scopes ticked when the sign-in was allowed (`scopes`: `read` / `write` / `admin`) and within its [access](./permissions.md#credential-access) (`access`: `all`, or `selected` and its `device_access` rows; both null for an environment token), and unable to reach the session-only endpoints. Both are issued together, stored only as hashes, share `lastUsedAt`, and stop together when the device is revoked or its user disabled. There is one kind of ingest token, issued in two ways (`kind`): when the user [signs in on a device](#ingest-paths-and-who-a-session-belongs-to) (`machine`) — one per device, shared by every agent on it, labelled with the name the client reports (`machineName`), with a device API token, and without expiry — or, for an environment where nobody can sign in such as CI, by the user in Settings (`environment`, an **environment token**): labelled by the user (stored in `machineName`), it expires after 30, 90 (the default), or 365 days, or never (`expiresAt`), and an expired one is rejected like a revoked one; it has no device API token (`apiTokenHash` is null), so it only sends. Each plaintext is shown once at issue. The user's **signed-in devices** list both so they can be revoked; revoking stops one — both its tokens — at once but keeps the row (`revokedAt`), so the sessions that began on that device can still be found and deleted. An environment token is independent of bots. | `user`; recorded on every AI agent session and event it carried |
 | Device access (`device_access`) | User | One workspace or project a signed-in device is limited to, when its `access` is `selected`: `workspace_id` and `project_id` — null for the whole workspace. Kept when the user loses the membership (it reaches nothing until the membership returns); removed with the workspace or project. | `user_ingest_tokens`, `workspaces`, `projects` (cascade) |
 | Sign-in request (`connect_requests`) | none (short-lived) | A pending request to sign in on a device: the client holds a device code (stored only as its hash) and the user allows the request in the browser by its short user code. It expires after 10 minutes. Allowing it records the scopes and access the user chose (`scopes`, `access`). The device's ingest token and device API token are minted when the client polls the allowed request, so their plaintext is never stored; the request is consumed at that point. | allowing `user`; optional device (by its ingest token) it replaces |
@@ -391,6 +391,36 @@ assigned it to no longer applies. A subagent whose top-level session is never na
 trusted, or an environment without hooks — stays a session of its own. Nothing is added for a
 subagent of a session in an archived workspace.
 
+### Model calls
+
+A session's model calls are read one by one with `GET /api/v2/agent-sessions/:id/calls`, oldest
+first and paginated (`limit`, up to 1,000, and `offset`), by whoever can read the session. The SDK,
+the CLI (`spantail sessions calls`), and MCP (`list_agent_session_calls`) return the same; the web
+app does not show them. A Codex session's list includes its subagents' calls, so the tokens of the
+whole list are the session's tokens (except a session migrated from V1 with totals but no calls).
+Calls at the same time are ordered by their request id.
+
+Besides its time, model, and tokens, a call keeps what its agent reported of the following. A fact
+that was not reported is null — unknown, never 0 — as are all of them for calls stored before they
+were kept.
+
+| Fact | Claude Code | Codex |
+|---|---|---|
+| `reasoningOutputTokens` — part of the output tokens | transcript `output_tokens_details.thinking_tokens` | OTel `reasoning_token_count`, session file `reasoning_output_tokens` |
+| `effort` | OTel and transcript `effort` | OTel `model_reasoning_effort`, session file: the `effort` of the call's turn |
+| `serviceTier` — in the AI provider's own words | transcript `service_tier` | OTel `service_tier`, session file: the thread settings at that point. Fast mode is `priority`. The export leaves the ordinary tier out, which the session file calls `default` |
+| `speed` — `standard`, or `fast` in fast mode | OTel `speed` (its `normal` is stored as `standard`, the transcript's word), transcript `speed` | never; fast mode is a service tier |
+| `subagentId` — null for the session's own calls | OTel `agent_id`, transcript `agentId` | not stored: the id of the subagent's conversation, from [its own row](#codex-subagents) |
+| `durationMs` | OTel `duration_ms`, retries included | never |
+| `timeToFirstChunkMs` | OTel `ttft_ms` | OTel `ttft_ms` |
+
+**The time to first chunk cannot be compared between products.** Claude Code measures from the
+start of the request to the first event of the response; Codex from when the response starts to be
+received to its first output item.
+
+Cost and the split of cache writes by lifetime are not kept. The facts were checked with Claude Code
+2.1.347 and Codex 0.177.4; an older version reports fewer of them.
+
 ### Destination: workspace and project
 
 The destination is decided **on the server**. The client only reports facts — which repository
@@ -529,6 +559,9 @@ names without hard-coding their enums. The correspondence:
 | `usage.inputTokens` | (part of `gen_ai.usage.input_tokens`) | Spantail keeps the provider's **disjoint** buckets and `totalTokens` = sum of all four; OTel's `input_tokens` *includes* the cache buckets — convert with `input_tokens = inputTokens + cacheCreationTokens + cacheReadTokens` |
 | `usage.cacheCreationTokens` / `cacheReadTokens` | the cache-write / cache-read input-token attributes | Same values; only the containment semantics differ (see above) |
 | `usage.outputTokens` | `gen_ai.usage.output_tokens` | |
+| a call's `reasoningOutputTokens` | `gen_ai.usage.reasoning.output_tokens` | Part of the output tokens in both |
+| a call's `serviceTier` | the OpenAI service-tier attributes | |
+| a call's `timeToFirstChunkMs` | `gen_ai.response.time_to_first_chunk` | Milliseconds here, seconds there |
 
 Where each agent's facts come from:
 
@@ -550,7 +583,9 @@ so a new session.
 
 **Idempotency.** A Claude Code model call is keyed by (user, `session.id`, `request_id`); its OTel
 event and its re-read carry the same request id, so they merge instead of
-duplicating. Claude Code's agent-time metric is a delta with no id, but a re-sent batch repeats
+duplicating: whichever comes second fills in the [facts](#model-calls) still unknown, and the call
+keeps the earlier of the two times, which differ by milliseconds. Tokens are not added again, and a
+call that would not change is not written. Claude Code's agent-time metric is a delta with no id, but a re-sent batch repeats
 each data point with the same interval, so each `type=cli` data point — delta temporality only;
 a collector's cumulative conversion is ignored rather than double-counted — is kept once per (user,
 `session.id`, interval start, interval end) in `agent_session_time_samples`, and the session's
@@ -566,7 +601,20 @@ call is keyed by the `response_id` Codex's session file records. The session kee
 latest re-read call (`reread_through`): a re-read deletes the provisional events at or before it and
 takes their tokens off the session's, and a provisional event that arrives later for that time is not
 stored. So the re-read replaces what OTel reported up to it in either arrival order, and calls after
-it stay provisional until the next re-read. A `response.completed` with no output tokens is not a
+it stay provisional until the next re-read.
+
+The re-read call takes over one fact of the provisional call it replaces, the time to first chunk,
+which Codex's session file lacks. Codex writes both records from the same completion, the export
+first and the file a few milliseconds later (0 to 25 ms in about 140 calls against a mock API), and
+a conversation makes one call at a time. So the two are matched only when the re-read call is the
+first one since the provisional call, at most one second later, with the same model and the same four
+token counts — and only when no other provisional call matches it and no other re-read call within a
+second has the same model and tokens. Otherwise the fact stays unknown; nothing is guessed. The
+re-read call keeps the time of the provisional call it was matched with (`otel_timestamp`, 0 when
+there were several), so that another candidate arriving later takes the value back, and the result
+is the same in any order. This relies on the client sending a session's calls oldest first.
+
+A `response.completed` with no output tokens is not a
 model call: over HTTP, Codex reports each completion twice, first without its token counts, and over
 WebSocket it reports the warm-up of each connection, which generates nothing. No attribute marks a
 warm-up, and Codex's session file does not record it; were a real call ever to have no output, the

@@ -524,8 +524,68 @@ export const AGENT_SESSION_DESTINATION_SOURCES = [
 export type AgentSessionDestinationSource =
 	(typeof AGENT_SESSION_DESTINATION_SOURCES)[number];
 
+/** Longest effort, service tier, or speed kept; they are short names. */
+export const MAX_CALL_SETTING_LENGTH = 50;
+
+/**
+ * One model call of a session, as read through
+ * `/api/v2/agent-sessions/:id/calls`. A fact the agent did not report is null —
+ * unknown, never 0.
+ */
+export const agentSessionCallSchema = z.object({
+	// The id the AI provider gave the call. Null for a Codex call known from
+	// OpenTelemetry only, which names none.
+	requestId: z.string().nullable(),
+	timestamp: z.string(),
+	model: z.string(),
+	// The four disjoint kinds; over all calls they add up to the session's usage.
+	inputTokens: z.number().int().min(0),
+	outputTokens: z.number().int().min(0),
+	cacheReadTokens: z.number().int().min(0),
+	cacheCreationTokens: z.number().int().min(0),
+	// Part of `outputTokens`, never added to them.
+	reasoningOutputTokens: z.number().int().min(0).nullable(),
+	effort: z.string().nullable(),
+	// The service tier in the AI provider's own words: "standard" is Claude
+	// Code's ordinary one, "default" Codex's, "priority" Codex's fast mode.
+	serviceTier: z.string().nullable(),
+	// Claude Code's "standard" or "fast" (its fast mode); always null for Codex.
+	speed: z.string().nullable(),
+	// The subagent that made the call: Claude Code's agent id, or the id Codex
+	// gave the subagent's conversation. Null: the session itself, or unknown.
+	subagentId: z.string().nullable(),
+	// How long the call took, retries included; always null for Codex.
+	durationMs: z.number().int().min(0).nullable(),
+	// Not comparable between products. Claude Code measures from the start of
+	// the request to the first event of the response; Codex from when the
+	// response starts to be received to its first output item.
+	timeToFirstChunkMs: z.number().int().min(0).nullable(),
+});
+export type AgentSessionCall = z.infer<typeof agentSessionCallSchema>;
+
+/** Paging of a session's calls, oldest first. */
+export const listAgentSessionCallsQuerySchema = z.strictObject({
+	limit: z.coerce.number().int().min(1).max(1000).default(50),
+	offset: z.coerce.number().int().min(0).default(0),
+});
+export type ListAgentSessionCallsQueryData = Partial<
+	z.infer<typeof listAgentSessionCallsQuerySchema>
+>;
+
+/** The facts of a model call an agent may leave out; null: not reported. */
+export type AgentSessionCallFacts = Pick<
+	AgentSessionCall,
+	| "reasoningOutputTokens"
+	| "effort"
+	| "serviceTier"
+	| "speed"
+	| "subagentId"
+	| "durationMs"
+	| "timeToFirstChunkMs"
+>;
+
 /** One model call (an agent event). */
-export interface AgentSessionEventInput {
+export interface AgentSessionEventInput extends AgentSessionCallFacts {
 	/** The model call's id; with the session, the idempotency key. */
 	requestId: string;
 	timestamp: Date;
@@ -570,6 +630,8 @@ const MAX_VERSION_LENGTH = 100;
 const MAX_REPOSITORY_URL_LENGTH = 2048;
 /** Tokens a single model call can plausibly use, per bucket. */
 const MAX_TOKENS_PER_CALL = 100_000_000;
+/** A single model call's longest plausible duration (one day). */
+const MAX_CALL_DURATION_MS = 24 * 60 * 60 * 1000;
 /** Agent time a single data point can plausibly cover (one day). */
 const MAX_AGENT_TIME_POINT_MS = 24 * 60 * 60 * 1000;
 /** Sessions one export request may touch. */
@@ -601,6 +663,24 @@ function tokenCount(attributes: OtlpAttributes, key: string): number | null {
 		value >= 0 &&
 		value <= MAX_TOKENS_PER_CALL
 		? value
+		: null;
+}
+
+/**
+ * An optional count or duration of a call, which some exporters write as a
+ * decimal string; null when it is missing or implausible, so that it never
+ * costs the call itself.
+ */
+function optionalAmount(
+	attributes: OtlpAttributes,
+	key: string,
+	max: number,
+): number | null {
+	const raw = attributes.get(key);
+	const value =
+		typeof raw === "string" && /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
+	return typeof value === "number" && value >= 0 && value <= max
+		? Math.round(value)
 		: null;
 }
 
@@ -770,6 +850,7 @@ export function mapClaudeCodeLogs(
 			}
 			const batch = sessions.touch(sessionId, a, at, at);
 			const version = boundedString(a, "app.version", MAX_VERSION_LENGTH);
+			const speed = boundedString(a, "speed", MAX_CALL_SETTING_LENGTH);
 			sessions.addEvent(batch, {
 				requestId,
 				timestamp: at,
@@ -778,6 +859,16 @@ export function mapClaudeCodeLogs(
 				outputTokens,
 				cacheReadTokens,
 				cacheCreationTokens,
+				// Claude Code exports neither of these two; the re-read adds them.
+				reasoningOutputTokens: null,
+				serviceTier: null,
+				effort: boundedString(a, "effort", MAX_CALL_SETTING_LENGTH),
+				// The export says "normal" where the transcript, like the AI
+				// provider's API, says "standard".
+				speed: speed === "normal" ? "standard" : speed,
+				subagentId: boundedString(a, "agent_id", MAX_ID_LENGTH),
+				durationMs: optionalAmount(a, "duration_ms", MAX_CALL_DURATION_MS),
+				timeToFirstChunkMs: optionalAmount(a, "ttft_ms", MAX_CALL_DURATION_MS),
 				attributes: version ? { "app.version": version } : null,
 			});
 		}
@@ -969,6 +1060,23 @@ export function mapCodexLogs(
 				outputTokens: output,
 				cacheReadTokens: cached,
 				cacheCreationTokens: cacheWrite,
+				reasoningOutputTokens: optionalAmount(
+					a,
+					"reasoning_token_count",
+					MAX_TOKENS_PER_CALL,
+				),
+				effort: boundedString(
+					a,
+					"model_reasoning_effort",
+					MAX_CALL_SETTING_LENGTH,
+				),
+				serviceTier: boundedString(a, "service_tier", MAX_CALL_SETTING_LENGTH),
+				speed: null,
+				// A subagent is a conversation of its own (docs/data-model.md, Codex
+				// subagents), and no attribute says how long the call took.
+				subagentId: null,
+				durationMs: null,
+				timeToFirstChunkMs: optionalAmount(a, "ttft_ms", MAX_CALL_DURATION_MS),
 				attributes: version ? { "app.version": version } : null,
 			});
 		}
