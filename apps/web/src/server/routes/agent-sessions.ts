@@ -148,7 +148,7 @@ async function requireOwnOtherSession(
 /**
  * Resolves the read scope a list or summary query addresses: a workspace the
  * caller is a member of, filtered by their access there, their own
- * unclassified sessions, or their own sessions sent through one of their
+ * unclassified sessions, or their own sessions that began on one of their
  * signed-in devices.
  */
 async function resolveFilter(

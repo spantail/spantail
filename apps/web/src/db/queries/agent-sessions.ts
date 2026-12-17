@@ -881,8 +881,8 @@ function sessionsInScope(scope: AgentSessionReadScope): SQL | undefined {
 		(scope.kind === "ingestToken" || scope.kind === "own") && scope.selection
 			? selectionCondition(agentSessions, scope.selection)
 			: undefined;
-	// What one of the user's devices sent: only the user's own sessions, in
-	// any workspace or unclassified.
+	// The sessions that began on one of the user's devices: only the user's
+	// own, in any workspace or unclassified.
 	if (scope.kind === "ingestToken") {
 		return and(
 			eq(agentSessions.ingestTokenId, scope.ingestTokenId),
@@ -1249,7 +1249,7 @@ export async function listAgentSessionsForWorkEntry(
 
 /**
  * The user's own sessions to delete — the given ids, or every session that
- * arrived through one of their ingest tokens — with each one's workspace and
+ * began on one of their signed-in devices — with each one's workspace and
  * project, so the caller can check them before deleting.
  */
 export async function listOwnAgentSessionsForDelete(

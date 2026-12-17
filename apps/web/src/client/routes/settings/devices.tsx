@@ -43,9 +43,9 @@ function isExpired(expiresAt: string | null, now = Date.now()): boolean {
  * Everything that can act as the user: the devices they signed in on, the
  * environment tokens they placed where nobody signs in (CI), and the apps
  * they allowed (MCP clients). Each is revocable; a device's and an app's
- * access can be narrowed, and what a device or token sent can be deleted.
- * Revoked ones stay listed while they still carry sessions, so what a lost
- * device sent can be deleted after revoking it.
+ * access can be narrowed, and the sessions that began on a device or with a
+ * token can be deleted. Revoked ones stay listed while they still carry
+ * sessions, so a lost device's can be deleted after revoking it.
  */
 function DevicesPage() {
 	const { t } = useTranslation();

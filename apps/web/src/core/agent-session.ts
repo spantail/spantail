@@ -102,7 +102,7 @@ export type AgentSession = z.infer<typeof agentSessionSchema>;
 
 // The filters a session list and a session summary share. Exactly one scope:
 // one workspace's sessions (`workspaceId`), the caller's own ones in Other
-// (`destination=other`), the caller's own sessions sent through one of their
+// (`destination=other`), the caller's own sessions that began on one of their
 // signed-in devices (`ingestTokenId`), wherever they went, or all the
 // caller's own sessions — Other and every workspace they are a member of
 // (`scope=mine`). `from`/`to` are inclusive local dates in the viewer's
@@ -233,7 +233,7 @@ export type AgentSessionSummaryQueryData = Omit<
 
 /**
  * Deletes the caller's own agent sessions: the listed `ids` (all-or-nothing),
- * or every session that arrived through one of their signed-in devices
+ * or every session that began on one of their signed-in devices
  * (`ingestTokenId`), revoked or not.
  */
 export const deleteAgentSessionsInputSchema = z.union([

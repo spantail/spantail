@@ -60,7 +60,7 @@ export const aiAgents = sqliteTable(
  * `ingestTokenId` is the user ingest token (signed-in device) the session
  * first arrived through. The reference deliberately has no ON DELETE action:
  * revoking a token is a soft revoke that keeps its row, and the reference must
- * never be cascaded or nulled, so what a lost device sent stays findable.
+ * never be cascaded or nulled, so a lost device's sessions stay findable.
  */
 export const agentSessions = sqliteTable(
 	"agent_sessions",
