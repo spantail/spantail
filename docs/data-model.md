@@ -472,7 +472,7 @@ names without hard-coding their enums. The correspondence:
 | Spantail | OTel semconv | Notes |
 |---|---|---|
 | AI agent session | conversation (`gen_ai.conversation.id`) | A real client identifier (Claude Code's `session.id`, Codex's `conversation.id`), never a synthesized one |
-| agent event | a `chat` operation (`gen_ai.operation.name`) | One model call; Claude Code's `claude_code.api_request`, Codex's `codex.sse_event` of kind `response.completed` |
+| agent event | a `chat` operation (`gen_ai.operation.name`) | One model call; Claude Code's `claude_code.api_request`, Codex's `codex.sse_event` of kind `response.completed` with output tokens |
 | product (Claude Code, Codex) | no term | The tool appears only as the service (`service.name`); `gen_ai.provider.name` names the model provider (`anthropic`, `openai`) |
 | bot | closest: `gen_ai.agent.name` | An application-given, human-readable name |
 | subagent | no term | Claude Code's and Codex's `agent_id` identifies a **subagent** inside the session, not an agent; it is rolled into the session |
@@ -487,7 +487,7 @@ Where each agent's facts come from:
 | Fact | Claude Code | Codex |
 |---|---|---|
 | Session id | `session.id` (logs and metrics) | `conversation.id` (logs) |
-| Tokens per model and kind | log event `claude_code.api_request` — not the `claude_code.token.usage` metric, which has no id to deduplicate a re-sent batch | log event `codex.sse_event` (`response.completed`); its input count includes cached tokens — and is read as including cache-write tokens too, as OpenAI counts every prompt token as input (Codex has not been seen reporting a cache write) — so input = `input_token_count` − `cached_token_count` − `cache_write_token_count`, floored at 0. The re-read of its session files (`token_usage_record`) supersedes it (see below) |
+| Tokens per model and kind | log event `claude_code.api_request` — not the `claude_code.token.usage` metric, which has no id to deduplicate a re-sent batch | log event `codex.sse_event` (`response.completed`); its input count includes cached tokens — and is read as including cache-write tokens too, as OpenAI counts every prompt token as input (Codex has not been seen reporting a cache write) — so input = `input_token_count` − `cached_token_count` − `cache_write_token_count`, floored at 0. A completion with no output tokens is not counted (see below). The re-read of its session files (`token_usage_record`) supersedes it (see below) |
 | Agent time | metric `claude_code.active_time.total`, `type=cli` | completed turn durations from hooks or the re-read |
 | Start | first event, or the `claude_code.session.count` metric | log event `codex.conversation_starts` (Codex leaves the record time unset; every Codex time is its `event.timestamp` attribute) |
 | End | last event, or a hook | last event, or a hook |
@@ -506,20 +506,26 @@ duplicating. Claude Code's agent-time metric is a delta with no id, but a re-sen
 each data point with the same interval, so each `type=cli` data point — delta temporality only;
 a collector's cumulative conversion is ignored rather than double-counted — is kept once per (user,
 `session.id`, interval start, interval end) in `agent_session_time_samples`, and the session's
-agent time is their sum. A session's tokens and agent time are recomputed from these stored rows
-on every export, so a re-sent batch never double-counts; its start only moves earlier and its
-end only later. Codex's export has no per-call id, so for Codex the re-read of its session files is
-**authoritative**: when it arrives, it replaces that session's OTel-derived usage. An
-OTel-derived Codex model call is stored as a provisional event whose request id is `otel:`
-followed by its event time (`codex.sse_event` carries no id of its own; the `otel:` prefix is
-reserved and rejected from any other source), and a re-read call is keyed by the
-`response_id` Codex's session file records. After every Codex write, from either path, the
-provisional events at or before the session's latest re-read call are deleted, so the re-read
-replaces what OTel reported up to it in either arrival order, and calls after it stay
-provisional until the next re-read. Codex's agent time is the sum of its **completed** turns
+agent time is their sum. A session's tokens and agent time always equal the sum of these stored
+rows: what a request says about a session is stored in one transaction, whatever its size, and adds
+only the rows that were new, so a re-sent batch never double-counts and a failed one leaves nothing
+behind. The session's start only moves earlier and its end only later. Codex's export has no
+per-call id, so for Codex the re-read of its session files is **authoritative**: when it arrives, it
+replaces that session's OTel-derived usage. An OTel-derived Codex model call is stored as a
+provisional event whose request id is `otel:` followed by its event time (`codex.sse_event` carries
+no id of its own; the `otel:` prefix is reserved and rejected from any other source), and a re-read
+call is keyed by the `response_id` Codex's session file records. The session keeps the time of its
+latest re-read call (`reread_through`): a re-read deletes the provisional events at or before it and
+adds the session's tokens up again, and a provisional event that arrives later for that time is not
+stored. So the re-read replaces what OTel reported up to it in either arrival order, and calls after
+it stay provisional until the next re-read. A `response.completed` with no output tokens is not a
+model call: over HTTP, Codex reports each completion twice, first without its token counts, and over
+WebSocket it reports the warm-up of each connection, which generates nothing. No attribute marks a
+warm-up, and Codex's session file does not record it; were a real call ever to have no output, the
+re-read would still add it. Codex's agent time is the sum of its **completed** turns
 (`task_complete` in its session file, with Codex's own `duration_ms`), stored in
-`agent_session_time_samples` keyed by the turn's start and end; a hook and a later re-read
-report the same completed turn with the same bounds, so it is counted once.
+`agent_session_time_samples` keyed by the turn's start and end; a hook and a later re-read report
+the same completed turn with the same bounds, so it is counted once.
 **Hook facts** — from hooks or the re-read, repeated or out of order — merge into the session
 per field: the start only moves earlier and the end only later; the title, claimed bot name,
 and repository URL take the last value received; a reported branch or reference is added to the
@@ -579,6 +585,7 @@ V2 carries V1 AI agent sessions over (migrations `0020`–`0024`; the upgrade st
   session row are not carried over. The session's tokens are added up from the copied calls, or
   taken from the V1 totals when the session had no calls (the summary path). A V1 total with no
   per-kind count has no V2 shape, so such a session's tokens are unknown rather than 0.
+  Copied totals stay until the session's own calls arrive, which replace them.
 - V2 identifies a session by (user, product, external session id), while V1 allowed the same
   session id under two agents of one user. The earliest such session keeps its id; each later
   one becomes `<session id>~v1:<V1 id>`.

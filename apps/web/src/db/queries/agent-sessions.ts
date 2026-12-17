@@ -14,12 +14,15 @@ import {
 	type SQL,
 	sql,
 } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import {
 	type AgentProviderAccountFacts,
 	type AgentSessionBatch,
 	type AgentSessionDestinationSource,
+	type AgentSessionEventInput,
 	type AgentSessionProduct,
 	type AgentSessionSummaryFact,
+	type AgentTimeSampleInput,
 	aiAgentAccount,
 	aiAgentAccountKey,
 	CODEX_OTEL_REQUEST_ID_PREFIX,
@@ -49,15 +52,14 @@ import {
 } from "./credential-access";
 import { type EntryAccessScope, entryAccessCondition } from "./entry-access";
 
-// D1 caps bound parameters per statement at 100. Bounding by every column of
-// the table keeps a chunk within the cap whichever fields a row supplies.
-const D1_MAX_PARAMS = 100;
-const EVENT_INSERT_CHUNK = Math.floor(
-	D1_MAX_PARAMS / Object.keys(getTableColumns(agentSessionEvents)).length,
-);
-const SAMPLE_INSERT_CHUNK = Math.floor(
-	D1_MAX_PARAMS / Object.keys(getTableColumns(agentSessionTimeSamples)).length,
-);
+// Records go to D1 as one JSON parameter per statement, and D1 caps a parameter
+// at 2 MB. This many model calls stay under it even when every field is at its
+// limit (docs/security.md) and every character needs a six-byte JSON escape.
+const EVENTS_PER_STATEMENT = 500;
+
+// The end of the range of request ids that start with the provisional prefix:
+// the prefix with its last character, `:`, moved to the next one.
+const CODEX_OTEL_REQUEST_ID_END = "otel;";
 
 export type AgentSessionRow = typeof agentSessions.$inferSelect;
 
@@ -249,8 +251,13 @@ async function registerAiAgent(
  *   themselves merge per field;
  * - events are keyed by request id and agent-time samples by their interval,
  *   and repeats are ignored;
- * - tokens and agent time are then recomputed from the stored rows in one
- *   statement, so concurrent requests converge on the same totals.
+ * - tokens and agent time grow by the rows that were actually new, so a repeat
+ *   adds nothing and the session's other rows are not read. Tokens are added
+ *   up from all its calls only when a Codex re-read replaces provisional ones.
+ *
+ * All of it is one transaction, whatever the number of records: D1 runs
+ * batches one after another, so each adds to what the one before it left, and
+ * a failed one leaves nothing behind for its retry to count twice.
  *
  * The destination is resolved (see {@link resolveAgentSessionDestination})
  * when the session is created and again when its repository URL first
@@ -314,6 +321,18 @@ export async function ingestAgentSessionBatch(
 					explicit,
 				})
 			: null;
+	// The re-read is the authority on Codex's calls up to its latest one.
+	const rereadThrough =
+		batch.product === "codex"
+			? batch.events.reduce<Date | null>(
+					(latest, e) =>
+						e.requestId.startsWith(CODEX_OTEL_REQUEST_ID_PREFIX) ||
+						(latest && latest >= e.timestamp)
+							? latest
+							: e.timestamp,
+					null,
+				)
+			: null;
 	// The guard is re-checked against the stored row: an explicit destination
 	// replaces anything but a user's assignment; a mapping only places a
 	// session nothing has decided yet whose repository URL is new.
@@ -340,6 +359,7 @@ export async function ingestAgentSessionBatch(
 			refs: facts?.refs ?? null,
 			startedAt: batch.startedAt,
 			endedAt: batch.endedAt,
+			rereadThrough,
 			...destination,
 		})
 		.onConflictDoUpdate({
@@ -363,6 +383,12 @@ export async function ingestAgentSessionBatch(
 					sql`excluded.branches`,
 				),
 				refs: appendDistinct(agentSessions.refs, sql`excluded.refs`),
+				rereadThrough: sql`max(coalesce(${agentSessions.rereadThrough}, excluded.reread_through), coalesce(excluded.reread_through, ${agentSessions.rereadThrough}))`,
+				// Totals without a call behind them come from V1 (docs/data-model.md,
+				// Migration from V1); the session's own calls replace them.
+				...(batch.events.length > 0 && {
+					usage: sql`case when exists (select 1 from ${agentSessionEvents} e where e.agent_session_id = "agent_sessions"."id") then "agent_sessions"."usage" end`,
+				}),
 				...(destination && {
 					workspaceId: ifMovable(
 						destination.workspaceId,
@@ -378,116 +404,242 @@ export async function ingestAgentSessionBatch(
 			},
 		})
 		.returning({ id: agentSessions.id });
-	// When the destination may change, the existing events follow it in the
-	// same transaction, so the session and its events never disagree.
 	const sessionId = sql`(select ${agentSessions.id} from ${agentSessions} where ${agentSessions.userId} = ${userId} and ${agentSessions.product} = ${batch.product} and ${agentSessions.productSessionId} = ${batch.productSessionId})`;
-	const [[session]] = destination
-		? await db.batch([
-				upsert,
-				db
-					.update(agentSessionEvents)
-					.set({
-						workspaceId: sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${agentSessionEvents.agentSessionId})`,
-					})
-					.where(eq(agentSessionEvents.agentSessionId, sessionId)),
-			])
-		: [await upsert];
+	const [[session]] = await db.batch([
+		upsert,
+		...(destination ? [moveEventsWithSession(db, sessionId)] : []),
+		...eventWrites(db, {
+			sessionId,
+			ingestTokenId,
+			events: batch.events,
+			isReread: rereadThrough !== null,
+		}),
+		...agentTimeWrites(db, sessionId, batch.agentTime),
+	]);
 	if (!session) throw new Error("agent session upsert returned no row");
-	// New events carry the session's workspace, read from the stored row in
-	// each statement rather than from a snapshot, so they converge however
-	// concurrent requests interleave.
-	const sessionWorkspace = sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${session.id})`;
-
-	for (let i = 0; i < batch.events.length; i += EVENT_INSERT_CHUNK) {
-		await db
-			.insert(agentSessionEvents)
-			.values(
-				batch.events.slice(i, i + EVENT_INSERT_CHUNK).map((e) => ({
-					id: crypto.randomUUID(),
-					agentSessionId: session.id,
-					workspaceId: sessionWorkspace,
-					ingestTokenId,
-					...e,
-				})),
-			)
-			.onConflictDoNothing({
-				target: [
-					agentSessionEvents.agentSessionId,
-					agentSessionEvents.requestId,
-				],
-			});
-	}
-	for (let i = 0; i < batch.agentTime.length; i += SAMPLE_INSERT_CHUNK) {
-		await db
-			.insert(agentSessionTimeSamples)
-			.values(
-				batch.agentTime
-					.slice(i, i + SAMPLE_INSERT_CHUNK)
-					.map((s) => ({ agentSessionId: session.id, ...s })),
-			)
-			.onConflictDoNothing();
-	}
-
-	if (batch.product === "codex" && batch.events.length > 0) {
-		await db.run(supersedeCodexOtelEvents(session.id));
-	}
-	if (batch.events.length > 0 || batch.agentTime.length > 0) {
-		await db.run(sql`
-			update ${agentSessions} set
-				usage = (
-					select json_group_array(json_object(
-						'model', model,
-						'inputTokens', input_tokens,
-						'outputTokens', output_tokens,
-						'cacheReadTokens', cache_read_tokens,
-						'cacheCreationTokens', cache_creation_tokens
-					))
-					from (
-						select model,
-							sum(input_tokens) as input_tokens,
-							sum(output_tokens) as output_tokens,
-							sum(cache_read_tokens) as cache_read_tokens,
-							sum(cache_creation_tokens) as cache_creation_tokens
-						from ${agentSessionEvents}
-						where agent_session_id = ${session.id}
-						group by model
-						order by model
-					)
-					having count(*) > 0
-				),
-				agent_time_ms = (
-					select sum(duration_ms) from ${agentSessionTimeSamples}
-					where agent_session_id = ${session.id}
-				)
-			where id = ${session.id}
-		`);
-	}
 	return session.id;
 }
 
 /**
- * Codex's export has no per-call id, so its OTel-derived model calls
- * (request id `otel:<time>`) are provisional and the re-read of its session
- * files — keyed by the response id — is authoritative (docs/data-model.md,
- * OTel GenAI mapping). This deletes the session's OTel-derived calls a re-read
- * covers: those at or before its latest re-read call. It runs after every
- * Codex write from either path, so the result is the same in any order: a
- * re-read replaces what OTel reported up to it, and an OTel call arriving
- * after the re-read that already covers it is dropped; calls after the
- * re-read's coverage stay until the next re-read.
+ * Brings the events' denormalized workspace in step after the session's
+ * destination may have changed. A session's events always share one workspace,
+ * so one of them tells whether there is anything to move; when there is not,
+ * the update looks up no session and reads no other event.
  */
-function supersedeCodexOtelEvents(sessionId: string): SQL {
-	const otelPattern = `${CODEX_OTEL_REQUEST_ID_PREFIX}%`;
-	return sql`
-		delete from ${agentSessionEvents}
-		where ${agentSessionEvents.agentSessionId} = ${sessionId}
-			and ${agentSessionEvents.requestId} like ${otelPattern}
-			and ${agentSessionEvents.timestamp} <= (
-				select max(${agentSessionEvents.timestamp}) from ${agentSessionEvents}
-				where ${agentSessionEvents.agentSessionId} = ${sessionId}
-					and ${agentSessionEvents.requestId} not like ${otelPattern}
-			)
-	`;
+function moveEventsWithSession(db: Database, sessionId: SQL) {
+	const workspace = sql`(select ${agentSessions.workspaceId} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`;
+	const anEventsWorkspace = sql`(select e.workspace_id from ${agentSessionEvents} e where e.agent_session_id = ${sessionId} limit 1)`;
+	return db
+		.update(agentSessionEvents)
+		.set({ workspaceId: workspace })
+		.where(
+			sql`${agentSessionEvents.agentSessionId} = case when ${anEventsWorkspace} is not ${workspace} then ${sessionId} end`,
+		);
+}
+
+/** A session's tokens per model, added up from `rows`; null without any. */
+const usageOf = (rows: SQL) => sql`(
+	select json_group_array(json_object(
+		'model', model,
+		'inputTokens', input_tokens,
+		'outputTokens', output_tokens,
+		'cacheReadTokens', cache_read_tokens,
+		'cacheCreationTokens', cache_creation_tokens
+	))
+	from (
+		select model,
+			sum(input_tokens) as input_tokens,
+			sum(output_tokens) as output_tokens,
+			sum(cache_read_tokens) as cache_read_tokens,
+			sum(cache_creation_tokens) as cache_creation_tokens
+		from (${rows})
+		group by model
+		order by model
+	)
+	having count(*) > 0
+)`;
+
+/**
+ * The statements that store a session's model calls and bring its tokens in
+ * step, to run in the transaction that upserted the session.
+ *
+ * Codex's export has no per-call id, so its OTel-derived calls (request id
+ * `otel:<time>`) are provisional and the re-read of its session files — keyed
+ * by the response id — is authoritative (docs/data-model.md, Idempotency). A
+ * re-read therefore deletes the provisional calls up to its latest call, and a
+ * provisional call arriving after the re-read that covers it is not stored, so
+ * the result is the same in any order; calls after the re-read's coverage stay
+ * until the next one.
+ */
+function eventWrites(
+	db: Database,
+	input: {
+		sessionId: SQL;
+		ingestTokenId: string;
+		events: AgentSessionEventInput[];
+		/** The events are Codex's re-read calls. */
+		isReread: boolean;
+	},
+): BatchItem<"sqlite">[] {
+	const { sessionId, ingestTokenId, events, isReread } = input;
+	if (events.length === 0) return [];
+	// The ids of this request's events share a random prefix, so the ones that
+	// were stored — not a repeat of an earlier call — are one range of ids.
+	const idPrefix = crypto.randomUUID().slice(0, -12);
+	const stored = sql`e.id between ${`${idPrefix}${"0".repeat(12)}`} and ${`${idPrefix}${"f".repeat(12)}`}`;
+	// Provisional request ids are one range of the index, so this reads only those.
+	const superseded = sql`e.agent_session_id = ${sessionId}
+		and e.request_id >= ${CODEX_OTEL_REQUEST_ID_PREFIX}
+		and e.request_id < ${CODEX_OTEL_REQUEST_ID_END}
+		and e.timestamp <= (select ${agentSessions.rereadThrough} from ${agentSessions} where ${agentSessions.id} = ${sessionId})`;
+	const anySuperseded = sql`exists (select 1 from ${agentSessionEvents} e where ${superseded})`;
+
+	const writes: BatchItem<"sqlite">[] = [];
+	const createdAt = Date.now();
+	for (let i = 0; i < events.length; i += EVENTS_PER_STATEMENT) {
+		const rows = events
+			.slice(i, i + EVENTS_PER_STATEMENT)
+			.map((e) => [
+				e.requestId,
+				e.timestamp.getTime(),
+				e.model,
+				e.inputTokens,
+				e.outputTokens,
+				e.cacheReadTokens,
+				e.cacheCreationTokens,
+				e.attributes,
+			]);
+		const field = (index: number) =>
+			sql`json_extract(j.value, ${sql.raw(`'$[${index}]'`)})`;
+		const columns: Record<keyof typeof agentSessionEvents.$inferSelect, SQL> = {
+			id: sql`${idPrefix} || printf('%012x', ${i} + j.key)`,
+			agentSessionId: sql`s.id`,
+			workspaceId: sql`s.workspace_id`,
+			ingestTokenId: sql`${ingestTokenId}`,
+			requestId: field(0),
+			timestamp: field(1),
+			model: field(2),
+			inputTokens: field(3),
+			outputTokens: field(4),
+			cacheReadTokens: field(5),
+			cacheCreationTokens: field(6),
+			attributes: field(7),
+			createdAt: sql`${createdAt}`,
+		};
+		// In the order the insert names them: the table's.
+		const selected = Object.keys(getTableColumns(agentSessionEvents)).map(
+			(name) => columns[name as keyof typeof columns],
+		);
+		writes.push(
+			db
+				.insert(agentSessionEvents)
+				.select(
+					sql`select ${sql.join(selected, sql`, `)}
+						from ${agentSessions} s cross join json_each(${JSON.stringify(rows)}) j
+						where s.id = ${sessionId} and (
+							s.reread_through is null
+							or ${field(1)} > s.reread_through
+							or ${field(0)} < ${CODEX_OTEL_REQUEST_ID_PREFIX}
+							or ${field(0)} >= ${CODEX_OTEL_REQUEST_ID_END}
+						)`,
+				)
+				.onConflictDoNothing({
+					target: [
+						agentSessionEvents.agentSessionId,
+						agentSessionEvents.requestId,
+					],
+				}),
+		);
+	}
+
+	const anyStored = sql`exists (select 1 from ${agentSessionEvents} e where ${stored})`;
+	const tokens = sql`model, input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens`;
+	const grown = usageOf(sql`
+		select json_extract(u.value, '$.model') as model,
+			json_extract(u.value, '$.inputTokens') as input_tokens,
+			json_extract(u.value, '$.outputTokens') as output_tokens,
+			json_extract(u.value, '$.cacheReadTokens') as cache_read_tokens,
+			json_extract(u.value, '$.cacheCreationTokens') as cache_creation_tokens
+		from json_each(coalesce("agent_sessions"."usage", '[]')) u
+		union all
+		select ${tokens} from ${agentSessionEvents} e where ${stored}
+	`);
+	if (!isReread) {
+		writes.push(
+			db
+				.update(agentSessions)
+				.set({ usage: grown })
+				.where(and(eq(agentSessions.id, sessionId), anyStored)),
+		);
+		return writes;
+	}
+	const recounted = usageOf(sql`
+		select ${tokens} from ${agentSessionEvents} e
+		where e.agent_session_id = ${sessionId} and not (${superseded})
+	`);
+	writes.push(
+		db
+			.update(agentSessions)
+			.set({
+				usage: sql`case when ${anySuperseded} then ${recounted} else ${grown} end`,
+			})
+			.where(
+				and(eq(agentSessions.id, sessionId), or(anyStored, anySuperseded)),
+			),
+		db
+			.delete(agentSessionEvents)
+			.where(
+				sql`${agentSessionEvents.id} in (select e.id from ${agentSessionEvents} e where ${superseded})`,
+			),
+	);
+	return writes;
+}
+
+/**
+ * The statements that add a session's new agent-time samples to its agent
+ * time and store them, to run in the transaction that upserted the session.
+ * The sum comes first, while a sample that is not stored yet is a new one.
+ */
+function agentTimeWrites(
+	db: Database,
+	sessionId: SQL,
+	samples: AgentTimeSampleInput[],
+): BatchItem<"sqlite">[] {
+	if (samples.length === 0) return [];
+	const rows = JSON.stringify(
+		samples.map((s) => [s.startTimeUnixNano, s.timeUnixNano, s.durationMs]),
+	);
+	// One row per interval, the first when a request repeats one (`min(key)`
+	// picks the row the duration is read from).
+	const unstored = sql`
+		select start_nano, end_nano, duration_ms from (
+			select json_extract(value, '$[0]') as start_nano,
+				json_extract(value, '$[1]') as end_nano,
+				json_extract(value, '$[2]') as duration_ms,
+				min(key)
+			from json_each(${rows})
+			group by 1, 2
+		)
+		where not exists (
+			select 1 from ${agentSessionTimeSamples} t
+			where t.agent_session_id = ${sessionId}
+				and t.start_time_unix_nano = start_nano
+				and t.time_unix_nano = end_nano
+		)`;
+	return [
+		db
+			.update(agentSessions)
+			.set({
+				agentTimeMs: sql`coalesce("agent_sessions"."agent_time_ms", 0) + added.ms`,
+			})
+			.from(sql`(select sum(duration_ms) as ms from (${unstored})) added`)
+			.where(and(eq(agentSessions.id, sessionId), sql`added.ms is not null`)),
+		db
+			.insert(agentSessionTimeSamples)
+			.select(
+				sql`select ${sessionId}, start_nano, end_nano, duration_ms from (${unstored})`,
+			),
+	];
 }
 
 /**

@@ -106,13 +106,17 @@ export const agentSessions = sqliteTable(
 		providerAccount: text("provider_account", {
 			mode: "json",
 		}).$type<AgentProviderAccountFacts | null>(),
-		// Tokens per model, recomputed from the session's events. Null: unknown.
+		// Tokens per model: the sum over the session's events, kept in step in the
+		// transaction that changes them. Null: unknown.
 		usage: text("usage", { mode: "json" }).$type<
 			AgentSessionModelUsage[] | null
 		>(),
-		// Agent time in milliseconds, recomputed from the session's agent-time
-		// samples. Null: unknown (never added as 0).
+		// Agent time in milliseconds: the sum over the session's agent-time
+		// samples, kept in step like the tokens. Null: unknown (never added as 0).
 		agentTimeMs: integer("agent_time_ms"),
+		// The time of the latest re-read call of a Codex session: provisional
+		// calls up to it are superseded. Null: not re-read, or not Codex.
+		rereadThrough: integer("reread_through", { mode: "timestamp_ms" }),
 		startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
 		endedAt: integer("ended_at", { mode: "timestamp_ms" }),
 		createdAt: createdAtMs(),

@@ -17,12 +17,14 @@ import {
  * The migrations to fill a database with before `dropMigration`: every earlier
  * one, plus those the app's writes need whatever the drop: the OAuth server's
  * tables, which the app reads on every sign-in and which no other table
- * references, and the column every report version is written with.
+ * references, and the columns every report version and agent session is
+ * written with.
  */
 const APP_REQUIRED_MIGRATIONS = [
 	"0037_add_oauth_server.sql",
 	"0038_add_oauth_device_code.sql",
 	"0041_report_content_filters.sql",
+	"0043_codex_reread_through.sql",
 ];
 
 export function migrationsBefore(dropMigration: string) {

@@ -302,6 +302,13 @@
       "when": 1797387843628,
       "tag": "0042_password_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797467663076,
+      "tag": "0043_codex_reread_through",
+      "breakpoints": true
     }
   ]
 }
