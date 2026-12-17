@@ -27,7 +27,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/lib/api";
-import { renamedRepoRefusal } from "@/lib/renamed-repo-refusal";
+import { linkRepoErrorMessage } from "@/lib/link-repo-error";
 import { useSettingsWorkspace } from "@/lib/settings-workspace";
 
 export const Route = createFileRoute("/settings/repositories")({
@@ -88,9 +88,7 @@ function useLinkRepo(workspaceId: string) {
 			]);
 		},
 		onError: (err: Error, input) =>
-			toast.error(
-				renamedRepoRefusal(t, err, input.repoFullName) ?? err.message,
-			),
+			toast.error(linkRepoErrorMessage(t, err, input.repoFullName)),
 	});
 }
 
