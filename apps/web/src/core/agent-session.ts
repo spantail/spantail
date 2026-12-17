@@ -906,10 +906,12 @@ function codexProviderAccount(
  * Maps Codex's log events (Codex exports logs only; its traces and metrics are
  * not accepted). Every `codex.*` event of a conversation moves its start and
  * end — `codex.conversation_starts` is the first — and each `codex.sse_event`
- * of kind `response.completed` becomes one provisional agent event. OpenAI's
- * input count includes the cached tokens (and, read the same way, the cache
- * writes), so it is converted to Spantail's disjoint buckets. Codex carries no
- * repository fact and no agent time; those come from hooks and the re-read.
+ * of kind `response.completed` with output tokens becomes one provisional agent
+ * event (one without output is not a model call: docs/data-model.md, OTel GenAI
+ * mapping). OpenAI's input count includes the cached tokens (and, read the same
+ * way, the cache writes), so it is converted to Spantail's disjoint buckets.
+ * Codex carries no repository fact and no agent time; those come from hooks and
+ * the re-read.
  * Everything else — tool arguments and output, prompts, the user's email, MCP
  * server names — is dropped.
  */
@@ -950,6 +952,12 @@ export function mapCodexLogs(
 				cacheWrite === null ||
 				output === null
 			) {
+				continue;
+			}
+			// No output: the completion reported without its token counts, or a
+			// connection warm-up. Neither is a model call.
+			if (output === 0) {
+				touch();
 				continue;
 			}
 			const version = boundedString(a, "app.version", MAX_VERSION_LENGTH);

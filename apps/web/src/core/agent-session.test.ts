@@ -457,6 +457,43 @@ describe("mapCodexLogs", () => {
 		});
 	});
 
+	it("counts the completion with token counts once when Codex repeats it over HTTP", () => {
+		// The same millisecond, the one without token counts first.
+		const at = "2026-12-04T02:47:04.297Z";
+		const [batch] = mapCodexLogs(
+			logs(
+				record("codex.sse_event", at, {
+					"event.kind": "response.completed",
+					duration_ms: "12",
+				}),
+				completed(at),
+			),
+			NOW,
+		);
+		expect(batch?.events).toHaveLength(1);
+		expect(batch?.events[0]).toMatchObject({
+			inputTokens: 25627 - 13696,
+			outputTokens: 29,
+		});
+	});
+
+	it("does not count a WebSocket warm-up, which has no output, as a model call", () => {
+		const [batch] = mapCodexLogs(
+			logs(
+				completed("2026-12-04T02:47:04.297Z", {
+					input_token_count: "2",
+					cached_token_count: "0",
+					output_token_count: "0",
+				}),
+			),
+			NOW,
+		);
+		expect(batch).toMatchObject({
+			startedAt: new Date("2026-12-04T02:47:04.297Z"),
+			events: [],
+		});
+	});
+
 	it("drops tool arguments and output, and keeps nothing but the allowlist", () => {
 		const [batch] = mapCodexLogs(
 			logs(
