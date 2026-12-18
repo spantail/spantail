@@ -27,6 +27,12 @@ All examples are instance-agnostic. Replace `spantail-db`, database IDs, and ori
 - Wrangler authenticated against your Cloudflare account — either `wrangler login`, or
   `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in the environment (the token needs Workers
   Scripts, D1, and R2 edit permissions).
+- A Cloudflare Workers plan. Spantail runs on **Workers Free**, but **Workers Paid** (USD 5 a
+  month) is recommended. In normal use, most requests take more than the 10 ms of CPU time Workers
+  Free allows per request. Cloudflare tolerates an occasional overrun, but a Worker that keeps
+  exceeding the limit can have its requests stopped with
+  [Error 1102](https://developers.cloudflare.com/workers/platform/limits/#cpu-time). Requests per
+  day stay far below the Free limit of 100,000.
 
 ## Set up a deploy repository
 
